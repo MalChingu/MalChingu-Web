@@ -114,6 +114,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   1120 / form 820).
 - **Sheets:** one at a time; never open a sheet from a sheet. Anything that lists things to open becomes its own page
   (Friend Requests) so the item opens as the only sheet. A sheet has a header with ✕ on the left and a centered title.
+  On iPhone, iPad and Android, Profile → Settings → Blocked is a page of its own too (back, the title, the list in a
+  card; its empty state in a card); the web and the Mac show it as a sheet.
   Its background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system
   sheet's glass), never a flat colour.
 - **Upgrade to Pro popup (web, Mac):** Pro is sold through Stripe on the website and through the App Store in the
