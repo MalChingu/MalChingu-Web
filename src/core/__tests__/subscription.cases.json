@@ -79,5 +79,14 @@
     { "sub": { "source": "stripe", "status": "canceled" }, "expect": false },
     { "sub": { "source": "manual", "status": null }, "expect": false },
     { "sub": { "source": null, "status": null }, "expect": false }
+  ],
+  "welcome": [
+    { "sub": { "source": "stripe", "status": "trialing", "interval": "year", "trialEnd": "2026-12-04T12:00:00Z", "renewsAt": "2026-12-04T12:00:00Z" },
+      "price": "$49.99/year", "expect": "Your 7-day free trial has started. It ends Dec 4, then $49.99/year." },
+    { "sub": { "source": "apple", "status": "trialing", "interval": "month", "trialEnd": "2026-12-04T12:00:00Z", "renewsAt": "2026-12-04T12:00:00Z" },
+      "price": null, "expect": "Your 7-day free trial has started. It ends Dec 4." },
+    { "sub": { "source": "stripe", "status": "active", "interval": "month", "renewsAt": "2026-12-27T12:00:00Z" },
+      "price": "$4.99/month", "expect": "You're on Korimal Pro. Thank you!" },
+    { "sub": { "source": "manual", "status": null }, "price": null, "expect": "You're on Korimal Pro. Thank you!" }
   ]
 }

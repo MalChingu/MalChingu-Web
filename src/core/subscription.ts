@@ -105,5 +105,14 @@ export function deleteNotice(sub: Subscription | null): string | null {
     : "Deleting your account doesn't cancel your App Store subscription or free trial. Apple keeps billing until you cancel it.";
 }
 
+/** Welcome to Korimal Pro, once the plan says Pro: when the free trial ends (and what it costs after), or a thank-you.
+ *  `price` is what one period costs, or null when it isn't known. */
+export function welcomeMessage(sub: Subscription, price: string | null): string {
+  if (sub.status === "trialing" && sub.trialEnd) {
+    return `Your ${TRIAL_DAYS}-day free trial has started. It ends ${shortDate(sub.trialEnd)}${price ? `, then ${price}` : ""}.`;
+  }
+  return "You're on Korimal Pro. Thank you!";
+}
+
 /** Where to cancel an App Store subscription, for screens that can't open Apple's settings (the website, Android). */
 export const APPLE_CANCEL_STEPS = "Cancel it on your iPhone or iPad in Settings → your name → Subscriptions, or on a Mac in the App Store → your name → Account Settings → Subscriptions.";

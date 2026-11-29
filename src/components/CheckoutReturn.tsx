@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../lib/store";
-import { TRIAL_DAYS, priceText, shortDate } from "../lib/subscription";
+import { priceText, welcomeMessage } from "../lib/subscription";
 import { PRO_BENEFITS } from "../lib/upgrade";
 import { Icon } from "./Icon";
 import { Button, Card, LoadingSpinner, Sheet } from "./ui";
@@ -40,7 +40,6 @@ export function CheckoutReturn() {
 
   if (!open) return null;
   const sub = store.subscription;
-  const trialEnd = sub?.status === "trialing" && sub.trialEnd ? shortDate(sub.trialEnd) : null;
   const price = sub?.interval ? priceText(sub.interval) : null;
   return (
     <Sheet title="Welcome to Korimal Pro" onClose={() => setOpen(false)}>
@@ -48,9 +47,7 @@ export function CheckoutReturn() {
         {pro ? (
           <>
             <p className="checkout-welcome-lead">
-              {trialEnd
-                ? `Your ${TRIAL_DAYS}-day free trial has started. It ends ${trialEnd}${price ? `, then ${price}` : ""}.`
-                : "You're on Korimal Pro. Thank you!"}
+              {sub ? welcomeMessage(sub, price) : "You're on Korimal Pro. Thank you!"}
             </p>
             <ul className="upgrade-benefits">
               {PRO_BENEFITS.map((b) => (

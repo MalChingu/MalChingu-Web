@@ -97,7 +97,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Round icon | 36–60px circle, white icon | Red ✕ / green ✓ answer buttons, accent →, glass for neutral page actions (+, ?, ⋯, Back, the top bar's ✕): white glass with a black icon, never purple (on iPhone the bar's buttons get `.tint(.primary)`) | `RoundButton` | `RoundIconButton` + `RoundTint` | circle `.glass` / `roundButton` |
 | Quick mark | Outlined ✓ / ✕ circle icon, no fill, 40px target | Accept / decline / cancel beside a row's arrow; ✓ before ✕, and every ✕ in one column | `QuickButton` | `QuickButton` (Friends.kt) | `quickButton` |
 | Text link | Accent text, no box | Secondary navigation (Sign in with a Different Account, RezPoint Inc.) | `.link`, `<a>` | `TextButton` | `.buttonStyle(.plain)` + `.tint` |
-| Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad, Mac: the same, through the App Store. Android: **faded (60%) and inert until it can sell Pro** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
+| Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad, Mac: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
 | Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | `SignInWithAppleButton`, Google capsule |
 
 Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, with an 8px gap before the label.
@@ -118,8 +118,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   card; its empty state in a card); the web and the Mac show it as a sheet.
   Its background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system
   sheet's glass), never a flat colour.
-- **Upgrade to Pro popup (web, Mac):** Pro is sold through Stripe on the website and through the App Store in the
-  iPhone, iPad and Mac app; Android still says Coming Soon.
+- **Upgrade to Pro popup (web, Mac):** Pro is sold through Stripe on the website and in the Android app, and through
+  the App Store in the iPhone, iPad and Mac app.
   - what Pro adds (outlined green ✓ per line) first, then the price at the bottom, centred;
   - on hover (the sidebar's Upgrade to Pro), the price is both plans ("$4.99/mo or $49.99/yr") and "7-day free trial"
     under it, with no button, because it closes when the pointer leaves;
@@ -131,7 +131,12 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     show the App Store's price for the person's country;
   - the Pro badge on hover: just what Pro adds.
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet: features, then checkout.
-- **Upgrade sheet (Android):** features, Coming Soon, then the faded button.
+- **Upgrade sheet (Android):** the same as the web's clicked popup, in a sheet: features, Monthly / Yearly, the price
+  (Yearly with its "2 months free" pill), the full-width Start Free Trial and the terms. Start Free Trial opens
+  Stripe's checkout in a browser tab ("Opening Checkout…" meanwhile) and the sheet closes; Stripe comes back to
+  korimal.com/app-return.html, which opens the app again (malchingu://checkout). A build for Google Play without
+  Play's own billing turns Stripe off (`STRIPE_CHECKOUT` in build.gradle.kts): features, Coming Soon, then the faded
+  button.
 - **Pro in Profile → About:** iPhone, iPad and Android have no Pro card, only the Pro badge beside the level; the
   Mac and the web on wide screens have the badge in the sidebar, so About has nothing. The subscription is in
   Settings → Account. The web on phones (no sidebar) keeps a Pro card: the badge, then a small muted line on the
@@ -142,8 +147,9 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - **Subscription (Profile → Settings → Account):** between Blocked and Delete Account, only while there's a
   subscription that hasn't ended. A "Subscription" row (seal icon), the same status line, then by where it was bought:
   - **Stripe (the website):** web: compact glass Manage Subscription (Stripe's portal: card, invoices, monthly or
-    yearly) and Cancel Subscription, or Resume Subscription once it's set to end. Apple apps and Android: Cancel
-    Subscription only (no Resume or portal there: App Review and Play don't allow taking up an outside payment);
+    yearly) and Cancel Subscription, or Resume Subscription once it's set to end. Android: the same (the portal opens
+    in a browser tab); without Stripe checkout in the build, Cancel Subscription only. Apple apps: Cancel Subscription
+    only (no Resume or portal there: App Review doesn't allow taking up an outside payment);
   - **App Store:** Apple apps: Cancel Subscription opens Apple's subscription settings (the system sheet on iPhone and
     iPad, the App Store's Subscriptions page on the Mac). Web and Android: the steps, in small muted text ("Cancel it
     on your iPhone or iPad in Settings → your name → Subscriptions, or on a Mac in the App Store → your name → Account
@@ -153,7 +159,7 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     then Keep Pro and a red Cancel Subscription. A website subscription ends with the paid period; a trial ends without
     a charge. No pause.
 - **After buying:** a "Welcome to Korimal Pro" sheet: the trial's end date and price, what Pro adds, and a large Done.
-  On the web it first says "Setting up Pro…" with a spinner until the plan says Pro.
+  On the web and Android it first says "Setting up Pro…" with a spinner until the plan says Pro.
 - **Delete Account (every platform, and korimal.com/delete-account):** above "Type delete my account", in semibold,
   what happens to the subscription: a website one "is cancelled straight away, and you won't be charged again"; an App
   Store one still set to renew "doesn't cancel… Apple keeps billing until you cancel it", with Cancel Subscription
@@ -210,7 +216,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 
 - **Statuses:** Correct!, Correct after N misses., Incorrect, Didn't Know.
 - **Plan words:** Upgrade to Pro, Start Free Trial, Monthly, Yearly, 2 months free, Manage Subscription, Cancel
-  Subscription, Resume Subscription, Keep Pro, Restore Purchases, Welcome to Korimal Pro, Coming Soon (Android), Pro.
+  Subscription, Resume Subscription, Keep Pro, Restore Purchases, Welcome to Korimal Pro, Opening Checkout…, Coming
+  Soon (an Android build without Stripe checkout), Pro.
 - **Friends:** Incoming Friend Request, Sent Friend Request, Friend Requests (Incoming / Sent), Add Friend
   (usernames only).
 

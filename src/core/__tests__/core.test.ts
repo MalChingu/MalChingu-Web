@@ -318,7 +318,7 @@ describe("streak star colour (shared cases)", () => {
 });
 
 import { NO_SUBSCRIPTION, cancelMessage, checkoutLabel, checkoutTerms, deleteNotice, hasSubscription, readSubscription,
-  subscriptionLine, yearlySaving, type Subscription } from "../subscription";
+  subscriptionLine, welcomeMessage, yearlySaving, type Subscription } from "../subscription";
 import subscriptionCases from "./subscription.cases.json";
 
 describe("subscription (shared cases)", () => {
@@ -339,4 +339,5 @@ describe("subscription (shared cases)", () => {
   it.each(subscriptionCases.cancel)("cancel message for $sub.status", (c) => { expect(cancelMessage(sub(c))).toBe(c.expect); });
   it.each(subscriptionCases.delete)("delete notice for $sub.source $sub.status", (c) => { expect(deleteNotice(sub(c))).toBe(c.expect); });
   it.each(subscriptionCases.shown)("shown for $sub.source $sub.status", (c) => { expect(hasSubscription(sub(c))).toBe(c.expect); });
+  it.each(subscriptionCases.welcome)("welcome for $sub.source $sub.status", (c) => { expect(welcomeMessage(sub(c), c.price)).toBe(c.expect); });
 });

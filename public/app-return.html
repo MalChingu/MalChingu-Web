@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- The Android app opens Stripe (checkout or the customer portal) in a browser tab. Stripe only returns to https
+     addresses, so it comes back here, and this opens the app again on malchingu://checkout?status=success|cancel|portal. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f4f3fb" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <title>Back to Korimal</title>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px;
+        /* The system font: nothing to wait for before the page sends you back to the app. */
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #15132b;
+        background: linear-gradient(135deg, rgba(91, 79, 233, 0.28), rgba(34, 184, 199, 0.17) 55%, rgba(236, 72, 153, 0.14)), #f4f3fb;
+      }
+      main {
+        width: 100%; max-width: 420px; text-align: center; padding: 32px 24px; border-radius: 26px;
+        background: rgba(255, 255, 255, 0.62); border: 1px solid rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%);
+      }
+      img { width: 72px; height: 72px; }
+      h1 { font-size: 1.4rem; font-weight: 800; margin: 16px 0 8px; }
+      p { margin: 0 0 24px; color: rgba(21, 19, 43, 0.6); line-height: 1.5; }
+      a.button {
+        display: flex; align-items: center; justify-content: center; min-height: 50px; border-radius: 999px;
+        background: #5b4fe9; color: #fff; font-weight: 700; font-size: 1rem; text-decoration: none;
+      }
+      a.button:focus-visible { outline: 3px solid rgba(91, 79, 233, 0.4); outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/logo.svg" alt="" />
+      <h1 id="title">Back to Korimal</h1>
+      <p id="text">Go back to the app to carry on.</p>
+      <a class="button" id="back" href="malchingu://checkout?status=portal">Back to Korimal</a>
+    </main>
+    <script>
+      // Only these three go to the app; anything else just says "Back to Korimal".
+      const pages = {
+        success: ["Welcome to Korimal Pro", "Go back to the app to start using Pro."],
+        cancel: ["Checkout Cancelled", "Nothing was charged. Go back to the app whenever you're ready."],
+        portal: ["All Done", "Any changes to your subscription show in the app."],
+      };
+      const asked = new URLSearchParams(location.search).get("status");
+      const status = Object.prototype.hasOwnProperty.call(pages, asked) ? asked : "portal";
+      const [title, text] = pages[status];
+      document.getElementById("title").textContent = title;
+      document.getElementById("text").textContent = text;
+      const target = "malchingu://checkout?status=" + status;
+      document.getElementById("back").href = target;
+      document.title = title;
+      // Straight back to the app when the browser allows it; otherwise the button does it.
+      location.href = target;
+    </script>
+  </body>
+</html>
