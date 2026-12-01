@@ -278,8 +278,9 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
     if (typing && answering && !helpOpen) inputRef.current?.focus({ preventScroll: true });
   }, [index, answering, helpOpen, typing]);
 
-  // Ctrl+L listens and Ctrl+D is "I don't know", even while typing. Arrow keys work like swipes, except while
-  // typing in the answer field; Enter moves on after an answer.
+  // Ctrl+L listens and Ctrl+D is "I don't know", even while typing; Alt+H shows the hint and Alt+L listens to it
+  // (showing it too). Arrow keys work like swipes, except while typing in the answer field; Enter moves on after an
+  // answer.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (helpOpen || leaving || !word) return;
@@ -287,6 +288,14 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
         const key = e.key.toLowerCase();
         if (key === "l") { e.preventDefault(); speak(phase.kind === "revealed" && mode === "past" ? word.tenses?.past ?? shown : shown); return; }
         if (key === "d") { e.preventDefault(); if (answering) swipeLeft(); return; }
+      }
+      // By the key's place, not its letter: Option+H on a Mac types "˙".
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.code === "KeyH" || e.code === "KeyL")) {
+        e.preventDefault();
+        if (!answering || !hint || e.repeat) return;
+        setHintShown(true);
+        if (e.code === "KeyL" && hint.kind === "example") speak(hint.example.korean);
+        return;
       }
       if (e.target instanceof HTMLInputElement) return;
       if (e.key === "ArrowRight") swipeRight();
@@ -499,10 +508,15 @@ function DuelResult({ duel, error }: { duel: Duel; error: string | null }) {
   );
 }
 
+/** Alt is Option on a Mac. */
+const ALT = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌥" : "Alt";
+
 const SHORTCUTS: { keys: string[]; action: string }[] = [
   { keys: ["Enter"], action: "Submit your answer, then go to the next card" },
   { keys: ["Ctrl", "L"], action: "Listen" },
   { keys: ["Ctrl", "D"], action: "I don't know" },
+  { keys: [ALT, "H"], action: "Show the hint" },
+  { keys: [ALT, "L"], action: "Listen to the hint" },
   { keys: ["→"], action: "Submit, or the next card (when not typing)" },
   { keys: ["←"], action: "I don't know, or the next card (when not typing)" },
   { keys: ["Esc"], action: "Close the round" },

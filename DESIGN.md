@@ -186,6 +186,9 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - **The keyboard:** on phones and tablets (Android, iPhone, iPad, the web on a touch screen) nothing focuses an answer
   box on its own, so the on-screen keyboard only comes up when the box is tapped. With a mouse and keyboard (the web on
   a computer, the Mac) a flashcard's box is ready to type in.
+- **Flashcard shortcuts** work while typing in the answer box. Alt+H (⌥H on a Mac) shows the hint; Alt+L (⌥L) also
+  listens to its sentence. On the web and the Mac, Ctrl+L (⌃L) listens to the card and Ctrl+D (⌃D) is "I don't know".
+  The round's ? button lists them (web, Mac). Android with a keyboard has Enter, Alt+H and Alt+L.
 - **A button waiting for input** (the ✓ before anything is typed) is faded to 45%, keeping its colour and icon. Never
   invisible: on the Mac a disabled `.glassProminent` loses its tint, so Apple fades it with `.opacity` instead of
   `.disabled`, and the action ignores an empty answer.

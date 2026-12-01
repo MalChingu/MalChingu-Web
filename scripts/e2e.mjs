@@ -1345,6 +1345,16 @@ try {
       : { viewport: { width: 1280, height: 860 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
     await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    // A Korean voice that writes down what it says (the test browser has none).
+    await context.addInitScript(() => {
+      window.__spoken = [];
+      const voice = { lang: "ko-KR", name: "Test Korean", localService: true, default: false, voiceURI: "test-ko" };
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      Object.defineProperty(window, "speechSynthesis", { value: {
+        getVoices: () => [voice], cancel() {}, speak: (u) => window.__spoken.push(u.text),
+        addEventListener() {}, removeEventListener() {},
+      } });
+    });
     const page = await context.newPage();
     await page.goto("http://localhost:4173/#flashcards");
     await page.getByRole("button", { name: "Start" }).click({ timeout: 15000 });
@@ -1355,6 +1365,30 @@ try {
     if (touch) {
       await page.locator(".flashcard-input").tap();
       check(await page.evaluate(() => document.activeElement?.classList.contains("flashcard-input") ?? false), "touch phone: tapping the box opens it");
+    } else {
+      // Alt+H shows the hint while typing, without typing anything; Alt+L shows it and listens to its sentence.
+      check(await page.locator(".hint").count() === 0 && await page.locator(".hint-button").count() === 1, "flashcard: the hint starts hidden");
+      await page.locator(".flashcard-input").pressSequentially("ab");
+      await page.keyboard.press("Alt+KeyH");
+      await page.locator(".hint").waitFor({ timeout: 3000 });
+      check(await page.locator(".flashcard-input").inputValue() === "ab", "Alt+H doesn't type into the answer box");
+      check(await page.evaluate(() => document.activeElement?.classList.contains("flashcard-input") ?? false), "Alt+H leaves the answer box focused");
+      await page.locator(".flashcard-input").fill("");
+      await page.keyboard.press("Control+KeyD");
+      await page.keyboard.press("Enter");
+      await page.getByRole("heading", { name: /2 \/ \d+/ }).waitFor();
+      check(await page.locator(".hint").count() === 0, "the next card's hint is hidden again");
+      await page.locator(".flashcard-input").focus();
+      await page.keyboard.press("Alt+KeyL");
+      await page.locator(".hint").waitFor({ timeout: 3000 });
+      const said = await page.evaluate(() => window.__spoken.at(-1) ?? "");
+      await page.locator(".hint").getByRole("button", { name: "Listen" }).click();
+      const sentence = await page.evaluate(() => window.__spoken.at(-1) ?? "");
+      check(/[가-힣]/.test(said) && said === sentence, `Alt+L shows the hint and listens to its sentence, like its Listen button ("${said}" / "${sentence}")`);
+      await page.getByRole("button", { name: "Keyboard Shortcuts" }).click();
+      const rows = await page.locator(".shortcut-row").allInnerTexts();
+      check(rows.some((r) => /Alt\s*H\s*Show the hint/.test(r)) && rows.some((r) => /Alt\s*L\s*Listen to the hint/.test(r)),
+        `Keyboard Shortcuts lists Alt+H and Alt+L (${JSON.stringify(rows)})`);
     }
     await context.close();
   }
