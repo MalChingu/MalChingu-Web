@@ -101,10 +101,13 @@ function connective(s: string, words: Word[]): string | null {
 }
 
 function explain(s: string, words: Word[]): string | null {
-  const fixed = TABLE[s] ?? (s.startsWith("-") ? undefined : TABLE["-" + s]);
-  if (fixed) return fixed;
+  // The table's own entry ("는", "-했어요" with its dash), then the word itself (했어요 is 하다's past: "to do"), then a
+  // bare ending ("았어요" → "-았어요").
+  if (TABLE[s]) return TABLE[s];
   const hit = find(s, words);
   if (hit) return describe(hit);
+  const ending = s.startsWith("-") ? undefined : TABLE["-" + s];
+  if (ending) return ending;
 
   if (s.startsWith("안 ")) {
     const rest = s.slice(2).trim();

@@ -225,6 +225,18 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Soon (an Android build without Stripe checkout), Pro.
 - **Friends:** Incoming Friend Request, Sent Friend Request, Friend Requests (Incoming / Sent), Add Friend
   (usernames only).
+- **Translate (the web's card, the Mac's sidebar):** Korean ⇄ English.
+  - A form's own meaning comes before its grammar note: 했어요 shows "Past of 하다" then **to do**.
+  - Romanized Korean ("gayo", "yeohaeng") is read as the Korean it spells: the Korean, its romanization and Listen on
+    top, the direction switches to Korean → English, then its English (from your words, else the translator).
+  - It stays English when every word is English in your words, when it's one syllable ("son" is son, not 손), or once
+    the swap button has picked English.
+  - When the translator turns romanized text into Korean, that Korean shows the same way, with its English.
+- **The guide's side column (web, wide screens):** Days and Translate always stay beside the page while it scrolls.
+  When the column is taller than the window, the list of days scrolls inside it, so Translate stays in view.
+- **Check Yourself answers:** a spoken answer is checked against the Korean answer only, without the explanation after
+  it ("어제. 오늘, 내일, 어제 and 올해 never take 에." accepts 어제). For a fill-in-the-blank question, the word that goes in
+  the blank is right on its own too ("내일" for 내일__ 서울에 갈 거예요), as well as the whole sentence.
 - **A guide's ⋯ menu (Guide Options):** Edit Title, Change Start Date, Delete Guide (red). Change Start Date picks any
   day within a year either side of today and says "The guide stays N days long: its days, tasks and notes move with
   it." The length itself can't be changed. Web: a sheet with the date field; Android: the date picker dialog (as in

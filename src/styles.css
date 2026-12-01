@@ -620,6 +620,8 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .translate-line, .translate-match { display: flex; align-items: center; gap: 6px; }
 .translate-match .word-row { min-width: 0; }
 .translate-out { display: flex; flex-direction: column; gap: 2px; }
+/* What was typed: its romanization; for romanized Korean, the Korean it was read as above it. */
+.translate-read { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .translate-text { font-size: 1.05rem; font-weight: 600; }
 .day-list .section-title { padding: 4px 6px 8px; }
 .day-item { display: flex; align-items: center; gap: 12px; border: 2px solid transparent; background: none; padding: 8px; border-radius: 14px; text-align: left; width: 100%; }
@@ -638,8 +640,15 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .day-item-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 1180px) {
   .guide-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-width); gap: 20px; align-items: start; }
-  /* Stays beside the page while it scrolls, when it fits in the window (see Guides.tsx); otherwise it scrolls with the page. */
-  .guide-side.fits { position: sticky; top: 32px; }
+  /* Stays beside the page while it scrolls, always. Taller than the window (a long guide, a long translation), the list
+     of days gives up room and scrolls inside, so Translate stays in view; past that, the column scrolls on its own.
+     Divided by the zoom, so it fits the window at 150% and 200%. */
+  .guide-side {
+    position: sticky; top: 32px; max-height: calc(100dvh / var(--zoom, 1) - 64px);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .guide-side .day-list { flex: 0 1 auto; min-height: 168px; overflow-y: auto; overscroll-behavior: contain; }
+  .guide-side .translate-card { flex: none; }
 }
 
 /* Confirmation dialog. */

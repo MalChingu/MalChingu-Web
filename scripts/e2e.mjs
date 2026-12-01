@@ -461,6 +461,74 @@ try {
     check(await page.getByRole("alertdialog").count() === 0 && db.study_guides.length === 1, `${label}: cancel keeps the guide`);
     await page.screenshot({ path: `screenshots/guide-${label}.png`, fullPage: true });
 
+    if (label === "desktop") {
+      // The side column (Days, Translate) stays beside the page while it scrolls, whatever its height.
+      const aside = page.locator(".guide-side");
+      check(await aside.evaluate((el) => getComputedStyle(el).position) === "sticky", "desktop: the side column is sticky");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() => window.scrollBy(0, 600));
+      await page.waitForTimeout(200);
+      const scrolled = await page.evaluate(() => window.scrollY);
+      const asideTop = (await aside.boundingBox()).y;
+      check(scrolled === 0 || (asideTop >= 0 && asideTop <= 40),
+        `desktop: scrolled ${scrolled}px, the side column stays in view (top ${Math.round(asideTop)})`);
+      await page.evaluate(() => window.scrollTo(0, 0));
+
+      // Translate: a form's own meaning comes first (했어요 is 하다's past: "to do"), and romanized Korean ("gayo") is read
+      // as the Korean it spells, with its English. Plain English, and one syllable ("son"), stay English.
+      const card = page.locator(".guide-side .translate-card");
+      const field = card.locator("textarea");
+      const translate = async (text) => {
+        await field.fill(text);
+        await card.getByRole("button", { name: "Translate", exact: true }).click();
+        await card.locator(".translate-results").waitFor();
+        await page.waitForTimeout(150);
+      };
+      const direction = () => card.locator(".translate-direction span").first().innerText();
+      await translate("했어요");
+      const known = () => card.locator(".translate-known").innerText();
+      check((await known()).includes("Past of 하다") && (await known()).includes("to do"), `Translate 했어요: Past of 하다 and to do (${await known()})`);
+      await translate("gayo");
+      check(await direction() === "Korean" && await card.locator(".translate-read strong").innerText() === "가요"
+        && await card.locator(".translate-read .muted").innerText() === "gayo" && (await known()).includes("to go"),
+        `Translate gayo: read as 가요 (Korean → English), with "to go" (${await known()})`);
+      await card.screenshot({ path: "screenshots/translate-romanized.png" });
+      await translate("yeohaeng");
+      check(await card.locator(".translate-read strong").innerText() === "여행" && (await known()).includes("trip"),
+        `Translate yeohaeng: read as 여행, with its English (${await known()})`);
+      await translate("son");
+      check(await direction() === "English" && await card.locator(".translate-read").count() === 0,
+        "Translate son: one syllable stays English (not 손)");
+      // The swap button decides: Korean → English picked, then English picked again, keeps "gayo" English.
+      await field.fill("");
+      await card.getByRole("button", { name: /^Swap/ }).click();
+      await card.getByRole("button", { name: /^Swap/ }).click();
+      await translate("gayo");
+      check(await direction() === "English" && await card.locator(".translate-read").count() === 0,
+        "after the swap button picks English, gayo stays English");
+      await field.fill("");
+      // With a translator (a stand-in for Chrome's): romanized Korean it turns into Korean ("gom" → 곰) is shown as Korean
+      // with its English, translated back; real English ("zebra") still translates to Korean.
+      await page.evaluate(() => {
+        const answers = { "en>gom": "곰", "ko>곰": "bear", "en>zebra": "얼룩말" };
+        window.Translator = {
+          availability: async () => "available",
+          create: async ({ sourceLanguage }) => ({ translate: async (t) => answers[`${sourceLanguage}>${t}`] ?? t }),
+        };
+      });
+      await translate("gom");
+      await card.locator(".translate-out", { hasText: "bear" }).waitFor({ timeout: 5000 });
+      check(await direction() === "Korean" && await card.locator(".translate-read strong").innerText() === "곰"
+        && await card.locator(".translate-read .muted").innerText() === "gom",
+        "Translate gom (the translator's 곰): shown as 곰 · gom, with its English, bear");
+      await translate("zebra");
+      await card.locator(".translate-out", { hasText: "얼룩말" }).waitFor({ timeout: 5000 });
+      check(await direction() === "English" && await card.locator(".translate-read").count() === 0,
+        "Translate zebra: English still translates to Korean");
+      await page.evaluate(() => { delete window.Translator; });
+      await field.fill("");
+    }
+
     await page.getByRole("button", { name: "Profile", exact: true }).click();
     check(await page.locator(".profile-name").innerText() === "Test Learner", `${label}: profile shows the name`);
     check(await page.getByText("@testlearner").isVisible(), `${label}: profile shows the username`);

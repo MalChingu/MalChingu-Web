@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { gloss, type Gloss } from "../core/gloss";
 import type { Word } from "../core/models";
+import { readRomanized, spellsKorean } from "../core/romanized";
 import { containsHangul, romanize } from "../core/romanizer";
 import { useStore } from "../lib/store";
 import { canTranslate, translate } from "../lib/translator";
@@ -29,14 +30,19 @@ export function wordsMeaning(query: string, words: Word[], limit = 5): Word[] {
 
 type Language = "ko" | "en";
 type Result = {
-  query: string; from: Language; known: Gloss | null; matches: Word[];
+  /** What's translated: what was typed, or the Korean that romanized text spelled. */
+  query: string;
+  /** Romanized Korean as typed ("gayo"), when the card read it as Korean. */
+  typed: string | null;
+  from: Language; known: Gloss | null; matches: Word[];
   translation: string | null; state: "pending" | "done" | "failed" | "none";
 };
 
 const NAME: Record<Language, string> = { ko: "Korean", en: "English" };
 
 /** Korean → English or English → Korean: what the app knows, plus the browser's own translation (Chrome and
- *  Edge). 🎤 to say it, 🔊 to hear the Korean, Save to keep it (tagged with this guide and day). */
+ *  Edge). Romanized Korean ("gayo", "yeohaeng") is read as the Korean it spells, with its English. 🎤 to say it, 🔊 to
+ *  hear the Korean, Save to keep it (tagged with this guide and day). */
 export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel }: {
   guideID: string | null; dayNumber: number | null; openSaved: () => void;
   /** Text to translate as soon as it opens (a right-click → Translate that opened the panel). */
@@ -48,21 +54,28 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
   const words = useKnownWords();
   const [text, setText] = useState("");
   const [from, setFrom] = useState<Language>("ko");
+  /** The swap button picked the direction: Latin letters then stay English (not romanized Korean) until cleared. */
+  const [picked, setPicked] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const card = useRef<HTMLFormElement>(null);
   const to: Language = from === "ko" ? "en" : "ko";
 
-  const run = async (raw: string, source: Language) => {
-    const query = raw.trim();
-    if (!query) return;
+  const run = async (raw: string, chosen: Language, readRoman = !picked) => {
+    const typedText = raw.trim();
+    if (!typedText) return;
+    // Romanized Korean the app knows ("gayo" → 가요): read it as that Korean, Korean → English.
+    const spelled = chosen === "en" && readRoman ? readRomanized(typedText, words) : null;
+    const query = spelled ?? typedText;
+    const source: Language = spelled ? "ko" : chosen;
+    if (spelled) setFrom("ko");
     const korean = source === "ko";
     setNotice(null);
     setSaved(null);
     setResult({
-      query, from: source, known: korean ? gloss(query, words) : null, matches: korean ? [] : wordsMeaning(query, words),
-      translation: null, state: "pending",
+      query, typed: spelled ? typedText : null, from: source, known: korean ? gloss(query, words) : null,
+      matches: korean ? [] : wordsMeaning(query, words), translation: null, state: "pending",
     });
     const target: Language = korean ? "en" : "ko";
     // What your words say is the answer when they know it; the translator is only asked otherwise.
@@ -72,6 +85,17 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
       return;
     }
     const translation = await translate(query, source, target);
+    // The translator turned romanized Korean into Korean ("yeohaeng" → 여행): show it as Korean, with its English.
+    if (!korean && readRoman && translation && spellsKorean(query, translation)) {
+      setFrom("ko");
+      const known = gloss(translation, words);
+      setResult((r) => (r?.query === query
+        ? { ...r, query: translation, typed: query, from: "ko", known, matches: [], translation: null, state: "pending" } : r));
+      if (known) return;
+      const english = await translate(translation, "ko", "en");
+      setResult((r) => (r?.query === translation ? { ...r, translation: english, state: english ? "done" : "failed" } : r));
+      return;
+    }
     setResult((r) => (r?.query === query ? { ...r, translation, state: translation ? "done" : "failed" } : r));
   };
 
@@ -80,9 +104,12 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
     void run(text, from);
   };
 
-  // Typing follows the language typed: Hangul means Korean → English. The swap button still decides.
+  // Typing follows the language typed: Hangul means Korean → English, Latin letters English (or romanized Korean, read
+  // on Translate). Once the swap button has picked the direction, it decides until the text is cleared.
   const type = (value: string) => {
     setText(value);
+    if (!value.trim()) { setPicked(false); return; }
+    if (picked) return;
     if (containsHangul(value)) setFrom("ko");
     else if (/[A-Za-z]/.test(value)) setFrom("en");
   };
@@ -128,7 +155,7 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
       <div className="translate-direction">
         <span>{NAME[from]}</span>
         <button type="button" className="icon-button" aria-label={`Swap: translate ${NAME[to]} to ${NAME[from]}`}
-          title="Swap languages" onClick={() => setFrom(to)}>
+          title="Swap languages" onClick={() => { setFrom(to); setPicked(true); }}>
           <Icon name="swap" size={18} />
         </button>
         <span>{NAME[to]}</span>
@@ -149,10 +176,14 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
 
       {result && (
         <div className="translate-results">
-          {/* What was typed, read aloud: its romanization with Listen at the far right. */}
+          {/* What was typed, read aloud: its romanization with Listen at the far right. Romanized Korean shows the
+              Korean it was read as, above its romanization. */}
           {result.from === "ko" && (
             <div className="translate-line">
-              <span className="small muted grow">{romanize(result.query)}</span>
+              <span className="grow translate-read">
+                {result.typed && <strong lang="ko" className="translate-text">{result.query}</strong>}
+                <span className="small muted">{romanize(result.query)}</span>
+              </span>
               <SpeakButton text={result.query} size={18} />
             </div>
           )}

@@ -180,6 +180,39 @@
    "spoken": "밥 먹을 거예요",
    "answer": "밥을 먹었어요 / 밥을 먹어요",
    "right": false
+  },
+  {
+   "spoken": "어제",
+   "answer": "어제. 오늘, 내일, 어제 and 올해 never take 에.",
+   "right": true
+  },
+  {
+   "spoken": "어제에",
+   "answer": "어제. 오늘, 내일, 어제 and 올해 never take 에.",
+   "right": false
+  },
+  {
+   "spoken": "내일",
+   "question": "Fill in the blank (or leave it empty): 내일__ 서울에 갈 거예요.",
+   "answer": "Leave it empty: 내일 서울에 갈 거예요.",
+   "right": true
+  },
+  {
+   "spoken": "내일에",
+   "question": "Fill in the blank (or leave it empty): 내일__ 서울에 갈 거예요.",
+   "answer": "Leave it empty: 내일 서울에 갈 거예요.",
+   "right": false
+  },
+  {
+   "spoken": "내일 서울에 갈 거예요",
+   "question": "Fill in the blank (or leave it empty): 내일__ 서울에 갈 거예요.",
+   "answer": "Leave it empty: 내일 서울에 갈 거예요.",
+   "right": true
+  },
+  {
+   "spoken": "내일",
+   "answer": "Leave it empty: 내일 서울에 갈 거예요.",
+   "right": false
   }
  ],
  "past": [

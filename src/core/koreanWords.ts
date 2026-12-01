@@ -24,11 +24,30 @@ export function koreanLetters(text: string): string {
   return Array.from(text).filter(isHangul).join("");
 }
 
+/** A Check Yourself answer without the explanation after it: the sentences before the first one (after the first)
+ *  written in English. "어제. 오늘, 내일, 어제 and 올해 never take 에." → "어제." */
+function answerOnly(answer: string): string {
+  const sentences = answer.split(/(?<=[.!?])\s+/);
+  const english = sentences.findIndex((s, i) => i > 0 && /[A-Za-z]/.test(s));
+  return english > 0 ? sentences.slice(0, english).join(" ") : answer;
+}
+
 /** The parts of a Check Yourself answer, as written (with their spaces): each part between "·", "/", ",", ";" or
- *  "…". Notes in (parentheses) and pronunciations in [brackets] are left out. */
+ *  "…". Notes in (parentheses), pronunciations in [brackets] and an explanation after it are left out. */
 function answerParts(answer: string): string[] {
-  const plain = answer.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ");
+  const plain = answerOnly(answer).replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ");
   return plain.split(/[·/,;…]/).map((p) => p.trim()).filter((p) => koreanLetters(p).length > 0);
+}
+
+/** A fill-in-the-blank question ("내일__ 서울에 갈 거예요."): the answer's word in the blank's place ("내일", the blank
+ *  left empty), when the question has one blank and as many Korean words as the answer. */
+export function blankWord(question: string, answer: string): string | null {
+  if ((question.match(/_{2,}/g) ?? []).length !== 1) return null;
+  const korean = (text: string) => text.split(/\s+/).filter((w) => /_{2,}/.test(w) || koreanLetters(w).length > 0);
+  const asked = korean(question);
+  const answered = korean(answerOnly(answer).replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " "));
+  const at = asked.findIndex((w) => /_{2,}/.test(w));
+  return asked.length === answered.length && at >= 0 ? koreanLetters(answered[at]) || null : null;
 }
 
 /** The Korean answers a Check Yourself answer accepts: each part between "·", "/", ",", ";" or "…", a bracketed
@@ -59,11 +78,13 @@ export function particleForms(text: string): string[] {
 }
 
 /** Whether what was said (as the speech recogniser wrote it) is one of the accepted answers. Particles may be left
- *  out or added, as people do when speaking: 학교 안 갔어요 is right for 학교에 안 갔어요. */
-export function saidRight(spoken: string, answer: string): boolean {
+ *  out or added, as people do when speaking: 학교 안 갔어요 is right for 학교에 안 갔어요. For a fill-in-the-blank
+ *  `question`, just the word that goes in the blank is right too ("내일" for 내일__ 서울에 갈 거예요). */
+export function saidRight(spoken: string, answer: string, question = ""): boolean {
   const said = koreanLetters(spoken);
   if (said.length === 0) return false;
   if (acceptedAnswers(answer).includes(said)) return true;
+  if (question && blankWord(question, answer) === said) return true;
   const saidForms = new Set(particleForms(spoken));
   return answerParts(answer).some((part) => particleForms(part).some((f) => saidForms.has(f)));
 }

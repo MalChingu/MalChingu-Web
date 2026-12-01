@@ -106,7 +106,10 @@ describe("Korean word helpers (same cases as the iPhone and Android apps)", () =
     for (const c of wordCases.gaps) expect(koreanWordGaps(c.text), c.text).toEqual(c.gaps);
   });
   it("checks spoken answers", () => {
-    for (const c of wordCases.spoken) expect(saidRight(c.spoken, c.answer), `${c.spoken} / ${c.answer}`).toBe(c.right);
+    for (const c of wordCases.spoken) {
+      const question = "question" in c ? (c.question as string) : "";
+      expect(saidRight(c.spoken, c.answer, question), `${c.spoken} / ${c.answer}`).toBe(c.right);
+    }
   });
   it("checks past forms", () => {
     for (const c of wordCases.past) expect(pastFormRight(c.given, c.past), c.given).toBe(c.right);
@@ -343,4 +346,13 @@ describe("subscription (shared cases)", () => {
   it.each(subscriptionCases.delete)("delete notice for $sub.source $sub.status", (c) => { expect(deleteNotice(sub(c))).toBe(c.expect); });
   it.each(subscriptionCases.shown)("shown for $sub.source $sub.status", (c) => { expect(hasSubscription(sub(c))).toBe(c.expect); });
   it.each(subscriptionCases.welcome)("welcome for $sub.source $sub.status", (c) => { expect(welcomeMessage(sub(c), c.price)).toBe(c.expect); });
+});
+
+import { readRomanized, spellsKorean } from "../romanized";
+import romanizedCases from "./romanized.cases.json";
+
+describe("romanized Korean (shared cases)", () => {
+  const words = romanizedCases.words as unknown as Word[];
+  it.each(romanizedCases.read)("reads $text", (c) => { expect(readRomanized(c.text, words)).toBe(c.expect); });
+  it.each(romanizedCases.spells)("$text spells $korean", (c) => { expect(spellsKorean(c.text, c.korean)).toBe(c.expect); });
 });

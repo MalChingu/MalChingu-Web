@@ -16,7 +16,7 @@ import { formatDay, guideDate, guideDayNumber } from "./guideDates";
 import { TaskList } from "./Today";
 import { KoreanText } from "../components/KoreanText";
 import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
-import { pageZoom, useCompact } from "../lib/zoom";
+import { useCompact } from "../lib/zoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
 import { Notebook } from "./Notebook";
 import type { Practice } from "./Flashcards";
@@ -179,20 +179,6 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook
     return () => window.removeEventListener(NEW_NOTE_EVENT, onNew);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guide.id]);
-  // The side column (Days, Translate) stays put while the page scrolls only when it fits in the window, so it never
-  // needs a scrollbar of its own; taller than the window, it scrolls with the page.
-  const side = useRef<HTMLElement>(null);
-  const [sideFits, setSideFits] = useState(true);
-  useEffect(() => {
-    const node = side.current;
-    if (!node) return;
-    const measure = () => setSideFits(node.offsetHeight <= window.innerHeight / pageZoom() - 64);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    window.addEventListener("resize", measure);
-    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, [compact]);
   // Each day lists its words by spelling: built-in words and My Words, each spelling once.
   const mine = useMemo(() => store.myWords.map(customToWord), [store.myWords]);
   const wordsByDay = useMemo(() => new Map(sessions.map((s) => [s.day_number, guideDayWords(s.vocabulary ?? [], mine)])),
@@ -247,7 +233,9 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook
           )}
         </div>
 
-        {!compact && <aside className={`guide-side ${sideFits ? "fits" : ""}`} ref={side}>
+        {/* The side column (Days, Translate) stays beside the page while it scrolls, always: when it's taller than the
+            window, the list of days scrolls inside it, so Translate stays in view (see .guide-side). */}
+        {!compact && <aside className="guide-side">
         <nav className="glass card day-list" aria-label="Days">
           <div className="section-title">Days</div>
           {sessions.map((s) => {

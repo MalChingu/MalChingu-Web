@@ -255,7 +255,7 @@ type Said = { text: string; right: boolean } | { problem: string };
 function CheckRow({ n, item, open, setOpen }: { n: number; item: CheckItem; open: boolean; setOpen: (open: boolean) => void }) {
   const [said, setSaid] = useState<Said | null>(null);
   const onHeard = (heard: Heard) => {
-    const right = heard.said.find((s) => saidRight(s, item.answer));
+    const right = heard.said.find((s) => saidRight(s, item.answer, item.question));
     if (right) setSaid({ text: right, right: true });
     else if (heard.said[0]) setSaid({ text: heard.said[0], right: false });
     else setSaid({ problem: heardNothing(heard) });

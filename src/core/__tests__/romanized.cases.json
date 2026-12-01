@@ -1,0 +1,158 @@
+{
+  "_about": "Romanized Korean typed into Translate: readRomanized(text, words) is the Korean it spells (a form the app knows) or null; spellsKorean(text, korean) says whether a translator's Korean is what the text spelled. The same file is in the iPhone/iPad/Mac app (KTalkTests/romanized-cases.json).",
+  "words": [
+    {
+      "id": "r-1",
+      "hangul": "가다",
+      "romanization": "gada",
+      "meanings": [
+        "to go",
+        "go"
+      ],
+      "pos": "verb",
+      "examples": [],
+      "tenses": {
+        "present": "가요",
+        "past": "갔어요",
+        "future": "갈 거예요"
+      }
+    },
+    {
+      "id": "r-2",
+      "hangul": "여행",
+      "romanization": "yeohaeng",
+      "meanings": [
+        "trip",
+        "travel"
+      ],
+      "pos": "noun",
+      "examples": []
+    },
+    {
+      "id": "r-3",
+      "hangul": "감사합니다",
+      "romanization": "gamsahamnida",
+      "meanings": [
+        "thank you"
+      ],
+      "pos": "phrase",
+      "examples": []
+    },
+    {
+      "id": "r-4",
+      "hangul": "내일",
+      "romanization": "naeil",
+      "meanings": [
+        "tomorrow"
+      ],
+      "pos": "noun",
+      "examples": []
+    },
+    {
+      "id": "r-5",
+      "hangul": "손",
+      "romanization": "son",
+      "meanings": [
+        "hand"
+      ],
+      "pos": "noun",
+      "examples": []
+    },
+    {
+      "id": "r-6",
+      "hangul": "하다",
+      "romanization": "hada",
+      "meanings": [
+        "to do",
+        "do"
+      ],
+      "pos": "verb",
+      "examples": [],
+      "tenses": {
+        "present": "해요",
+        "past": "했어요",
+        "future": "할 거예요"
+      }
+    }
+  ],
+  "read": [
+    {
+      "text": "gayo",
+      "expect": "가요"
+    },
+    {
+      "text": "Gayo",
+      "expect": "가요"
+    },
+    {
+      "text": "yeohaeng",
+      "expect": "여행"
+    },
+    {
+      "text": "kamsahamnida",
+      "expect": "감사합니다"
+    },
+    {
+      "text": "gamsahamnida",
+      "expect": "감사합니다"
+    },
+    {
+      "text": "naeil gayo",
+      "expect": "내일 가요"
+    },
+    {
+      "text": "gal geoyeyo",
+      "expect": "갈 거예요"
+    },
+    {
+      "text": "haesseoyo",
+      "expect": "했어요"
+    },
+    {
+      "text": "son",
+      "expect": null
+    },
+    {
+      "text": "hello",
+      "expect": null
+    },
+    {
+      "text": "to go",
+      "expect": null
+    },
+    {
+      "text": "gayo hello",
+      "expect": null
+    },
+    {
+      "text": "가요",
+      "expect": null
+    },
+    {
+      "text": "",
+      "expect": null
+    }
+  ],
+  "spells": [
+    {
+      "text": "yeohaeng",
+      "korean": "여행",
+      "expect": true
+    },
+    {
+      "text": "kamsahamnida",
+      "korean": "감사합니다",
+      "expect": true
+    },
+    {
+      "text": "hello",
+      "korean": "안녕하세요",
+      "expect": false
+    },
+    {
+      "text": "travel",
+      "korean": "여행",
+      "expect": false
+    }
+  ]
+}

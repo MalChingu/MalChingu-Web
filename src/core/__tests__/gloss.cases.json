@@ -46,6 +46,22 @@
       ],
       "pos": "noun",
       "examples": []
+    },
+    {
+      "id": "c-5",
+      "hangul": "하다",
+      "romanization": "hada",
+      "meanings": [
+        "to do",
+        "do"
+      ],
+      "pos": "verb",
+      "examples": [],
+      "tenses": {
+        "past": "했어요",
+        "present": "해요",
+        "future": "할 거예요"
+      }
     }
   ],
   "cases": [
@@ -423,6 +439,22 @@
         "form": "친구처럼",
         "romanization": "chingucheoreom",
         "meaning": "친구 (friend) + 처럼 · like"
+      }
+    },
+    {
+      "form": "했어요",
+      "gloss": {
+        "form": "했어요",
+        "romanization": "haesseoyo",
+        "meaning": "Past of 하다 · to do"
+      }
+    },
+    {
+      "form": "해요",
+      "gloss": {
+        "form": "해요",
+        "romanization": "haeyo",
+        "meaning": "Present of 하다 · to do"
       }
     }
   ]
