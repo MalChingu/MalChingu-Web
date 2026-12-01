@@ -240,6 +240,10 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - **Check Yourself answers:** a spoken answer is checked against the Korean answer only, without the explanation after
   it ("어제. 오늘, 내일, 어제 and 올해 never take 에." accepts 어제). For a fill-in-the-blank question, the word that goes in
   the blank is right on its own too ("내일" for 내일__ 서울에 갈 거예요), as well as the whole sentence.
+- **Removing a task:** every task (a guide day's and Today's) has a trash at its end: shown on hover with a mouse
+  (web, Mac), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
+  this day on every device.", Remove in red), then deletes just that task for good; the day keeps its goals and other
+  tasks. On the Mac, a task's right-click menu has Remove Task too.
 - **A guide's ⋯ menu (Guide Options):** Edit Title, Change Start Date, Delete Guide (red). Change Start Date picks any
   day within a year either side of today and says "The guide stays N days long: its days, tasks and notes move with
   it." The length itself can't be changed. Web: a sheet with the date field; Android: the date picker dialog (as in

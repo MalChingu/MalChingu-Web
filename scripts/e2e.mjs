@@ -459,6 +459,33 @@ try {
     check(await page.getByRole("alertdialog", { name: "Delete This Guide?" }).isVisible(), `${label}: deleting a guide asks first`);
     await page.getByRole("button", { name: "Cancel" }).click();
     check(await page.getByRole("alertdialog").count() === 0 && db.study_guides.length === 1, `${label}: cancel keeps the guide`);
+    // Remove Task: the trash at the end of a task (on hover with a mouse, faint on a touch screen) asks, then removes
+    // just that task.
+    const practiceRow = page.locator(".guide-main .task", { hasText: "Practice the vocabulary" });
+    const trash = practiceRow.getByRole("button", { name: "Remove task: Practice the vocabulary" });
+    const touchScreen = await page.evaluate(() => matchMedia("(hover: none)").matches);
+    if (touchScreen) {
+      check(Number(await trash.evaluate((el) => getComputedStyle(el).opacity)) > 0.3, `${label}: a task's trash shows on a touch screen`);
+    } else {
+      check(await trash.evaluate((el) => getComputedStyle(el).opacity) === "0", `${label}: a task's trash is hidden until hover`);
+      await practiceRow.hover();
+      await page.waitForTimeout(250);
+      check(await trash.evaluate((el) => getComputedStyle(el).opacity) === "1", `${label}: hovering a task shows its trash`);
+    }
+    if (label === "desktop") {
+      await trash.click();
+      const ask = page.getByRole("alertdialog", { name: "Remove This Task?" });
+      check(await ask.getByText("“Practice the vocabulary” is removed from this day", { exact: false }).isVisible(), "removing a task asks first, naming it");
+      await ask.getByRole("button", { name: "Cancel" }).click();
+      check(await practiceRow.count() === 1 && db.guide_tasks.length === 3, "cancel keeps the task");
+      await trash.click();
+      await ask.getByRole("button", { name: "Remove" }).click();
+      await practiceRow.waitFor({ state: "detached" });
+      await page.waitForTimeout(300);
+      check(db.guide_tasks.length === 2 && !db.guide_tasks.some((t) => t.text === "Practice the vocabulary")
+        && await page.getByRole("checkbox", { name: "Read the greetings list" }).count() > 0,
+        `Remove takes the task off the day and the server, and keeps the others (${db.guide_tasks.map((t) => t.text)})`);
+    }
     await page.screenshot({ path: `screenshots/guide-${label}.png`, fullPage: true });
 
     if (label === "desktop") {

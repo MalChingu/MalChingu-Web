@@ -112,6 +112,8 @@ interface Store {
   /** Deletes several words at once. */
   deleteWords: (ids: string[]) => Promise<void>;
   setTaskDone: (task: GuideTaskRow, done: boolean) => Promise<void>;
+  /** Removes a task from its day for good (the day keeps its other tasks). */
+  removeTask: (task: GuideTaskRow) => Promise<void>;
   deleteGuide: (guide: StudyGuideRow) => Promise<void>;
   renameGuide: (guide: StudyGuideRow, title: string) => Promise<void>;
   /** Moves a guide to start on `start` (YYYY-MM-DD); it keeps its length, and its days move with it. */
@@ -494,6 +496,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (error) setError(`Couldn't update the task: ${error.message}`);
   }, []);
 
+  const removeTask = useCallback(async (task: GuideTaskRow) => {
+    edit("tasks");
+    setData((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== task.id) }));
+    const { error } = await supabase.from("guide_tasks").delete().eq("id", task.id);
+    if (error) setError(`Couldn't remove the task: ${error.message}`);
+  }, []);
+
   /** Adds a note, or saves changes to one (same id). */
   const saveNote = useCallback(async (note: Pick<UserNoteRow, "body" | "guide_id" | "day_number" | "section"> & { id?: string }) => {
     const stamp = now();
@@ -756,7 +765,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     loaded: loadedFor?.user === userID, todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, data, settings, myWords, allWords, findWord,
     progressFor: (id) => progressMap.get(id), progressMap, stats, level, earned, wordOfTheDay,
     dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, deleteWord, deleteWords,
-    setTaskDone, deleteGuide, renameGuide, changeGuideStart, saveNote, deleteNote, saveTranslation, deleteTranslation,
+    setTaskDone, removeTask, deleteGuide, renameGuide, changeGuideStart, saveNote, deleteNote, saveTranslation, deleteTranslation,
     connectorURL: connectorShown ? `${CONNECTOR_BASE_URL}?key=${connectorShown}` : null,
     createConnectorLink, revokeConnectorLink, signInWithApple, signInWithGoogle, signOut, deleteAccount,
     openWord: (word, quizMode = false) => setOpenedWord({ word, quiz: quizMode }),

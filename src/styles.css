@@ -270,6 +270,11 @@ button:disabled { cursor: default; opacity: 0.45; }
 .task-check { flex: none; display: inline-grid; place-items: center; border: 0; background: none; padding: 0; margin-top: -1px; cursor: pointer; }
 .task-text { flex: 1; min-width: 0; cursor: pointer; user-select: text; -webkit-user-select: text; }
 .task.done .task-text { text-decoration: line-through; color: var(--text-2); }
+/* Remove Task: shows on hover (or keyboard focus) with a mouse; always there, faint, on a touch screen. */
+.task-remove { flex: none; margin: -5px -6px -5px 0; color: var(--text-2); opacity: 0; transition: opacity 0.15s; }
+.task:hover .task-remove, .task-remove:focus-visible { opacity: 1; }
+.task-remove:hover, .task-remove:focus-visible { color: var(--red); }
+@media (hover: none) { .task-remove { opacity: 0.5; } }
 /* A faint dot between Korean words; drawn, not part of the text, so copying leaves it out. */
 .kw-gap { position: relative; padding: 0 0.12em; }
 .kw-gap::after { content: "·"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -52%); color: var(--text-3);

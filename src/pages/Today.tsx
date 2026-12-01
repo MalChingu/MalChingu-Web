@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { QuizPanel, QuizResult } from "../components/QuizPanel";
 import { KoreanText } from "../components/KoreanText";
 import { Icon } from "../components/Icon";
-import { Button, Card, KoreanHeadline, Page, PosTag, SectionTitle, SpeakButton, StreakStar } from "../components/ui";
+import { Button, Card, ConfirmDialog, KoreanHeadline, Page, PosTag, SectionTitle, SpeakButton, StreakStar } from "../components/ui";
 import { isFinished } from "../core/quiz";
 import type { GuideSessionRow, GuideTaskRow, StudyGuideRow } from "../core/models";
 import { useStore } from "../lib/store";
@@ -72,9 +73,11 @@ export function selectingIn(el: Element): boolean {
   return !!selection && !selection.isCollapsed && !!selection.anchorNode && el.contains(selection.anchorNode);
 }
 
-/** The circle ticks a task; the text can be selected and copied, and a plain click on it ticks too. */
+/** The circle ticks a task; the text can be selected and copied, and a plain click on it ticks too. The trash at the
+ *  end (on hover with a mouse) removes the task from its day, after asking. */
 export function TaskList({ tasks }: { tasks: GuideTaskRow[] }) {
-  const { setTaskDone } = useStore();
+  const { setTaskDone, removeTask } = useStore();
+  const [removing, setRemoving] = useState<GuideTaskRow | null>(null);
   return (
     <div className="tasks">
       {[...tasks].sort((a, b) => a.position - b.position).map((task) => (
@@ -86,8 +89,17 @@ export function TaskList({ tasks }: { tasks: GuideTaskRow[] }) {
           <span className="task-text" onClick={(e) => { if (!selectingIn(e.currentTarget)) setTaskDone(task, !task.done); }}>
             <KoreanText text={task.text} />
           </span>
+          <button type="button" className="icon-button task-remove" aria-label={`Remove task: ${task.text}`} title="Remove Task"
+            onClick={() => setRemoving(task)}>
+            <Icon name="trash" size={18} />
+          </button>
         </div>
       ))}
+      {removing && (
+        <ConfirmDialog title="Remove This Task?" message={`“${removing.text}” is removed from this day on every device.`}
+          confirmLabel="Remove" onCancel={() => setRemoving(null)}
+          onConfirm={() => { const gone = removing; setRemoving(null); void removeTask(gone); }} />
+      )}
     </div>
   );
 }
