@@ -203,6 +203,10 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   practice mic on the right; line 2 is the answer. Never "The answer is …".
 - Streak star (Today): 70 (px / dp / pt; 56pt in the Mac's page bar), the day count inside at 19% of the star's size
   (15% for three digits).
+- **The Day Streak** (the star, Stats' Day Streak, the practice reminder, the connector) counts days with at least one
+  right answer: Today's quiz, flashcards, a guide's flashcards or a duel. A wrong answer or "I don't know" alone doesn't
+  keep it, but still counts everywhere else in Stats (Days Studied, the last 14 days, words practised, accuracy).
+  Today's practice reminder stays on until today has a right answer.
 - Red dot (13px with a 2px card-coloured ring) means something is waiting. A red count capsule shows how many
   (Friend Requests).
 - Web icons: `components/Icon.tsx` (2px strokes, round caps). Android: Material Rounded (filled) and Outlined (marks).

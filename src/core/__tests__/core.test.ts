@@ -25,8 +25,22 @@ describe("progress recording", () => {
   it("computes stats", () => {
     let p = emptyProgress("x", "t");
     for (let i = 0; i < 5; i++) p = recordOnWord(p, { correct: true, source: "quiz" }, "t");
-    const stats = computeStats([p], [{ ...emptyDay("2026-11-16", "t"), reviews: 5 }], "2026-11-16");
+    const stats = computeStats([p], [{ ...emptyDay("2026-11-16", "t"), reviews: 5, correct: 5 }], "2026-11-16");
     expect(stats).toMatchObject({ dailyStreak: 1, daysStudied: 1, wordsPracticed: 1, wordsMastered: 1, accuracy: 1 });
+  });
+
+  it("keeps the Day Streak only on days with a right answer; every day with answers still counts as studied", () => {
+    const day = (date: string, reviews: number, correct: number, dontKnow = 0) =>
+      ({ ...emptyDay(date, "t"), reviews, correct, dont_know: dontKnow });
+    // Yesterday had a right answer; today only "I don't know": the streak is yesterday's, both days were studied.
+    let stats = computeStats([], [day("2026-11-15", 2, 1), day("2026-11-16", 3, 0, 3)], "2026-11-16");
+    expect(stats).toMatchObject({ dailyStreak: 1, daysStudied: 2 });
+    // A day of only wrong answers or "I don't know" between right days breaks it.
+    stats = computeStats([], [day("2026-11-14", 1, 1), day("2026-11-15", 2, 0, 1), day("2026-11-16", 1, 1)], "2026-11-16");
+    expect(stats).toMatchObject({ dailyStreak: 1, daysStudied: 3 });
+    // Right answers every day keep it going.
+    stats = computeStats([], [day("2026-11-14", 1, 1), day("2026-11-15", 4, 1, 2), day("2026-11-16", 1, 1)], "2026-11-16");
+    expect(stats).toMatchObject({ dailyStreak: 3, daysStudied: 3 });
   });
 });
 

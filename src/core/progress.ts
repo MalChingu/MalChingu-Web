@@ -83,10 +83,15 @@ export function recordOnDay(d: StudyDay, a: Answer, now: string): StudyDay {
   };
 }
 
+/** Whether a day keeps the Day Streak: at least one right answer (Today's quiz, flashcards, a guide's flashcards, a
+ *  duel). A wrong answer or "I don't know" alone still counts in the stats, but not for the streak. */
+export const keepsStreak = (d: StudyDay) => d.correct > 0;
+
 export const attempts = (p: WordProgress) => p.correct + p.wrong;
 export const isMastered = (p: WordProgress) => p.streak >= MASTERY_STREAK;
 
-/** Consecutive studied days ending today, or yesterday so the streak isn't shown broken before today's session. */
+/** Consecutive days (with a right answer, see `keepsStreak`) ending today, or yesterday so the streak isn't shown broken
+ *  before today's session. */
 export function dailyStreak(studied: Set<string>, today: string = dayString()): number {
   let cursor = today;
   if (!studied.has(cursor)) cursor = addDays(cursor, -1);
@@ -115,13 +120,14 @@ export interface Stats {
 
 export function computeStats(progress: WordProgress[], days: StudyDay[], today: string = dayString()): Stats {
   const studied = new Set(days.filter((d) => d.reviews > 0).map((d) => d.day));
+  const streakDays = new Set(days.filter(keepsStreak).map((d) => d.day));
   const totalCorrect = progress.reduce((n, p) => n + p.correct, 0);
   const totalWrong = progress.reduce((n, p) => n + p.wrong, 0);
   const totalDontKnow = progress.reduce((n, p) => n + Math.min(p.dont_know, p.wrong), 0);
   return {
     totalDontKnow,
     totalMissed: totalWrong - totalDontKnow,
-    dailyStreak: dailyStreak(studied, today),
+    dailyStreak: dailyStreak(streakDays, today),
     daysStudied: studied.size,
     wordsPracticed: progress.filter((p) => attempts(p) > 0).length,
     wordsMastered: progress.filter(isMastered).length,
