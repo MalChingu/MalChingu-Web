@@ -115,9 +115,9 @@ interface Store {
   /** Removes a task from its day for good (the day keeps its other tasks). */
   removeTask: (task: GuideTaskRow) => Promise<void>;
   deleteGuide: (guide: StudyGuideRow) => Promise<void>;
-  renameGuide: (guide: StudyGuideRow, title: string) => Promise<void>;
-  /** Moves a guide to start on `start` (YYYY-MM-DD); it keeps its length, and its days move with it. */
-  changeGuideStart: (guide: StudyGuideRow, start: string) => Promise<void>;
+  /** Edit Guide: a new title and/or start date (YYYY-MM-DD), saving only what changed. The guide keeps its length; its
+   *  days move with the start. */
+  editGuide: (guide: StudyGuideRow, change: { title: string; start: string }) => Promise<void>;
   connectorURL: string | null;
   createConnectorLink: () => Promise<void>;
   revokeConnectorLink: () => Promise<void>;
@@ -553,23 +553,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await refresh();
   }, [refresh]);
 
-  const renameGuide = useCallback(async (guide: StudyGuideRow, title: string) => {
-    const name = title.trim().slice(0, 300);
-    if (!name || name === guide.title) return;
+  const editGuide = useCallback(async (guide: StudyGuideRow, change: { title: string; start: string }) => {
+    const patch: Partial<Pick<StudyGuideRow, "title" | "start_date">> = {};
+    const title = change.title.trim().slice(0, 300);
+    if (title && title !== guide.title) patch.title = title;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(change.start) && change.start !== guide.start_date) patch.start_date = change.start;
+    if (!Object.keys(patch).length) return;
     const stamp = now();
     edit("guides");
-    setData((d) => ({ ...d, guides: d.guides.map((g) => g.id === guide.id ? { ...g, title: name, updated_at: stamp } : g) }));
-    const { error } = await supabase.from("study_guides").update({ title: name, updated_at: stamp }).eq("id", guide.id);
-    if (error) setError(`Couldn't rename the guide: ${error.message}`);
-  }, []);
-
-  const changeGuideStart = useCallback(async (guide: StudyGuideRow, start: string) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start === guide.start_date) return;
-    const stamp = now();
-    edit("guides");
-    setData((d) => ({ ...d, guides: d.guides.map((g) => g.id === guide.id ? { ...g, start_date: start, updated_at: stamp } : g) }));
-    const { error } = await supabase.from("study_guides").update({ start_date: start, updated_at: stamp }).eq("id", guide.id);
-    if (error) setError(`Couldn't change the start date: ${error.message}`);
+    setData((d) => ({ ...d, guides: d.guides.map((g) => g.id === guide.id ? { ...g, ...patch, updated_at: stamp } : g) }));
+    const { error } = await supabase.from("study_guides").update({ ...patch, updated_at: stamp }).eq("id", guide.id);
+    if (error) setError(`Couldn't save the guide: ${error.message}`);
   }, []);
 
   // One link per account: a new one can only be made once the current one is turned off.
@@ -765,7 +759,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     loaded: loadedFor?.user === userID, todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, data, settings, myWords, allWords, findWord,
     progressFor: (id) => progressMap.get(id), progressMap, stats, level, earned, wordOfTheDay,
     dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, deleteWord, deleteWords,
-    setTaskDone, removeTask, deleteGuide, renameGuide, changeGuideStart, saveNote, deleteNote, saveTranslation, deleteTranslation,
+    setTaskDone, removeTask, deleteGuide, editGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
     connectorURL: connectorShown ? `${CONNECTOR_BASE_URL}?key=${connectorShown}` : null,
     createConnectorLink, revokeConnectorLink, signInWithApple, signInWithGoogle, signOut, deleteAccount,
     openWord: (word, quizMode = false) => setOpenedWord({ word, quiz: quizMode }),

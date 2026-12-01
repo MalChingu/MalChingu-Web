@@ -244,10 +244,11 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   (web, Mac), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
   this day on every device.", Remove in red), then deletes just that task for good; the day keeps its goals and other
   tasks. On the Mac, a task's right-click menu has Remove Task too.
-- **A guide's ⋯ menu (Guide Options):** Edit Title, Change Start Date, Delete Guide (red). Change Start Date picks any
-  day within a year either side of today and says "The guide stays N days long: its days, tasks and notes move with
-  it." The length itself can't be changed. Web: a sheet with the date field; Android: the date picker dialog (as in
-  Create Guide), with Save; Apple: a sheet with the calendar picker and Save.
+- **A guide's ⋯ menu (Guide Options):** Edit Guide, Delete Guide (red). Edit Guide is one sheet with the Title and
+  the Start date, and Save (✓ on Android), with no explanation text. Start is any day within a year either side of
+  today; the guide's length can't change, and its days move with the start. Web: a sheet with the title field and the
+  date row; Android: the title field and a Start row that opens the date picker; Apple: the title field and the
+  compact date picker.
 
 ## 10. Splash (iPhone, iPad, Mac, Android)
 

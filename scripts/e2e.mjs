@@ -432,28 +432,36 @@ try {
     await page.locator(".day-item").first().click();
     check(await page.getByRole("heading", { name: "Greetings", exact: true }).isVisible(), `${label}: day list switches day`);
     await page.getByRole("button", { name: "Guide Options" }).click();
-    check(await page.getByRole("menuitem", { name: "Edit Title" }).isVisible(), `${label}: the ⋯ menu offers Edit Title`);
-    // Change Start Date: the guide moves (its length can't change), and moving it back works too.
-    await page.getByRole("menuitem", { name: "Change Start Date" }).click();
-    const moveSheet = page.getByRole("dialog", { name: "Change Start Date" });
-    await moveSheet.waitFor();
+    const menuItems = await page.getByRole("menuitem").allInnerTexts();
+    check(JSON.stringify(menuItems.map((t) => t.trim())) === JSON.stringify(["Edit Guide", "Delete Guide"]),
+      `${label}: the ⋯ menu is Edit Guide and Delete Guide (${JSON.stringify(menuItems)})`);
+    // Edit Guide: the title and the start date in one sheet, with no explanation; the length stays.
+    await page.getByRole("menuitem", { name: "Edit Guide" }).click();
+    const editSheet = page.getByRole("dialog", { name: "Edit Guide" });
+    await editSheet.waitFor();
+    const originalTitle = db.study_guides[0].title;
     const nextWeek = new Date(Date.parse(today + "T12:00:00Z") + 7 * 86_400_000).toISOString().slice(0, 10);
-    check(await moveSheet.getByRole("button", { name: "Save" }).isDisabled() && await moveSheet.getByText("The guide stays 2 days long", { exact: false }).isVisible(),
-      `${label}: Change Start Date shows the length, and Save waits for a new date`);
-    await moveSheet.getByLabel("Start date").fill(nextWeek);
-    await moveSheet.getByRole("button", { name: "Save" }).click();
-    await moveSheet.waitFor({ state: "detached" });
+    check(await editSheet.getByLabel("Guide title").inputValue() === originalTitle && await editSheet.getByLabel("Start date").inputValue() === today,
+      `${label}: Edit Guide starts with the guide's title and start date`);
+    check(await editSheet.getByRole("button", { name: "Save" }).isDisabled(), `${label}: Save waits for a change`);
+    check(!/stays|move with it|–/.test(await editSheet.innerText()), `${label}: Edit Guide has no explanation text`);
+    await editSheet.getByLabel("Guide title").fill("Travel Basics Edited");
+    await editSheet.getByLabel("Start date").fill(nextWeek);
+    await editSheet.getByRole("button", { name: "Save" }).click();
+    await editSheet.waitFor({ state: "detached" });
     await page.waitForTimeout(300);
-    check(db.study_guides[0].start_date === nextWeek && db.study_guides[0].total_days === 2,
-      `${label}: Save moves the guide's start to ${nextWeek}, and it stays 2 days (${db.study_guides[0].start_date}, ${db.study_guides[0].total_days})`);
+    check(db.study_guides[0].title === "Travel Basics Edited" && db.study_guides[0].start_date === nextWeek && db.study_guides[0].total_days === 2
+      && await page.getByRole("heading", { name: "Travel Basics Edited" }).isVisible(),
+      `${label}: Save changes the title and the start together, and the guide stays 2 days (${db.study_guides[0].title}, ${db.study_guides[0].start_date}, ${db.study_guides[0].total_days})`);
     await page.getByRole("button", { name: "Guide Options" }).click();
-    await page.getByRole("menuitem", { name: "Change Start Date" }).click();
-    await moveSheet.waitFor();
-    await moveSheet.getByLabel("Start date").fill(today);
-    await moveSheet.getByRole("button", { name: "Save" }).click();
-    await moveSheet.waitFor({ state: "detached" });
+    await page.getByRole("menuitem", { name: "Edit Guide" }).click();
+    await editSheet.waitFor();
+    await editSheet.getByLabel("Guide title").fill(originalTitle);
+    await editSheet.getByLabel("Start date").fill(today);
+    await editSheet.getByRole("button", { name: "Save" }).click();
+    await editSheet.waitFor({ state: "detached" });
     await page.waitForTimeout(300);
-    check(db.study_guides[0].start_date === today, `${label}: and back to today`);
+    check(db.study_guides[0].title === originalTitle && db.study_guides[0].start_date === today, `${label}: and back again`);
     await page.getByRole("button", { name: "Guide Options" }).click();
     await page.getByRole("menuitem", { name: "Delete Guide" }).click();
     check(await page.getByRole("alertdialog", { name: "Delete This Guide?" }).isVisible(), `${label}: deleting a guide asks first`);
@@ -733,7 +741,7 @@ try {
     await page.getByRole("button", { name: /Travel Basics/ }).click();
     await audit("Guide detail", "guide"); await width("Guide detail");
     await page.getByRole("button", { name: "Guide Options" }).click();
-    check(await page.getByRole("menuitem", { name: "Edit Title" }).isVisible(), `${scheme}: the ⋯ menu offers Edit Title`);
+    check(await page.getByRole("menuitem", { name: "Edit Guide" }).isVisible(), `${scheme}: the ⋯ menu offers Edit Guide`);
     await page.getByRole("menuitem", { name: "Delete Guide" }).click();
     await audit("Delete confirmation", "confirm");
     await page.getByRole("button", { name: "Cancel" }).click();

@@ -168,8 +168,7 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook
   const dayNumbers = sessions.map((s) => s.day_number);
   const [selected, setSelected] = useState(() => startingDay(guide, dayNumbers));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const [renaming, setRenaming] = useState(false);
-  const [moving, setMoving] = useState(false);
+  const [editing, setEditing] = useState(false);
   // Alt+N inside a guide: a new note for this guide and the day you're reading.
   const dayRef = useRef<number | null>(null);
   useEffect(() => {
@@ -195,8 +194,7 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook
   return (
     <Page title={guide.title} back={{ label: "Back to Study Guides", onClick: onBack }} actions={
       <ActionMenu label="Guide Options" actions={[
-        { label: "Edit Title", icon: "pencil", onSelect: () => setRenaming(true) },
-        { label: "Change Start Date", icon: "calendar", onSelect: () => setMoving(true) },
+        { label: "Edit Guide", icon: "pencil", onSelect: () => setEditing(true) },
         { label: "Delete Guide", icon: "trash", destructive: true, onSelect: () => setConfirmingDelete(true) },
       ]} />
     }>
@@ -282,51 +280,32 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook
           confirmLabel="Delete Guide" onCancel={() => setConfirmingDelete(false)}
           onConfirm={() => { setConfirmingDelete(false); store.deleteGuide(guide); onBack(); }} />
       )}
-      {renaming && <RenameGuideSheet guide={guide} onClose={() => setRenaming(false)} />}
-      {moving && <StartDateSheet guide={guide} onClose={() => setMoving(false)} />}
+      {editing && <EditGuideSheet guide={guide} onClose={() => setEditing(false)} />}
     </Page>
   );
 }
 
-/** Edit a guide's title (up to 40 characters show well on a phone). */
-function RenameGuideSheet({ guide, onClose }: { guide: StudyGuideRow; onClose: () => void }) {
+/** Edit Guide: the title and the start date together. The start can be any day within a year either side of today;
+ *  the guide keeps its length, and its days, tasks and notes move with it. */
+function EditGuideSheet({ guide, onClose }: { guide: StudyGuideRow; onClose: () => void }) {
   const store = useStore();
   const [title, setTitle] = useState(guide.title);
-  const save = () => { if (title.trim()) { void store.renameGuide(guide, title); onClose(); } };
+  const [start, setStart] = useState(guide.start_date);
+  const today = dayString();
+  const changed = title.trim() !== guide.title || start !== guide.start_date;
+  const save = () => { if (title.trim() && changed) { void store.editGuide(guide, { title, start }); onClose(); } };
   return (
-    <Sheet title="Edit Title" onClose={onClose}>
+    <Sheet title="Edit Guide" onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <input className="text-input sheet-input" value={title} aria-label="Guide title" autoFocus maxLength={300}
           onChange={(e) => setTitle(e.target.value)} onFocus={(e) => e.currentTarget.select()} />
-        <Button type="submit" kind="prominent" full large disabled={!title.trim() || title.trim() === guide.title}>Save</Button>
-        <Button full onClick={onClose}>Cancel</Button>
-      </form>
-    </Sheet>
-  );
-}
-
-/** Change a guide's start date. Its length can't change: the days keep their tasks and notes and move with it. Any day
- *  within a year either side of today (an earlier one for a guide already started). */
-function StartDateSheet({ guide, onClose }: { guide: StudyGuideRow; onClose: () => void }) {
-  const store = useStore();
-  const [start, setStart] = useState(guide.start_date);
-  const today = dayString();
-  const end = addDays(start, Math.max(guide.total_days, 1) - 1);
-  const save = () => { void store.changeGuideStart(guide, start); onClose(); };
-  return (
-    <Sheet title="Change Start Date" onClose={onClose}>
-      <form className="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <Card>
           <label className="form-row"><span>Start</span>
             <input type="date" value={start} min={addDays(today, -365)} max={addDays(today, 365)} aria-label="Start date"
               onChange={(e) => e.target.value && setStart(e.target.value)} />
           </label>
-          <p className="small muted start-date-range">
-            {formatDay(start)} – {formatDay(end)}. The guide stays {guide.total_days} {guide.total_days === 1 ? "day" : "days"} long:
-            its days, tasks and notes move with it.
-          </p>
         </Card>
-        <Button type="submit" kind="prominent" full large disabled={start === guide.start_date}>Save</Button>
+        <Button type="submit" kind="prominent" full large disabled={!title.trim() || !changed}>Save</Button>
         <Button full onClick={onClose}>Cancel</Button>
       </form>
     </Sheet>
