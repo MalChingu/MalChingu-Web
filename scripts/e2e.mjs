@@ -899,7 +899,8 @@ try {
     await page.getByRole("button", { name: "Delete 1 Word" }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await page.getByRole("heading", { name: "My Words" }).waitFor();
-    await page.waitForLoadState("networkidle");
+    // The list updates at once; wait for the delete itself to reach the (fake) server.
+    for (let i = 0; i < 50 && db.custom_words.length === 2; i++) await page.waitForTimeout(100);
     const gone = savedWords.filter((w) => !db.custom_words.some((k) => k.id === w.id)).map((w) => w.hangul);
     check(gone.length === 1 && gone[0] === "바다", `only the selected word is deleted (${gone})`);
     check(await page.getByText("역").first().isVisible() && await page.getByRole("checkbox").count() === 0,
