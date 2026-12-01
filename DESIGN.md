@@ -163,7 +163,7 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     allow taking up an outside payment);
   - **App Store:** Apple apps: **Manage** opens Apple's subscription settings (the system sheet on iPhone and iPad, the
     App Store's Subscriptions page on the Mac), with no line about it. Web and Android: "Manage through Apple Account"
-    in small muted text under the status line;
+    in small muted text under the status line, also once it's set to end (it's resumed there too);
   - **Cancel asks first:** "Cancel Korimal Pro?", when Pro ends ("You keep Pro until Dec 27, then your account goes
     back to free. You won't be charged again." / "Your free trial ends Dec 4 and you won't be charged."), then Keep Pro
     and a red Cancel Pro. A website subscription ends with the paid period; a trial ends without a charge. No pause.

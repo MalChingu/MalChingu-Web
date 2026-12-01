@@ -116,7 +116,8 @@ export function SubscriptionSettings() {
         <p className="small muted subscription-line">
           {subscriptionLine(sub, stripe && sub.interval ? priceText(sub.interval) : null)}
         </p>
-        {!stripe && !sub.cancelAtPeriodEnd && <p className="small muted subscription-apple">{APPLE_CANCEL_STEPS}</p>}
+        {/* An App Store subscription is managed (or resumed) in the Apple Account, also once it's set to end. */}
+        {!stripe && <p className="small muted subscription-apple">{APPLE_CANCEL_STEPS}</p>}
         {error && <p className="small error" role="alert">{error}</p>}
       </div>
       {/* Beside the text on a wide screen, centred under it on a phone. */}

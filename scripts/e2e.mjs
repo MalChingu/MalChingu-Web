@@ -1308,6 +1308,13 @@ try {
     await page.screenshot({ path: "screenshots/delete-apple-subscription.png" });
     await page.keyboard.press("Escape");
     await deleting.waitFor({ state: "detached" });
+    // Cancelled in Apple's settings (it won't renew): still managed (or resumed) in the Apple Account, so the line stays.
+    SUBSCRIPTION = { ...SUBSCRIPTION, cancel_at_period_end: true };
+    await page.reload();
+    await page.getByRole("radio", { name: "Settings", exact: true }).click();
+    await settings.waitFor();
+    check(await subLine.innerText() === "Ends Nov 28. It won't renew." && await settings.getByText(appleSteps).isVisible(),
+      `Settings, App Store subscription set to end: "Manage through Apple Account" still shows (${await subLine.innerText()})`);
 
     // A phone (no sidebar): the card in Profile, with the renewal date once the trial is over; Settings has the controls.
     SUBSCRIPTION = { source: "stripe", status: "active", interval: "month", renews_at: "2026-12-27T12:00:00Z", trial_available: false };
