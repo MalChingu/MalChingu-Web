@@ -350,7 +350,8 @@ function AddFriendSheet({ onClose }: { onClose: () => void }) {
         const rows = await store.searchUsers(handle);
         if (live) setResults(rows);
       } catch (e) {
-        if (live) setMessage({ text: `Couldn't search: ${(e as Error).message}`, good: false });
+        console.warn("Korimal: search", e);
+        if (live) setMessage({ text: "Couldn't search. Please try again.", good: false });
       } finally {
         if (live) setSearching(false);
       }

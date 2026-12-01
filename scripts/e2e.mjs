@@ -29,6 +29,10 @@ let PLAN = "free";
 let SUBSCRIPTION = {};
 let billingCalls = [];
 let CHECKOUT_ERROR = null;
+/** The account was deleted on another device: Supabase Auth says the user doesn't exist, and saves fail. */
+let USER_GONE = false;
+/** Saves fail as if the account's rows had nowhere to point (a foreign key on user_id). */
+let SAVES_FAIL_FK = false;
 
 /** The stand-in database. */
 const db = {
@@ -72,7 +76,15 @@ async function fakeSupabase(route) {
   const request = route.request();
   const url = new URL(request.url());
   const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+  if (url.pathname === "/auth/v1/user" && USER_GONE) {
+    return json({ code: 403, error_code: "user_not_found", msg: "User from sub claim in JWT does not exist" }, 403);
+  }
   if (url.pathname.startsWith("/auth/v1/")) return json({});
+  if (SAVES_FAIL_FK && url.pathname.startsWith("/rest/v1/") && ["POST", "PATCH"].includes(request.method())
+    && !url.pathname.startsWith("/rest/v1/rpc/")) {
+    const table = url.pathname.split("/").pop();
+    return json({ code: "23503", message: `insert or update on table "${table}" violates foreign key constraint "${table}_user_id_fkey"` }, 409);
+  }
   if (url.pathname === "/rest/v1/rpc/rotate_connector_token") {
     // Like the real function: one link per account, so a second one is refused.
     if (db.connector_tokens.length) return json({ code: "P0001", message: "A connector link is already active. Turn it off first to create a new one." }, 400);
@@ -878,6 +890,48 @@ try {
     await context.close();
   }
 
+  // The account was deleted on another device. Opening the app here (its sign-in still saved, no username on the
+  // server any more) goes to the sign-in page, not onboarding, with no error; so does a save refused because the
+  // account is gone.
+  {
+    const savedProfiles = db.public_profiles;
+    db.public_profiles = [];
+    USER_GONE = true;
+    let context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value); } }, JSON.stringify(session));
+    let page = await context.newPage();
+    await page.goto("http://localhost:4173/#today");
+    await page.getByRole("button", { name: "Sign in with Google" }).waitFor({ timeout: 15000 });
+    check(await page.getByText("What should we call you?").count() === 0 && await page.locator(".toast").count() === 0
+      && await page.getByText(/violates|foreign key|Sync failed/i).count() === 0,
+      "deleted on another device: opening the app goes to sign-in, not onboarding, with no error");
+    check(await page.evaluate(() => localStorage.getItem("sb-nxlsnpzfbazwlccxtwpt-auth-token")) === null,
+      "deleted on another device: this browser's saved sign-in is cleared");
+    await context.close();
+    USER_GONE = false;
+    db.public_profiles = savedProfiles;
+
+    // Signed in and set up; then the account is deleted elsewhere and the next save is refused.
+    context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value); } }, JSON.stringify(session));
+    page = await context.newPage();
+    await page.goto("http://localhost:4173/#today");
+    await page.getByRole("checkbox", { name: "Read the greetings list" }).waitFor({ timeout: 15000 });
+    USER_GONE = true;
+    SAVES_FAIL_FK = true;
+    await page.getByRole("checkbox", { name: "Read the greetings list" }).click();
+    await page.getByRole("button", { name: "Sign in with Google" }).waitFor({ timeout: 8000 });
+    check(await page.locator(".toast").count() === 0 && await page.getByText(/violates|foreign key|Couldn't/i).count() === 0,
+      "a save refused because the account is gone: sign-in, with no error");
+    USER_GONE = false;
+    SAVES_FAIL_FK = false;
+    await context.close();
+  }
+
   // My Words: select several words and delete them together.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -1100,7 +1154,8 @@ try {
       && await editor.locator('[role="radio"][aria-checked="true"]').count() === 1, "pro: the upload tile shows the photo, chosen instead of a preset");
     await page.screenshot({ path: "screenshots/edit-profile-pro.png" });
     await editor.getByRole("button", { name: "Save" }).click();
-    await page.waitForLoadState("networkidle");
+    // Wait for the save itself to reach the (fake) server, not just for the network to go quiet.
+    for (let i = 0; i < 50 && db.profiles[0].avatar === before; i++) await page.waitForTimeout(100);
     const photo = db.profiles[0].avatar ?? "";
     check(photo.startsWith("/9j/") && photo.length < 24000, `pro: the photo is saved as a small JPEG (${photo.length} characters)`);
     check((await page.locator(".profile-card img.avatar").getAttribute("src")).startsWith("data:image/jpeg"), "pro: the profile card shows the photo");
@@ -1168,31 +1223,43 @@ try {
       await page.getByRole("button", { name: "Delete Account" }).boundingBox()];
     check(blockedBox.y < subBox.y && subBox.y + subBox.height <= deleteBox.y && await subLine.innerText() === "Free trial until Dec 4, then $49.99/year.",
       `Settings → Account: the subscription sits between Blocked and Delete Account, with where it stands (${await subLine.innerText()})`);
+    // The renewing icon, the title with its line lined up under the title's text, and Manage and Cancel on the right.
+    const subLayout = await settings.evaluate((el) => {
+      const box = (q) => el.querySelector(q).getBoundingClientRect();
+      const [title, line, buttons, row] = [box(".subscription-title"), box(".subscription-line"), box(".subscription-buttons"), el.getBoundingClientRect()];
+      return { aligned: Math.abs(title.left - line.left) < 1, right: Math.abs(buttons.right - row.right) < 2 && buttons.left > title.right,
+        beside: buttons.top < line.bottom && buttons.bottom > title.top,
+        icon: el.querySelector(".subscription-icon path")?.getAttribute("d")?.startsWith("M20 11a8") ?? false };
+    });
+    check(subLayout.aligned && subLayout.right && subLayout.beside && subLayout.icon,
+      `wide screen: the line sits under the title's text, Manage and Cancel are on the right beside them, and the icon renews (${JSON.stringify(subLayout)})`);
+    check(JSON.stringify(await settings.getByRole("button").allInnerTexts()) === JSON.stringify(["Manage", "Cancel"]),
+      "the buttons say Manage and Cancel, without \"Subscription\"");
     await settings.scrollIntoViewIfNeeded();
     await page.screenshot({ path: "screenshots/settings-subscription.png" });
-    // Cancel Subscription asks first: Keep Pro changes nothing.
-    await settings.getByRole("button", { name: "Cancel Subscription" }).click();
+    // Cancel asks first: Keep Pro changes nothing.
+    await settings.getByRole("button", { name: "Cancel", exact: true }).click();
     const confirm = page.getByRole("alertdialog", { name: "Cancel Korimal Pro?" });
     await confirm.waitFor();
     check(await confirm.getByText("Your free trial ends Dec 4 and you won't be charged.").isVisible()
       && await confirm.getByRole("button", { name: "Keep Pro" }).isVisible(),
-      "Cancel Subscription asks first: the trial ends without a charge, with Keep Pro");
+      "Cancel asks first: the trial ends without a charge, with Keep Pro");
     await page.waitForTimeout(250);   // it has finished rising in
     const oneLine = await confirm.evaluate((el) => [...el.querySelectorAll(".confirm-buttons .button")].every((b) => b.getBoundingClientRect().height <= 48));
-    check(oneLine, "the dialog's Keep Pro and Cancel Subscription each fit on one line");
+    check(oneLine, "the dialog's Keep Pro and Cancel Pro each fit on one line");
     await page.screenshot({ path: "screenshots/cancel-subscription.png" });
     await confirm.getByRole("button", { name: "Keep Pro" }).click();
     await confirm.waitFor({ state: "detached" });
     check(!billingCalls.some((c) => c.route === "cancel"), "Keep Pro cancels nothing");
-    await settings.getByRole("button", { name: "Cancel Subscription" }).click();
-    await confirm.getByRole("button", { name: "Cancel Subscription" }).click();
-    await settings.getByRole("button", { name: "Resume Subscription" }).waitFor({ timeout: 8000 });
+    await settings.getByRole("button", { name: "Cancel", exact: true }).click();
+    await confirm.getByRole("button", { name: "Cancel Pro" }).click();
+    await settings.getByRole("button", { name: "Resume" }).waitFor({ timeout: 8000 });
     check(billingCalls.at(-1).route === "cancel" && await subLine.innerText() === "Free trial, ends Dec 4. It won't renew.",
-      `cancelled: billing/cancel, then the line says it won't renew and Resume Subscription shows (${await subLine.innerText()})`);
-    await settings.getByRole("button", { name: "Resume Subscription" }).click();
-    await settings.getByRole("button", { name: "Cancel Subscription" }).waitFor({ timeout: 8000 });
+      `cancelled: billing/cancel, then the line says it won't renew and Resume shows (${await subLine.innerText()})`);
+    await settings.getByRole("button", { name: "Resume" }).click();
+    await settings.getByRole("button", { name: "Cancel", exact: true }).waitFor({ timeout: 8000 });
     check(billingCalls.at(-1).route === "resume" && await subLine.innerText() === "Free trial until Dec 4, then $49.99/year.",
-      "Resume Subscription: billing/resume, and it renews again");
+      "Resume: billing/resume, and it renews again");
     // Delete Account says a website subscription goes with the account.
     await page.getByRole("button", { name: "Delete Account" }).click();
     const deleting = page.getByRole("dialog", { name: "Delete Your Account?" });
@@ -1201,9 +1268,9 @@ try {
       "Delete Account: a website subscription is cancelled straight away, and it says so");
     await page.keyboard.press("Escape");
     await deleting.waitFor({ state: "detached" });
-    // Manage Subscription (card, invoices, monthly or yearly) is Stripe's portal.
-    await Promise.all([page.waitForURL(/billing\.stripe\.com/), settings.getByRole("button", { name: "Manage Subscription" }).click()]);
-    check(billingCalls.at(-1).route === "portal", "Manage Subscription opens Stripe's portal through the billing function");
+    // Manage (card, invoices, monthly or yearly) is Stripe's portal.
+    await Promise.all([page.waitForURL(/billing\.stripe\.com/), settings.getByRole("button", { name: "Manage" }).click()]);
+    check(billingCalls.at(-1).route === "portal", "Manage opens Stripe's portal through the billing function");
 
     // A cancelled checkout shows nothing. Pro given by hand has no subscription to show (wide screens leave it to the sidebar).
     await page.goto("http://localhost:4173/?checkout=cancel#profile");
@@ -1221,7 +1288,7 @@ try {
     // Bought in the iPhone/iPad/Mac app (the App Store): About still has no card on a wide screen. Settings has the
     // renewal (no price: the App Store charges each country its own) and where to cancel it (only Apple can), and
     // Delete Account warns that it keeps billing.
-    const appleSteps = "Cancel it on your iPhone or iPad in Settings → your name → Subscriptions, or on a Mac in the App Store → your name → Account Settings → Subscriptions.";
+    const appleSteps = "Manage through Apple Account";
     SUBSCRIPTION = { source: "apple", status: "active", interval: "year", renews_at: "2027-11-28T12:00:00Z", trial_available: false };
     await page.reload();
     await page.locator(".tabs .pro-badge").waitFor({ timeout: 15000 });
@@ -1253,9 +1320,16 @@ try {
     await page.screenshot({ path: "screenshots/profile-subscription-phone.png" });
     await page.getByRole("radio", { name: "Settings", exact: true }).click();
     await settings.waitFor();
-    const buttonsFit = await settings.evaluate((el) => [...el.querySelectorAll("button")].every((b) => b.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1));
-    check(buttonsFit && await settings.getByRole("button", { name: "Cancel Subscription" }).isVisible(),
-      "phone, Settings: Manage and Cancel Subscription fit inside the card");
+    const phoneLayout = await settings.evaluate((el) => {
+      const row = el.getBoundingClientRect();
+      const buttons = el.querySelector(".subscription-buttons").getBoundingClientRect();
+      const text = el.querySelector(".subscription-text").getBoundingClientRect();
+      return { fit: [...el.querySelectorAll("button")].every((b) => b.getBoundingClientRect().right <= row.right + 1),
+        under: buttons.top >= text.bottom - 1,
+        centred: Math.abs((buttons.left + buttons.right) / 2 - (row.left + row.right) / 2) < 3 };
+    });
+    check(phoneLayout.fit && phoneLayout.under && phoneLayout.centred && await settings.getByRole("button", { name: "Cancel", exact: true }).isVisible(),
+      `phone, Settings: Manage and Cancel are centred under the text and fit inside the card (${JSON.stringify(phoneLayout)})`);
     await settings.scrollIntoViewIfNeeded();
     await page.screenshot({ path: "screenshots/settings-subscription-phone.png" });
     PLAN = "free";

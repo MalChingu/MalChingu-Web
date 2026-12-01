@@ -106,7 +106,9 @@ export function App() {
   if (!store.session) return <div className="app-background"><SignIn /></div>;
   // Signed in, but whether the account still needs setting up isn't known yet (or it does, and its data is still on its
   // way): wait here instead of showing the app for a moment first. A check that fails (offline) falls back to the app.
-  if ((store.username === undefined && !store.friendsLoaded) || (store.username === null && !store.loaded)) {
+  // No username can also mean the account was deleted on another device: onboarding waits until the server has said it
+  // still exists (if not, it signs out to the sign-in page instead).
+  if ((store.username === undefined && !store.friendsLoaded) || (store.username === null && (!store.loaded || !store.accountChecked))) {
     return <div className="app-background loading-screen checking-setup" aria-busy="true"><LoadingSpinner /></div>;
   }
   // First sign-in: name, username and picture before anything else.

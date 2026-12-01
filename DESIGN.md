@@ -132,9 +132,12 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   - the apps add Restore Purchases and the Terms and Privacy links at the very bottom (App Review asks for them), and
     show the App Store's price for the person's country;
   - the Pro badge on hover: just what Pro adds.
-- **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet: features, then checkout. The price
-  part (the terms, the price and the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the
-  tabs at the bottom follow, and tapping one slides to it. Start Free Trial buys whichever is showing.
+- **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
+  screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
+  the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
+  tapping one slides to it. Start Free Trial buys whichever is showing.
+- **Upgrade to Pro on the Mac sidebar:** pointing at it shows the preview; a click closes the preview and opens the
+  checkout popover once it has closed (re-opening a closing popover does nothing), and hovering can't close checkout.
 - **Upgrade sheet (Android):** the same as the web's clicked popup, in a sheet, with the full-width Start Free Trial,
   and the price part swiping between Monthly and Yearly like the iPhone's. Start Free Trial opens
   Stripe's checkout in a browser tab ("Opening Checkout…" meanwhile) and the sheet closes; Stripe comes back to
@@ -149,25 +152,35 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   iPhone, iPad or Mac." for an App Store one, or "No limit on study guides." for Pro given by hand. No buttons. App
   Store lines have no price on the web (the App Store charges each country its own).
 - **Subscription (Profile → Settings → Account):** between Blocked and Delete Account, only while there's a
-  subscription that hasn't ended. A "Subscription" row (seal icon), the same status line, then by where it was bought:
-  - **Stripe (the website):** web: compact glass Manage Subscription (Stripe's portal: card, invoices, monthly or
-    yearly) and Cancel Subscription, or Resume Subscription once it's set to end. Android: the same (the portal opens
-    in a browser tab); without Stripe checkout in the build, Cancel Subscription only. Apple apps: Cancel Subscription
-    only (no Resume or portal there: App Review doesn't allow taking up an outside payment);
-  - **App Store:** Apple apps: Cancel Subscription opens Apple's subscription settings (the system sheet on iPhone and
-    iPad, the App Store's Subscriptions page on the Mac). Web and Android: the steps, in small muted text ("Cancel it
-    on your iPhone or iPad in Settings → your name → Subscriptions, or on a Mac in the App Store → your name → Account
-    Settings → Subscriptions.");
-  - **Cancel Subscription asks first:** "Cancel Korimal Pro?", when Pro ends ("You keep Pro until Dec 27, then your
-    account goes back to free. You won't be charged again." / "Your free trial ends Dec 4 and you won't be charged."),
-    then Keep Pro and a red Cancel Subscription. A website subscription ends with the paid period; a trial ends without
-    a charge. No pause.
+  subscription that hasn't ended. The recurring icon (circular arrows: web `repeat`, Apple
+  `arrow.triangle.2.circlepath`, Android `Autorenew`), then "Subscription" with the status line under it, lined up
+  with the title's text (not the icon). The buttons sit on the right, centred against the title and line, on larger
+  screens (the web wider than a phone, iPad, Mac, Android tablets), and centred under the text on phones. Buttons never
+  say "Subscription":
+  - **Stripe (the website):** web: compact glass **Manage** (Stripe's portal: card, invoices, monthly or yearly) and
+    **Cancel**, or **Resume** once it's set to end. Android: the same (the portal opens in a browser tab); without
+    Stripe checkout in the build, Cancel only. Apple apps: Cancel only (no Resume or portal there: App Review doesn't
+    allow taking up an outside payment);
+  - **App Store:** Apple apps: **Manage** opens Apple's subscription settings (the system sheet on iPhone and iPad, the
+    App Store's Subscriptions page on the Mac), with no line about it. Web and Android: "Manage through Apple Account"
+    in small muted text under the status line;
+  - **Cancel asks first:** "Cancel Korimal Pro?", when Pro ends ("You keep Pro until Dec 27, then your account goes
+    back to free. You won't be charged again." / "Your free trial ends Dec 4 and you won't be charged."), then Keep Pro
+    and a red Cancel Pro. A website subscription ends with the paid period; a trial ends without a charge. No pause.
 - **After buying:** a "Welcome to Korimal Pro" sheet: the trial's end date and price, what Pro adds, and a large Done.
   On the web and Android it first says "Setting up Pro…" with a spinner until the plan says Pro.
 - **Delete Account (every platform, and korimal.com/delete-account):** above "Type delete my account", in semibold,
   what happens to the subscription: a website one "is cancelled straight away, and you won't be charged again"; an App
-  Store one still set to renew "doesn't cancel… Apple keeps billing until you cancel it", with Cancel Subscription
-  (Apple apps) or the steps (web, Android). Deletion is never blocked.
+  Store one still set to renew "doesn't cancel… Apple keeps billing until you cancel it", with Manage (Apple apps) or
+  "Manage through Apple Account" (web, Android). Deletion is never blocked.
+- **A deleted account (on another device) goes to sign-in, everywhere:** each app asks Supabase Auth whether the
+  account still exists when it opens or comes back to the front, before showing onboarding (onboarding waits for the
+  answer), and when a save is refused by a foreign key on user_id. If it's gone, the app forgets its sign-in and local
+  copy and shows the sign-in page, with no message. Offline counts as "still there".
+- **No technical errors on screen:** background syncing never shows its failures (they're logged and retried). What
+  you did gets a short plain sentence ("Couldn't save the note. Please try again."), never database text; the
+  friends functions' own messages ("No one has that username.") still show. The sign-in page shows only sign-in
+  problems ("Sign-in didn't work. Please try again.").
 
 ## 6. Controls
 

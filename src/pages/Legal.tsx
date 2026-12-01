@@ -295,7 +295,7 @@ function DeleteAccount() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider, options: { redirectTo: `${window.location.origin}/delete-account`, ...(provider === "apple" ? { scopes: "name email" } : {}) },
     });
-    if (error) setError(`Sign-in failed: ${error.message}`);
+    if (error) { console.warn("Korimal: sign-in", error); setError("Sign-in didn't work. Please try again."); }
   };
   const confirmed = typed.trim().toLowerCase() === DELETE_PHRASE;
   const remove = async () => {

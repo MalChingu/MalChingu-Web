@@ -1044,11 +1044,18 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
   font-size: 0.75rem; font-weight: 700; align-self: center; }
 .upgrade-lead, .upgrade-terms, .upgrade-error { margin: 0; text-align: center; }
 /* Settings → Account: the subscription between Blocked and Delete Account. */
-.subscription-settings { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 10px; }
-.subscription-settings .plain-row.static { cursor: default; }
-.subscription-settings .subscription-line { margin: 0 0 4px; }
+/* The renewing icon, then the title with its lines under it (lined up with the title's text, not the icon), and the
+   buttons on the right, centred against the text. On a phone the buttons go under the text, centred. */
+.subscription-settings { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 10px;
+  align-items: center; padding: 10px 0; }
+.subscription-settings .subscription-icon { align-self: start; margin-top: 1px; }
+.subscription-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .subscription-settings p { margin: 0; }
-.subscription-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.subscription-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (max-width: 599px) {
+  .subscription-settings { grid-template-columns: 20px minmax(0, 1fr); }
+  .subscription-buttons { grid-column: 1 / -1; justify-content: center; }
+}
 /* Delete Account: what happens to the subscription. */
 .delete-subscription-notice { display: flex; flex-direction: column; gap: 4px; }
 .delete-subscription-notice p { margin: 0; }

@@ -117,5 +117,6 @@ export function welcomeMessage(sub: Subscription, price: string | null): string 
   return "You're on Korimal Pro. Thank you!";
 }
 
-/** Where to cancel an App Store subscription, for screens that can't open Apple's settings (the website, Android). */
-export const APPLE_CANCEL_STEPS = "Cancel it on your iPhone or iPad in Settings → your name → Subscriptions, or on a Mac in the App Store → your name → Account Settings → Subscriptions.";
+/** Where an App Store subscription is managed or cancelled (shown on the web and Android; Apple devices have a Manage
+ *  button instead). */
+export const APPLE_CANCEL_STEPS = "Manage through Apple Account";

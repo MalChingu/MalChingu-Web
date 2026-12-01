@@ -88,9 +88,9 @@ export function LimitNote({ label, message, full }: { label: string; message: st
 }
 
 /** Settings → Account, between Blocked and Delete Account: the subscription, where it stands, and its controls. A
- *  website subscription has Manage Subscription (Stripe's portal: card, invoices, monthly or yearly) and Cancel
- *  Subscription (it ends with the paid period), or Resume once it's set to end. An App Store one is cancelled in
- *  Apple's settings, so it says where. Nothing without a subscription. */
+ *  website subscription has Manage (Stripe's portal: card, invoices, monthly or yearly) and Cancel (it ends with the
+ *  paid period), or Resume once it's set to end. An App Store one is managed in the Apple Account, so it says so.
+ *  Nothing without a subscription. */
 export function SubscriptionSettings() {
   const store = useStore();
   const [busy, setBusy] = useState<"manage" | "cancel" | "resume" | null>(null);
@@ -109,34 +109,35 @@ export function SubscriptionSettings() {
   const stripe = sub.source === "stripe";
   return (
     <div className="subscription-settings" aria-label="Subscription">
-      <div className="plain-row static">
-        <Icon name="seal" size={20} className="accent" />
-        <span className="grow">Subscription</span>
+      <Icon name="repeat" size={20} className="accent subscription-icon" />
+      {/* The title, with what the subscription is doing under it, lined up with the title's text. */}
+      <div className="subscription-text">
+        <span className="subscription-title">Subscription</span>
+        <p className="small muted subscription-line">
+          {subscriptionLine(sub, stripe && sub.interval ? priceText(sub.interval) : null)}
+        </p>
+        {!stripe && !sub.cancelAtPeriodEnd && <p className="small muted subscription-apple">{APPLE_CANCEL_STEPS}</p>}
+        {error && <p className="small error" role="alert">{error}</p>}
       </div>
-      <p className="small muted subscription-line">
-        {subscriptionLine(sub, stripe && sub.interval ? priceText(sub.interval) : null)}
-      </p>
-      {stripe ? (
+      {/* Beside the text on a wide screen, centred under it on a phone. */}
+      {stripe && (
         <div className="subscription-buttons">
           <Button compact disabled={busy !== null} onClick={() => run("manage", store.manageSubscription)}>
-            {busy === "manage" ? "Opening…" : "Manage Subscription"}
+            {busy === "manage" ? "Opening…" : "Manage"}
           </Button>
           {sub.cancelAtPeriodEnd ? (
             <Button compact disabled={busy !== null} onClick={() => run("resume", store.resumeSubscription)}>
-              {busy === "resume" ? "Resuming…" : "Resume Subscription"}
+              {busy === "resume" ? "Resuming…" : "Resume"}
             </Button>
           ) : (
             <Button compact disabled={busy !== null} onClick={() => setConfirming(true)}>
-              {busy === "cancel" ? "Cancelling…" : "Cancel Subscription"}
+              {busy === "cancel" ? "Cancelling…" : "Cancel"}
             </Button>
           )}
         </div>
-      ) : !sub.cancelAtPeriodEnd ? (
-        <p className="small muted">{APPLE_CANCEL_STEPS}</p>
-      ) : null}
-      {error && <p className="small error" role="alert">{error}</p>}
+      )}
       {confirming && (
-        <ConfirmDialog title="Cancel Korimal Pro?" message={cancelMessage(sub)} confirmLabel="Cancel Subscription" cancelLabel="Keep Pro"
+        <ConfirmDialog title="Cancel Korimal Pro?" message={cancelMessage(sub)} confirmLabel="Cancel Pro" cancelLabel="Keep Pro"
           onCancel={() => setConfirming(false)}
           onConfirm={() => { setConfirming(false); run("cancel", store.cancelSubscription); }} />
       )}
