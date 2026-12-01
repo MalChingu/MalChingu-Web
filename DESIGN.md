@@ -225,6 +225,10 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Soon (an Android build without Stripe checkout), Pro.
 - **Friends:** Incoming Friend Request, Sent Friend Request, Friend Requests (Incoming / Sent), Add Friend
   (usernames only).
+- **A guide's ⋯ menu (Guide Options):** Edit Title, Change Start Date, Delete Guide (red). Change Start Date picks any
+  day within a year either side of today and says "The guide stays N days long: its days, tasks and notes move with
+  it." The length itself can't be changed. Web: a sheet with the date field; Android: the date picker dialog (as in
+  Create Guide), with Save; Apple: a sheet with the calendar picker and Save.
 
 ## 10. Splash (iPhone, iPad, Mac, Android)
 

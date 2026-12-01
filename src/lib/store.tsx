@@ -114,6 +114,8 @@ interface Store {
   setTaskDone: (task: GuideTaskRow, done: boolean) => Promise<void>;
   deleteGuide: (guide: StudyGuideRow) => Promise<void>;
   renameGuide: (guide: StudyGuideRow, title: string) => Promise<void>;
+  /** Moves a guide to start on `start` (YYYY-MM-DD); it keeps its length, and its days move with it. */
+  changeGuideStart: (guide: StudyGuideRow, start: string) => Promise<void>;
   connectorURL: string | null;
   createConnectorLink: () => Promise<void>;
   revokeConnectorLink: () => Promise<void>;
@@ -552,6 +554,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (error) setError(`Couldn't rename the guide: ${error.message}`);
   }, []);
 
+  const changeGuideStart = useCallback(async (guide: StudyGuideRow, start: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start === guide.start_date) return;
+    const stamp = now();
+    edit("guides");
+    setData((d) => ({ ...d, guides: d.guides.map((g) => g.id === guide.id ? { ...g, start_date: start, updated_at: stamp } : g) }));
+    const { error } = await supabase.from("study_guides").update({ start_date: start, updated_at: stamp }).eq("id", guide.id);
+    if (error) setError(`Couldn't change the start date: ${error.message}`);
+  }, []);
+
   // One link per account: a new one can only be made once the current one is turned off.
   const createConnectorLink = useCallback(async () => {
     if (!userID || data.hasConnectorToken) return;
@@ -745,7 +756,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     loaded: loadedFor?.user === userID, todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, data, settings, myWords, allWords, findWord,
     progressFor: (id) => progressMap.get(id), progressMap, stats, level, earned, wordOfTheDay,
     dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, deleteWord, deleteWords,
-    setTaskDone, deleteGuide, renameGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
+    setTaskDone, deleteGuide, renameGuide, changeGuideStart, saveNote, deleteNote, saveTranslation, deleteTranslation,
     connectorURL: connectorShown ? `${CONNECTOR_BASE_URL}?key=${connectorShown}` : null,
     createConnectorLink, revokeConnectorLink, signInWithApple, signInWithGoogle, signOut, deleteAccount,
     openWord: (word, quizMode = false) => setOpenedWord({ word, quiz: quizMode }),

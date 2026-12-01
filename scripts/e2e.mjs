@@ -433,6 +433,28 @@ try {
     check(await page.getByRole("heading", { name: "Greetings", exact: true }).isVisible(), `${label}: day list switches day`);
     await page.getByRole("button", { name: "Guide Options" }).click();
     check(await page.getByRole("menuitem", { name: "Edit Title" }).isVisible(), `${label}: the ⋯ menu offers Edit Title`);
+    // Change Start Date: the guide moves (its length can't change), and moving it back works too.
+    await page.getByRole("menuitem", { name: "Change Start Date" }).click();
+    const moveSheet = page.getByRole("dialog", { name: "Change Start Date" });
+    await moveSheet.waitFor();
+    const nextWeek = new Date(Date.parse(today + "T12:00:00Z") + 7 * 86_400_000).toISOString().slice(0, 10);
+    check(await moveSheet.getByRole("button", { name: "Save" }).isDisabled() && await moveSheet.getByText("The guide stays 2 days long", { exact: false }).isVisible(),
+      `${label}: Change Start Date shows the length, and Save waits for a new date`);
+    await moveSheet.getByLabel("Start date").fill(nextWeek);
+    await moveSheet.getByRole("button", { name: "Save" }).click();
+    await moveSheet.waitFor({ state: "detached" });
+    await page.waitForTimeout(300);
+    check(db.study_guides[0].start_date === nextWeek && db.study_guides[0].total_days === 2,
+      `${label}: Save moves the guide's start to ${nextWeek}, and it stays 2 days (${db.study_guides[0].start_date}, ${db.study_guides[0].total_days})`);
+    await page.getByRole("button", { name: "Guide Options" }).click();
+    await page.getByRole("menuitem", { name: "Change Start Date" }).click();
+    await moveSheet.waitFor();
+    await moveSheet.getByLabel("Start date").fill(today);
+    await moveSheet.getByRole("button", { name: "Save" }).click();
+    await moveSheet.waitFor({ state: "detached" });
+    await page.waitForTimeout(300);
+    check(db.study_guides[0].start_date === today, `${label}: and back to today`);
+    await page.getByRole("button", { name: "Guide Options" }).click();
     await page.getByRole("menuitem", { name: "Delete Guide" }).click();
     check(await page.getByRole("alertdialog", { name: "Delete This Guide?" }).isVisible(), `${label}: deleting a guide asks first`);
     await page.getByRole("button", { name: "Cancel" }).click();
