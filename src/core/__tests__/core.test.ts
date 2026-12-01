@@ -317,7 +317,7 @@ describe("streak star colour (shared cases)", () => {
   it.each(streakCases.cases)("$days days → $heat", ({ days, heat }) => { expect(streakHeat(days)).toBe(heat); });
 });
 
-import { NO_SUBSCRIPTION, cancelMessage, checkoutLabel, checkoutTerms, deleteNotice, hasSubscription, readSubscription,
+import { NO_SUBSCRIPTION, cancelMessage, checkoutLabel, checkoutLead, checkoutNote, deleteNotice, hasSubscription, readSubscription,
   subscriptionLine, welcomeMessage, yearlySaving, type Subscription } from "../subscription";
 import subscriptionCases from "./subscription.cases.json";
 
@@ -332,7 +332,10 @@ describe("subscription (shared cases)", () => {
     const sub: Subscription = { ...NO_SUBSCRIPTION, ...(c.sub as Partial<Subscription>) };
     expect(subscriptionLine(sub, c.price)).toBe(c.expect);
   });
-  it.each(subscriptionCases.terms)("terms for $price", (c) => { expect(checkoutTerms(c.price, c.trial)).toBe(c.expect); });
+  it.each(subscriptionCases.terms)("terms with trial $trial", (c) => {
+    expect(checkoutLead(c.trial)).toBe(c.before);
+    expect(checkoutNote(c.trial)).toBe(c.after);
+  });
   it.each(subscriptionCases.labels)("label with trial $trial", (c) => { expect(checkoutLabel(c.trial)).toBe(c.expect); });
   it.each(subscriptionCases.saving)("saving $monthly / $yearly", (c) => { expect(yearlySaving(c.monthly, c.yearly)).toBe(c.expect); });
   const sub = (c: { sub: unknown }): Subscription => ({ ...NO_SUBSCRIPTION, ...(c.sub as Partial<Subscription>) });

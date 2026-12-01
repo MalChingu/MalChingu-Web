@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "../lib/store";
-import { PRICES, TRIAL_DAYS, YEARLY_SAVING, checkoutLabel, checkoutTerms, priceText, type Interval } from "../lib/subscription";
+import { PRICES, TRIAL_DAYS, YEARLY_SAVING, checkoutLabel, checkoutLead, checkoutNote, type Interval } from "../lib/subscription";
 import { PRO_BENEFITS, setUpgradeOpener, type UpgradeMode } from "../lib/upgrade";
 import { pageZoom } from "../lib/zoom";
 import { Icon } from "./Icon";
@@ -16,7 +16,8 @@ const INSET = 8;
 /** Upgrade to Pro: what Pro adds and the price, floating up from the control that opened it (above it when there's
  *  room, otherwise below), inside the sidebar when opened from it. Closes with a click outside or Esc.
  *  - Pointed at (an Upgrade button): what Pro adds, the two prices and the free trial, nothing to press.
- *  - Clicked open: the same, then monthly or yearly and Start Free Trial, which goes to Stripe's checkout.
+ *  - Clicked open: the same, then the terms around the price, Start Free Trial (Stripe's checkout), and monthly or
+ *    yearly at the bottom.
  *  - A Pro account's badge: just what Pro adds.
  *  Mounted once in App. */
 export function UpgradeModal() {
@@ -111,18 +112,25 @@ export function UpgradeModal() {
           </div>
         )}
         {!pro && !hover && (
-          // Clicked open: monthly or yearly, the price, and the button to Stripe's checkout.
+          // Clicked open: the terms around the price ("Free for 7 days, then" / the price / "2 months free" on Yearly /
+          // "Cancel anytime."), the button to Stripe's checkout, then monthly or yearly at the bottom. The saving keeps
+          // its line on Monthly too, so switching doesn't change the card's height.
           <div className="upgrade-checkout">
-            <Segmented label="Billing" value={billing} onChange={(v) => setBilling(v)}
-              options={[{ value: "month", label: "Monthly" }, { value: "year", label: "Yearly" }]} />
-            <div className="upgrade-price">
-              <strong>{PRICES[billing].amount}</strong><span className="muted">/{PRICES[billing].per}</span>
-              {billing === "year" && YEARLY_SAVING && <span className="upgrade-saving">{YEARLY_SAVING}</span>}
+            <div className="upgrade-offer">
+              {checkoutLead(trial) && <p className="small muted upgrade-lead">{checkoutLead(trial)}</p>}
+              <div className="upgrade-price">
+                <strong>{PRICES[billing].amount}</strong><span className="muted">/{PRICES[billing].per}</span>
+              </div>
+              {YEARLY_SAVING && (
+                <span className="upgrade-saving" style={billing === "year" ? undefined : { visibility: "hidden" }}>{YEARLY_SAVING}</span>
+              )}
+              <p className="small muted upgrade-terms">{checkoutNote(trial)}</p>
             </div>
             <button type="button" className="button prominent compact upgrade-button upgrade-cta" disabled={busy} onClick={checkout}>
               <Icon name="bolt" size={16} /><span>{busy ? "Opening Checkout…" : checkoutLabel(trial)}</span>
             </button>
-            <p className="small muted upgrade-terms">{checkoutTerms(priceText(billing), trial)}</p>
+            <Segmented label="Billing" value={billing} onChange={(v) => setBilling(v)}
+              options={[{ value: "month", label: "Monthly" }, { value: "year", label: "Yearly" }]} />
             {error && <p className="small error upgrade-error" role="alert">{error}</p>}
           </div>
         )}

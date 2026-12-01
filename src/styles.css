@@ -992,6 +992,8 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 @media (min-width: 900px) {
   .tabs-plan { display: flex; flex-direction: column; margin-top: auto; padding: 8px 2px 4px; }
   .tabs-plan .pro-badge { align-self: stretch; justify-content: center; }
+  /* The size of Start Free Trial, centred. */
+  .tabs-plan .upgrade-button { align-self: center; }
   .tabs-plan + .tab.text-size { margin-top: 0; }
   /* Wide screens: the sidebar has the plan (and Settings the subscription), so Profile leaves it out. */
   .plan-profile { display: none; }
@@ -1019,12 +1021,14 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .upgrade-price-block { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .upgrade-price .upgrade-or { margin: 0 6px; }
 .upgrade-price-block .upgrade-price strong { font-size: 1.25rem; }
-/* Clicked open: monthly or yearly, the price, Start Free Trial and what it means. */
+/* Clicked open: the terms around the price, Start Free Trial, then monthly or yearly at the bottom. */
 .upgrade-checkout { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+/* "Free for 7 days, then" / the price / "2 months free" (its line kept, hidden, on Monthly) / "Cancel anytime." */
+.upgrade-offer { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .upgrade-checkout .segmented button { padding: 7px 6px; }
-.upgrade-saving { margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+.upgrade-saving { padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
   font-size: 0.75rem; font-weight: 700; align-self: center; }
-.upgrade-terms, .upgrade-error { margin: 0; text-align: center; }
+.upgrade-lead, .upgrade-terms, .upgrade-error { margin: 0; text-align: center; }
 /* Settings → Account: the subscription between Blocked and Delete Account. */
 .subscription-settings { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 10px; }
 .subscription-settings .plain-row.static { cursor: default; }

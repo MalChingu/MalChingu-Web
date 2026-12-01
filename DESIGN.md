@@ -123,16 +123,20 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   - what Pro adds (outlined green ✓ per line) first, then the price at the bottom, centred;
   - on hover (the sidebar's Upgrade to Pro), the price is both plans ("$4.99/mo or $49.99/yr") and "7-day free trial"
     under it, with no button, because it closes when the pointer leaves;
-  - clicked open (the Upgrade to Pro button, a locked Create Guide length, the Pro photo tile): a Monthly / Yearly
-    segmented control, the chosen price (Yearly adds a "2 months free" pill, worked out from the two prices), the
-    compact Start Free Trial (Upgrade to Pro once the trial is used), and the terms under it in small muted text
-    ("Free for 7 days, then $4.99/month. Cancel anytime."). An error shows in red under the terms;
-  - the apps add Restore Purchases and the Terms and Privacy links under the terms (App Review asks for them), and
+  - clicked open (the Upgrade to Pro button, a locked Create Guide length, the Pro photo tile), top to bottom: the
+    terms split around the price in small muted text, "Free for 7 days, then" (nothing once the trial is used), the
+    chosen price, a "2 months free" pill on its own line under it (worked out from the two prices; on Monthly the line
+    is kept but empty, so the card's height never changes), "Cancel anytime." ("Renews automatically. Cancel anytime."
+    without the trial), the compact Start Free Trial (Upgrade to Pro once the trial is used), then the Monthly /
+    Yearly segmented control at the bottom. An error shows in red under it;
+  - the apps add Restore Purchases and the Terms and Privacy links at the very bottom (App Review asks for them), and
     show the App Store's price for the person's country;
   - the Pro badge on hover: just what Pro adds.
-- **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet: features, then checkout.
-- **Upgrade sheet (Android):** the same as the web's clicked popup, in a sheet: features, Monthly / Yearly, the price
-  (Yearly with its "2 months free" pill), the full-width Start Free Trial and the terms. Start Free Trial opens
+- **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet: features, then checkout. The price
+  part (the terms, the price and the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the
+  tabs at the bottom follow, and tapping one slides to it. Start Free Trial buys whichever is showing.
+- **Upgrade sheet (Android):** the same as the web's clicked popup, in a sheet, with the full-width Start Free Trial,
+  and the price part swiping between Monthly and Yearly like the iPhone's. Start Free Trial opens
   Stripe's checkout in a browser tab ("Opening Checkout…" meanwhile) and the sheet closes; Stripe comes back to
   korimal.com/app-return.html, which opens the app again (malchingu://checkout). A build for Google Play without
   Play's own billing turns Stripe off (`STRIPE_CHECKOUT` in build.gradle.kts): features, Coming Soon, then the faded
@@ -210,7 +214,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   window), so it can't be seen and scrolled cards disappear under the clock. Never a lighter or white band.
 - **Apple:** the system large title, which collapses into the navigation bar. The Mac draws `MacPageBar`.
 - **Free accounts:** Upgrade to Pro, compact and centered right under the title, only on pages with a Pro limit (Study
-  Guides, My Words). Not on My Notes.
+  Guides, My Words). Not on My Notes. On the web's wide screens and the Mac, it's in the sidebar instead (above the
+  profile), compact and centred: the same size as Start Free Trial.
 
 ## 9. Words
 

@@ -144,7 +144,7 @@ export function App() {
           </button>
         ))}
         {/* The plan sits at the bottom, above Text Size: a Pro badge, or Upgrade to Pro. */}
-        {store.plan && <div className="tabs-plan">{store.plan === "pro" ? <ProBadge /> : <UpgradeButton />}</div>}
+        {store.plan && <div className="tabs-plan">{store.plan === "pro" ? <ProBadge /> : <UpgradeButton full={false} compact />}</div>}
         <TextSize />
       </nav>
       {/* A Flashcard Duel covers the whole app until it's finished or left, so it's played (and scored) once. */}

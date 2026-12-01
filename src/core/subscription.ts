@@ -70,9 +70,12 @@ export function subscriptionLine(sub: Subscription, price: string | null): strin
 /** The checkout button: Start Free Trial while the trial is there, otherwise Upgrade to Pro. */
 export const checkoutLabel = (trial: boolean) => (trial ? "Start Free Trial" : "Upgrade to Pro");
 
-/** Under the checkout button: what happens after the trial (or today), and that it can be cancelled. */
-export const checkoutTerms = (price: string, trial: boolean) =>
-  trial ? `Free for ${TRIAL_DAYS} days, then ${price}. Cancel anytime.` : `${price}, renews automatically. Cancel anytime.`;
+/** Checkout's terms, around the price: above it, the free trial ("Free for 7 days, then"), or nothing once the trial
+ *  has been used. */
+export const checkoutLead = (trial: boolean): string | null => (trial ? `Free for ${TRIAL_DAYS} days, then` : null);
+
+/** Checkout's terms, under the price: that it can be cancelled, and without a trial that it renews. */
+export const checkoutNote = (trial: boolean) => (trial ? "Cancel anytime." : "Renews automatically. Cancel anytime.");
 
 /** What paying yearly saves, in months ("2 months free": $49.99 a year against $4.99 a month), or null when it saves
  *  less than about a month. */

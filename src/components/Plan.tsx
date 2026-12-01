@@ -61,14 +61,14 @@ export const ProBadge = () => (
 
 /** Upgrade to Pro (the sidebar and the limit notes; no page headers on the web). Pointed at or focused, it shows what
  *  Pro adds and the price, which goes when the pointer leaves. Clicking (or tapping) opens it to stay, with monthly or
- *  yearly and Start Free Trial (Stripe's checkout). */
-export function UpgradeButton({ full = true }: { full?: boolean }) {
+ *  yearly and Start Free Trial (Stripe's checkout). `compact`: the size of Start Free Trial (the sidebar's). */
+export function UpgradeButton({ full = true, compact = false }: { full?: boolean; compact?: boolean }) {
   return (
-    <button type="button" className={`button prominent upgrade-button ${full ? "full" : ""}`}
+    <button type="button" className={`button prominent upgrade-button ${full ? "full" : ""} ${compact ? "compact" : ""}`}
       onMouseEnter={(e) => showUpgrade(e.currentTarget, true)} onMouseLeave={hideProFeatures}
       onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showUpgrade(e.currentTarget, true); }} onBlur={hideProFeatures}
       onClick={(e) => upgradeToPro(e.currentTarget)}>
-      <Icon name="bolt" size={18} /><span>Upgrade to Pro</span>
+      <Icon name="bolt" size={compact ? 16 : 18} /><span>Upgrade to Pro</span>
     </button>
   );
 }

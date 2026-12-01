@@ -800,6 +800,11 @@ try {
     const sideUpgrade = page.locator(".tabs").getByRole("button", { name: "Upgrade to Pro" });
     const look = await sideUpgrade.evaluate((el) => [getComputedStyle(el).opacity, el.getAttribute("aria-disabled")]);
     check(look[0] === "1" && look[1] === null, `free: the sidebar's Upgrade to Pro is a normal button now that checkout is set up (${look})`);
+    // The size of Start Free Trial: compact and centred, not the sidebar's width.
+    const [upgradeBox, planBox] = [await sideUpgrade.boundingBox(), await page.locator(".tabs-plan").boundingBox()];
+    check(Math.round(upgradeBox.height) === 36 && upgradeBox.width < planBox.width * 0.9
+      && Math.abs(upgradeBox.x + upgradeBox.width / 2 - (planBox.x + planBox.width / 2)) < 2,
+      `the sidebar's Upgrade to Pro is Start Free Trial's size, centred (${Math.round(upgradeBox.width)}×${Math.round(upgradeBox.height)} in ${Math.round(planBox.width)})`);
     await sideUpgrade.hover();
     await page.getByRole("dialog", { name: "Upgrade to Pro" }).waitFor();
     await sideUpgrade.click();
@@ -880,12 +885,26 @@ try {
     const billing = modal.getByRole("radiogroup", { name: "Billing" });
     const priceNow = async () => (await modal.locator(".upgrade-price").innerText()).replace(/\s+/g, " ").replace(/ \//g, "/").trim();
     const terms = () => modal.locator(".upgrade-terms").innerText();
+    const saving = modal.locator(".upgrade-saving");
+    // Top to bottom: what Pro adds, "Free for 7 days, then", the price, the saving's line, "Cancel anytime.", Start Free
+    // Trial, then Monthly / Yearly at the bottom.
+    const cardOrder = await modal.evaluate((m) => [".upgrade-benefits", ".upgrade-lead", ".upgrade-price", ".upgrade-saving",
+      ".upgrade-terms", ".upgrade-cta", "[role=radiogroup]"].map((sel) => m.querySelector(sel)?.getBoundingClientRect().top ?? -1));
+    check(cardOrder.every((top, i) => top >= 0 && (i === 0 || top > cardOrder[i - 1])),
+      `clicked open: features, Free for 7 days, the price, the saving, Cancel anytime, Start Free Trial, then the tabs (${cardOrder.map(Math.round)})`);
+    const monthlyHeight = (await modal.boundingBox()).height;
     check(await billing.getByRole("radio", { name: "Monthly" }).getAttribute("aria-checked") === "true" && await priceNow() === "$4.99/month"
-      && await terms() === "Free for 7 days, then $4.99/month. Cancel anytime.",
-      `clicked open: Monthly first, $4.99/month and the trial's terms (${await priceNow()})`);
+      && await modal.locator(".upgrade-lead").innerText() === "Free for 7 days, then" && await terms() === "Cancel anytime."
+      && !(await saving.isVisible()),
+      `clicked open: Monthly first, "Free for 7 days, then" $4.99/month "Cancel anytime.", no saving (${await priceNow()})`);
     await billing.getByRole("radio", { name: "Yearly" }).click();
-    check(await priceNow() === "$49.99/year 2 months free" && await terms() === "Free for 7 days, then $49.99/year. Cancel anytime.",
-      `Yearly: $49.99/year with 2 months free, and the terms follow (${await priceNow()})`);
+    const yearlyHeight = (await modal.boundingBox()).height;
+    const [priceBox, savingBox] = [await modal.locator(".upgrade-price").boundingBox(), await saving.boundingBox()];
+    check(await priceNow() === "$49.99/year" && await saving.isVisible() && await saving.innerText() === "2 months free"
+      && savingBox.y >= priceBox.y + priceBox.height - 1 && Math.abs(savingBox.x + savingBox.width / 2 - (priceBox.x + priceBox.width / 2)) < 2,
+      `Yearly: $49.99/year, with 2 months free centred on the line under it (${await priceNow()})`);
+    check(Math.abs(yearlyHeight - monthlyHeight) < 1, `switching Monthly/Yearly keeps the card's height (${monthlyHeight} / ${yearlyHeight})`);
+    await page.screenshot({ path: "screenshots/upgrade-yearly.png" });
     await billing.getByRole("radio", { name: "Monthly" }).click();
     await page.screenshot({ path: "screenshots/upgrade-from-length.png" });
     // No ✕: a click outside closes it.
