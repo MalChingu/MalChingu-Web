@@ -60,6 +60,7 @@ function Privacy() {
           <li>Your study data: the words you add, your progress on each word, quiz and flashcard answers, daily study totals and streaks, the word of the day quiz, study guides and their tasks, your notes and the translations you save.</li>
           <li>Your settings, such as your flashcard setup and notification times.</li>
           <li>Your friends: the friend requests you send and receive, your friendships, the people you block, and the challenges you play with friends and their results.</li>
+          <li>Reports: if you report a friend, the reason, when, and the name, username and picture they had at that moment, so it can be reviewed. If you are reported, the same about you; you aren't told who reported you.</li>
           <li>Notification tokens: if you allow notifications in the iPhone, iPad, Mac or Android app, a token for that device, so we can tell you about friend requests, challenges and duel results.</li>
         </ul>
         <p>Korimal does not request your contacts, location or phone number, and does not use advertising trackers.</p>
@@ -76,6 +77,7 @@ function Privacy() {
           <li>Your username is set once and can't be changed. Names and usernames that use offensive words can't be saved.</li>
           <li>You can remove a friend, or decline a request or challenge, at any time. Removing a friend ends your challenges with them.</li>
           <li>You can block anyone from their page. Blocking ends your friendship, requests and challenges with them, and neither of you can find or add the other. They aren't told. You can unblock people in Profile, then Settings, then Blocked.</li>
+          <li>You can report a friend from their page, for an inappropriate name, username or picture, harassment or spam, or something else. Reporting also blocks them, and they aren't told. If 3 different people report an account, it's suspended (signed out and hidden from everyone) until we review it, usually within 24 hours, and then restore it or delete it.</li>
         </ul>
       </Section>
       <Section title="The Claude Connector">
@@ -238,8 +240,9 @@ function Terms() {
         <p>
           You can stop using Korimal at any time. To delete your account and its data, use Delete Account in Profile,
           then Settings, in any Korimal app or on the web, or email us if you can't sign in. You can block anyone who
-          bothers you. We may suspend or close accounts that break these terms or put the service or other people at
-          risk.
+          bothers you, and report a friend who breaks these terms. An account reported by 3 different people is
+          suspended until we review it. We may suspend or close accounts that break these terms or put the service or
+          other people at risk.
         </p>
       </Section>
       <Section title="Disclaimers">
@@ -360,7 +363,7 @@ function DeleteAccount() {
         <ul>
           <li>Your account and its Apple or Google sign-in, your name, username and profile picture.</li>
           <li>Your words, progress, stats, quiz answers, study guides and their tasks, notes and saved translations.</li>
-          <li>Your Claude connector link, friends, friend requests, blocks and challenges.</li>
+          <li>Your Claude connector link, friends, friend requests, blocks and challenges, and the reports you made or that were made about you.</li>
         </ul>
         <p>They are removed from our servers straight away. Nothing linked to your account is kept.</p>
       </Section>

@@ -1076,3 +1076,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .glossed-word { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
 .glossed-english { font-size: 0.72rem; font-weight: 600; color: var(--accent); letter-spacing: 0; white-space: nowrap; }
 .glossed-word.target > span:first-child { color: var(--accent); font-weight: 700; }
+
+/* Report a friend: the four reasons, one per line, then Cancel. */
+.report-reasons { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.report-reasons .button { white-space: normal; }

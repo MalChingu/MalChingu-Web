@@ -56,7 +56,7 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
 - **Red is for wrong, destructive or "no":**
   - Incorrect and ✕ marks;
   - Sign Out (filled);
-  - Delete Account, Block, Remove Friend, Cancel Request and Turn Off Connector (red outline);
+  - Delete Account, Block, Report, Remove Friend, Cancel Request and Turn Off Connector (red outline);
   - decline and cancel ✕ marks.
 - **Purple (accent) is for the one main action on a screen** (Continue, Accept, Challenge Friend, Get the Korean
   Voice), links, and anything chosen or focused.
@@ -90,7 +90,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 |---|---|---|---|---|---|
 | Prominent | Accent fill, white text | The one main action | `Button kind="prominent"` | `Button` (primary) | `.glassProminent` |
 | Glass (neutral) | White 82% glass, thin white edge, soft shadow, dark text | Everything else: Usage and Tenses, Decline, Cancel, Play Sample, Copy Request, Open Guide, Practice All Vocabulary | `Button` (default `glass`) | `GlassButton` | `.glass` |
-| Danger | Red text, red 1.5px outline, no fill | Delete Account, Block, Remove Friend, Cancel Request, Turn Off Connector | `kind="danger"`, `.delete-account` | `OutlinedRedButton` | red outlined capsule |
+| Danger | Red text, red 1.5px outline, no fill | Delete Account, Block, Report, Remove Friend, Cancel Request, Turn Off Connector | `kind="danger"`, `.delete-account` | `OutlinedRedButton` | red outlined capsule |
 | Destructive | Red fill, white text | Sign Out, confirming a delete | `kind="destructive"`, `.sign-out` | `Button` with `colors.redFill` | `.borderedProminent` + `.red` / `role: .destructive` |
 | Compact | 36px tall, 16px sides, no shadow | In a row next to text (Unblock, Play Duel) | `compact` | `GlassButton(compact = true)` | `.controlSize(.small)` |
 | Large | 52px tall | Full-width actions under a card's content | `large full` | `GlassButton(large = true)`, 52dp min | `.controlSize(.large)` |
@@ -173,6 +173,17 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   what happens to the subscription: a website one "is cancelled straight away, and you won't be charged again"; an App
   Store one still set to renew "doesn't cancel… Apple keeps billing until you cancel it", with Manage (Apple apps) or
   "Manage through Apple Account" (web, Android). Deletion is never blocked.
+- **Report (a friend's page, friends only):** a red-outlined Report with a flag (web `flag`, Apple `flag`, Android
+  `Flag`) under Block. Requests (incoming or sent) have no Report: strangers can only be blocked. Report asks
+  "Report Jin?", "We'll review it. They're blocked too, and aren't told.", then the four reasons, one per line
+  (Inappropriate name or username, Inappropriate picture, Harassment or spam, Something else) and Cancel. A reason
+  reports and blocks them, the page closes, and "Thanks" says "We'll look into it. Jin is blocked, and isn't told."
+  with Done. 3 different people's reports suspend an account until it's reviewed (restored or deleted) through the
+  Korimal connector, by the reviewer accounts only.
+- **A suspended account goes to sign-in, everywhere:** the same check as a deleted account's (on open and coming back
+  to the front, plus a sign-in that Supabase Auth refuses as banned) signs it out, and the sign-in page says in red
+  "Your account is suspended while we review reports about it." until a sign-in is tried. It's hidden from everyone
+  meanwhile (search, requests, friend lists, challenges).
 - **A deleted account (on another device) goes to sign-in, everywhere:** each app asks Supabase Auth whether the
   account still exists when it opens or comes back to the front, before showing onboarding (onboarding waits for the
   answer), and when a save is refused by a foreign key on user_id. If it's gone, the app forgets its sign-in and local
@@ -293,6 +304,7 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 | A duel from a friend | Flashcard Duel | LightSpeed challenged you to a Flashcard Duel. |
 | A 7-Day Challenge from a friend | 7-Day Challenge | LightSpeed challenged you to a 7-Day Challenge. |
 | Your friend finishes your duel (only to the one who finished first) | Duel Results | LightSpeed finished your duel: you 8, LightSpeed 6. You win! / LightSpeed wins. / It's a tie. |
+| A friend is reported (only to the reviewer accounts) | Report / Account Suspended | @jin: Inappropriate picture (1 of 3). / @jin, 3 reports. Review it in Claude. |
 
 - **Taps:** a friend request opens Friend Requests; a challenge or results open Profile. One arriving while the app is
   open shows as a banner and refreshes friends (the badge).

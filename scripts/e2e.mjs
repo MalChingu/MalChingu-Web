@@ -31,6 +31,9 @@ let billingCalls = [];
 let CHECKOUT_ERROR = null;
 /** The account was deleted on another device: Supabase Auth says the user doesn't exist, and saves fail. */
 let USER_GONE = false;
+/** 3 friends reported the account: my_account_status() says it's suspended. And the report_user calls. */
+let SUSPENDED = false;
+let reportCalls = [];
 /** Saves fail as if the account's rows had nowhere to point (a foreign key on user_id). */
 let SAVES_FAIL_FK = false;
 
@@ -102,6 +105,17 @@ async function fakeSupabase(route) {
     FRIENDS = FRIENDS.filter((f) => f.user_id !== p_user);
     BLOCKS = [{ user_id: p_user, username: friend?.username ?? null, name: friend?.name ?? null, avatar: friend?.avatar ?? null, created_at: stamp }, ...BLOCKS];
     return json(null);
+  }
+  if (url.pathname === "/rest/v1/rpc/my_account_status") return json(SUSPENDED ? "suspended" : "active");
+  if (url.pathname === "/rest/v1/rpc/report_user") {
+    // Like the real function: friends only, and reporting also blocks them.
+    const { p_user, p_reason } = request.postDataJSON();
+    const friend = FRIENDS.find((f) => f.user_id === p_user && f.status === "accepted");
+    if (!friend) return json({ code: "P0001", message: "You can only report friends." }, 400);
+    reportCalls.push({ p_user, p_reason });
+    FRIENDS = FRIENDS.filter((f) => f.user_id !== p_user);
+    BLOCKS = [{ user_id: p_user, username: friend.username, name: friend.name, avatar: friend.avatar, created_at: stamp }, ...BLOCKS];
+    return json("reported");
   }
   if (url.pathname === "/rest/v1/rpc/accept_friend") {
     const { p_id } = request.postDataJSON();
@@ -1619,6 +1633,120 @@ try {
         && await add.getByRole("button", { name: /Send Request/ }).count() === 0, "Add Friend takes a username only: an email gets a note, no Send Request");
       await context.close();
     }
+  }
+
+  // Report: only a friend can be reported (a request has Block, not Report). It asks why (four reasons), then thanks
+  // you; reporting also blocks them.
+  {
+    FRIENDS = [
+      { id: "99999999-9999-4999-8999-999999999990", user_id: FRIEND, direction: "outgoing", status: "accepted", username: "minji",
+        name: "Minji", avatar: "Rocket", level: "beginner", email: null, created_at: stamp },
+      { id: "99999999-9999-4999-8999-999999999989", user_id: "99999999-9999-4999-8999-999999999992", direction: "incoming", status: "pending",
+        username: "jin", name: "Jin", avatar: "Bolt", level: "beginner", email: null, created_at: stamp },
+    ];
+    BLOCKS = [];
+    reportCalls = [];
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#profile");
+    await page.getByRole("button", { name: /^Friend Requests/ }).click();
+    await page.getByRole("dialog", { name: "Friend Requests" }).locator(".request-open", { hasText: "Jin" }).click();
+    const request = page.getByRole("dialog", { name: "Incoming Friend Request" });
+    await request.waitFor();
+    check(await request.getByRole("button", { name: "Block" }).isVisible() && await request.getByRole("button", { name: "Report" }).count() === 0,
+      "a friend request has Block but not Report (only friends can be reported)");
+    await page.keyboard.press("Escape");
+    await request.waitFor({ state: "detached" });
+    if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
+    await page.locator('.friends-scroll .friend[aria-label="Minji"]').click();
+    const friendPage = page.getByRole("dialog", { name: "Minji" });
+    const [blockBox, reportBox] = [await friendPage.getByRole("button", { name: "Block" }).boundingBox(),
+      await friendPage.getByRole("button", { name: "Report" }).boundingBox()];
+    check(reportBox.y > blockBox.y, "a friend's page has Report, under Block");
+    await friendPage.getByRole("button", { name: "Report" }).click();
+    const ask = page.getByRole("alertdialog", { name: "Report Minji?" });
+    await ask.waitFor();
+    const reasons = await ask.getByRole("group", { name: "Reason" }).getByRole("button").allInnerTexts();
+    check(JSON.stringify(reasons) === JSON.stringify(["Inappropriate name or username", "Inappropriate picture", "Harassment or spam", "Something else"])
+      && await ask.getByText("We'll review it. They're blocked too, and aren't told.").isVisible(),
+      `Report asks why, with four reasons (${JSON.stringify(reasons)})`);
+    await page.waitForTimeout(300);   // it has finished fading in
+    await page.screenshot({ path: "screenshots/report-friend.png" });
+    await ask.getByRole("button", { name: "Inappropriate picture" }).click();
+    const thanks = page.getByRole("alertdialog", { name: "Thanks" });
+    await thanks.waitFor();
+    check(reportCalls.length === 1 && reportCalls[0].p_user === FRIEND && reportCalls[0].p_reason === "picture"
+      && await thanks.getByText("We'll look into it. Minji is blocked, and isn't told.").isVisible(),
+      `reporting sends the reason and thanks you (${JSON.stringify(reportCalls)})`);
+    check(await friendPage.count() === 0, "after reporting, their page closes (they're blocked) behind Thanks");
+    await thanks.getByRole("button", { name: "Done" }).click();
+    await thanks.waitFor({ state: "detached" });
+    check(BLOCKS.length === 1 && BLOCKS[0].user_id === FRIEND && !FRIENDS.some((f) => f.user_id === FRIEND)
+      && await page.locator('.friends-scroll .friend[aria-label="Minji"]').count() === 0,
+      "Done closes Thanks; they're blocked and gone from your friends");
+    FRIENDS = [];
+    BLOCKS = [];
+    await context.close();
+  }
+
+  // Suspended (3 different friends reported the account): opening the app signs out, and the sign-in page says why.
+  // A sign-in that Supabase refused because the account is banned comes back with the same message.
+  {
+    SUSPENDED = true;
+    let context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1");
+      localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value); } }, JSON.stringify(session));
+    let page = await context.newPage();
+    await page.goto("http://localhost:4173/#today");
+    await page.getByRole("button", { name: "Sign in with Google" }).waitFor({ timeout: 15000 });
+    check(await page.getByText("Your account is suspended while we review reports about it.").isVisible()
+      && await page.evaluate(() => localStorage.getItem("sb-nxlsnpzfbazwlccxtwpt-auth-token")) === null,
+      "suspended: signed out, and the sign-in page says the account is suspended while reports are reviewed");
+    await page.screenshot({ path: "screenshots/suspended.png" });
+    await context.close();
+    SUSPENDED = false;
+    context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    page = await context.newPage();
+    await page.goto("http://localhost:4173/?error=access_denied&error_code=user_banned&error_description=User+is+banned");
+    await page.getByText("Your account is suspended while we review reports about it.").waitFor({ timeout: 15000 });
+    check(!page.url().includes("error"), `a sign-in refused because the account is banned: the same message, and the address is tidied (${page.url()})`);
+    await context.close();
+  }
+
+  // Check Yourself: saying the answer to a fill-in-the-blank question with a labelled answer ("에: 집에 있어요.").
+  {
+    const day = db.guide_sessions[0];
+    day.self_check = [{ question: "지금 집__ 있어요.", answer: "에: 집에 있어요. Existing or staying at a place." }];
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    await context.addInitScript(() => {
+      class FakeRecognition {
+        start() { setTimeout(() => { this.onresult?.({ results: [[{ transcript: window.__say ?? "" }]] }); this.onend?.(); }, 50); }
+        stop() { this.onend?.(); }
+      }
+      window.SpeechRecognition = FakeRecognition;
+      window.webkitSpeechRecognition = FakeRecognition;
+    });
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    await page.getByRole("button", { name: "Check Yourself · 1" }).click();
+    const said = page.locator(".check-said");
+    await page.evaluate(() => { window.__say = "집에 있어요"; });
+    await page.getByRole("button", { name: "Say Your Answer" }).click();
+    await said.waitFor({ timeout: 5000 });
+    check(await said.innerText() === "✓ You said “집에 있어요”", `saying 집에 있어요 for 지금 집__ 있어요. (에: 집에 있어요.) is right (${await said.innerText()})`);
+    await page.evaluate(() => { window.__say = "집이 있어요"; });
+    await page.getByRole("button", { name: "Say Your Answer" }).click();
+    await page.locator(".check-said.bad").waitFor({ timeout: 5000 });
+    check((await said.innerText()).includes("not quite"), "saying 집이 있어요 is not quite right (the blank must be 에)");
+    delete day.self_check;
+    await context.close();
   }
 
   // Safety: Block from a friend's page, the Blocked list and Unblock in Settings, the name filter, the pictures, and

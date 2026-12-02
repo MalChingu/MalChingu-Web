@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { challengeNeedsMe, duelWinner, friendLabel, isValidUsername, looksLikeEmail, normalizeUsername, orderFriends, percent,
-  shortLabel, usernameCandidates, weekStatus, weekWinner, type ChallengeRow, type FriendRow, type UserSearchRow } from "../core/friends";
+  shortLabel, usernameCandidates, weekStatus, weekWinner, REPORT_REASONS, type ChallengeRow, type FriendRow, type ReportReason,
+  type UserSearchRow } from "../core/friends";
 import { levelLabel, type Level } from "../core/progress";
 import { dayString } from "../core/wordOfDay";
 import { USERNAME_REFUSED, nameAllowed } from "../core/names";
@@ -39,6 +41,8 @@ export function FriendsCard() {
   const requests = ordered.filter((f) => f.status === "pending");
   const incoming = requests.filter((f) => f.direction === "incoming").length;
   const open = store.friends.find((f) => f.id === openID) ?? null;
+  /** Who was just reported: their page has closed (they're blocked), and "Thanks" says so. */
+  const [thanked, setThanked] = useState<string | null>(null);
 
   return (
     <Card>
@@ -74,7 +78,12 @@ export function FriendsCard() {
       {store.friendsError && <p className="error small" role="alert">{store.friendsError}</p>}
 
       {/* Hidden while a duel is played, then back with its result. */}
-      {open && !store.duel && <FriendSheet friend={open} onClose={() => setOpenID(null)} />}
+      {open && !store.duel && <FriendSheet friend={open} onClose={() => setOpenID(null)}
+        onReported={(first) => { setOpenID(null); setThanked(first); }} />}
+      {thanked && (
+        <ConfirmDialog title="Thanks" message={`We'll look into it. ${thanked} is blocked, and isn't told.`}
+          confirmLabel="Done" destructive={false} onConfirm={() => setThanked(null)} onCancel={() => setThanked(null)} hideCancel />
+      )}
       {requesting && <RequestsSheet requests={requests} onClose={() => setRequesting(false)}
         onOpen={(id) => { setRequesting(false); setOpenID(id); }} />}
       {adding && <AddFriendSheet onClose={() => setAdding(false)} />}
@@ -156,13 +165,14 @@ function LevelTag({ level }: { level: Level }) {
 }
 
 /** A friend's page: picture, name, @username and level, then what you can do together. */
-function FriendSheet({ friend, onClose }: { friend: FriendRow; onClose: () => void }) {
+function FriendSheet({ friend, onClose, onReported }: { friend: FriendRow; onClose: () => void; onReported: (first: string) => void }) {
   const store = useStore();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const label = friendLabel(friend);
   const first = shortLabel(friend);
   const incoming = friend.status === "pending" && friend.direction === "incoming";
@@ -242,6 +252,8 @@ function FriendSheet({ friend, onClose }: { friend: FriendRow; onClose: () => vo
           )}
           <Button kind="danger" icon="x" full disabled={busy} onClick={() => setConfirmRemove(true)}>Remove Friend</Button>
           <Button kind="danger" icon="block" full disabled={busy} onClick={() => setConfirmBlock(true)}>Block</Button>
+          {/* Only friends can be reported; anyone else can be blocked. */}
+          <Button kind="danger" icon="flag" full disabled={busy} onClick={() => setReporting(true)}>Report</Button>
         </div>
       )}
 
@@ -259,7 +271,54 @@ function FriendSheet({ friend, onClose }: { friend: FriendRow; onClose: () => vo
           onCancel={() => setConfirmBlock(false)}
           onConfirm={() => { setConfirmBlock(false); run(() => store.blockUser(friend.user_id!)).then((ok) => ok && onClose()); }} />
       )}
+      {reporting && friend.user_id && (
+        <ReportDialog first={first} report={(reason) => store.reportUser(friend.user_id!, reason)}
+          onCancel={() => setReporting(false)} onReported={() => onReported(first)} />
+      )}
     </Sheet>
+  );
+}
+
+/** Report a friend: why (one of four reasons) or Cancel. Reporting also blocks them, so their page closes; then
+ *  "Thanks" (shown by the Friends card, since the page is gone). Once 3 different people have reported someone, their
+ *  account is suspended until it's reviewed. */
+function ReportDialog({ first, report, onCancel, onReported }: {
+  first: string; report: (reason: ReportReason) => Promise<string | null>; onCancel: () => void; onReported: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const close = useRef(onCancel);
+  close.current = onCancel;
+  useEffect(() => {
+    cancel.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close.current(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const pick = async (reason: ReportReason) => {
+    setBusy(true);
+    setError(null);
+    const failed = await report(reason);
+    if (failed) { setBusy(false); setError(failed); } else onReported();
+  };
+  return createPortal(
+    <div className="sheet-backdrop confirm-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
+      <div className="confirm report-dialog" role="alertdialog" aria-modal="true" aria-labelledby="report-title" aria-describedby="report-message">
+        <h2 id="report-title">Report {first}?</h2>
+        <p id="report-message" className="muted">We'll review it. They're blocked too, and aren't told.</p>
+        <div className="report-reasons" role="group" aria-label="Reason">
+          {REPORT_REASONS.map((r) => (
+            <button key={r.value} type="button" className="button full" disabled={busy} onClick={() => pick(r.value)}>{r.label}</button>
+          ))}
+        </div>
+        {error && <p className="error small center" role="alert">{error}</p>}
+        <div className="confirm-buttons">
+          <button ref={cancel} type="button" className="button full" disabled={busy} onClick={onCancel}>Cancel</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 

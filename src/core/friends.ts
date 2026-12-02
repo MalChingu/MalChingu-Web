@@ -135,3 +135,13 @@ export function orderFriends<T extends Pick<FriendRow, "direction" | "status" | 
   const rank = (f: T) => f.status === "accepted" ? 1 : f.direction === "incoming" ? 0 : 2;
   return [...rows].sort((a, b) => rank(a) - rank(b) || a.created_at.localeCompare(b.created_at));
 }
+
+/** Why a friend is reported (the database's report_user takes the value). The iPhone/Mac and Android apps list the
+ *  same four, in this order. */
+export type ReportReason = "name" | "picture" | "harassment" | "other";
+export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
+  { value: "name", label: "Inappropriate name or username" },
+  { value: "picture", label: "Inappropriate picture" },
+  { value: "harassment", label: "Harassment or spam" },
+  { value: "other", label: "Something else" },
+];

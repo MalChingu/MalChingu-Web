@@ -337,9 +337,11 @@ function FitTitle({ text }: { text: string }) {
 }
 
 /** A small centred question with Cancel and a confirm button, used before anything is deleted or replaced. */
-export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = "Cancel", destructive = true, onConfirm, onCancel }: {
+export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = "Cancel", destructive = true, hideCancel = false, onConfirm, onCancel }: {
   title: string; message: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean; onConfirm: () => void;
   onCancel: () => void;
+  /** Just the one button (a notice, like "Thanks" after a report). */
+  hideCancel?: boolean;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
   const close = useRef(onCancel);
@@ -356,8 +358,9 @@ export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = "Can
         <h2 id="confirm-title">{title}</h2>
         <p id="confirm-message" className="muted">{message}</p>
         <div className="confirm-buttons">
-          <button ref={cancel} type="button" className="button full" onClick={onCancel}>{cancelLabel}</button>
-          <button type="button" className={`button full ${destructive ? "destructive" : "prominent"}`} onClick={onConfirm}>{confirmLabel}</button>
+          {!hideCancel && <button ref={cancel} type="button" className="button full" onClick={onCancel}>{cancelLabel}</button>}
+          <button ref={hideCancel ? cancel : undefined} type="button" className={`button full ${destructive ? "destructive" : "prominent"}`}
+            onClick={onConfirm}>{confirmLabel}</button>
         </div>
       </div>
     </div>,

@@ -7,13 +7,13 @@ import { computeStats, emptyDay, emptyProgress, estimateLevel, recordOnDay, reco
 import { giveUp, newQuiz, revealHint, submit, isFinished, type Outcome, type QuizSession } from "../core/quiz";
 import { activeCustomWords, BUILT_IN, builtInWord } from "../core/wordBank";
 import { challengeNeedsMe, friendLabel, isValidUsername, looksLikeEmail, normalizeUsername, pickDuelWords,
-  type BlockRow, type ChallengeRow, type FriendRow, type UserSearchRow } from "../core/friends";
+  type BlockRow, type ChallengeRow, type FriendRow, type ReportReason, type UserSearchRow } from "../core/friends";
 import { dayString, wordOfDay } from "../core/wordOfDay";
 import { readPlan, type Plan } from "../core/plan";
 import { readSubscription, type Interval, type Subscription } from "./subscription";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
-import { isGoneUserResponse, isMissingUserError } from "./accountGone";
+import { SUSPENDED_MESSAGE, bannedRedirect, isBannedResponse, isGoneUserResponse, isMissingUserError } from "./accountGone";
 
 // App state for a signed-in learner: everything is read from and written straight to Supabase,
 // the same tables the iPhone/Mac app syncs with.
@@ -169,6 +169,8 @@ interface Store {
   blocks: BlockRow[];
   /** Ends your friendship, requests and challenges with them; neither of you can find or add the other. */
   blockUser: (userID: string) => Promise<string | null>;
+  /** Reports a friend (and blocks them): `reason` is name, picture, harassment or other. Null when it's done. */
+  reportUser: (userID: string, reason: ReportReason) => Promise<string | null>;
   unblockUser: (userID: string) => Promise<string | null>;
   /** A duel starts straight away (see `duel`); a 7-Day Challenge waits for your friend to accept. */
   challengeFriend: (friend: FriendRow, kind: "duel" | "week") => Promise<string | null>;
@@ -224,16 +226,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setError(null);
   }, []);
 
-  /** Asks the server whether this account still exists. Offline or any other failure counts as yes, so the app isn't
-   *  held back. */
+  /** The account was suspended (3 different friends reported it): sign this browser out, and the sign-in page says
+   *  why. */
+  const suspended = useCallback(async () => {
+    await supabase.auth.signOut({ scope: "local" });
+    setData(EMPTY);
+    setConnectorKey(null);
+    setError(SUSPENDED_MESSAGE);
+  }, []);
+
+  /** Asks the server whether this account still exists and isn't suspended. Offline or any other failure counts as
+   *  yes, so the app isn't held back. */
   const checkAccount = useCallback(async () => {
     const asked = userRef.current;
     if (!asked) return;
     const { error } = await supabase.auth.getUser();
     if (userRef.current !== asked) return;
     if (isGoneUserResponse(error)) { await accountGone(); return; }
+    if (isBannedResponse(error)) { await suspended(); return; }
+    if (!error) {
+      const { data: status } = await supabase.rpc("my_account_status");
+      if (userRef.current !== asked) return;
+      if (status === "suspended") { await suspended(); return; }
+    }
     setAccountChecked(true);
-  }, [accountGone]);
+  }, [accountGone, suspended]);
 
   /** Something didn't save or load. A deleted account signs out quietly; otherwise what you were doing (`what`) gets
    *  a short message, and background work none. The details go to the console only. */
@@ -245,6 +262,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [checkAccount]);
 
   useEffect(() => {
+    // Back from a sign-in Supabase refused because the account is suspended: say so, and tidy the address.
+    if (bannedRedirect(window.location.href)) {
+      setError(SUSPENDED_MESSAGE);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     supabase.auth.getSession().then(({ data: { session } }) => { setSession(session); setReady(true); });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     // A new day brings a new word.
@@ -710,6 +732,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const acceptFriend = useCallback((id: string) => callFriends("accept_friend", { p_id: id }), [callFriends]);
   const removeFriend = useCallback((id: string) => callFriends("remove_friend", { p_id: id }), [callFriends]);
   const blockUser = useCallback((id: string) => callFriends("block_user", { p_user: id }), [callFriends]);
+  const reportUser = useCallback((id: string, reason: ReportReason) =>
+    callFriends("report_user", { p_user: id, p_reason: reason }), [callFriends]);
   const unblockUser = useCallback((id: string) => callFriends("unblock_user", { p_user: id }), [callFriends]);
   const acceptChallenge = useCallback((id: string) => callFriends("accept_challenge", { p_id: id, p_today: dayString() }), [callFriends]);
   const removeChallenge = useCallback((id: string) => callFriends("remove_challenge", { p_id: id }), [callFriends]);
@@ -816,7 +840,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     createConnectorLink, revokeConnectorLink, signInWithApple, signInWithGoogle, signOut, deleteAccount,
     openWord: (word, quizMode = false) => setOpenedWord({ word, quiz: quizMode }),
     openedWord, closeWord: () => setOpenedWord(null),
-    friends: friendsState.rows, challenges: friendsState.challenges, blocks: friendsState.blocks, blockUser, unblockUser,
+    friends: friendsState.rows, challenges: friendsState.challenges, blocks: friendsState.blocks, blockUser, unblockUser, reportUser,
     friendsLoaded: friendsState.loaded,
     friendsError: friendsState.error, username: card === undefined ? undefined : card?.username ?? null, plan, friendsWaiting,
     subscription, refreshPlan, startCheckout, manageSubscription, cancelSubscription, resumeSubscription,
