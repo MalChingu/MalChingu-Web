@@ -9,8 +9,8 @@ import { Button, Card, LoadingSpinner, SectionTitle, Sheet } from "./ui";
 
 /** Manage (Settings → Account, a website subscription): Korimal's own sheet, since Stripe's portal can't sit inside a
  *  page. Top to bottom:
- *  - Plan: the price with "Your plan", and Switch to Monthly / Yearly on the right, which says what changes before
- *    Cancel or Switch.
+ *  - Plan: the price with "Your plan · Yearly", and Switch to Monthly / Yearly on the right. Pressing it keeps the
+ *    plan in view and asks under it ("Switch to Monthly?", what changes, Cancel / Switch to Monthly).
  *  - Payment Method: the card that's charged ("Visa •••• 4242", its expiry) and Update, which opens Stripe's card form
  *    in place (Stripe.js; card details never touch Korimal), then Save Card.
  *  - Payments: each charge's date, amount and Paid / Due / Failed, with Receipt (Stripe's page, in a new tab).
@@ -73,22 +73,22 @@ function PlanSection({ details, onChange }: { details: ManageDetails; onChange: 
   return (
     <Card className="manage-card manage-plan">
       <SectionTitle>Plan</SectionTitle>
-      {confirming ? (
-        // After a trial switching charges straight away, so it says what happens first.
-        <>
+      {/* The plan it's on stays in view; Switch asks underneath (after a trial switching charges straight away). */}
+      <div className="manage-row">
+        <div className="manage-row-text">
+          <strong className="manage-plan-price">{price ?? PLAN_NAMES[details.interval]}</strong>
+          <span className="small muted">Your plan · {PLAN_NAMES[details.interval]}</span>
+        </div>
+        {!confirming && <Button compact onClick={() => setConfirming(true)}>{label}</Button>}
+      </div>
+      {confirming && (
+        <div className="manage-confirm">
+          <strong>{label}?</strong>
           <p className="small muted manage-note">{switchNote(details, other)}</p>
           <div className="manage-card-buttons">
             <Button compact disabled={busy} onClick={() => { setConfirming(false); setError(null); }}>Cancel</Button>
             <Button kind="prominent" compact disabled={busy} onClick={confirm}>{busy ? "Switching…" : label}</Button>
           </div>
-        </>
-      ) : (
-        <div className="manage-row">
-          <div className="manage-row-text">
-            <strong className="manage-plan-price">{price ?? PLAN_NAMES[details.interval]}</strong>
-            <span className="small muted">Your plan</span>
-          </div>
-          <Button compact onClick={() => setConfirming(true)}>{label}</Button>
         </div>
       )}
       {error && <p className="small error" role="alert">{error}</p>}

@@ -1396,7 +1396,7 @@ try {
     });
     check(page.url().startsWith("http://localhost:4173") && billingCalls.at(-1).route === "manage"
       && await manage.getByRole("radiogroup").count() === 0
-      && await planCard.locator(".manage-row-text").innerText() === "$49.99/year\nYour plan" && planLayout.right
+      && await planCard.locator(".manage-row-text").innerText() === "$49.99/year\nYour plan · Yearly" && planLayout.right
       && await manage.getByText("Expires 04/29").isVisible()
       && await manage.getByText("No payments yet. The first is on Dec 4.").isVisible(),
       `Manage opens Korimal's sheet: $49.99/year with Switch to Monthly on the right (no tabs), the card, and no payments during the trial (${JSON.stringify(planLayout)})`);
@@ -1404,17 +1404,19 @@ try {
     // Switch to Monthly says what changes first; Cancel changes nothing.
     await planCard.getByRole("button", { name: "Switch to Monthly" }).click();
     check(await manage.getByText("Your free trial carries on, then it's $4.99/month from Dec 4.").isVisible()
+      && await planCard.getByText("Switch to Monthly?").isVisible()
+      && await planCard.locator(".manage-row-text").innerText() === "$49.99/year\nYour plan · Yearly"
       && await planCard.getByRole("button", { name: "Cancel" }).isVisible(),
-      "Switch to Monthly during the trial: it says the trial carries on, then the monthly price, with Cancel");
+      "Switch to Monthly during the trial: Yearly stays in view, and under it \"Switch to Monthly?\", what changes, and Cancel");
     await planCard.getByRole("button", { name: "Cancel" }).click();
-    check(!billingCalls.some((c) => c.route === "switch") && await planCard.locator(".manage-row-text").innerText() === "$49.99/year\nYour plan",
-      "Cancel: no switch, still Yearly");
+    check(!billingCalls.some((c) => c.route === "switch") && await planCard.locator(".manage-row-text").innerText() === "$49.99/year\nYour plan · Yearly"
+      && await planCard.locator(".manage-confirm").count() === 0, "Cancel: no switch, still Yearly");
     await planCard.getByRole("button", { name: "Switch to Monthly" }).click();
     await page.screenshot({ path: "screenshots/manage-switch.png" });
     await planCard.getByRole("button", { name: "Switch to Monthly" }).click();
     await planCard.getByRole("button", { name: "Switch to Yearly" }).waitFor();
     check(billingCalls.at(-1).route === "switch" && billingCalls.at(-1).body.interval === "month"
-      && await planCard.locator(".manage-row-text").innerText() === "$4.99/month\nYour plan",
+      && await planCard.locator(".manage-row-text").innerText() === "$4.99/month\nYour plan · Monthly",
       "Switch to Monthly: billing/switch, then Monthly is the plan and the button offers Yearly");
     // Update: Stripe's card form in place; a declined card says so, a good one replaces the card.
     await manage.getByRole("button", { name: "Update" }).click();
