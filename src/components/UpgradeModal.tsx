@@ -1,14 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
-import { stripeFor, type StripeSession } from "../lib/billing";
 import { useStore } from "../lib/store";
 import { PRICES, TRIAL_DAYS, YEARLY_SAVING, checkoutLabel, checkoutLead, checkoutNote, type Interval } from "../lib/subscription";
 import { PRO_BENEFITS, setUpgradeOpener, type UpgradeMode } from "../lib/upgrade";
 import { pageZoom } from "../lib/zoom";
 import { Icon } from "./Icon";
-import { showCheckoutWelcome } from "./CheckoutReturn";
-import { RoundButton, Segmented, Sheet } from "./ui";
+import { Segmented } from "./ui";
 
 /** The sidebar's width less its inset (--side-width, 300px), wherever it opens. */
 const WIDTH = 284;
@@ -19,9 +16,8 @@ const INSET = 8;
 /** Upgrade to Pro: what Pro adds and the price, floating up from the control that opened it (above it when there's
  *  room, otherwise below), inside the sidebar when opened from it. Closes with a click outside or Esc.
  *  - Pointed at (an Upgrade button): what Pro adds, the two prices and the free trial, nothing to press.
- *  - Clicked open: the same, then the terms around the price, Start Free Trial, and monthly or yearly at the bottom.
- *    Start Free Trial turns the popup into a sheet holding Stripe's checkout (embedded with Stripe.js, so the page
- *    never leaves Korimal), with ‹ back to the plans; paying closes it and shows Welcome to Korimal Pro.
+ *  - Clicked open: the same, then the terms around the price, Start Free Trial (Stripe's checkout), and monthly or
+ *    yearly at the bottom.
  *  - A Pro account's badge: just what Pro adds.
  *  Mounted once in App. */
 export function UpgradeModal() {
@@ -37,8 +33,6 @@ export function UpgradeModal() {
   const [billing, setBilling] = useState<Interval>("month");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Stripe's checkout, in a sheet, once Start Free Trial has a session. */
-  const [checkingOut, setCheckingOut] = useState<StripeSession | null>(null);
 
   useEffect(() => {
     setUpgradeOpener(
@@ -85,14 +79,6 @@ export function UpgradeModal() {
   // Each opening starts fresh.
   useEffect(() => { if (open) { setError(null); setBusy(false); } }, [open]);
 
-  if (checkingOut) {
-    return (
-      <CheckoutSheet session={checkingOut} title={checkoutLabel(store.subscription?.trialAvailable !== false)}
-        onBack={() => { setCheckingOut(null); hoverRef.current = false; setMode("upgrade"); setSidebar(null); setHover(false); setAnchor(null); }}
-        onClose={() => setCheckingOut(null)}
-        onComplete={() => { setCheckingOut(null); showCheckoutWelcome(); }} />
-    );
-  }
   if (!open) return null;
   const close = () => setAnchor(undefined);
   const pro = mode === "pro";
@@ -101,10 +87,9 @@ export function UpgradeModal() {
   const checkout = async () => {
     setBusy(true);
     setError(null);
-    const result = await store.startCheckout(billing);
-    if (typeof result === "string") { setError(result); setBusy(false); return; }
-    // Null: the browser is on its way to Stripe's own page.
-    if (result) { setAnchor(undefined); setCheckingOut(result); }
+    const message = await store.startCheckout(billing);
+    // On success the browser is already on its way to Stripe.
+    if (message) { setError(message); setBusy(false); }
   };
   const body = (
       <div ref={card} className={`upgrade-modal glass ${hover ? "hovering" : ""}`} role="dialog" aria-modal={hover ? undefined : true}
@@ -155,32 +140,4 @@ export function UpgradeModal() {
   return createPortal(hover ? body : (
     <div className="upgrade-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>{body}</div>
   ), document.body);
-}
-
-/** Stripe's checkout inside Korimal: the card details, the trial and the price, then Stripe's own Start trial / Pay
- *  button. ‹ goes back to the plans (monthly or yearly); ✕ isn't there, the backdrop and Esc close it. */
-function CheckoutSheet({ session, title, onBack, onClose, onComplete }: {
-  session: StripeSession; title: string; onBack: () => void; onClose: () => void; onComplete: () => void;
-}) {
-  const [stripe] = useState(() => stripeFor(session.publishableKey));
-  const [failed, setFailed] = useState(false);
-  useEffect(() => { stripe.then((s) => { if (!s) setFailed(true); }); }, [stripe]);
-  // Stripe calls onComplete from inside its frame; the latest one is used.
-  const done = useRef(onComplete);
-  done.current = onComplete;
-  const [options] = useState(() => ({ clientSecret: session.clientSecret, onComplete: () => done.current() }));
-  return (
-    <Sheet title={title} onClose={onClose} wide
-      leading={<RoundButton icon="chevronLeft" tint="glass" label="Back to plans" onClick={onBack} size={36} />}>
-      <div className="embedded-checkout">
-        {failed ? (
-          <p className="small error" role="alert">Checkout couldn't load. Check your connection and try again.</p>
-        ) : (
-          <EmbeddedCheckoutProvider stripe={stripe} options={options}>
-            <EmbeddedCheckout className="embedded-checkout-frame" />
-          </EmbeddedCheckoutProvider>
-        )}
-      </div>
-    </Sheet>
-  );
 }

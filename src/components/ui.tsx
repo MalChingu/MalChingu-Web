@@ -168,10 +168,9 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
 }
 
 /** A modal sheet: centred on wide screens, sliding up from the bottom on phones. It's drawn at the end of the page, so
- *  it covers the window even when opened from inside a card (a glass card's blur would otherwise hold it). `wide`: up
- *  to 880 across instead of 560 (Manage Subscription, Stripe's checkout), so it fits without scrolling. */
-export function Sheet({ title, onClose, children, trailing, leading, wide }: {
-  title: string; onClose: () => void; children: ReactNode; trailing?: ReactNode; leading?: ReactNode; wide?: boolean;
+ *  it covers the window even when opened from inside a card (a glass card's blur would otherwise hold it). */
+export function Sheet({ title, onClose, children, trailing, leading }: {
+  title: string; onClose: () => void; children: ReactNode; trailing?: ReactNode; leading?: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -193,7 +192,7 @@ export function Sheet({ title, onClose, children, trailing, leading, wide }: {
   }, []);
   return createPortal(
     <div className="sheet-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`sheet ${wide ? "wide" : ""}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panel}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panel}>
         <div className="sheet-header">
           {leading ?? <RoundButton icon="x" tint="glass" label="Close" onClick={onClose} size={36} />}
           <h2>{title}</h2>
