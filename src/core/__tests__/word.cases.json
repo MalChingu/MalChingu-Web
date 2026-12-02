@@ -213,6 +213,59 @@
    "spoken": "내일",
    "answer": "Leave it empty: 내일 서울에 갈 거예요.",
    "right": false
+  },
+  {
+   "spoken": "집에 있어요",
+   "question": "지금 집__ 있어요.",
+   "answer": "에: 집에 있어요. Existing or staying at a place.",
+   "right": true
+  },
+  {
+   "spoken": "지금 집에 있어요",
+   "question": "지금 집__ 있어요.",
+   "answer": "에: 집에 있어요. Existing or staying at a place.",
+   "right": true
+  },
+  {
+   "spoken": "집에",
+   "question": "지금 집__ 있어요.",
+   "answer": "에: 집에 있어요. Existing or staying at a place.",
+   "right": true
+  },
+  {
+   "spoken": "집이 있어요",
+   "question": "지금 집__ 있어요.",
+   "answer": "에: 집에 있어요. Existing or staying at a place.",
+   "right": false
+  },
+  {
+   "spoken": "집 있어요",
+   "question": "지금 집__ 있어요.",
+   "answer": "에: 집에 있어요. Existing or staying at a place.",
+   "right": false
+  },
+  {
+   "spoken": "집에서 있어요",
+   "question": "지금 집__ 있어요.",
+   "answer": "에: 집에 있어요. Existing or staying at a place.",
+   "right": false
+  },
+  {
+   "spoken": "학교에 있어요",
+   "question": "지금 집__ 있어요.",
+   "answer": "에: 집에 있어요. Existing or staying at a place.",
+   "right": false
+  },
+  {
+   "spoken": "집에 있어요",
+   "answer": "에: 집에 있어요. Existing or staying at a place.",
+   "right": true
+  },
+  {
+   "spoken": "내일 서울 갈 거예요",
+   "question": "Fill in the blank (or leave it empty): 내일__ 서울에 갈 거예요.",
+   "answer": "Leave it empty: 내일 서울에 갈 거예요.",
+   "right": true
   }
  ],
  "past": [
