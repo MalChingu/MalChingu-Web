@@ -117,7 +117,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   On iPhone, iPad and Android, Profile → Settings → Blocked is a page of its own too (back, the title, the list in a
   card; its empty state in a card); the web and the Mac show it as a sheet.
   Its background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system
-  sheet's glass), never a flat colour.
+  sheet's glass), never a flat colour. Web sheets are 560 wide on screens from 700; Manage Subscription and Stripe's
+  checkout are wide (`Sheet wide`, up to 880) so they fit without scrolling. Phones: the full width.
 - **Upgrade to Pro popup (web, Mac):** Pro is sold through Stripe on the website and in the Android app, and through
   the App Store in the iPhone, iPad and Mac app.
   - what Pro adds (outlined green ✓ per line) first, then the price at the bottom, centred;
@@ -162,7 +163,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   screens (the web wider than a phone, iPad, Mac, Android tablets), and centred under the text on phones. Buttons never
   say "Subscription":
   - **Stripe (the website):** web: compact glass **Manage** and **Cancel**, or **Resume** once it's set to end. Manage
-    opens Korimal's own Manage Subscription sheet (Stripe's portal can't be embedded), three cards:
+    opens Korimal's own Manage Subscription sheet (Stripe's portal can't be embedded), three cards (Plan and Payment
+    Method side by side from 820 wide, Payments the full width under them; stacked on narrower screens):
     - **Plan:** no tabs. The price ("$49.99/year", bold) with "Your plan · Yearly" under it on the left, and a compact
       glass Switch to Monthly / Yearly on the right. Pressing it keeps the plan in view (its button goes) and asks
       under a divider: "Switch to Monthly?", what changes in small muted text ("Your free trial carries on, then it's

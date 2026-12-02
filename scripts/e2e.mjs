@@ -1295,6 +1295,7 @@ try {
     const checkoutSheet = page.getByRole("dialog", { name: "Start Free Trial" });
     await checkoutSheet.locator(".stub-checkout").waitFor({ timeout: 10000 });
     const stripeCalls = await page.evaluate(() => window.__stripeCalls);
+    check(await checkoutSheet.evaluate((el) => el.getBoundingClientRect().width) > 800, "the checkout sheet is wide (Stripe shows its summary beside the form)");
     check(billingCalls.length === 1 && billingCalls[0].body.embedded === true && billingCalls[0].body.interval === "year"
       && stripeCalls.some((c) => c.init === "pk_test_e2e") && stripeCalls.some((c) => c.checkout === "cs_test_e2e_secret")
       && await modal.count() === 0 && page.url().startsWith("http://localhost:4173"),
@@ -1400,6 +1401,16 @@ try {
       && await manage.getByText("Expires 04/29").isVisible()
       && await manage.getByText("No payments yet. The first is on Dec 4.").isVisible(),
       `Manage opens Korimal's sheet: $49.99/year with Switch to Monthly on the right (no tabs), the card, and no payments during the trial (${JSON.stringify(planLayout)})`);
+    // Wide: Plan and Payment Method side by side, Payments under them, and nothing to scroll.
+    const manageFits = () => manage.evaluate((el) => {
+      const box = (q) => el.querySelector(q).getBoundingClientRect();
+      const [plan, card, payments] = [box(".manage-plan"), box(".manage-payment-method"), box(".manage-payments")];
+      return { width: Math.round(el.getBoundingClientRect().width), sideBySide: Math.abs(plan.top - card.top) < 1 && card.left > plan.right,
+        under: payments.top >= Math.max(plan.bottom, card.bottom), noScroll: el.scrollHeight <= el.clientHeight };
+    });
+    const wide = await manageFits();
+    check(wide.width > 560 && wide.sideBySide && wide.under && wide.noScroll,
+      `wide screen: Manage is wider than other sheets, Plan and Payment Method side by side, Payments under, no scrolling (${JSON.stringify(wide)})`);
     await page.screenshot({ path: "screenshots/manage-subscription.png" });
     // Switch to Monthly says what changes first; Cancel changes nothing.
     await planCard.getByRole("button", { name: "Switch to Monthly" }).click();
@@ -1413,6 +1424,7 @@ try {
       && await planCard.locator(".manage-confirm").count() === 0, "Cancel: no switch, still Yearly");
     await planCard.getByRole("button", { name: "Switch to Monthly" }).click();
     await page.screenshot({ path: "screenshots/manage-switch.png" });
+    check((await manageFits()).noScroll, "asking Switch to Monthly? still fits without scrolling");
     await planCard.getByRole("button", { name: "Switch to Monthly" }).click();
     await planCard.getByRole("button", { name: "Switch to Yearly" }).waitFor();
     check(billingCalls.at(-1).route === "switch" && billingCalls.at(-1).body.interval === "month"
@@ -1425,6 +1437,7 @@ try {
     check(billingCalls.at(-1).route === "card" && (await page.evaluate(() => window.__stripeCalls)).some((c) => c.elements === "seti_e2e_secret_1"),
       "Update: billing/card, then Stripe's card form with the SetupIntent's secret");
     await page.screenshot({ path: "screenshots/manage-card-form.png" });
+    check((await manageFits()).noScroll, "the card form still fits without scrolling");
     await cardField.fill("4000000000000002");
     await manage.getByRole("button", { name: "Save Card" }).click();
     await manage.getByRole("alert").waitFor();
@@ -1532,6 +1545,18 @@ try {
       `phone, Settings: Manage and Cancel are centred under the text and fit inside the card (${JSON.stringify(phoneLayout)})`);
     await settings.scrollIntoViewIfNeeded();
     await page.screenshot({ path: "screenshots/settings-subscription-phone.png" });
+    // Manage on a phone: one column, the whole width.
+    await settings.getByRole("button", { name: "Manage" }).click();
+    const phoneManage = page.getByRole("dialog", { name: "Manage Subscription" });
+    await phoneManage.locator(".manage-payment").first().waitFor({ timeout: 10000 });
+    const phoneSheet = await phoneManage.evaluate((el) => {
+      const box = (q) => el.querySelector(q).getBoundingClientRect();
+      return { full: Math.abs(el.getBoundingClientRect().width - window.innerWidth) < 2, stacked: box(".manage-payment-method").top >= box(".manage-plan").bottom };
+    });
+    check(phoneSheet.full && phoneSheet.stacked, `phone: Manage is full width with the cards stacked (${JSON.stringify(phoneSheet)})`);
+    await page.screenshot({ path: "screenshots/manage-phone.png" });
+    await page.keyboard.press("Escape");
+    await phoneManage.waitFor({ state: "detached" });
     PLAN = "free";
     SUBSCRIPTION = {};
     billingCalls = [];

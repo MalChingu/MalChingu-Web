@@ -33,11 +33,14 @@ export function ManageSubscription({ onClose }: { onClose: () => void }) {
   }, [attempt]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Sheet title="Manage Subscription" onClose={onClose}>
+    <Sheet title="Manage Subscription" onClose={onClose} wide>
       {details ? (
         <>
-          <PlanSection details={details} onChange={setDetails} />
-          <CardSection details={details} onChange={setDetails} />
+          {/* Side by side on a wide screen, Payments under them. */}
+          <div className="manage-grid">
+            <PlanSection details={details} onChange={setDetails} />
+            <CardSection details={details} onChange={setDetails} />
+          </div>
           <PaymentsSection details={details} />
         </>
       ) : error ? (

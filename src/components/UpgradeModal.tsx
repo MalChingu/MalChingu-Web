@@ -170,7 +170,7 @@ function CheckoutSheet({ session, title, onBack, onClose, onComplete }: {
   done.current = onComplete;
   const [options] = useState(() => ({ clientSecret: session.clientSecret, onComplete: () => done.current() }));
   return (
-    <Sheet title={title} onClose={onClose}
+    <Sheet title={title} onClose={onClose} wide
       leading={<RoundButton icon="chevronLeft" tint="glass" label="Back to plans" onClick={onBack} size={36} />}>
       <div className="embedded-checkout">
         {failed ? (
