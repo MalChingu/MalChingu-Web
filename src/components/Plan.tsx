@@ -4,6 +4,7 @@ import { useStore } from "../lib/store";
 import { APPLE_CANCEL_STEPS, cancelMessage, deleteNotice, hasSubscription, priceText, subscriptionLine, type Subscription } from "../lib/subscription";
 import { hideProFeatures, showProFeatures, showUpgrade, upgradeToPro } from "../lib/upgrade";
 import { Icon } from "./Icon";
+import { ManageSubscription } from "./ManageSubscription";
 import { Button, ConfirmDialog } from "./ui";
 
 // Free accounts hold 2 study guides at a time; Pro has no limit. Wide screens show the plan at the bottom of the
@@ -88,23 +89,23 @@ export function LimitNote({ label, message, full }: { label: string; message: st
 }
 
 /** Settings → Account, between Blocked and Delete Account: the subscription, where it stands, and its controls. A
- *  website subscription has Manage (Stripe's portal: card, invoices, monthly or yearly) and Cancel (it ends with the
+ *  website subscription has Manage (Korimal's Manage sheet: monthly or yearly, the card, payments) and Cancel (it ends with the
  *  paid period), or Resume once it's set to end. An App Store one is managed in the Apple Account, so it says so.
  *  Nothing without a subscription. */
 export function SubscriptionSettings() {
   const store = useStore();
-  const [busy, setBusy] = useState<"manage" | "cancel" | "resume" | null>(null);
+  const [busy, setBusy] = useState<"cancel" | "resume" | null>(null);
+  const [managing, setManaging] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sub = store.subscription;
   if (store.plan !== "pro" || !hasSubscription(sub)) return null;
-  const run = async (what: "manage" | "cancel" | "resume", action: () => Promise<string | null>) => {
+  const run = async (what: "cancel" | "resume", action: () => Promise<string | null>) => {
     setBusy(what);
     setError(null);
     const message = await action();
     if (message) setError(message);
-    // Manage Subscription leaves the page on success.
-    if (message || what !== "manage") setBusy(null);
+    setBusy(null);
   };
   const stripe = sub.source === "stripe";
   return (
@@ -123,9 +124,7 @@ export function SubscriptionSettings() {
       {/* Beside the text on a wide screen, centred under it on a phone. */}
       {stripe && (
         <div className="subscription-buttons">
-          <Button compact disabled={busy !== null} onClick={() => run("manage", store.manageSubscription)}>
-            {busy === "manage" ? "Opening…" : "Manage"}
-          </Button>
+          <Button compact disabled={busy !== null} onClick={() => setManaging(true)}>Manage</Button>
           {sub.cancelAtPeriodEnd ? (
             <Button compact disabled={busy !== null} onClick={() => run("resume", store.resumeSubscription)}>
               {busy === "resume" ? "Resuming…" : "Resume"}
@@ -137,6 +136,7 @@ export function SubscriptionSettings() {
           )}
         </div>
       )}
+      {managing && <ManageSubscription onClose={() => setManaging(false)} />}
       {confirming && (
         <ConfirmDialog title="Cancel Korimal Pro?" message={cancelMessage(sub)} confirmLabel="Cancel Pro" cancelLabel="Keep Pro"
           onCancel={() => setConfirming(false)}

@@ -112,7 +112,7 @@ function Privacy() {
       <Section title="Third-Party Services">
         <ul>
           <li>Supabase stores your account and study data and runs the Claude connector.</li>
-          <li>Stripe processes Korimal Pro payments and subscriptions on korimal.com and in the Android app (its checkout opens in your browser) under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
+          <li>Stripe processes Korimal Pro payments and subscriptions on korimal.com and in the Android app under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. On korimal.com its checkout and card form appear inside the page but are Stripe's own (your card details go straight to Stripe); in the Android app its checkout opens in your browser. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
           <li>Apple processes Korimal Pro bought in the iPhone, iPad and Mac app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
           <li>Apple and Google provide sign-in, and on their devices the voice, translation and speech features described above. Apple Push Notification service and Google's Firebase Cloud Messaging deliver notifications to your device; they receive the device token and the notification's text.</li>
           <li>Anthropic provides Claude, only if you connect it.</li>

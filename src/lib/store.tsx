@@ -14,6 +14,7 @@ import { readSubscription, type Interval, type Subscription } from "./subscripti
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
 import { isGoneUserResponse, isMissingUserError } from "./accountGone";
+import { readManage, readSession, type ManageDetails, type StripeSession } from "./billing";
 
 // App state for a signed-in learner: everything is read from and written straight to Supabase,
 // the same tables the iPhone/Mac app syncs with.
@@ -145,8 +146,17 @@ interface Store {
   subscription: Subscription | null;
   /** Reloads the plan (after checkout, while Stripe's webhook catches up). */
   refreshPlan: () => Promise<Plan | null>;
-  /** Opens Stripe's checkout for Pro, monthly or yearly. Resolves to an error message (it leaves the page otherwise). */
-  startCheckout: (interval: Interval) => Promise<string | null>;
+  /** Stripe's checkout for Pro, monthly or yearly: the session to show inside the Upgrade popup, an error message, or
+   *  null when it's going to Stripe's own page instead (before the publishable key is set up). */
+  startCheckout: (interval: Interval) => Promise<StripeSession | string | null>;
+  /** The Manage sheet's plan, prices, card and payments, or an error message. */
+  manageDetails: () => Promise<ManageDetails | string>;
+  /** Monthly ⇄ Yearly; the details after it, or an error message. */
+  switchPlan: (interval: Interval) => Promise<ManageDetails | string>;
+  /** Update Card: the session for Stripe's card form, an error message, or null when it's going to Stripe's portal. */
+  cardSetup: () => Promise<StripeSession | string | null>;
+  /** After the card form: makes that card the one that's charged; the details after it, or an error message. */
+  cardSaved: (setupIntent: string) => Promise<ManageDetails | string>;
   /** Opens Stripe's customer portal (Manage Subscription). Resolves to an error message (it leaves the page otherwise). */
   manageSubscription: () => Promise<string | null>;
   /** Cancel Subscription (Settings): a website subscription ends with the period that's paid for. Resolves to an error
@@ -781,10 +791,59 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.location.assign(url);
     return null;
   }, [userID]);
-  const startCheckout = useCallback((interval: Interval) =>
-    openBilling("checkout", { interval }, "Checkout couldn't open. Please try again."), [openBilling]);
   const manageSubscription = useCallback(() =>
     openBilling("portal", {}, "Your subscription couldn't open. Please try again."), [openBilling]);
+  /** Calls billing/<route>: its reply, or an error message to show. */
+  const callBilling = useCallback(async (route: string, body: object, fallback: string): Promise<{ data: unknown } | string> => {
+    if (!userID) return "Sign in first.";
+    const { data: result, error } = await supabase.functions.invoke(`billing/${route}`, { body });
+    if (!error) return { data: result };
+    let message = fallback;
+    try {
+      const status = (error as { context?: Response })?.context?.status ?? 0;
+      // Our own sentences (a declined card, no subscription); never a technical one.
+      const said = (await (error as { context?: Response })?.context?.json())?.error;
+      if (typeof said === "string" && status >= 400 && status < 500) message = said;
+    } catch { /* keep the default */ }
+    return message;
+  }, [userID]);
+  const startCheckout = useCallback(async (interval: Interval) => {
+    const fallback = "Checkout couldn't open. Please try again.";
+    const reply = await callBilling("checkout", { interval, embedded: true }, fallback);
+    if (typeof reply === "string") return reply;
+    const session = readSession(reply.data);
+    if (session) return session;
+    // No publishable key on the server yet: Stripe's own checkout page.
+    const url = (reply.data as { url?: string } | null)?.url;
+    if (!url) return fallback;
+    window.location.assign(url);
+    return null;
+  }, [callBilling]);
+  const manageReply = useCallback(async (route: string, body: object, fallback: string) => {
+    const reply = await callBilling(route, body, fallback);
+    if (typeof reply === "string") return reply;
+    return readManage(reply.data) ?? fallback;
+  }, [callBilling]);
+  const manageDetails = useCallback(() =>
+    manageReply("manage", {}, "Your subscription couldn't load. Please try again."), [manageReply]);
+  const switchPlan = useCallback(async (interval: Interval) => {
+    const result = await manageReply("switch", { interval }, "Your plan couldn't be changed. Please try again.");
+    if (typeof result !== "string") await refreshPlan();
+    return result;
+  }, [manageReply, refreshPlan]);
+  const cardSetup = useCallback(async () => {
+    const fallback = "The card form couldn't open. Please try again.";
+    const reply = await callBilling("card", {}, fallback);
+    if (typeof reply === "string") return reply;
+    // No publishable key on the server yet: Stripe's portal has the card.
+    if ((reply.data as { portal?: boolean } | null)?.portal) return (await manageSubscription()) ?? null;
+    return readSession(reply.data) ?? fallback;
+  }, [callBilling, manageSubscription]);
+  const cardSaved = useCallback(async (setupIntent: string) => {
+    const result = await manageReply("card-saved", { setup_intent: setupIntent }, "Your card couldn't be saved. Please try again.");
+    if (typeof result !== "string") await refreshPlan();
+    return result;
+  }, [manageReply, refreshPlan]);
 
   /** billing/cancel or billing/resume, then the plan again. */
   const changeSubscription = useCallback(async (route: "cancel" | "resume", fallback: string) => {
@@ -819,7 +878,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     friends: friendsState.rows, challenges: friendsState.challenges, blocks: friendsState.blocks, blockUser, unblockUser,
     friendsLoaded: friendsState.loaded,
     friendsError: friendsState.error, username: card === undefined ? undefined : card?.username ?? null, plan, friendsWaiting,
-    subscription, refreshPlan, startCheckout, manageSubscription, cancelSubscription, resumeSubscription,
+    subscription, refreshPlan, startCheckout, manageDetails, switchPlan, cardSetup, cardSaved, manageSubscription, cancelSubscription, resumeSubscription,
     setUsername, usernameAvailable, searchUsers, requestFriend, acceptFriend, removeFriend, challengeFriend, acceptChallenge,
     removeChallenge, submitDuel, playDuel, duel, endDuel: () => setDuel(null),
   };

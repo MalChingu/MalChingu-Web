@@ -15,7 +15,14 @@ function takeCheckoutResult(): "success" | "cancel" | null {
   return result === "success" ? "success" : result === "cancel" ? "cancel" : null;
 }
 
-/** Back from Stripe's checkout: "Welcome to Korimal Pro". Stripe tells the server a moment later (its webhook), so the
+let welcome: (() => void) | null = null;
+
+/** Checkout finished inside the page (the Upgrade popup's embedded checkout): the same Welcome to Korimal Pro. */
+export function showCheckoutWelcome(): void {
+  welcome?.();
+}
+
+/** Back from Stripe's checkout, or done in the embedded one: "Welcome to Korimal Pro". Stripe tells the server a moment later (its webhook), so the
  *  plan is reloaded every 2 seconds until it says Pro (up to 30 seconds). A cancelled checkout shows nothing. */
 export function CheckoutReturn() {
   const store = useStore();
@@ -23,6 +30,11 @@ export function CheckoutReturn() {
   const [open, setOpen] = useState(result === "success");
   const [waited, setWaited] = useState(false);
   const pro = store.plan === "pro";
+
+  useEffect(() => {
+    welcome = () => { setWaited(false); setOpen(true); };
+    return () => { welcome = null; };
+  }, []);
 
   useEffect(() => {
     if (!open || pro || !store.session) return;

@@ -1,5 +1,5 @@
-// Korimal Pro on the web: Stripe's prices. Checkout and the customer portal are Stripe's own pages, opened through the
-// billing edge function (supabase/functions/billing in the iPhone/Mac repository). The shared rules (the line under
+// Korimal Pro on the web: Stripe's prices. Checkout and the card form are embedded with Stripe.js (lib/billing), through
+// the billing edge function (supabase/functions/billing in the iPhone/Mac repository). The shared rules (the line under
 // Pro, the checkout words) are in core/subscription, the same as the iPhone/iPad/Mac app.
 
 import { yearlySaving, type Interval } from "../core/subscription";

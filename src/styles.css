@@ -1076,3 +1076,25 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .glossed-word { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
 .glossed-english { font-size: 0.72rem; font-weight: 600; color: var(--accent); letter-spacing: 0; white-space: nowrap; }
 .glossed-word.target > span:first-child { color: var(--accent); font-weight: 700; }
+
+/* Stripe's checkout inside the Upgrade sheet (embedded with Stripe.js): Stripe draws its own white page, so it sits in
+   a rounded frame the sheet's width. */
+.embedded-checkout { min-height: 420px; }
+.embedded-checkout-frame { border-radius: 20px; overflow: hidden; }
+
+/* Manage (Settings → Account, a website subscription): Plan, Payment Method and Payments cards in a sheet. */
+.manage-card { display: flex; flex-direction: column; gap: 12px; }
+.manage-loading { display: flex; justify-content: center; padding: 40px 0; }
+.manage-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.manage-plan-price { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
+.manage-plan-price strong { font-size: 1.25rem; }
+.manage-note { text-align: center; margin: 0; }
+.manage-plan .button { align-self: center; }
+.manage-row, .manage-payment { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.manage-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.manage-payment-list { list-style: none; margin: 0; padding: 0; }
+.manage-payment + .manage-payment { border-top: 1px solid var(--divider); }
+.manage-payment { padding: 6px 0; }
+.manage-none { text-align: center; margin: 0; }
+.manage-card-form { display: flex; flex-direction: column; gap: 12px; }
+.manage-card-buttons { display: flex; justify-content: flex-end; gap: 8px; }

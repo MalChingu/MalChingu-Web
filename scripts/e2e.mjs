@@ -29,6 +29,11 @@ let PLAN = "free";
 let SUBSCRIPTION = {};
 let billingCalls = [];
 let CHECKOUT_ERROR = null;
+/** The server has Stripe's publishable key, so checkout and the card form sit inside the page (Stripe.js, stubbed). */
+let EMBEDDED = true;
+/** billing/manage's answer (the Manage sheet), and whether switching plan is declined. */
+let MANAGE = null;
+let SWITCH_DECLINED = false;
 /** The account was deleted on another device: Supabase Auth says the user doesn't exist, and saves fail. */
 let USER_GONE = false;
 /** Saves fail as if the account's rows had nowhere to point (a foreign key on user_id). */
@@ -67,6 +72,66 @@ const db = {
 /** The words before the My Words delete test, to put back afterwards. */
 let savedWords = [];
 const KEYS = { public_profiles: ["user_id"], profiles: ["user_id"], word_progress: ["user_id", "word_id"], study_days: ["user_id", "day"], daily_quiz: ["user_id", "day"] };
+
+/** A stand-in for Stripe.js (js.stripe.com): embedded checkout with a "Start trial" button that completes it, and a
+ *  card form whose number 4000000000000002 is declined. What it was asked is in window.__stripeCalls. */
+const STRIPE_JS = `(() => {
+  function Stripe(key) {
+    const calls = (window.__stripeCalls = window.__stripeCalls || []);
+    calls.push({ init: key });
+    const no = () => Promise.resolve({});
+    return {
+      _registerWrapper() {}, registerAppInfo() {}, createToken: no, createPaymentMethod: no, confirmCardPayment: no,
+      createEmbeddedCheckoutPage(options) {
+        calls.push({ checkout: options.clientSecret });
+        let node = null;
+        return Promise.resolve({
+          mount(el) {
+            node = document.createElement("div");
+            node.className = "stub-checkout";
+            node.innerHTML = "<p>Stripe Checkout</p><button type='button'>Start trial</button>";
+            node.querySelector("button").onclick = () => options.onComplete && options.onComplete();
+            el.appendChild(node);
+          },
+          unmount() { node && node.remove(); },
+          destroy() { node && node.remove(); },
+        });
+      },
+      elements(options) {
+        calls.push({ elements: options && options.clientSecret });
+        return {
+          update() {}, submit: no, getElement() { return null; },
+          create(type) {
+            let node = null;
+            const handlers = {};
+            return {
+              mount(el) {
+                node = document.createElement("div");
+                node.className = "stub-payment-element";
+                node.innerHTML = "<label>Card number <input name='card'></label>";
+                el.appendChild(node);
+                setTimeout(() => (handlers.ready || []).forEach((f) => f({ elementType: type })));
+              },
+              on(name, f) { (handlers[name] = handlers[name] || []).push(f); return this; },
+              off() { return this; }, update() {}, focus() {},
+              destroy() { node && node.remove(); }, unmount() { node && node.remove(); },
+            };
+          },
+        };
+      },
+      confirmSetup() {
+        const input = document.querySelector(".stub-payment-element input");
+        const number = input ? input.value : "";
+        calls.push({ confirmSetup: number });
+        if (number === "4000000000000002") return Promise.resolve({ error: { type: "card_error", message: "Your card was declined." } });
+        return Promise.resolve({ setupIntent: { id: "seti_e2e", status: "succeeded" } });
+      },
+    };
+  }
+  Stripe.version = "endive";
+  window.Stripe = Stripe;
+})();`;
+const stripeJS = (route) => route.fulfill({ contentType: "application/javascript", body: STRIPE_JS });
 
 /** Stand-ins for Stripe's checkout and portal pages (the billing function sends the browser there). */
 const stripePages = (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Stripe</title><h1>Stripe</h1>" });
@@ -135,7 +200,24 @@ async function fakeSupabase(route) {
     const route = url.pathname.split("/").pop();
     billingCalls.push({ route, body: request.postDataJSON() ?? {} });
     if (route === "checkout" && CHECKOUT_ERROR) return json({ error: CHECKOUT_ERROR }, 409);
+    if (route === "checkout" && EMBEDDED && request.postDataJSON()?.embedded) {
+      return json({ client_secret: "cs_test_e2e_secret", publishable_key: "pk_test_e2e", trial: true });
+    }
     return json({ url: route === "checkout" ? "https://checkout.stripe.com/c/pay/cs_test_e2e" : "https://billing.stripe.com/p/session/test_e2e" });
+  }
+  // The Manage sheet: the plan, card and payments; Monthly ⇄ Yearly; a new card through Stripe's card form.
+  if (/^\/functions\/v1\/billing\/(manage|switch|card|card-saved)$/.test(url.pathname)) {
+    const route = url.pathname.split("/").pop();
+    const body = request.postDataJSON() ?? {};
+    billingCalls.push({ route, body });
+    if (route === "card") return json({ client_secret: "seti_e2e_secret_1", publishable_key: "pk_test_e2e" });
+    if (route === "switch") {
+      if (SWITCH_DECLINED) return json({ error: "Your card was declined, so your plan hasn't changed. Update your card and try again." }, 402);
+      MANAGE = { ...MANAGE, interval: body.interval };
+      SUBSCRIPTION = { ...SUBSCRIPTION, interval: body.interval };
+    }
+    if (route === "card-saved") MANAGE = { ...MANAGE, card: { brand: "mastercard", last4: "4444", exp_month: 8, exp_year: 2031 } };
+    return json(MANAGE);
   }
   if (url.pathname === "/rest/v1/rpc/record_daily_quiz") {
     // Like the real function: claim today's quiz and save the count together, or do nothing.
@@ -1171,9 +1253,12 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
     await context.route(/^https:\/\/(checkout|billing)\.stripe\.com\//, stripePages);
+    await context.route(/^https:\/\/js\.stripe\.com\//, stripeJS);
     await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
     const page = await context.newPage();
     billingCalls = [];
+    // Before the server has Stripe's publishable key: Stripe's own checkout page, then back to Korimal.
+    EMBEDDED = false;
     await page.goto("http://localhost:4173/#today");
     const sideUpgrade = page.locator(".tabs").getByRole("button", { name: "Upgrade to Pro" });
     await sideUpgrade.waitFor({ timeout: 15000 });
@@ -1190,14 +1275,42 @@ try {
     CHECKOUT_ERROR = null;
     await Promise.all([page.waitForURL(/checkout\.stripe\.com/), modal.getByRole("button", { name: "Start Free Trial" }).click()]);
     check(billingCalls.length === 2 && billingCalls.every((c) => c.route === "checkout" && c.body.interval === "year"),
-      `Start Free Trial asks the billing function for a yearly checkout and goes to Stripe's page (${JSON.stringify(billingCalls)})`);
+      `no publishable key: Start Free Trial asks for a yearly checkout and goes to Stripe's page (${JSON.stringify(billingCalls)})`);
 
-    // Back from Stripe before its webhook has made the account Pro: Setting up Pro…, then the welcome once it has.
+    // Back from Stripe before its webhook has made the account Pro: Setting up Pro… (and the address tidied up).
     PLAN = "free";
     await page.goto("http://localhost:4173/?checkout=success#profile");
     const welcome = page.getByRole("dialog", { name: "Welcome to Korimal Pro" });
     await welcome.getByText("Setting up Pro…").waitFor({ timeout: 15000 });
     check(!page.url().includes("checkout=") && page.url().endsWith("#profile"), `the way back takes ?checkout= out of the address (${page.url()})`);
+    await welcome.getByRole("button", { name: "Done" }).click();
+    await welcome.waitFor({ state: "detached" });
+
+    // With the key: Stripe's checkout opens inside Korimal, in a sheet, and the page never leaves.
+    EMBEDDED = true;
+    billingCalls = [];
+    await page.locator(".tabs").getByRole("button", { name: "Upgrade to Pro" }).click();
+    await modal.getByRole("radio", { name: "Yearly" }).click();
+    await modal.getByRole("button", { name: "Start Free Trial" }).click();
+    const checkoutSheet = page.getByRole("dialog", { name: "Start Free Trial" });
+    await checkoutSheet.locator(".stub-checkout").waitFor({ timeout: 10000 });
+    const stripeCalls = await page.evaluate(() => window.__stripeCalls);
+    check(billingCalls.length === 1 && billingCalls[0].body.embedded === true && billingCalls[0].body.interval === "year"
+      && stripeCalls.some((c) => c.init === "pk_test_e2e") && stripeCalls.some((c) => c.checkout === "cs_test_e2e_secret")
+      && await modal.count() === 0 && page.url().startsWith("http://localhost:4173"),
+      `Start Free Trial: Stripe's checkout opens in a sheet inside Korimal, with the session's key and secret (${JSON.stringify(stripeCalls)})`);
+    await page.screenshot({ path: "screenshots/checkout-embedded.png" });
+    // ‹ goes back to the plans, still on Yearly.
+    await checkoutSheet.getByRole("button", { name: "Back to plans" }).click();
+    await modal.waitFor();
+    check(await checkoutSheet.count() === 0 && await modal.getByRole("radio", { name: "Yearly" }).getAttribute("aria-checked") === "true",
+      "‹ Back to plans: the Upgrade popup again, still on Yearly");
+    await modal.getByRole("button", { name: "Start Free Trial" }).click();
+    await checkoutSheet.locator(".stub-checkout").waitFor({ timeout: 10000 });
+    // Paying closes it: Setting up Pro…, then the welcome once the webhook has made the account Pro.
+    await checkoutSheet.getByRole("button", { name: "Start trial" }).click();
+    await welcome.getByText("Setting up Pro…").waitFor({ timeout: 10000 });
+    check(await checkoutSheet.count() === 0, "checkout done: its sheet closes and Welcome to Korimal Pro shows Setting up Pro…");
     await page.screenshot({ path: "screenshots/checkout-waiting.png" });
     PLAN = "pro";
     SUBSCRIPTION = { source: "stripe", status: "trialing", interval: "year", renews_at: "2026-12-04T12:00:00Z", trial_end: "2026-12-04T12:00:00Z",
@@ -1268,9 +1381,77 @@ try {
       "Delete Account: a website subscription is cancelled straight away, and it says so");
     await page.keyboard.press("Escape");
     await deleting.waitFor({ state: "detached" });
-    // Manage (card, invoices, monthly or yearly) is Stripe's portal.
-    await Promise.all([page.waitForURL(/billing\.stripe\.com/), settings.getByRole("button", { name: "Manage" }).click()]);
-    check(billingCalls.at(-1).route === "portal", "Manage opens Stripe's portal through the billing function");
+    // Manage: Korimal's own sheet (Stripe's portal can't sit inside a page): the plan, the card and the payments.
+    MANAGE = { interval: "year", status: "trialing", trial_end: "2026-12-04T12:00:00Z", current_period_end: "2026-12-04T12:00:00Z",
+      cancel_at_period_end: false, prices: { month: { amount: 499, currency: "usd" }, year: { amount: 4999, currency: "usd" } },
+      card: { brand: "visa", last4: "4242", exp_month: 4, exp_year: 2029 }, payments: [] };
+    await settings.getByRole("button", { name: "Manage" }).click();
+    const manage = page.getByRole("dialog", { name: "Manage Subscription" });
+    await manage.getByText("Visa •••• 4242").waitFor({ timeout: 10000 });
+    const planGroup = manage.getByRole("radiogroup", { name: "Plan" });
+    check(page.url().startsWith("http://localhost:4173") && billingCalls.at(-1).route === "manage"
+      && await planGroup.getByRole("radio", { name: "Yearly" }).getAttribute("aria-checked") === "true"
+      && await manage.locator(".manage-plan-price").innerText() === "$49.99/year\nYour plan"
+      && await manage.getByText("Expires 04/29").isVisible()
+      && await manage.getByText("No payments yet. The first is on Dec 4.").isVisible(),
+      `Manage opens Korimal's sheet: Yearly, $49.99/year, the card, and no payments during the trial (${await manage.locator(".manage-plan-price").innerText()})`);
+    await page.screenshot({ path: "screenshots/manage-subscription.png" });
+    // Monthly: what changes, then Switch to Monthly.
+    await planGroup.getByRole("radio", { name: "Monthly" }).click();
+    check(await manage.getByText("Your free trial carries on, then it's $4.99/month from Dec 4.").isVisible(),
+      "choosing Monthly during the trial says the trial carries on, then the monthly price");
+    await manage.getByRole("button", { name: "Switch to Monthly" }).click();
+    await manage.getByText("Your plan").waitFor();
+    check(billingCalls.at(-1).route === "switch" && billingCalls.at(-1).body.interval === "month"
+      && await manage.locator(".manage-plan-price").innerText() === "$4.99/month\nYour plan"
+      && await manage.getByRole("button", { name: /^Switch to/ }).count() === 0,
+      "Switch to Monthly: billing/switch, then Monthly is the plan");
+    // Update: Stripe's card form in place; a declined card says so, a good one replaces the card.
+    await manage.getByRole("button", { name: "Update" }).click();
+    const cardField = manage.locator(".stub-payment-element input");
+    await cardField.waitFor({ timeout: 10000 });
+    check(billingCalls.at(-1).route === "card" && (await page.evaluate(() => window.__stripeCalls)).some((c) => c.elements === "seti_e2e_secret_1"),
+      "Update: billing/card, then Stripe's card form with the SetupIntent's secret");
+    await page.screenshot({ path: "screenshots/manage-card-form.png" });
+    await cardField.fill("4000000000000002");
+    await manage.getByRole("button", { name: "Save Card" }).click();
+    await manage.getByRole("alert").waitFor();
+    check(await manage.getByRole("alert").innerText() === "Your card was declined." && billingCalls.at(-1).route === "card",
+      "a declined card: Stripe's reason shows and nothing is saved");
+    await cardField.fill("5555555555554444");
+    await manage.getByRole("button", { name: "Save Card" }).click();
+    await manage.getByText("Mastercard •••• 4444").waitFor({ timeout: 8000 });
+    check(billingCalls.at(-1).route === "card-saved" && billingCalls.at(-1).body.setup_intent === "seti_e2e"
+      && await manage.getByText("Expires 08/31").isVisible() && await cardField.count() === 0,
+      "Save Card: billing/card-saved with the SetupIntent, and the new card shows");
+    await page.keyboard.press("Escape");
+    await manage.waitFor({ state: "detached" });
+    check(await subLine.innerText() === "Free trial until Dec 4, then $4.99/month.", `Settings follows the switch (${await subLine.innerText()})`);
+    // After the trial: payments with receipts, and a declined switch leaves the plan as it was.
+    MANAGE = { ...MANAGE, status: "active", trial_end: null, payments: [
+      { id: "in_2", date: "2026-11-27T12:00:00Z", amount: 499, currency: "usd", status: "failed", receipt_url: null },
+      { id: "in_1", date: "2026-10-27T12:00:00Z", amount: 499, currency: "usd", status: "paid", receipt_url: "https://invoice.stripe.com/i/e2e" },
+    ] };
+    SWITCH_DECLINED = true;
+    await settings.getByRole("button", { name: "Manage" }).click();
+    await manage.locator(".manage-payment").first().waitFor({ timeout: 10000 });
+    const rows = await manage.locator(".manage-payment").allInnerTexts();
+    const receipt = manage.getByRole("link", { name: "Receipt" });
+    check(rows.length === 2 && rows[0].includes("Nov 27 · Failed") && rows[1].includes("Oct 27 · Paid")
+      && await receipt.count() === 1 && await receipt.getAttribute("href") === "https://invoice.stripe.com/i/e2e" && await receipt.getAttribute("target") === "_blank",
+      `Payments: each charge with its date and Paid / Failed, and Receipt opens Stripe's in a new tab (${JSON.stringify(rows)})`);
+    await planGroup.getByRole("radio", { name: "Yearly" }).click();
+    check(await manage.getByText("Yearly starts today: you pay $49.99 now, less what's left of this month.").isVisible(),
+      "after the trial, Yearly says it starts today, less what's left of the month");
+    await manage.getByRole("button", { name: "Switch to Yearly" }).click();
+    await manage.getByRole("alert").waitFor();
+    check((await manage.getByRole("alert").innerText()).startsWith("Your card was declined, so your plan hasn't changed.")
+      && await manage.getByRole("button", { name: "Switch to Yearly" }).isEnabled(),
+      "a declined switch: the reason shows and the plan stays");
+    await page.screenshot({ path: "screenshots/manage-payments.png" });
+    SWITCH_DECLINED = false;
+    await page.keyboard.press("Escape");
+    await manage.waitFor({ state: "detached" });
 
     // A cancelled checkout shows nothing. Pro given by hand has no subscription to show (wide screens leave it to the sidebar).
     await page.goto("http://localhost:4173/?checkout=cancel#profile");

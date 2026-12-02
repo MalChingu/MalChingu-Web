@@ -97,7 +97,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Round icon | 36–60px circle, white icon | Red ✕ / green ✓ answer buttons, accent →, glass for neutral page actions (+, ?, ⋯, Back, the top bar's ✕): white glass with a black icon, never purple (on iPhone the bar's buttons get `.tint(.primary)`) | `RoundButton` | `RoundIconButton` + `RoundTint` | circle `.glass` / `roundButton` |
 | Quick mark | Outlined ✓ / ✕ circle icon, no fill, 40px target | Accept / decline / cancel beside a row's arrow; ✓ before ✕, and every ✕ in one column | `QuickButton` | `QuickButton` (Friends.kt) | `quickButton` |
 | Text link | Accent text, no box | Secondary navigation (Sign in with a Different Account, RezPoint Inc.) | `.link`, `<a>` | `TextButton` | `.buttonStyle(.plain)` + `.tint` |
-| Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad, Mac: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
+| Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial opens Stripe's checkout inside Korimal. iPhone, iPad, Mac: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
 | Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | `SignInWithAppleButton`, Google capsule |
 
 Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, with an 8px gap before the label.
@@ -129,6 +129,10 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     is kept but empty, so the card's height never changes), "Cancel anytime." ("Renews automatically. Cancel anytime."
     without the trial), the compact Start Free Trial (Upgrade to Pro once the trial is used), then the Monthly /
     Yearly segmented control at the bottom. An error shows in red under it;
+  - web: Start Free Trial turns the popup into a sheet (the title is the button's words) holding Stripe's embedded
+    checkout (Stripe.js; the page never leaves Korimal), with ‹ in the header's left corner going back to the popup on
+    the same plan. Paying closes it and opens Welcome to Korimal Pro. Without Stripe's publishable key on the server it
+    goes to Stripe's own checkout page instead, and back;
   - the apps add Restore Purchases and the Terms and Privacy links at the very bottom (App Review asks for them), and
     show the App Store's price for the person's country;
   - the Pro badge on hover: just what Pro adds.
@@ -157,8 +161,19 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   with the title's text (not the icon). The buttons sit on the right, centred against the title and line, on larger
   screens (the web wider than a phone, iPad, Mac, Android tablets), and centred under the text on phones. Buttons never
   say "Subscription":
-  - **Stripe (the website):** web: compact glass **Manage** (Stripe's portal: card, invoices, monthly or yearly) and
-    **Cancel**, or **Resume** once it's set to end. Android: the same (the portal opens in a browser tab); without
+  - **Stripe (the website):** web: compact glass **Manage** and **Cancel**, or **Resume** once it's set to end. Manage
+    opens Korimal's own Manage Subscription sheet (Stripe's portal can't be embedded), three cards:
+    - **Plan:** the Monthly / Yearly segmented control on the current plan, its price centred under it with "Your
+      plan". Choosing the other shows its price, what changes in small muted text ("Your free trial carries on, then
+      it's $4.99/month from Dec 4." in a trial; "Yearly starts today: you pay $49.99 now, less what's left of this
+      month." / "Monthly starts today. What's left of your year is kept as credit toward your monthly payments."
+      after it) and a compact prominent Switch to Yearly / Monthly. A declined card leaves the plan and says so in red;
+    - **Payment Method:** the card ("Visa •••• 4242", "Expires 04/29" under it) and a compact glass Update, which
+      opens Stripe's card form in the card itself (Stripe.js, in Korimal's purple), with Cancel and a prominent Save
+      Card. Stripe's reason for a declined card shows in red;
+    - **Payments:** each charge's amount, then its date and Paid / Due / Failed (red unless paid), with a compact glass
+      Receipt ↗ (Stripe's receipt, a new tab). None yet: "No payments yet." (in a trial, "The first is on Dec 4.").
+    Android: Manage opens Stripe's portal in a browser tab, and Cancel / Resume as on the web; without
     Stripe checkout in the build, Cancel only. Apple apps: Cancel only (no Resume or portal there: App Review doesn't
     allow taking up an outside payment);
   - **App Store:** Apple apps: **Manage** opens Apple's subscription settings (the system sheet on iPhone and iPad, the
