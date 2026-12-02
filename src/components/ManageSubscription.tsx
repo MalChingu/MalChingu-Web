@@ -5,11 +5,12 @@ import { cardExpiry, cardName, money, paymentStatus, planPrice, stripeFor, switc
 import { useStore } from "../lib/store";
 import { shortDate, type Interval } from "../lib/subscription";
 import { Icon } from "./Icon";
-import { Button, Card, LoadingSpinner, SectionTitle, Segmented, Sheet } from "./ui";
+import { Button, Card, LoadingSpinner, SectionTitle, Sheet } from "./ui";
 
 /** Manage (Settings → Account, a website subscription): Korimal's own sheet, since Stripe's portal can't sit inside a
  *  page. Top to bottom:
- *  - Plan: Monthly / Yearly with the price; choosing the other one says what changes, then Switch to Yearly/Monthly.
+ *  - Plan: the price with "Your plan", and Switch to Monthly / Yearly on the right, which says what changes before
+ *    Cancel or Switch.
  *  - Payment Method: the card that's charged ("Visa •••• 4242", its expiry) and Update, which opens Stripe's card form
  *    in place (Stripe.js; card details never touch Korimal), then Save Card.
  *  - Payments: each charge's date, amount and Paid / Due / Failed, with Receipt (Stripe's page, in a new tab).
@@ -55,36 +56,40 @@ const PLAN_NAMES: Record<Interval, string> = { month: "Monthly", year: "Yearly" 
 
 function PlanSection({ details, onChange }: { details: ManageDetails; onChange: (d: ManageDetails) => void }) {
   const store = useStore();
-  const [picked, setPicked] = useState<Interval>(details.interval);
+  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setPicked(details.interval), [details.interval]);
-  const switching = picked !== details.interval;
-  const price = planPrice(details.prices[picked], picked);
+  const other: Interval = details.interval === "month" ? "year" : "month";
+  const price = planPrice(details.prices[details.interval], details.interval);
+  const label = `Switch to ${PLAN_NAMES[other]}`;
   const confirm = async () => {
     setBusy(true);
     setError(null);
-    const result = await store.switchPlan(picked);
+    const result = await store.switchPlan(other);
     setBusy(false);
     if (typeof result === "string") setError(result);
-    else onChange(result);
+    else { setConfirming(false); onChange(result); }
   };
   return (
     <Card className="manage-card manage-plan">
       <SectionTitle>Plan</SectionTitle>
-      <Segmented label="Plan" value={picked} onChange={(v) => { setPicked(v); setError(null); }}
-        options={[{ value: "month", label: PLAN_NAMES.month }, { value: "year", label: PLAN_NAMES.year }]} />
-      <div className="manage-plan-price">
-        {price && <strong>{price}</strong>}
-        {!switching && <span className="small muted">Your plan</span>}
-      </div>
-      {switching && (
+      {confirming ? (
+        // After a trial switching charges straight away, so it says what happens first.
         <>
-          <p className="small muted manage-note">{switchNote(details, picked)}</p>
-          <Button kind="prominent" compact disabled={busy} onClick={confirm}>
-            {busy ? "Switching…" : `Switch to ${PLAN_NAMES[picked]}`}
-          </Button>
+          <p className="small muted manage-note">{switchNote(details, other)}</p>
+          <div className="manage-card-buttons">
+            <Button compact disabled={busy} onClick={() => { setConfirming(false); setError(null); }}>Cancel</Button>
+            <Button kind="prominent" compact disabled={busy} onClick={confirm}>{busy ? "Switching…" : label}</Button>
+          </div>
         </>
+      ) : (
+        <div className="manage-row">
+          <div className="manage-row-text">
+            <strong className="manage-plan-price">{price ?? PLAN_NAMES[details.interval]}</strong>
+            <span className="small muted">Your plan</span>
+          </div>
+          <Button compact onClick={() => setConfirming(true)}>{label}</Button>
+        </div>
       )}
       {error && <p className="small error" role="alert">{error}</p>}
     </Card>

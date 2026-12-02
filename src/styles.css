@@ -1086,10 +1086,8 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .manage-card { display: flex; flex-direction: column; gap: 12px; }
 .manage-loading { display: flex; justify-content: center; padding: 40px 0; }
 .manage-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-.manage-plan-price { display: flex; align-items: baseline; justify-content: center; gap: 8px; }
-.manage-plan-price strong { font-size: 1.25rem; }
-.manage-note { text-align: center; margin: 0; }
-.manage-plan .button { align-self: center; }
+.manage-plan-price { font-size: 1.25rem; }
+.manage-note { margin: 0; }
 .manage-row, .manage-payment { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .manage-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .manage-payment-list { list-style: none; margin: 0; padding: 0; }

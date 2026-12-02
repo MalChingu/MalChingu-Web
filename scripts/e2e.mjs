@@ -1388,24 +1388,34 @@ try {
     await settings.getByRole("button", { name: "Manage" }).click();
     const manage = page.getByRole("dialog", { name: "Manage Subscription" });
     await manage.getByText("Visa •••• 4242").waitFor({ timeout: 10000 });
-    const planGroup = manage.getByRole("radiogroup", { name: "Plan" });
+    const planCard = manage.locator(".manage-plan");
+    const planLayout = await planCard.evaluate((el) => {
+      const price = el.querySelector(".manage-plan-price").getBoundingClientRect();
+      const button = [...el.querySelectorAll("button")].find((b) => b.textContent === "Switch to Monthly").getBoundingClientRect();
+      return { right: button.left > price.right && Math.abs(button.right - el.querySelector(".manage-row").getBoundingClientRect().right) < 2 };
+    });
     check(page.url().startsWith("http://localhost:4173") && billingCalls.at(-1).route === "manage"
-      && await planGroup.getByRole("radio", { name: "Yearly" }).getAttribute("aria-checked") === "true"
-      && await manage.locator(".manage-plan-price").innerText() === "$49.99/year\nYour plan"
+      && await manage.getByRole("radiogroup").count() === 0
+      && await planCard.locator(".manage-row-text").innerText() === "$49.99/year\nYour plan" && planLayout.right
       && await manage.getByText("Expires 04/29").isVisible()
       && await manage.getByText("No payments yet. The first is on Dec 4.").isVisible(),
-      `Manage opens Korimal's sheet: Yearly, $49.99/year, the card, and no payments during the trial (${await manage.locator(".manage-plan-price").innerText()})`);
+      `Manage opens Korimal's sheet: $49.99/year with Switch to Monthly on the right (no tabs), the card, and no payments during the trial (${JSON.stringify(planLayout)})`);
     await page.screenshot({ path: "screenshots/manage-subscription.png" });
-    // Monthly: what changes, then Switch to Monthly.
-    await planGroup.getByRole("radio", { name: "Monthly" }).click();
-    check(await manage.getByText("Your free trial carries on, then it's $4.99/month from Dec 4.").isVisible(),
-      "choosing Monthly during the trial says the trial carries on, then the monthly price");
-    await manage.getByRole("button", { name: "Switch to Monthly" }).click();
-    await manage.getByText("Your plan").waitFor();
+    // Switch to Monthly says what changes first; Cancel changes nothing.
+    await planCard.getByRole("button", { name: "Switch to Monthly" }).click();
+    check(await manage.getByText("Your free trial carries on, then it's $4.99/month from Dec 4.").isVisible()
+      && await planCard.getByRole("button", { name: "Cancel" }).isVisible(),
+      "Switch to Monthly during the trial: it says the trial carries on, then the monthly price, with Cancel");
+    await planCard.getByRole("button", { name: "Cancel" }).click();
+    check(!billingCalls.some((c) => c.route === "switch") && await planCard.locator(".manage-row-text").innerText() === "$49.99/year\nYour plan",
+      "Cancel: no switch, still Yearly");
+    await planCard.getByRole("button", { name: "Switch to Monthly" }).click();
+    await page.screenshot({ path: "screenshots/manage-switch.png" });
+    await planCard.getByRole("button", { name: "Switch to Monthly" }).click();
+    await planCard.getByRole("button", { name: "Switch to Yearly" }).waitFor();
     check(billingCalls.at(-1).route === "switch" && billingCalls.at(-1).body.interval === "month"
-      && await manage.locator(".manage-plan-price").innerText() === "$4.99/month\nYour plan"
-      && await manage.getByRole("button", { name: /^Switch to/ }).count() === 0,
-      "Switch to Monthly: billing/switch, then Monthly is the plan");
+      && await planCard.locator(".manage-row-text").innerText() === "$4.99/month\nYour plan",
+      "Switch to Monthly: billing/switch, then Monthly is the plan and the button offers Yearly");
     // Update: Stripe's card form in place; a declined card says so, a good one replaces the card.
     await manage.getByRole("button", { name: "Update" }).click();
     const cardField = manage.locator(".stub-payment-element input");
@@ -1440,13 +1450,13 @@ try {
     check(rows.length === 2 && rows[0].includes("Nov 27 · Failed") && rows[1].includes("Oct 27 · Paid")
       && await receipt.count() === 1 && await receipt.getAttribute("href") === "https://invoice.stripe.com/i/e2e" && await receipt.getAttribute("target") === "_blank",
       `Payments: each charge with its date and Paid / Failed, and Receipt opens Stripe's in a new tab (${JSON.stringify(rows)})`);
-    await planGroup.getByRole("radio", { name: "Yearly" }).click();
+    await planCard.getByRole("button", { name: "Switch to Yearly" }).click();
     check(await manage.getByText("Yearly starts today: you pay $49.99 now, less what's left of this month.").isVisible(),
-      "after the trial, Yearly says it starts today, less what's left of the month");
-    await manage.getByRole("button", { name: "Switch to Yearly" }).click();
+      "after the trial, Switch to Yearly says it starts today, less what's left of the month");
+    await planCard.getByRole("button", { name: "Switch to Yearly" }).click();
     await manage.getByRole("alert").waitFor();
     check((await manage.getByRole("alert").innerText()).startsWith("Your card was declined, so your plan hasn't changed.")
-      && await manage.getByRole("button", { name: "Switch to Yearly" }).isEnabled(),
+      && await planCard.getByRole("button", { name: "Switch to Yearly" }).isEnabled() && MANAGE.interval === "month",
       "a declined switch: the reason shows and the plan stays");
     await page.screenshot({ path: "screenshots/manage-payments.png" });
     SWITCH_DECLINED = false;

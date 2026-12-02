@@ -163,11 +163,12 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   say "Subscription":
   - **Stripe (the website):** web: compact glass **Manage** and **Cancel**, or **Resume** once it's set to end. Manage
     opens Korimal's own Manage Subscription sheet (Stripe's portal can't be embedded), three cards:
-    - **Plan:** the Monthly / Yearly segmented control on the current plan, its price centred under it with "Your
-      plan". Choosing the other shows its price, what changes in small muted text ("Your free trial carries on, then
-      it's $4.99/month from Dec 4." in a trial; "Yearly starts today: you pay $49.99 now, less what's left of this
-      month." / "Monthly starts today. What's left of your year is kept as credit toward your monthly payments."
-      after it) and a compact prominent Switch to Yearly / Monthly. A declined card leaves the plan and says so in red;
+    - **Plan:** no tabs. The price ("$49.99/year", bold) with "Your plan" under it on the left, and a compact glass
+      Switch to Monthly / Yearly on the right. Pressing it first says what changes in small muted text ("Your free
+      trial carries on, then it's $4.99/month from Dec 4." in a trial; "Yearly starts today: you pay $49.99 now, less
+      what's left of this month." / "Monthly starts today. What's left of your year is kept as credit toward your
+      monthly payments." after it), with Cancel and a prominent Switch to … under it on the right. A declined card
+      leaves the plan and says so in red;
     - **Payment Method:** the card ("Visa •••• 4242", "Expires 04/29" under it) and a compact glass Update, which
       opens Stripe's card form in the card itself (Stripe.js, in Korimal's purple), with Cancel and a prominent Save
       Card. Stripe's reason for a declined card shows in red;
