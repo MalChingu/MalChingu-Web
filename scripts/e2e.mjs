@@ -22,6 +22,9 @@ const PRESETS = ["Astro", "Bolt", "Camera", "Chess", "Coffee", "Game", "Rocket"]
 const FRIEND = "99999999-9999-4999-8999-999999999991";
 let FRIENDS = [];
 let BLOCKS = [];
+/** my_challenges() and friend_stats(): none unless a test adds some. */
+let CHALLENGES = [];
+let STATS = [];
 let deleteCalls = 0;
 /** The account's plan, as my_plan() returns it: free (2 guides at a time) or pro. */
 let PLAN = "free";
@@ -75,6 +78,9 @@ const KEYS = { public_profiles: ["user_id"], profiles: ["user_id"], word_progres
 const stripePages = (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Stripe</title><h1>Stripe</h1>" });
 
 /** Just enough of PostgREST for this app: eq filters, upserts, updates, deletes and one RPC. */
+/** A page (not a sheet) by its title: a friend's page, a friend request. */
+const pageTitled = (page, title) => page.locator(".page", { has: page.getByRole("heading", { name: title, level: 1, exact: true }) });
+
 async function fakeSupabase(route) {
   const request = route.request();
   const url = new URL(request.url());
@@ -96,7 +102,13 @@ async function fakeSupabase(route) {
   }
   // Friends: none unless a test adds some.
   if (url.pathname === "/rest/v1/rpc/my_friends") return json(FRIENDS);
-  if (url.pathname === "/rest/v1/rpc/my_challenges") return json([]);
+  if (url.pathname === "/rest/v1/rpc/my_challenges") return json(CHALLENGES);
+  if (url.pathname === "/rest/v1/rpc/friend_stats") return json(STATS);
+  if (url.pathname === "/rest/v1/rpc/remove_challenge") {
+    const { p_id } = JSON.parse(route.request().postData() ?? "{}");
+    CHALLENGES = CHALLENGES.filter((c) => c.id !== p_id);
+    return json(null);
+  }
   if (url.pathname === "/rest/v1/rpc/my_blocks") return json(BLOCKS);
   if (url.pathname === "/rest/v1/rpc/block_user") {
     // Like the real function: the friendship goes and they join your blocked list.
@@ -1598,9 +1610,9 @@ try {
       check(!FRIENDS.some((f) => f.username === "jun") && await list.isVisible(), "✕ cancels a request you sent right there");
       // The rest of the row (here its arrow) opens the request.
       await list.locator(".request-row", { hasText: "LightSpeed" }).locator("svg").last().click();
-      const request = page.getByRole("dialog", { name: "Incoming Friend Request" });
+      const request = pageTitled(page, "Incoming Friend Request");
       await request.waitFor();
-      check(await list.count() === 0, "tapping the row (its arrow) opens the request and closes the list");
+      check(await list.count() === 0, "tapping the row (its arrow) opens the request (a page of its own) and closes the list");
       check(await request.getByText("LightSpeed", { exact: true }).isVisible() && await request.getByText("@lightspeed").isVisible()
         && await request.getByText(/wants to be your friend/).count() === 0
         && await request.getByRole("heading", { name: "LightSpeed" }).count() === 0,
@@ -1608,21 +1620,21 @@ try {
       await page.waitForTimeout(450);
       await page.screenshot({ path: "screenshots/incoming-friend-request.png" });
       await request.getByRole("button", { name: "Accept", exact: true }).click();
-      await page.getByRole("dialog", { name: "LightSpeed" }).waitFor();
+      await pageTitled(page, "LightSpeed").waitFor();
       check(FRIENDS.find((f) => f.username === "lightspeed")?.status === "accepted", "Accept makes them a friend (the page becomes theirs)");
-      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Back to Profile" }).click();
       await page.locator(".friends-scroll .friend").nth(2).waitFor();
       check(await requestsButton.getAttribute("aria-label") === "Friend Requests" && await page.locator(".friend-count").count() === 0,
         "with no requests to you, Friend Requests has no count");
       await requestsButton.click();
       await page.getByRole("dialog", { name: "Friend Requests" }).locator(".request-open", { hasText: "Hana" }).click();
-      const sentCard = page.getByRole("dialog", { name: "Sent Friend Request" });
+      const sentCard = pageTitled(page, "Sent Friend Request");
       await sentCard.waitFor();
       check(await sentCard.getByText(/Request sent/).count() === 0 && await sentCard.getByRole("button", { name: "Cancel Request" }).isVisible(),
         "a request you sent opens as Sent Friend Request: no 'Request sent' line, just Cancel Request");
       await page.waitForTimeout(450);
       await page.screenshot({ path: "screenshots/sent-friend-request.png" });
-      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Back to Profile" }).click();
       await sentCard.waitFor({ state: "detached" });
       // Add Friend: usernames only.
       await page.getByRole("button", { name: "Add Friend" }).click();
@@ -1633,6 +1645,48 @@ try {
         && await add.getByRole("button", { name: /Send Request/ }).count() === 0, "Add Friend takes a username only: an email gets a note, no Send Request");
       await context.close();
     }
+  }
+
+  // A friend's page: your record together, the latest duel (tapping it opens its review: each word with both
+  // answers), on a small phone.
+  {
+    FRIENDS = [{ id: "99999999-9999-4999-8999-999999999990", user_id: FRIEND, direction: "outgoing", status: "accepted", username: "minji",
+      name: "Minji", avatar: "Rocket", level: "beginner", email: null, created_at: stamp }];
+    const words = ["b-가다", "b-오다", "b-먹다"];
+    CHALLENGES = [{ id: "c1", kind: "duel", status: "active", sent: true, friend_id: FRIEND, friend_username: "minji", friend_name: "Minji",
+      friend_avatar: "Rocket", words, start_day: null, end_day: null, my_score: 2, their_score: 1, my_done: true, their_done: true,
+      my_correct: 0, my_total: 0, their_correct: 0, their_total: 0, created_at: stamp,
+      my_answers: [{ word_id: "b-가다", answer: "to go", correct: true }, { word_id: "b-오다", answer: "to come", correct: true }, { word_id: "b-먹다", answer: "", correct: false }],
+      their_answers: [{ word_id: "b-가다", answer: "go", correct: true }, { word_id: "b-오다", answer: "to leave", correct: false }, { word_id: "b-먹다", answer: "drink", correct: false }] }];
+    STATS = [{ friend_id: FRIEND, duel_wins: 4, duel_losses: 2, duel_ties: 1, week_wins: 1, week_losses: 0, week_ties: 0 }];
+    const context = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2 });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#profile");
+    await page.locator('.friends-scroll .friend[aria-label="Minji"]').click();
+    const friendPage = pageTitled(page, "Minji");
+    await friendPage.waitFor();
+    check(await friendPage.getByText("4W · 2L · 1T").isVisible() && await friendPage.getByText("1W · 0L", { exact: true }).isVisible(),
+      "a friend's page shows your duel and challenge record");
+    await page.screenshot({ path: "screenshots/friend-page-phone.png" });
+    await friendPage.getByRole("button", { name: /^Review Duel/ }).click();
+    const review = pageTitled(page, "Duel Review");
+    await review.waitFor();
+    check(await review.locator(".duel-review-row").count() === 3 && await review.getByText("to leave").isVisible()
+      && await review.getByText("I don't know").isVisible() && await review.getByText("You win!").isVisible(),
+      "tapping the duel opens its review: each word with both answers");
+    await page.screenshot({ path: "screenshots/duel-review-phone.png", fullPage: true });
+    await page.getByRole("button", { name: "Back to Minji" }).click();
+    await friendPage.waitFor();
+    check(await friendPage.getByRole("button", { name: "Clear" }).count() === 0, "a finished duel has no Clear link");
+    await friendPage.getByRole("button", { name: "Delete Duel" }).click();
+    await friendPage.getByRole("button", { name: /^Review Duel/ }).waitFor({ state: "detached" });
+    check(CHALLENGES.length === 0, "🗑 deletes the finished duel from your page");
+    FRIENDS = [];
+    CHALLENGES = [];
+    STATS = [];
+    await context.close();
   }
 
   // Report: only a friend can be reported (a request has Block, not Report). It asks why (four reasons), then thanks
@@ -1653,19 +1707,29 @@ try {
     await page.goto("http://localhost:4173/#profile");
     await page.getByRole("button", { name: /^Friend Requests/ }).click();
     await page.getByRole("dialog", { name: "Friend Requests" }).locator(".request-open", { hasText: "Jin" }).click();
-    const request = page.getByRole("dialog", { name: "Incoming Friend Request" });
+    const request = pageTitled(page, "Incoming Friend Request");
     await request.waitFor();
-    check(await request.getByRole("button", { name: "Block" }).isVisible() && await request.getByRole("button", { name: "Report" }).count() === 0,
-      "a friend request has Block but not Report (only friends can be reported)");
+    await request.getByRole("button", { name: "Jin Options" }).click();
+    let menu = page.getByRole("menu", { name: "Jin Options" });
+    check(await menu.getByRole("menuitem", { name: "Block" }).isVisible() && await menu.getByRole("menuitem", { name: "Report" }).count() === 0,
+      "a friend request's ⋯ menu has Block but not Report (only friends can be reported)");
     await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Back to Profile" }).click();
     await request.waitFor({ state: "detached" });
-    if (await page.getByRole("dialog").count()) await page.keyboard.press("Escape");
     await page.locator('.friends-scroll .friend[aria-label="Minji"]').click();
-    const friendPage = page.getByRole("dialog", { name: "Minji" });
-    const [blockBox, reportBox] = [await friendPage.getByRole("button", { name: "Block" }).boundingBox(),
-      await friendPage.getByRole("button", { name: "Report" }).boundingBox()];
-    check(reportBox.y > blockBox.y, "a friend's page has Report, under Block");
-    await friendPage.getByRole("button", { name: "Report" }).click();
+    const friendPage = pageTitled(page, "Minji");
+    await friendPage.waitFor();
+    check(await friendPage.getByRole("button", { name: /^(Remove Friend|Block|Report)$/ }).count() === 0
+      && await friendPage.getByText("Duels", { exact: true }).isVisible() && await friendPage.getByText("Challenges", { exact: true }).isVisible(),
+      "a friend's page shows your record (Duels, Challenges), with no red buttons on the page");
+    await page.screenshot({ path: "screenshots/friend-page.png" });
+    await friendPage.getByRole("button", { name: "Minji Options" }).click();
+    menu = page.getByRole("menu", { name: "Minji Options" });
+    const items = await menu.getByRole("menuitem").allInnerTexts();
+    check(JSON.stringify(items.map((t) => t.trim())) === JSON.stringify(["Remove Friend", "Block", "Report"]),
+      `the ⋯ menu holds Remove Friend, Block and Report (${JSON.stringify(items)})`);
+    await page.screenshot({ path: "screenshots/friend-menu.png" });
+    await menu.getByRole("menuitem", { name: "Report" }).click();
     const ask = page.getByRole("alertdialog", { name: "Report Minji?" });
     await ask.waitFor();
     const reasons = await ask.getByRole("group", { name: "Reason" }).getByRole("button").allInnerTexts();
@@ -1680,9 +1744,9 @@ try {
     check(reportCalls.length === 1 && reportCalls[0].p_user === FRIEND && reportCalls[0].p_reason === "picture"
       && await thanks.getByText("We'll look into it. Minji is blocked, and isn't told.").isVisible(),
       `reporting sends the reason and thanks you (${JSON.stringify(reportCalls)})`);
-    check(await friendPage.count() === 0, "after reporting, their page closes (they're blocked) behind Thanks");
     await thanks.getByRole("button", { name: "Done" }).click();
     await thanks.waitFor({ state: "detached" });
+    check(await page.getByRole("heading", { name: "Profile", level: 1 }).isVisible(), "Done goes back to Profile");
     check(BLOCKS.length === 1 && BLOCKS[0].user_id === FRIEND && !FRIENDS.some((f) => f.user_id === FRIEND)
       && await page.locator('.friends-scroll .friend[aria-label="Minji"]').count() === 0,
       "Done closes Thanks; they're blocked and gone from your friends");
@@ -1760,8 +1824,9 @@ try {
     const page = await context.newPage();
     await page.goto("http://localhost:4173/#profile");
     await page.locator(".friend").first().click();
-    const friendPage = page.getByRole("dialog", { name: "Minji" });
-    await friendPage.getByRole("button", { name: "Block" }).click();
+    const friendPage = pageTitled(page, "Minji");
+    await friendPage.getByRole("button", { name: "Minji Options" }).click();
+    await page.getByRole("menu", { name: "Minji Options" }).getByRole("menuitem", { name: "Block" }).click();
     const ask = page.getByRole("alertdialog", { name: "Block Minji?" });
     check(await ask.getByText(/They aren't told/).isVisible(), "Block asks first and says they aren't told");
     await ask.getByRole("button", { name: "Block" }).click();

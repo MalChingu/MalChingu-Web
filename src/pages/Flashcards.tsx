@@ -159,7 +159,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
   const [phase, setPhase] = useState<Phase>({ kind: "answering" });
   const [answer, setAnswer] = useState("");
   /** Each card's result; `dontKnow` when "I don't know" was chosen (no answer tried). */
-  const [results, setResults] = useState<{ word: Word; correct: boolean; dontKnow?: boolean }[]>([]);
+  const [results, setResults] = useState<{ word: Word; correct: boolean; dontKnow?: boolean; answer?: string }[]>([]);
   const [nudge, setNudge] = useState<string | null>(null);
   const [dragX, setDragX] = useState(0);
   const drag = useRef<{ x: number; id: number } | null>(null);
@@ -192,7 +192,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
   const sendDuel = async () => {
     if (!duel || duelSent.current) return;
     duelSent.current = true;
-    setDuelError(await store.submitDuel(duel.id, right));
+    setDuelError(await store.submitDuel(duel.id, right,
+      results.map((r) => ({ word_id: r.word.id, answer: r.answer ?? "", correct: r.correct }))));
   };
   // The duel's score goes in as soon as the last card is answered.
   useEffect(() => { if (duel && !word) sendDuel(); });   // eslint-disable-line react-hooks/exhaustive-deps
@@ -202,7 +203,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
   const finish = (correct: boolean, gaveUp = false) => {
     if (!word) return;
     store.record(word.id, { correct, source: "flashcard", gaveUp, hints: hintShown ? 1 : 0 });
-    setResults((r) => [...r, { word, correct, dontKnow: gaveUp }]);
+    setResults((r) => [...r, { word, correct, dontKnow: gaveUp, answer: gaveUp ? "" : answer.trim() }]);
     setNudge(null);
   };
 
@@ -404,6 +405,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
                       autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
                       aria-label={mode === "past" ? "Past form in Korean" : `Meaning of the ${form === "dictionary" ? "dictionary" : form} form, in English`}
                       onChange={(e) => setAnswer(e.target.value)}
+                      // On a phone the keyboard covers the bottom of the screen: keep the box in sight once it's up.
+                      onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300); }}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); swipeRight(); } }} />
                     {mode === "past" && (
                       <MicButton lang="ko-KR" label="Say the Past Form" onHeard={(heard) => {

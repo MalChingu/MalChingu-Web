@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { gloss, type Gloss } from "../core/gloss";
 import type { Word } from "../core/models";
-import { readRomanized, spellsKorean } from "../core/romanized";
+import { deromanize, koreanLexicon } from "../core/deromanize";
+import { readRomanized, soundsOut, spellsKorean } from "../core/romanized";
 import { containsHangul, romanize } from "../core/romanizer";
 import { useStore } from "../lib/store";
 import { canTranslate, translate } from "../lib/translator";
@@ -85,8 +86,14 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
       return;
     }
     const translation = await translate(query, source, target);
-    // The translator turned romanized Korean into Korean ("yeohaeng" → 여행): show it as Korean, with its English.
-    if (!korean && readRoman && translation && spellsKorean(query, translation)) {
+    // The translator turned romanized Korean into Korean ("yeohaeng" → 여행), or only sounded it out in Hangul
+    // ("haetgo" → 해트고, for 했고): show it as the Korean it spells, with its English.
+    const spelledOut = !korean && readRoman && translation
+      ? (spellsKorean(query, translation) ? translation
+        : soundsOut(query, translation) ? deromanize(query, koreanLexicon(words)) : null)
+      : null;
+    if (spelledOut) {
+      const translation = spelledOut;
       setFrom("ko");
       const known = gloss(translation, words);
       setResult((r) => (r?.query === query

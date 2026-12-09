@@ -1,0 +1,26 @@
+{
+  "_about": "Note formatting as it's written: setLineStyle(text, start, end, style) and continueList(text, at). Positions are UTF-16 offsets (the Swift and Kotlin ports convert). The same file is in the iPhone/iPad/Mac app (note-format-cases.json) and Android (note-format-cases.json).",
+  "style": [
+    { "text": "Topic markers", "start": 3, "end": 3, "style": "title", "expect": { "text": "## Topic markers", "start": 6, "end": 6 } },
+    { "text": "## Topic markers", "start": 6, "end": 6, "style": "normal", "expect": { "text": "Topic markers", "start": 3, "end": 3 } },
+    { "text": "one\ntwo\nthree", "start": 1, "end": 6, "style": "bullet", "expect": { "text": "- one\n- two\nthree", "start": 3, "end": 10 } },
+    { "text": "- one\n## two", "start": 8, "end": 8, "style": "bullet", "expect": { "text": "- one\n- two", "start": 8, "end": 8 } },
+    { "text": "- one\n- two", "start": 0, "end": 11, "style": "normal", "expect": { "text": "one\ntwo", "start": 0, "end": 7 } },
+    { "text": "a\nb", "start": 0, "end": 2, "style": "title", "expect": { "text": "## a\nb", "start": 3, "end": 5 } },
+    { "text": "", "start": 0, "end": 0, "style": "bullet", "expect": { "text": "- ", "start": 2, "end": 2 } }
+  ],
+  "lineStyle": [
+    { "line": "## Title", "expect": "title" },
+    { "line": "- item", "expect": "bullet" },
+    { "line": "• item", "expect": "bullet" },
+    { "line": "plain", "expect": "normal" },
+    { "line": "-not a bullet", "expect": "normal" }
+  ],
+  "enter": [
+    { "text": "- one", "at": 5, "expect": { "text": "- one\n- ", "start": 8, "end": 8 } },
+    { "text": "- one\n- ", "at": 8, "expect": { "text": "- one\n", "start": 6, "end": 6 } },
+    { "text": "plain", "at": 5, "expect": null },
+    { "text": "- one", "at": 1, "expect": null },
+    { "text": "- one two", "at": 5, "expect": { "text": "- one\n-  two", "start": 8, "end": 8 } }
+  ]
+}

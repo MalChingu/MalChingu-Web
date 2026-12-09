@@ -7,7 +7,7 @@ import { selectingIn } from "../pages/Today";
 import { KoreanText, koreanToSay, MicButton, heardNothing } from "./KoreanText";
 import type { Heard } from "../lib/listen";
 import { useNoteMenu } from "./NoteMenu";
-import { noteBlocks, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
+import { noteBlocks, noteRomanization, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
 import { romanize } from "../core/romanizer";
 import { activeCustomWords, BUILT_IN } from "../core/wordBank";
 import { useStore } from "../lib/store";
@@ -158,15 +158,21 @@ function GlossTips({ children }: { children: ReactNode }) {
   );
 }
 
+/** A line's own text, and under it (guide notes) the romanization of Korean that came without one. */
+function Line({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
+  const roman = romanized ? noteRomanization(block, romanize) : null;
+  return <><Spans spans={block.spans} />{roman && <span className="note-roman">{roman}</span>}</>;
+}
+
 /** Runs of bullets or numbered items become one list. */
-function renderBlocks(blocks: NoteBlock[]): ReactNode[] {
+function renderBlocks(blocks: NoteBlock[], romanized: boolean): ReactNode[] {
   const out: ReactNode[] = [];
   for (let i = 0; i < blocks.length;) {
     const block = blocks[i];
     if (block.kind === "bullet" || block.kind === "numbered") {
       const run: NoteBlock[] = [];
       while (i < blocks.length && blocks[i].kind === block.kind) run.push(blocks[i++]);
-      const items = run.map((b, j) => <li key={j} value={b.number}><Spans spans={b.spans} /></li>);
+      const items = run.map((b, j) => <li key={j} value={b.number}><Line block={b} romanized={romanized} /></li>);
       out.push(block.kind === "bullet"
         ? <ul key={out.length} className="note-list">{items}</ul>
         : <ol key={out.length} className="note-list">{items}</ol>);
@@ -174,10 +180,33 @@ function renderBlocks(blocks: NoteBlock[]): ReactNode[] {
     }
     out.push(block.kind === "heading"
       ? <h4 key={out.length} className="note-heading"><Spans spans={block.spans} /></h4>
-      : <p key={out.length} className="note-p"><Spans spans={block.spans} /></p>);
+      : <p key={out.length} className="note-p"><Line block={block} romanized={romanized} /></p>);
     i++;
   }
   return out;
+}
+
+/** Text in the notes' simple Markdown (titles, bullets, plain lines), formatted: a guide day's notes, or the
+ *  learner's own. Bold Korean shows its meaning on hover or tap. */
+export function NoteText({ text, romanized = false }: { text: string; romanized?: boolean }) {
+  const blocks = useMemo(() => noteBlocks(text), [text]);
+  return <GlossTips><div className="note-text">{renderBlocks(blocks, romanized)}</div></GlossTips>;
+}
+
+/** A note's first lines in a list (inside a button, so only inline text): titles bold, bullets with a dot. */
+export function NotePreview({ text }: { text: string }) {
+  const blocks = useMemo(() => noteBlocks(text), [text]);
+  return (
+    <>
+      {blocks.map((b, i) => (
+        <span key={i} className={`note-preview-line ${b.kind === "heading" ? "heading" : ""}`}>
+          {b.kind === "bullet" && <span className="note-dot" aria-hidden="true">• </span>}
+          {b.kind === "numbered" && `${b.number}. `}
+          <Spans spans={b.spans} />
+        </span>
+      ))}
+    </>
+  );
 }
 
 /** A guide day's section: an icon and title that open and close it, the section's own actions, and an
@@ -219,7 +248,7 @@ export function GuideNotes({ text }: { text: string }) {
   const blocks = useMemo(() => noteBlocks(text), [text]);
   return (
     <GuideSection icon="book" title="Notes" section="notes">
-      <GlossTips><div className="notes-panel">{renderBlocks(blocks)}</div></GlossTips>
+      <GlossTips><div className="notes-panel">{renderBlocks(blocks, true)}</div></GlossTips>
     </GuideSection>
   );
 }

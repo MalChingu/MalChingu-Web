@@ -1,0 +1,14 @@
+{
+  "_about": "noteRomanization(block, romanize): the romanization shown under a note line that starts with Korean and has none, or null. Each input is one note line, parsed with noteBlocks. The same file is in the iPhone/iPad/Mac app (note-romanization-cases.json) and Android (note-romanization-cases.json).",
+  "cases": [
+    { "line": "- 강아지랑 고양이는 춤을 춰요. 토끼는 노래를 불러요. — The dog and the cat dance. The rabbit sings.", "expect": "gangajirang goyangineun chumeul chwoyo. tokkineun noraereul bulleoyo." },
+    { "line": "- 저는 커피**는** 좋아하고 차**는** 안 좋아해요. (jeoneun keopineun joahago chaneun an joahaeyo.) — I like coffee, but not tea.", "expect": null },
+    { "line": "- 이 고래**가** 크고, 저 고래**가** 작아요. — THIS whale is the big one.", "expect": "i goraega keugo, jeo goraega jagayo." },
+    { "line": "- 누가 왔어요? → 친구**가** 왔어요. — Who came? My friend did.", "expect": "nuga wasseoyo? → chinguga wasseoyo." },
+    { "line": "- Last stem vowel ㅏ or ㅗ → **-았어요**: 좋다 → 좋았어요", "expect": null },
+    { "line": "## 은/는 for contrast", "expect": null },
+    { "line": "1. 어제 바빴어요", "expect": "eoje bappasseoyo" },
+    { "line": "씻었어요 [씨서써요] means washed", "expect": "ssiseosseoyo" },
+    { "line": "- 네", "expect": null }
+  ]
+}
