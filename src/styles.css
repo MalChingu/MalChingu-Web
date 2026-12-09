@@ -347,6 +347,8 @@ ul.note-list.level-3 { list-style-type: square; }
   user-select: text; -webkit-user-select: text; }
 .check-text { flex: 1; min-width: 0; }
 .check-said { padding-left: 32px; font-size: 0.85rem; }
+.check-type { display: flex; gap: 8px; align-items: center; padding-left: 32px; cursor: default; }
+.check-type .text-input { flex: 1; min-width: 0; height: 40px; font-size: 1rem; }
 .check-row.open { border-color: var(--accent); }
 .check-q { display: flex; gap: 10px; align-items: center; }
 .check-n { flex: none; min-width: 22px; height: 22px; border-radius: 999px; display: inline-grid; place-items: center;

@@ -1827,6 +1827,22 @@ try {
     await page.getByRole("button", { name: "Say Your Answer" }).click();
     await page.locator(".check-said.bad").waitFor({ timeout: 5000 });
     check((await said.innerText()).includes("not quite"), "saying 집이 있어요 is not quite right (the blank must be 에)");
+    check((await said.innerText()).includes("“집이 있어요” (jibi isseoyo)"), `a wrong answer shows how it sounded (${await said.innerText()})`);
+    await page.evaluate(() => { window.__say = "지베 이써요"; });
+    await page.getByRole("button", { name: "Say Your Answer" }).click();
+    await page.locator(".check-said.good").waitFor({ timeout: 5000 });
+    check(true, "saying it as it sounds (지베 이써요 for 집에 있어요) is right");
+    await page.getByRole("button", { name: "Type Your Answer" }).click();
+    const box = page.getByRole("textbox", { name: "Answer to question 1" });
+    await box.fill("jibe isseoyo");
+    await box.press("Enter");
+    await page.waitForFunction(() => document.querySelector(".check-said")?.textContent?.includes("jibe isseoyo"));
+    check(await said.innerText() === "✓ “jibe isseoyo”" && !(await page.locator(".check-row.open").count()),
+      `typing the answer in English letters is right, and the answer stays hidden (${await said.innerText()})`);
+    await box.fill("jibi isseoyo");
+    await page.getByRole("button", { name: "Check", exact: true }).click();
+    await page.locator(".check-said.bad").waitFor({ timeout: 5000 });
+    check(true, "typing jibi isseoyo is not quite right");
     delete day.self_check;
     await context.close();
   }
