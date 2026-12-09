@@ -157,11 +157,11 @@ function LevelTag({ level }: { level: Level }) {
   return <span className={`level-tag level-${level}`}><Icon name="cap" size={16} className="level-icon" /> {levelLabel[level]}</span>;
 }
 
-/** The row of friends at the top of a friend's page (with 2 or more): a tap switches to that friend's page. */
+/** The row of friends at the top of a friend's page: a tap switches to that friend's page. */
 function FriendSwitcher({ current, onSwitch }: { current: string; onSwitch: (id: string) => void }) {
   const store = useStore();
   const friends = orderFriends(store.friends).filter((f) => f.status === "accepted");
-  if (friends.length < 2) return null;
+  if (friends.length === 0) return null;
   return (
     <nav className="friends-scroll friend-switcher" aria-label="Friends">
       {friends.map((f) => {
@@ -235,11 +235,11 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
   if (review) return <DuelReview challenge={review} first={first} onBack={() => setReviewing(null)} />;
 
   const menu: MenuAction[] = accepted ? [
-    { label: "Remove Friend", icon: "x", destructive: true, onSelect: () => setConfirmRemove(true) },
-    { label: "Block", icon: "block", destructive: true, onSelect: () => setConfirmBlock(true) },
+    { label: "Remove Friend", destructive: true, onSelect: () => setConfirmRemove(true) },
+    { label: "Block", destructive: true, onSelect: () => setConfirmBlock(true) },
     // Only friends can be reported; anyone else can be blocked.
-    { label: "Report", icon: "flag", destructive: true, onSelect: () => setReporting(true) },
-  ] : incoming ? [{ label: "Block", icon: "block", destructive: true, onSelect: () => setConfirmBlock(true) }] : [];
+    { label: "Report", destructive: true, onSelect: () => setReporting(true) },
+  ] : incoming ? [{ label: "Block", destructive: true, onSelect: () => setConfirmBlock(true) }] : [];
 
   return (
     <Page title={incoming ? "Incoming Friend Request" : sent ? "Sent Friend Request" : label}

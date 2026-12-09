@@ -234,10 +234,10 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect) with the
   practice mic on the right; line 2 is the answer. Never "The answer is …".
 - **A friend's page:** a page of its own (pushed, with Back), never a sheet, opened from a friend's bubble or a row in
-  Friend Requests. With 2 or more friends, a row of their pictures and first names runs across the top (scrolling
-  sideways); the friend shown is outlined in purple, and tapping another shows theirs on the same page (Back still
-  goes back to where you came from). Top right, a round ⋯ ("Jin Options") opens a menu: Remove Friend, Block and Report, all red, each
-  asking first as before. A request has only Block (incoming) or nothing (sent; Cancel Request stays a red-outlined
+  Friend Requests. On a friend's page, a row of your friends' pictures and first names runs across the top (scrolling
+  sideways), as on Profile; the friend shown is outlined in purple, and tapping another shows theirs on the same page (Back still
+  goes back to where you came from). Top right, a round ⋯ ("Jin Options") opens a menu: Remove Friend, Block and Report, all red text
+  with no icons, each asking first as before. A request has only Block (incoming) or nothing (sent; Cancel Request stays a red-outlined
   button on the page). From the top:
   - the picture, the name, @username and the level badge;
   - for a friend, the record together as two plain lines, not in a card: a small-caps label (DUELS, CHALLENGES) and
@@ -246,8 +246,9 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   - Decline / Accept for an incoming request, Cancel Request for a sent one;
   - the latest duel and the latest week challenge only, as a plain list from edge to edge (no card), a thin divider
     between rows, like Mail's: starting a new one deletes the last one of that kind for you both;
-  - Challenge Friend (purple). Its choices (Flashcard Duel, 7-Day Challenge) are white glass cards with a soft
-    shadow, never grey.
+  - Challenge Friend (purple). Its choices (Flashcard Duel, 7-Day Challenge) are the same white glass cards with a
+    soft shadow, never grey; one that can't be started now (a duel still open) keeps the same card and only its
+    text fades.
 - **Examples (Usage and Tenses, a word's sheet):** Listen sits on the right of the example, in line with it and
   centred against its lines; never on a line of its own, never left-aligned.
 - **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or

@@ -426,7 +426,8 @@ export function copyText(text: string) {
   return navigator.clipboard?.writeText(text).catch(() => undefined);
 }
 
-export interface MenuAction { label: string; icon: IconName; onSelect: () => void; destructive?: boolean }
+/** A menu item; `icon` is left out where a menu has none (a friend's ⋯ menu). */
+export interface MenuAction { label: string; icon?: IconName; onSelect: () => void; destructive?: boolean }
 
 /** A round ⋯ button that opens a small menu under it (closes on a choice, a click outside, Escape or scrolling). */
 export function ActionMenu({ label, actions, size = 40 }: { label: string; actions: MenuAction[]; size?: number }) {
@@ -468,7 +469,7 @@ export function ActionMenu({ label, actions, size = 40 }: { label: string; actio
           {actions.map((a, i) => (
             <button key={a.label} type="button" role="menuitem" autoFocus={i === 0} className={a.destructive ? "destructive" : undefined}
               onClick={() => { setAt(null); a.onSelect(); }}>
-              <Icon name={a.icon} size={16} /> {a.label}
+              {a.icon && <Icon name={a.icon} size={16} />} {a.label}
             </button>
           ))}
         </div>,
