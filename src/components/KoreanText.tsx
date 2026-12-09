@@ -26,16 +26,18 @@ export function koreanToSay(text: string): string {
 }
 
 /** A microphone button: listens once and hands back what was heard. Hidden where the browser can't listen. */
-export function MicButton({ lang, label, onHeard, size = 20, expected = [] }: {
+export function MicButton({ lang, label, onHeard, size = 20, expected = [], whisper = false }: {
   lang: "ko-KR" | "en-US"; label: string; onHeard: (heard: Heard) => void; size?: number;
   /** The answers it's likely to hear, to help the recogniser. */
   expected?: string[];
+  /** An answer (Check Yourself, Past Form): also recorded and sent to Whisper, which hears Korean better. */
+  whisper?: boolean;
 }) {
   const [listening, setListening] = useState<{ stop: () => void } | null>(null);
-  if (!canListen()) return null;
+  if (!canListen(whisper)) return null;
   const start = async () => {
     if (listening) { listening.stop(); return; }
-    const session = listenOnce(lang, expected);
+    const session = listenOnce(lang, expected, whisper);
     setListening(session);
     const heard = await session.heard;
     setListening(null);

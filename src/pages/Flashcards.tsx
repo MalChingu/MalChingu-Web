@@ -410,7 +410,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
                       onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300); }}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); swipeRight(); } }} />
                     {mode === "past" && (
-                      <MicButton lang="ko-KR" label="Say the Past Form" expected={word.tenses?.past ? [word.tenses.past] : []} onHeard={(heard) => {
+                      <MicButton lang="ko-KR" label="Say the Past Form" expected={word.tenses?.past ? [word.tenses.past] : []} whisper onHeard={(heard) => {
                         // What was heard goes in the box to check (and fix) before submitting.
                         const said = heard.said.find((s) => check(s)) ?? heard.said[0];
                         if (said) {

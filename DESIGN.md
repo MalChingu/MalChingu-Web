@@ -311,6 +311,14 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Korean only. Each Check Yourself question has 🎤 and ⌨ at its end: ⌨ opens a one-line white answer box ("In Korean
   or English letters") with a purple Check button under the question. A wrong answer shows how it sounded:
   You said “샀어요” (sasseoyo) · not quite. Tap to see the answer. The Past Form box says "In Korean or English letters".
+- **Spoken answers through Whisper (Check Yourself, Past Form):** the answer is also recorded and sent to Whisper
+  (the `transcribe` function, on Groq), whose text is checked first, then the device's own guesses. Recording ends
+  1.2 s after speech stops (10 s at most; 5 s with no speech, and then nothing is sent). Web and iPhone/Mac record
+  alongside the browser's or Apple's recogniser; a browser without one (Firefox) still shows 🎤 for answers. Android
+  records in the app (asking for the microphone the first time): the mic turns red while recording ("Listening… tap
+  to stop") and shows a small spinner while Whisper checks. If Whisper can't be used (signed out, offline, no key,
+  the free limit), the device's own recogniser is used: on Android the speech prompt opens ("Say it once more"), and
+  later answers go straight to it until the app is opened again. Translate's 🎤 never uses Whisper.
 - **Removing a task:** every task (a guide day's and Today's) has a trash at its end: shown on hover with a mouse
   (web, Mac), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
   this day on every device.", Remove in red), then deletes just that task for good; the day keeps its goals and other

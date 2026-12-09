@@ -343,7 +343,7 @@ function CheckRow({ n, item, open, setOpen }: { n: number; item: CheckItem; open
       <div className="check-q">
         <span className="check-n">{n}</span>
         <span className="check-text"><KoreanText text={item.question} /></span>
-        <MicButton lang="ko-KR" label="Say Your Answer" size={18} onHeard={onHeard} expected={expected} />
+        <MicButton lang="ko-KR" label="Say Your Answer" size={18} onHeard={onHeard} expected={expected} whisper />
         <button type="button" className="icon-button" aria-label="Type Your Answer" title="Type Your Answer"
           aria-pressed={typing} onClick={(e) => { e.stopPropagation(); setTyping(!typing); }}>
           <Icon name="keyboard" size={18} />
