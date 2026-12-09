@@ -5,8 +5,8 @@ import { deromanize, koreanLexicon } from "../core/deromanize";
 import { readRomanized, soundsOut, spellsKorean } from "../core/romanized";
 import { containsHangul, romanize } from "../core/romanizer";
 import { useStore } from "../lib/store";
-import { canTranslate, translate } from "../lib/translator";
-import { useKnownWords } from "./GuideNotes";
+import { canTranslate, translate, translateAI, type AITranslation } from "../lib/translator";
+import { AIExtras, useKnownWords } from "./GuideNotes";
 import { Icon } from "./Icon";
 import { KoreanText, MicButton, heardNothing } from "./KoreanText";
 import { TRANSLATE_EVENT } from "./NoteMenu";
@@ -37,12 +37,14 @@ type Result = {
   typed: string | null;
   from: Language; known: Gloss | null; matches: Word[];
   translation: string | null; state: "pending" | "done" | "failed" | "none";
+  /** The AI translation's extras (dictionary form, note), when the translation came from it. */
+  ai?: AITranslation | null;
 };
 
 const NAME: Record<Language, string> = { ko: "Korean", en: "English" };
 
-/** Korean → English or English → Korean: what the app knows, plus the browser's own translation (Chrome and
- *  Edge). Romanized Korean ("gayo", "yeohaeng") is read as the Korean it spells, with its English. 🎤 to say it, 🔊 to
+/** Korean → English or English → Korean: what the app knows, else the AI translation (the translate function, with
+ *  the dictionary form and a note), else the browser's own translation (Chrome and Edge). Romanized Korean ("gayo", "yeohaeng") is read as the Korean it spells, with its English. 🎤 to say it, 🔊 to
  *  hear the Korean, Save to keep it (tagged with this guide and day). */
 export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel }: {
   guideID: string | null; dayNumber: number | null; openSaved: () => void;
@@ -81,6 +83,25 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
     const target: Language = korean ? "en" : "ko";
     // What your words say is the answer when they know it; the translator is only asked otherwise.
     if (korean ? gloss(query, words) : wordsMeaning(query, words).length) return;
+    const ai = await translateAI(query, source);
+    if (ai) {
+      // Romanized Korean ("haetgo"): the AI gives its Hangul and its English. Shown as that Korean, like "gayo".
+      if (!korean && readRoman && ai.korean && !containsHangul(ai.translation)) {
+        const hangul = ai.korean;
+        setFrom("ko");
+        const known = gloss(hangul, words);
+        setResult((r) => (r?.query === query ? {
+          ...r, query: hangul, typed: query, from: "ko", known, matches: [],
+          translation: known ? null : ai.translation, state: known ? "pending" : "done", ai: known ? null : ai,
+        } : r));
+        return;
+      }
+      const translation = korean ? ai.translation : (ai.korean ?? (containsHangul(ai.translation) ? ai.translation : null));
+      if (translation) {
+        setResult((r) => (r?.query === query ? { ...r, translation, state: "done", ai } : r));
+        return;
+      }
+    }
     if (!(await canTranslate(source, target))) {
       setResult((r) => (r?.query === query ? { ...r, state: "none" } : r));
       return;
@@ -222,7 +243,7 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
           ) : (
           <div className="stack small-gap">
             <span className="section-title">Translation</span>
-            {result.state === "none" && <span className="small muted">Full sentences translate in Chrome or Edge on a computer.</span>}
+            {result.state === "none" && <span className="small muted">Couldn't translate this right now. Check you're online and signed in.</span>}
             {result.state === "pending" && <span className="small muted">Translating…</span>}
             {result.state === "failed" && <span className="small muted">Couldn't translate this.</span>}
             {result.state === "done" && result.translation && (
@@ -237,6 +258,7 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
                 {koreanOut && <SpeakButton text={koreanOut} size={18} />}
               </div>
             )}
+            {result.state === "done" && result.ai && <AIExtras ai={result.ai} />}
           </div>
           )}
           {keep && (

@@ -12,7 +12,7 @@ import { romanize } from "../core/romanizer";
 import { activeCustomWords, BUILT_IN } from "../core/wordBank";
 import { useStore } from "../lib/store";
 import { pageZoom } from "../lib/zoom";
-import { canTranslate, translate } from "../lib/translator";
+import { translate, translateAI, type AITranslation } from "../lib/translator";
 import { Icon, type IconName } from "./Icon";
 import { SpeakButton } from "./ui";
 
@@ -24,7 +24,8 @@ export function useKnownWords(): Word[] {
   return useMemo(() => [...activeCustomWords(data.customWords), ...BUILT_IN], [data.customWords]);
 }
 
-interface Tip { form: string; rect: DOMRect; pinned: boolean }
+/** `line` is the note line the form is in, so the AI translates it as used there. */
+interface Tip { form: string; rect: DOMRect; pinned: boolean; line: string }
 interface TipControls { hover: (form: string, el: HTMLElement) => void; leave: () => void; toggle: (form: string, el: HTMLElement) => void }
 const TipContext = createContext<TipControls | null>(null);
 
@@ -56,23 +57,37 @@ function Spans({ spans }: { spans: NoteSpan[] }) {
   );
 }
 
-/** Whether the browser can translate: null while it's checking. */
-export function useTranslator(from: "ko" | "en", to: "ko" | "en"): boolean | null {
-  const [ready, setReady] = useState<boolean | null>(null);
-  useEffect(() => {
-    let live = true;
-    void canTranslate(from, to).then((ok) => { if (live) setReady(ok); });
-    return () => { live = false; };
-  }, [from, to]);
-  return ready;
+/** Under an AI translation: the dictionary form and its meaning, what the ending adds, and that it's from AI (so
+ *  learners know it can now and then be wrong). */
+export function AIExtras({ ai }: { ai: AITranslation }) {
+  return (
+    <div className="ai-extras">
+      {ai.dictionaryForm && (
+        <span className="small">
+          <span className="muted">Dictionary form: </span><strong lang="ko">{ai.dictionaryForm}</strong>
+          {ai.dictionaryMeaning && <span className="muted"> · {ai.dictionaryMeaning}</span>}
+        </span>
+      )}
+      {ai.note && <span className="small muted">{ai.note}</span>}
+      <span className="ai-label">AI translation</span>
+    </div>
+  );
 }
 
-/** What a purple form means: from the learner's words first, else the browser's translator. */
+/** The text of the note line (bullet or paragraph) an element is in. */
+function lineOf(el: HTMLElement): string {
+  const line = el.closest("li, p, td");
+  // A bullet shows its Korean, romanization and English on separate lines: only the Korean is the sentence.
+  const text = line?.querySelector(".note-korean")?.textContent ?? line?.textContent ?? "";
+  return text.replace(/\s+/g, " ").trim().slice(0, 400);
+}
+
+/** What a purple form means: from the learner's words first, else the AI translation, else the browser's translator. */
 function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: () => void; leave: () => void }) {
   const known = useMemo(() => gloss(tip.form, words), [tip.form, words]);
   const [translation, setTranslation] = useState<string | null>(null);
+  const [ai, setAI] = useState<AITranslation | null>(null);
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
-  const ready = useTranslator("ko", "en");
   const form = known?.form ?? cleanForm(tip.form);
   const spoken = form.replace(/^-/, "");
   // Above the word, or below it near the top of the window; kept inside the window sideways. With Text Size above
@@ -85,7 +100,9 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
   const x = Math.min(Math.max(rect.left + rect.width / 2, half + 16), width - half - 16);
   const run = async () => {
     setState("pending");
-    const result = await translate(spoken, "ko", "en");
+    const answer = await translateAI(spoken, "ko", tip.line);
+    setAI(answer);
+    const result = answer?.translation ?? await translate(spoken, "ko", "en");
     setTranslation(result);
     setState(result ? "idle" : "failed");
   };
@@ -99,13 +116,13 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
       <span className="small muted">{known?.romanization ?? romanize(spoken)}</span>
       {known && <span className="gloss-meaning">{known.meaning}</span>}
       {!known && translation && <span className="gloss-meaning">{translation}</span>}
+      {!known && translation && ai && <AIExtras ai={ai} />}
       {!known && !translation && (
         <>
           <span className="small muted">Not in your words.</span>
-          {ready === false && <span className="small muted">Translations work in Chrome or Edge on a computer.</span>}
-          {ready === true && state === "idle" && <button type="button" className="link small gloss-translate" onClick={run}>Translate</button>}
+          {state === "idle" && <button type="button" className="link small gloss-translate" onClick={run}>Translate</button>}
           {state === "pending" && <span className="small muted">Translating…</span>}
-          {state === "failed" && <span className="small muted">Couldn't translate this.</span>}
+          {state === "failed" && <span className="small muted">Couldn't translate this right now.</span>}
         </>
       )}
     </div>,
@@ -125,9 +142,9 @@ function GlossTips({ children }: { children: ReactNode }) {
     timer.current = window.setTimeout(() => setTip((t) => (t?.pinned ? t : null)), 180);
   };
   const controls = useMemo<TipControls>(() => ({
-    hover: (form, el) => { window.clearTimeout(timer.current); setTip((t) => (t?.pinned ? t : { form, rect: el.getBoundingClientRect(), pinned: false })); },
+    hover: (form, el) => { window.clearTimeout(timer.current); setTip((t) => (t?.pinned ? t : { form, rect: el.getBoundingClientRect(), pinned: false, line: lineOf(el) })); },
     leave,
-    toggle: (form, el) => setTip((t) => (t?.pinned && t.form === form ? null : { form, rect: el.getBoundingClientRect(), pinned: true })),
+    toggle: (form, el) => setTip((t) => (t?.pinned && t.form === form ? null : { form, rect: el.getBoundingClientRect(), pinned: true, line: lineOf(el) })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
   useEffect(() => {

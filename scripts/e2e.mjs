@@ -26,6 +26,8 @@ let BLOCKS = [];
 let CHALLENGES = [];
 let STATS = [];
 let deleteCalls = 0;
+let TRANSLATE_AI = null;
+const translateCalls = [];
 /** The account's plan, as my_plan() returns it: free (2 guides at a time) or pro. */
 let PLAN = "free";
 /** The subscription part of my_plan() (none, until a test sets one), and the billing function's calls and answer. */
@@ -145,6 +147,13 @@ async function fakeSupabase(route) {
     return json(null);
   }
   if (url.pathname === "/functions/v1/delete-account") { deleteCalls++; return json({ deleted: true }); }
+  // AI translation: off (503, so the browser's translator is used) unless a check sets TRANSLATE_AI.
+  if (url.pathname === "/functions/v1/translate") {
+    const body = request.postDataJSON() ?? {};
+    translateCalls.push(body);
+    const answer = TRANSLATE_AI?.[`${body.from}>${body.text}`] ?? TRANSLATE_AI?.[`${body.from}>*`];
+    return answer ? json(answer) : json({ error: "unavailable" }, 503);
+  }
   if (url.pathname === "/rest/v1/rpc/username_available") return json(true);
   if (url.pathname === "/rest/v1/rpc/my_plan") {
     return json({ plan: PLAN, guide_limit: PLAN === "pro" ? null : 2, guides: db.study_guides.length, source: null, status: null,
@@ -599,6 +608,35 @@ try {
       check(await direction() === "English" && await card.locator(".translate-read").count() === 0,
         "Translate zebra: English still translates to Korean");
       await page.evaluate(() => { delete window.Translator; });
+
+      // AI translation (the translate function) comes before the browser's translator, here with none at all (Safari,
+      // Firefox): the translation, then the dictionary form, the note and the "AI translation" label.
+      TRANSLATE_AI = {
+        "ko>냉장고에서": { translation: "from the fridge", korean: null, dictionaryForm: "냉장고", dictionaryMeaning: "refrigerator",
+          note: "-에서 marks where something comes from." },
+        "en>refrigerator": { translation: "냉장고", korean: "냉장고", dictionaryForm: null, dictionaryMeaning: null, note: null },
+        "en>naengjanggo": { translation: "refrigerator", korean: "냉장고", dictionaryForm: null, dictionaryMeaning: null, note: null },
+      };
+      await translate("냉장고에서");
+      await card.locator(".translate-out", { hasText: "from the fridge" }).waitFor({ timeout: 5000 });
+      const extras = card.locator(".ai-extras");
+      check((await extras.innerText()).includes("Dictionary form: 냉장고 · refrigerator") && (await extras.innerText()).includes("-에서 marks")
+        && await extras.locator(".ai-label", { hasText: "AI translation" }).isVisible(),
+        "AI translation: the translation, dictionary form, note and AI label, with no browser translator");
+      await card.screenshot({ path: "screenshots/translate-ai.png" });
+      await translate("refrigerator");
+      await card.locator(".translate-out", { hasText: "냉장고" }).waitFor({ timeout: 5000 });
+      check(await direction() === "English", "AI translation: English → Korean");
+      await field.fill("");
+      await translate("naengjanggo");
+      await card.locator(".translate-out", { hasText: "refrigerator" }).waitFor({ timeout: 5000 });
+      check(await direction() === "Korean" && await card.locator(".translate-read strong").innerText() === "냉장고"
+        && await card.locator(".translate-read .muted").innerText() === "naengjanggo",
+        "AI translation: romanized Korean it reads (naengjanggo) shows as 냉장고 with its English");
+      await translate("수박");
+      await card.locator(".translate-results", { hasText: "Couldn't translate this right now" }).waitFor({ timeout: 5000 });
+      check(true, "AI translation unavailable and no browser translator: says it couldn't translate right now");
+      TRANSLATE_AI = null;
       await field.fill("");
     }
 
@@ -1796,6 +1834,36 @@ try {
     await page.goto("http://localhost:4173/?error=access_denied&error_code=user_banned&error_description=User+is+banned");
     await page.getByText("Your account is suspended while we review reports about it.").waitFor({ timeout: 15000 });
     check(!page.url().includes("error"), `a sign-in refused because the account is banned: the same message, and the address is tidied (${page.url()})`);
+    await context.close();
+  }
+
+  // The word pop-up in the notes: Translate asks the AI with the note line as context, and shows the AI label.
+  {
+    const day = db.guide_sessions[0];
+    const notes = day.grammar_notes;
+    day.grammar_notes = "- **냉장고에서** 우유를 꺼냈어요.";
+    TRANSLATE_AI = { "ko>냉장고에서": { translation: "from the fridge", korean: null, dictionaryForm: "냉장고", dictionaryMeaning: "refrigerator", note: null } };
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    await page.locator(".section-toggle", { hasText: "Notes" }).first().click();
+    // Hovering shows the pop-up; a click keeps it open.
+    await page.locator(".note-key", { hasText: "냉장고에서" }).first().hover();
+    await page.locator("#gloss-tip").waitFor({ timeout: 5000 });
+    await page.locator(".note-key", { hasText: "냉장고에서" }).first().click();
+    const before = translateCalls.length;
+    await page.locator("#gloss-tip .gloss-translate").click();
+    await page.locator("#gloss-tip .ai-label").waitFor({ timeout: 5000 });
+    await page.screenshot({ path: "screenshots/gloss-tip-ai.png" });
+    const sent = translateCalls[before];
+    check(sent?.text === "냉장고에서" && sent?.context === "냉장고에서 우유를 꺼냈어요."
+      && (await page.locator("#gloss-tip").innerText()).includes("from the fridge"),
+      `word pop-up: Translate asks the AI with the note line as context (${JSON.stringify(sent)}), and shows the AI label`);
+    day.grammar_notes = notes;
+    TRANSLATE_AI = null;
     await context.close();
   }
 
