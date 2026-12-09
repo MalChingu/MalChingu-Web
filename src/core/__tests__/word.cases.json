@@ -127,11 +127,6 @@
    "right": false
   },
   {
-   "spoken": "gasseoyo",
-   "answer": "갔어요 (gasseoyo)",
-   "right": false
-  },
-  {
    "spoken": "학교 안 갔어요",
    "answer": "학교에 안 갔어요.",
    "right": true
@@ -266,6 +261,69 @@
    "question": "Fill in the blank (or leave it empty): 내일__ 서울에 갈 거예요.",
    "answer": "Leave it empty: 내일 서울에 갈 거예요.",
    "right": true
+  },
+  {
+   "spoken": "가써요",
+   "answer": "갔어요 (gasseoyo)",
+   "right": true
+  },
+  {
+   "spoken": "gasseoyo",
+   "answer": "갔어요 (gasseoyo)",
+   "right": true
+  },
+  {
+   "spoken": "Gasseo-yo",
+   "answer": "갔어요 (gasseoyo)",
+   "right": true
+  },
+  {
+   "spoken": "샀어요",
+   "answer": "갔어요 (gasseoyo)",
+   "right": false
+  },
+  {
+   "spoken": "hello",
+   "answer": "갔어요 (gasseoyo)",
+   "right": false
+  },
+  {
+   "spoken": "함니다",
+   "answer": "합니다",
+   "right": true
+  },
+  {
+   "spoken": "학교 안 가써요",
+   "answer": "학교에 안 갔어요.",
+   "right": true
+  },
+  {
+   "spoken": "지금 지베 이써요",
+   "answer": "에: 지금 집에 있어요.",
+   "question": "지금 집__ 있어요.",
+   "right": true
+  },
+  {
+   "spoken": "지금 지비 있어요",
+   "answer": "에: 지금 집에 있어요.",
+   "question": "지금 집__ 있어요.",
+   "right": false
+  },
+  {
+   "spoken": "jigeum jibe isseoyo",
+   "answer": "에: 지금 집에 있어요.",
+   "question": "지금 집__ 있어요.",
+   "right": true
+  },
+  {
+   "spoken": "어제 친구랑 영화를 밨어요",
+   "answer": "어제 친구랑 영화를 봤어요.",
+   "right": true
+  },
+  {
+   "spoken": "어제 친구랑 영화를 봐요",
+   "answer": "어제 친구랑 영화를 봤어요.",
+   "right": false
   }
  ],
  "past": [
@@ -291,6 +349,36 @@
   },
   {
    "given": "",
+   "past": "갔어요",
+   "right": false
+  },
+  {
+   "given": "가써요",
+   "past": "갔어요",
+   "right": true
+  },
+  {
+   "given": "gasseoyo",
+   "past": "갔어요",
+   "right": true
+  },
+  {
+   "given": "Haesseoyo",
+   "past": "했어요",
+   "right": true
+  },
+  {
+   "given": "sasseoyo",
+   "past": "갔어요",
+   "right": false
+  },
+  {
+   "given": "gayo",
+   "past": "갔어요",
+   "right": false
+  },
+  {
+   "given": "  ",
    "past": "갔어요",
    "right": false
   }
@@ -374,6 +462,23 @@
     "tenses": null
    },
    "range": null
+  }
+ ],
+ "expected": [
+  {
+   "question": "지금 집__ 있어요.",
+   "answer": "에: 지금 집에 있어요.",
+   "phrases": [
+    "에",
+    "지금 집에 있어요."
+   ]
+  },
+  {
+   "question": "",
+   "answer": "갔어요 (gasseoyo)",
+   "phrases": [
+    "갔어요"
+   ]
   }
  ]
 }

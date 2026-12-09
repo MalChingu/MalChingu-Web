@@ -5,6 +5,7 @@
 //  - finding a word's form in an example sentence to highlight it.
 
 import type { Tenses } from "./models";
+import { romanize } from "./romanizer";
 
 const HANGUL = /[ᄀ-ᇿ㄰-㆏ꥠ-꥿가-힯ힰ-퟿]/;
 const isHangul = (c: string | undefined) => c !== undefined && HANGUL.test(c);
@@ -105,29 +106,77 @@ export function particleForms(text: string, keep = ""): string[] {
   return Array.from(new Set(forms));
 }
 
-/** Whether what was said (as the speech recogniser wrote it) is one of the accepted answers. Particles may be left
- *  out or added, as people do when speaking: 학교 안 갔어요 is right for 학교에 안 갔어요. A fill-in-the-blank
- *  `question` tests its blank, so that word must be said exactly (집이 or 집 is wrong for 집__ → 집에); the word
- *  alone ("집에") and the whole question filled in ("지금 집에 있어요") are right too. */
-export function saidRight(spoken: string, answer: string, question = ""): boolean {
-  const said = koreanLetters(spoken);
-  if (said.length === 0) return false;
-  const fill = question ? blankWord(question, answer) : null;
-  if (fill !== null) {
-    const filled = filledQuestion(question, fill);
-    if (said === fill || said === filled.join("")) return true;
-  }
-  if (acceptedAnswers(answer).includes(said)) return true;
-  const keep = fill ?? "";
-  const saidForms = new Set(particleForms(spoken, keep));
-  const phrases = [...answerParts(answer), ...(fill !== null ? [filledQuestion(question, fill).join(" ")] : [])];
-  return phrases.some((phrase) => particleForms(phrase, keep).some((f) => saidForms.has(f)));
+/** How Korean sounds, as plain letters: its Revised Romanization with the sound changes applied, so two spellings
+ *  that sound alike compare equal (가써요 and 갔어요 are both "gasseoyo"). Without Hangul, the Latin letters typed
+ *  ("Gasseo-yo" → "gasseoyo"), so an answer can be typed in English letters. */
+export function soundKey(text: string): string {
+  const korean = koreanLetters(text);
+  return (korean ? romanize(korean) : text).toLowerCase().replace(/[^a-z]/g, "");
 }
 
-/** The past form typed or said for a Past Form card, ignoring spaces and punctuation. */
+/** The fewest single-letter changes that turn `a` into `b`. */
+function editDistance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return row[b.length];
+}
+
+/** A long answer (8 syllables or more) may be heard with a small slip: one letter of its sound in 15. A shorter
+ *  one must sound exactly the same (샀어요 isn't 갔어요). */
+const LONG_ANSWER = 8;
+const slipsAllowed = (candidate: string) => (candidate.length >= LONG_ANSWER ? Math.floor(soundKey(candidate).length / 15) : 0);
+
+/** Whether what was said (as the speech recogniser wrote it) or typed is one of the accepted answers. Particles may
+ *  be left out or added, as people do when speaking: 학교 안 갔어요 is right for 학교에 안 갔어요. A fill-in-the-blank
+ *  `question` tests its blank, so that word must be said exactly (집이 or 집 is wrong for 집__ → 집에); the word
+ *  alone ("집에") and the whole question filled in ("지금 집에 있어요") are right too. Answers are compared by how
+ *  they sound (가써요 for 갔어요), so an answer can also be typed in English letters (gasseoyo); a long answer without a
+ *  blank may have a small slip. */
+export function saidRight(spoken: string, answer: string, question = ""): boolean {
+  const said = koreanLetters(spoken);
+  const typedLatin = said.length === 0 ? soundKey(spoken) : "";
+  if (said.length === 0 && typedLatin.length === 0) return false;
+  const fill = question ? blankWord(question, answer) : null;
+  const filled = fill !== null ? filledQuestion(question, fill) : null;
+  if (said && fill !== null && (said === fill || said === filled!.join(""))) return true;
+  const accepted = acceptedAnswers(answer);
+  if (said && accepted.includes(said)) return true;
+  const keep = fill ?? "";
+  const saidForms = said ? particleForms(spoken, keep) : [];
+  const phrases = [...answerParts(answer), ...(filled ? [filled.join(" ")] : [])];
+  const phraseForms = phrases.flatMap((phrase) => particleForms(phrase, keep));
+  if (saidForms.some((f) => phraseForms.includes(f))) return true;
+  // By sound: what was said (or typed in English letters) against every form above.
+  const candidates = Array.from(new Set([...accepted, ...phraseForms, ...(fill !== null ? [fill, filled!.join("")] : [])]));
+  const saidSounds = new Set(said ? saidForms.map(soundKey).concat(soundKey(said)) : [typedLatin]);
+  if (candidates.some((c) => saidSounds.has(soundKey(c)))) return true;
+  if (fill !== null) return false;
+  const heard = said ? soundKey(said) : typedLatin;
+  return candidates.some((c) => {
+    const slips = slipsAllowed(c);
+    return slips > 0 && editDistance(heard, soundKey(c)) <= slips;
+  });
+}
+
+/** What to tell the speech recogniser to listen for on a Check Yourself question: each part of the answer as
+ *  written, and the question with its blank filled in. */
+export function expectedSpeech(question: string, answer: string): string[] {
+  const fill = blankWord(question, answer);
+  const filled = fill !== null ? [koreanWordsOf(question).map((w) => (/_{2,}/.test(w) ? fill : w)).join(" ")] : [];
+  return Array.from(new Set([...answerParts(answer), ...filled]));
+}
+
+/** The past form typed or said for a Past Form card, ignoring spaces and punctuation. One that sounds the same
+ *  (가써요 for 갔어요) is right, and so is its romanization typed in English letters (gasseoyo). */
 export function pastFormRight(given: string, past: string): boolean {
-  const g = koreanLetters(given);
-  return g.length > 0 && g === koreanLetters(past);
+  const g = soundKey(given);
+  return g.length > 0 && koreanLetters(past).length > 0 && (koreanLetters(given) === koreanLetters(past) || g === soundKey(past));
 }
 
 /** Where the word appears in an example sentence, in any of its forms (갔어요 in 어제 서울에 갔어요.), so it can be

@@ -112,7 +112,7 @@ describe("explaining a Korean form in the notes (same cases as the iPhone and An
   }
 });
 
-import { formInSentence, koreanWordGaps, pastFormRight, saidRight } from "../koreanWords";
+import { expectedSpeech, formInSentence, koreanWordGaps, pastFormRight, saidRight } from "../koreanWords";
 import wordCases from "./word.cases.json";
 
 describe("Korean word helpers (same cases as the iPhone and Android apps)", () => {
@@ -124,6 +124,9 @@ describe("Korean word helpers (same cases as the iPhone and Android apps)", () =
       const question = "question" in c ? (c.question as string) : "";
       expect(saidRight(c.spoken, c.answer, question), `${c.spoken} / ${c.answer}`).toBe(c.right);
     }
+  });
+  it("tells the recogniser what to listen for", () => {
+    for (const c of wordCases.expected) expect(expectedSpeech(c.question, c.answer), c.answer).toEqual(c.phrases);
   });
   it("checks past forms", () => {
     for (const c of wordCases.past) expect(pastFormRight(c.given, c.past), c.given).toBe(c.right);

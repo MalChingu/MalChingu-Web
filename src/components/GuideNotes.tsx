@@ -2,7 +2,7 @@ import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { cleanForm, gloss } from "../core/gloss";
 import type { CheckItem, NoteSection, Word } from "../core/models";
-import { saidRight } from "../core/koreanWords";
+import { expectedSpeech, saidRight } from "../core/koreanWords";
 import { selectingIn } from "../pages/Today";
 import { KoreanText, koreanToSay, MicButton, heardNothing } from "./KoreanText";
 import type { Heard } from "../lib/listen";
@@ -315,29 +315,52 @@ export function CheckYourself({ items }: { items: CheckItem[] }) {
   );
 }
 
-type Said = { text: string; right: boolean } | { problem: string };
+/** How a wrong answer sounded, after it: “샀어요” (sasseoyo). Nothing for one typed in English letters. */
+const heardSound = (text: string) => (/[가-힣]/.test(text) ? ` (${romanize(text).toLowerCase()})` : "");
+
+type Said = { text: string; right: boolean; typed: boolean } | { problem: string };
 
 /** One question. Clicking the row shows or hides the answer (dragging selects the text instead); 🎤 checks a
- *  spoken answer without opening it (an answer can have two parts), and 🔊 reads the answer aloud. */
+ *  spoken answer without opening it (an answer can have two parts), ⌨ checks a typed one (in Hangul or English
+ *  letters), and 🔊 reads the answer aloud. A wrong answer shows how it sounded, to see why it didn't count. */
 function CheckRow({ n, item, open, setOpen }: { n: number; item: CheckItem; open: boolean; setOpen: (open: boolean) => void }) {
   const [said, setSaid] = useState<Said | null>(null);
+  const [typing, setTyping] = useState(false);
+  const [typed, setTyped] = useState("");
+  const expected = useMemo(() => expectedSpeech(item.question, item.answer), [item.question, item.answer]);
   const onHeard = (heard: Heard) => {
     const right = heard.said.find((s) => saidRight(s, item.answer, item.question));
-    if (right) setSaid({ text: right, right: true });
-    else if (heard.said[0]) setSaid({ text: heard.said[0], right: false });
+    if (right) setSaid({ text: right, right: true, typed: false });
+    else if (heard.said[0]) setSaid({ text: heard.said[0], right: false, typed: false });
     else setSaid({ problem: heardNothing(heard) });
+  };
+  const checkTyped = () => {
+    if (!typed.trim()) return;
+    setSaid({ text: typed.trim(), right: saidRight(typed, item.answer, item.question), typed: true });
   };
   return (
     <div className={`check-row ${open ? "open" : ""}`} onClick={(e) => { if (!selectingIn(e.currentTarget)) setOpen(!open); }}>
       <div className="check-q">
         <span className="check-n">{n}</span>
         <span className="check-text"><KoreanText text={item.question} /></span>
-        <MicButton lang="ko-KR" label="Say Your Answer" size={18} onHeard={onHeard} />
+        <MicButton lang="ko-KR" label="Say Your Answer" size={18} onHeard={onHeard} expected={expected} />
+        <button type="button" className="icon-button" aria-label="Type Your Answer" title="Type Your Answer"
+          aria-pressed={typing} onClick={(e) => { e.stopPropagation(); setTyping(!typing); }}>
+          <Icon name="keyboard" size={18} />
+        </button>
       </div>
+      {typing && (
+        <form className="check-type" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); checkTyped(); }}>
+          <input className="text-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus placeholder="In Korean or English letters"
+            aria-label={`Answer to question ${n}`} autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" />
+          <button type="submit" className="button compact prominent" disabled={!typed.trim()}>Check</button>
+        </form>
+      )}
       {said && ("problem" in said
         ? <span className="check-said muted">{said.problem}</span>
         : <span className={`check-said ${said.right ? "good" : "bad"}`}>
-            {said.right ? "✓ You said " : "You said "}<span lang="ko">“{said.text}”</span>{said.right ? "" : " · not quite. Tap to see the answer."}
+            {said.right ? (said.typed ? "✓ " : "✓ You said ") : (said.typed ? "" : "You said ")}<span lang="ko">“{said.text}”</span>
+            {said.right ? "" : <>{heardSound(said.text)} · not quite. Tap to see the answer.</>}
           </span>)}
       {open ? (
         <div className="check-a">

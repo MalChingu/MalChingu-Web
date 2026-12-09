@@ -402,7 +402,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
                   <span className="small muted">{mode === "past" ? "Past form (polite)" : `Meaning of the ${form === "dictionary" ? "dictionary" : form} form`}</span>
                   <div className="answer-row">
                     <input ref={inputRef} className="flashcard-input" value={answer} lang={mode === "past" ? "ko" : "en"} autoFocus={typing}
-                      placeholder={mode === "past" ? "Type it in Korean" : "Meaning in English"}
+                      placeholder={mode === "past" ? "In Korean or English letters" : "Meaning in English"}
                       autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
                       aria-label={mode === "past" ? "Past form in Korean" : `Meaning of the ${form === "dictionary" ? "dictionary" : form} form, in English`}
                       onChange={(e) => setAnswer(e.target.value)}
@@ -410,7 +410,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
                       onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300); }}
                       onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); swipeRight(); } }} />
                     {mode === "past" && (
-                      <MicButton lang="ko-KR" label="Say the Past Form" onHeard={(heard) => {
+                      <MicButton lang="ko-KR" label="Say the Past Form" expected={word.tenses?.past ? [word.tenses.past] : []} onHeard={(heard) => {
                         // What was heard goes in the box to check (and fix) before submitting.
                         const said = heard.said.find((s) => check(s)) ?? heard.said[0];
                         if (said) {

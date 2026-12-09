@@ -304,6 +304,13 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - **Check Yourself answers:** a spoken answer is checked against the Korean answer only, without the explanation after
   it ("어제. 오늘, 내일, 어제 and 올해 never take 에." accepts 어제). For a fill-in-the-blank question, the word that goes in
   the blank is right on its own too ("내일" for 내일__ 서울에 갈 거예요), as well as the whole sentence.
+- **Answering by voice or by typing (Check Yourself, Past Form):** answers are checked by how they sound, so a
+  spelling the microphone writes differently counts (가써요 for 갔어요), and an answer can be typed in Korean or in English
+  letters (gasseoyo). A long answer (8 syllables or more, no blank) may have one small slip in 15 letters of its sound;
+  a short one must sound exactly right (샀어요 isn't 갔어요). The microphone is told which answers to expect and to hear
+  Korean only. Each Check Yourself question has 🎤 and ⌨ at its end: ⌨ opens a one-line white answer box ("In Korean
+  or English letters") with a purple Check button under the question. A wrong answer shows how it sounded:
+  You said “샀어요” (sasseoyo) · not quite. Tap to see the answer. The Past Form box says "In Korean or English letters".
 - **Removing a task:** every task (a guide day's and Today's) has a trash at its end: shown on hover with a mouse
   (web, Mac), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
   this day on every device.", Remove in red), then deletes just that task for good; the day keeps its goals and other

@@ -92,7 +92,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
           ? session.mistakes === 0 ? "Correct!" : `Correct after ${session.mistakes} miss${session.mistakes === 1 ? "" : "es"}.`
           : unknown ? "Didn't Know" : "Incorrect"}</span>
         <span className="say-practice">
-          <MicButton lang="ko-KR" label={`Practice Saying ${session.word.hangul}`} size={20} onHeard={onHeard} />
+          <MicButton lang="ko-KR" label={`Practice Saying ${session.word.hangul}`} size={20} expected={[session.word.hangul]} onHeard={onHeard} />
           {said && (
             <span key={said.n} className={`say-mark ${said.right ? "right" : "wrong"}`} role="status"
               aria-label={said.right ? "You said it right" : "Not quite. Try again"}>
