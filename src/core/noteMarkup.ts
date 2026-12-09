@@ -61,3 +61,19 @@ export function noteSpans(text: string): NoteSpan[] {
   }
   return spans;
 }
+
+/** The romanization a note line is missing: when a bullet, numbered item or paragraph starts with a Korean sentence
+ *  ("강아지랑 고양이는 춤을 춰요. — The dog and the cat dance.") and nothing in it is romanized in brackets, the
+ *  romanization of that Korean (up to the English: a dash, a bracket or a word in Latin letters). Null for headings,
+ *  lines that start in English (grammar rules) or are already romanized, and Korean shorter than two syllables. */
+export function noteRomanization(block: NoteBlock, romanize: (korean: string) => string): string | null {
+  if (block.kind === "heading") return null;
+  const text = block.spans.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim();
+  if (!/^[가-힣]/.test(text)) return null;
+  // Already romanized: "(jeoneun keopineun joahago)".
+  if (/\([^()가-힣]*[a-z]{2,}[^()가-힣]*\)/.test(text)) return null;
+  const end = text.search(/\s[—–-]\s|\s=\s|[(（]|[A-Za-z]{2,}/);
+  const korean = (end < 0 ? text : text.slice(0, end)).replace(/[\s→:,;]+$/, "").trim();
+  if ((korean.match(/[가-힣]/g)?.length ?? 0) < 2) return null;
+  return romanize(korean).trim();
+}

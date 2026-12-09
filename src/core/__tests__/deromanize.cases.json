@@ -1,0 +1,30 @@
+{
+  "_about": "Romanized Korean → Hangul: deromanize(text, koreanLexicon(words.json)) is the most likely Hangul for each word, or null when a word can't be Korean. The same file is in the iPhone/iPad/Mac app (KTalkTests/deromanize-cases.json).",
+  "cases": [
+    { "text": "haetgo", "expect": "했고" },
+    { "text": "eojeneun", "expect": "어제는" },
+    { "text": "oneureun", "expect": "오늘은" },
+    { "text": "undongeul", "expect": "운동을" },
+    { "text": "jeoneun keopineun joahago", "expect": "저는 커피는 좋아하고" },
+    { "text": "chaneun an joahaeyo", "expect": "차는 안 좋아해요" },
+    { "text": "gamsahamnida", "expect": "감사합니다" },
+    { "text": "hangugeoreul gongbuhaeyo", "expect": "한국어를 공부해요" },
+    { "text": "annyeonghaseyo", "expect": "안녕하세요" },
+    { "text": "eumak", "expect": "음악" },
+    { "text": "goyangi", "expect": "고양이" },
+    { "text": "masisseoyo", "expect": "맛있어요" },
+    { "text": "geurigo", "expect": "그리고" },
+    { "text": "bappasseoyo", "expect": "바빴어요" },
+    { "text": "keopi", "expect": "커피" },
+    { "text": "hello world", "expect": null },
+    { "text": "coffee", "expect": null },
+    { "text": "", "expect": null }
+  ],
+  "soundsOut": [
+    { "text": "haetgo", "korean": "해트고", "expect": true },
+    { "text": "eojeneun", "korean": "에오젠", "expect": true },
+    { "text": "hello", "korean": "안녕하세요", "expect": false },
+    { "text": "dog", "korean": "개", "expect": false },
+    { "text": "school", "korean": "학교", "expect": false }
+  ]
+}

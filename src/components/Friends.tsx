@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { challengeNeedsMe, duelWinner, friendLabel, isValidUsername, looksLikeEmail, normalizeUsername, orderFriends, percent,
-  shortLabel, usernameCandidates, weekStatus, weekWinner, REPORT_REASONS, type ChallengeRow, type FriendRow, type ReportReason,
-  type UserSearchRow } from "../core/friends";
+  recordLine, shortLabel, usernameCandidates, weekStatus, weekWinner, REPORT_REASONS, type ChallengeRow, type FriendRow,
+  type ReportReason, type UserSearchRow } from "../core/friends";
+import { builtInWord } from "../core/wordBank";
+import { displayRomanization } from "../core/romanizer";
 import { levelLabel, type Level } from "../core/progress";
 import { dayString } from "../core/wordOfDay";
 import { USERNAME_REFUSED, nameAllowed } from "../core/names";
@@ -10,7 +12,7 @@ import { AvatarImage } from "./Avatar";
 import { initials } from "../lib/settings";
 import { USERNAME_RULE, useStore } from "../lib/store";
 import { Icon } from "./Icon";
-import { Button, Card, ConfirmDialog, RoundButton, SectionTitle, Sheet } from "./ui";
+import { ActionMenu, Button, Card, ConfirmDialog, Page, RoundButton, SectionTitle, Sheet, SpeakButton, type MenuAction } from "./ui";
 
 // Profile → About → Friends: a row of friends' pictures, then Friend Requests (with a count of requests to you) and +;
 // a page for each friend or request (Accept, Challenge Friend, Remove Friend), adding by username, and choosing a
@@ -30,9 +32,10 @@ export function PersonPicture({ avatar, name, size }: { avatar: string | null; n
 const isWaiting = (f: FriendRow, challenges: ChallengeRow[]) =>
   (f.status === "pending" && f.direction === "incoming") || challenges.some((c) => c.friend_id === f.user_id && challengeNeedsMe(c));
 
-export function FriendsCard() {
+/** Profile → About → Friends. A friend or request opens its own page (`openFriend`, the friendship's id). */
+export function FriendsCard({ openFriend }: { openFriend: (id: string) => void }) {
   const store = useStore();
-  const [openID, setOpenID] = useState<string | null>(null);
+  const setOpenID = openFriend;
   const [adding, setAdding] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const ordered = orderFriends(store.friends);
@@ -40,9 +43,6 @@ export function FriendsCard() {
   const friends = ordered.filter((f) => f.status === "accepted");
   const requests = ordered.filter((f) => f.status === "pending");
   const incoming = requests.filter((f) => f.direction === "incoming").length;
-  const open = store.friends.find((f) => f.id === openID) ?? null;
-  /** Who was just reported: their page has closed (they're blocked), and "Thanks" says so. */
-  const [thanked, setThanked] = useState<string | null>(null);
 
   return (
     <Card>
@@ -77,13 +77,6 @@ export function FriendsCard() {
       </div>
       {store.friendsError && <p className="error small" role="alert">{store.friendsError}</p>}
 
-      {/* Hidden while a duel is played, then back with its result. */}
-      {open && !store.duel && <FriendSheet friend={open} onClose={() => setOpenID(null)}
-        onReported={(first) => { setOpenID(null); setThanked(first); }} />}
-      {thanked && (
-        <ConfirmDialog title="Thanks" message={`We'll look into it. ${thanked} is blocked, and isn't told.`}
-          confirmLabel="Done" destructive={false} onConfirm={() => setThanked(null)} onCancel={() => setThanked(null)} hideCancel />
-      )}
       {requesting && <RequestsSheet requests={requests} onClose={() => setRequesting(false)}
         onOpen={(id) => { setRequesting(false); setOpenID(id); }} />}
       {adding && <AddFriendSheet onClose={() => setAdding(false)} />}
@@ -164,22 +157,45 @@ function LevelTag({ level }: { level: Level }) {
   return <span className={`level-tag level-${level}`}><Icon name="cap" size={16} className="level-icon" /> {levelLabel[level]}</span>;
 }
 
-/** A friend's page: picture, name, @username and level, then what you can do together. */
-function FriendSheet({ friend, onClose, onReported }: { friend: FriendRow; onClose: () => void; onReported: (first: string) => void }) {
+/** A friend's page (a page of its own, with ← back to Profile): picture, name, @username and level, your record
+ *  together, the latest duel and 7-Day Challenge, then Challenge Friend. Remove Friend, Block and Report are in the ⋯
+ *  menu at the top right. A finished duel opens its review. */
+export function FriendPage({ friendID, onBack }: { friendID: string; onBack: () => void }) {
   const store = useStore();
+  const friend = store.friends.find((f) => f.id === friendID) ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmBlock, setConfirmBlock] = useState(false);
   const [reporting, setReporting] = useState(false);
+  /** Who was just reported: they're blocked (so gone from the list), and "Thanks" says so before going back. */
+  const [thanked, setThanked] = useState<string | null>(null);
+  const [reviewing, setReviewing] = useState<string | null>(null);
+  useEffect(() => { window.scrollTo(0, 0); }, [reviewing]);
+  // Gone (removed, blocked or declined elsewhere): back to Profile.
+  useEffect(() => { if (!friend && !thanked && store.friendsLoaded) onBack(); });
+  if (thanked) {
+    return (
+      <Page title={thanked} back={{ label: "Back to Profile", onClick: onBack }}>
+        <ConfirmDialog title="Thanks" message={`We'll look into it. ${thanked} is blocked, and isn't told.`}
+          confirmLabel="Done" destructive={false} onConfirm={onBack} onCancel={onBack} hideCancel />
+      </Page>
+    );
+  }
+  if (!friend) return null;
   const label = friendLabel(friend);
   const first = shortLabel(friend);
   const incoming = friend.status === "pending" && friend.direction === "incoming";
   const sent = friend.status === "pending" && friend.direction === "outgoing";
   const challenges = store.challenges.filter((c) => c.friend_id === friend.user_id);
-  const openDuel = challenges.some((c) => c.kind === "duel" && !(c.my_done && c.their_done));
-  const openWeek = challenges.some((c) => c.kind === "week" && (c.status === "pending" || weekStatus(c.end_day ?? "", dayString()).kind === "running"));
+  // Only the latest of each kind.
+  const duel = challenges.filter((c) => c.kind === "duel").sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const week = challenges.filter((c) => c.kind === "week").sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  const openDuel = !!duel && !(duel.my_done && duel.their_done);
+  const openWeek = !!week && (week.status === "pending" || weekStatus(week.end_day ?? "", dayString()).kind === "running");
+  const stats = store.friendStats.find((s) => s.friend_id === friend.user_id);
+  const accepted = friend.status === "accepted";
 
   const run = async (action: () => Promise<string | null>) => {
     setBusy(true);
@@ -190,8 +206,21 @@ function FriendSheet({ friend, onClose, onReported }: { friend: FriendRow; onClo
     return !failed;
   };
 
+  const review = reviewing ? challenges.find((c) => c.id === reviewing) : undefined;
+  if (review) return <DuelReview challenge={review} first={first} onBack={() => setReviewing(null)} />;
+
+  const menu: MenuAction[] = accepted ? [
+    { label: "Remove Friend", icon: "x", destructive: true, onSelect: () => setConfirmRemove(true) },
+    { label: "Block", icon: "block", destructive: true, onSelect: () => setConfirmBlock(true) },
+    // Only friends can be reported; anyone else can be blocked.
+    { label: "Report", icon: "flag", destructive: true, onSelect: () => setReporting(true) },
+  ] : incoming ? [{ label: "Block", icon: "block", destructive: true, onSelect: () => setConfirmBlock(true) }] : [];
+
   return (
-    <Sheet title={incoming ? "Incoming Friend Request" : sent ? "Sent Friend Request" : label} onClose={onClose}>
+    <Page title={incoming ? "Incoming Friend Request" : sent ? "Sent Friend Request" : label}
+      back={{ label: "Back to Profile", onClick: onBack }}
+      actions={menu.length > 0 ? <ActionMenu label={`${first} Options`} actions={menu} /> : undefined}>
+      <div className="page-content narrow">
       <div className="center stack friend-page">
         <PersonPicture avatar={friend.avatar} name={friend.name || friend.username || ""} size={96} />
         {friend.name && <div className="friend-page-name">{friend.name}</div>}
@@ -199,30 +228,41 @@ function FriendSheet({ friend, onClose, onReported }: { friend: FriendRow; onClo
         {friend.level && <LevelTag level={friend.level} />}
       </div>
 
-      {incoming && (
-        <div className="stack">
-          <div className="button-pair">
-            <Button full disabled={busy} onClick={() => run(() => store.removeFriend(friend.id)).then((ok) => ok && onClose())}>Decline</Button>
-            <Button kind="prominent" icon="check" full disabled={busy} onClick={() => run(() => store.acceptFriend(friend.id))}>Accept</Button>
+      {accepted && (
+        <div className="friend-stats" aria-label="Your record together">
+          <div className="friend-stat">
+            <span className="section-title">Duels</span>
+            <span className="friend-stat-value">{recordLine(stats?.duel_wins ?? 0, stats?.duel_losses ?? 0, stats?.duel_ties ?? 0)}</span>
           </div>
-          <Button kind="danger" icon="block" full disabled={busy} onClick={() => setConfirmBlock(true)}>Block</Button>
+          <div className="friend-stat">
+            <span className="section-title">Challenges</span>
+            <span className="friend-stat-value">{recordLine(stats?.week_wins ?? 0, stats?.week_losses ?? 0, stats?.week_ties ?? 0)}</span>
+          </div>
+        </div>
+      )}
+
+      {incoming && (
+        <div className="button-pair">
+          <Button full disabled={busy} onClick={() => run(() => store.removeFriend(friend.id)).then((ok) => ok && onBack())}>Decline</Button>
+          <Button kind="prominent" icon="check" full disabled={busy} onClick={() => run(() => store.acceptFriend(friend.id))}>Accept</Button>
         </div>
       )}
 
       {sent && (
-        <div className="stack">
-          <Button kind="danger" icon="x" full disabled={busy} onClick={() => run(() => store.removeFriend(friend.id)).then((ok) => ok && onClose())}>
-            Cancel Request
-          </Button>
-        </div>
+        <Button kind="danger" icon="x" full disabled={busy} onClick={() => run(() => store.removeFriend(friend.id)).then((ok) => ok && onBack())}>
+          Cancel Request
+        </Button>
       )}
 
-      {friend.status === "accepted" && (
+      {accepted && (
         <div className="stack">
-          {challenges.length > 0 && (
+          {(duel || week) && (
             <div className="glass card challenges" style={{ padding: 14 }}>
               <div className="divided">
-                {challenges.map((c) => <ChallengeLine key={c.id} challenge={c} first={first} busy={busy} run={run} />)}
+                {[duel, week].filter((c): c is ChallengeRow => !!c).map((c) => (
+                  <ChallengeLine key={c.id} challenge={c} first={first} busy={busy} run={run}
+                    onOpen={c.kind === "duel" && c.my_done ? () => setReviewing(c.id) : undefined} />
+                ))}
               </div>
             </div>
           )}
@@ -250,10 +290,6 @@ function FriendSheet({ friend, onClose, onReported }: { friend: FriendRow; onClo
           ) : (
             <Button kind="prominent" icon="bolt" full large disabled={busy} onClick={() => setChoosing(true)}>Challenge Friend</Button>
           )}
-          <Button kind="danger" icon="x" full disabled={busy} onClick={() => setConfirmRemove(true)}>Remove Friend</Button>
-          <Button kind="danger" icon="block" full disabled={busy} onClick={() => setConfirmBlock(true)}>Block</Button>
-          {/* Only friends can be reported; anyone else can be blocked. */}
-          <Button kind="danger" icon="flag" full disabled={busy} onClick={() => setReporting(true)}>Report</Button>
         </div>
       )}
 
@@ -261,21 +297,69 @@ function FriendSheet({ friend, onClose, onReported }: { friend: FriendRow; onClo
 
       {confirmRemove && (
         <ConfirmDialog title={`Remove ${first}?`} confirmLabel="Remove"
-          message="You'll stop seeing each other's name, picture and level, and your challenges end. You can add each other again later."
+          message="You'll stop seeing each other's name, picture and level, your challenges end and your record together is cleared. You can add each other again later."
           onCancel={() => setConfirmRemove(false)}
-          onConfirm={() => { setConfirmRemove(false); run(() => store.removeFriend(friend.id)).then((ok) => ok && onClose()); }} />
+          onConfirm={() => { setConfirmRemove(false); run(() => store.removeFriend(friend.id)).then((ok) => ok && onBack()); }} />
       )}
       {confirmBlock && friend.user_id && (
         <ConfirmDialog title={`Block ${first}?`} confirmLabel="Block"
           message="They won't be able to find you or send you requests, and your friendship and challenges end. They aren't told. You can unblock them in Profile → Settings."
           onCancel={() => setConfirmBlock(false)}
-          onConfirm={() => { setConfirmBlock(false); run(() => store.blockUser(friend.user_id!)).then((ok) => ok && onClose()); }} />
+          onConfirm={() => { setConfirmBlock(false); run(() => store.blockUser(friend.user_id!)).then((ok) => ok && onBack()); }} />
       )}
       {reporting && friend.user_id && (
         <ReportDialog first={first} report={(reason) => store.reportUser(friend.user_id!, reason)}
-          onCancel={() => setReporting(false)} onReported={() => onReported(first)} />
+          onCancel={() => setReporting(false)} onReported={() => { setReporting(false); setThanked(first); }} />
       )}
-    </Sheet>
+      </div>
+    </Page>
+  );
+}
+
+/** A duel gone over word by word: each word with what you and your friend answered, right or wrong. Their answers
+ *  show once they've played. */
+function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; first: string; onBack: () => void }) {
+  const mine = new Map((c.my_answers ?? []).map((a) => [a.word_id, a]));
+  const theirs = new Map((c.their_answers ?? []).map((a) => [a.word_id, a]));
+  const both = c.my_done && c.their_done;
+  const winner = both ? duelWinner(c.my_score ?? 0, c.their_score ?? 0) : null;
+  const words = (c.words ?? []).map((id) => builtInWord(id)).filter((w): w is NonNullable<typeof w> => !!w);
+  const answerLine = (who: string, a: { answer: string; correct: boolean } | undefined, waiting: boolean) => (
+    <span className={`duel-answer ${a ? (a.correct ? "right" : "wrong") : "unplayed"}`}>
+      {a ? <Icon name={a.correct ? "check" : "x"} size={14} strokeWidth={3} /> : null}
+      <span className="duel-answer-who">{who}</span>
+      <span className="duel-answer-text">{waiting ? "Not played yet" : a ? (a.answer || "I don't know") : "—"}</span>
+    </span>
+  );
+  return (
+    <Page title="Duel Review" back={{ label: `Back to ${first}`, onClick: onBack }}>
+      <div className="page-content narrow">
+      <div className="center stack">
+        <div className="big-number duel-score">{c.my_score ?? 0}<span className="muted"> – {both ? c.their_score ?? 0 : "?"}</span></div>
+        <div className="muted">{winner === "me" ? "You win!" : winner === "them" ? `${first} wins` : winner === "tie" ? "It's a tie" : `Waiting for ${first} to play`}</div>
+      </div>
+      {!c.my_answers && <p className="muted center small">The answers weren't saved for this duel.</p>}
+      <Card>
+        <div className="divided">
+          {words.map((w) => (
+            <div key={w.id} className="duel-review-row">
+              <div className="row">
+                <span className="grow stack tiny-gap">
+                  <span className="word-row-hangul" lang="ko">{w.hangul}</span>
+                  <span className="small muted">{displayRomanization(w)} · {w.meanings[0]}</span>
+                </span>
+                <SpeakButton text={w.hangul} size={18} />
+              </div>
+              <div className="duel-answers">
+                {answerLine("You", mine.get(w.id), false)}
+                {answerLine(first, theirs.get(w.id), !c.their_done)}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Card>
+      </div>
+    </Page>
   );
 }
 
@@ -329,12 +413,21 @@ const weekScore = (correct: number, total: number) => {
 };
 
 /** One challenge with a friend: where it stands and what you can do next. */
-function ChallengeLine({ challenge: c, first, busy, run }: {
+function ChallengeLine({ challenge: c, first, busy, run, onOpen }: {
   challenge: ChallengeRow; first: string; busy: boolean; run: (action: () => Promise<string | null>) => Promise<boolean>;
+  /** A played duel: tapping it opens its review. */
+  onOpen?: () => void;
 }) {
   const store = useStore();
   const remove = (label: string) => (
     <button type="button" className="link small" disabled={busy} onClick={() => run(() => store.removeChallenge(c.id))}>{label}</button>
+  );
+  /** A finished duel or 7-Day Challenge: 🗑 takes it off your page (your friend still sees it until they delete it). */
+  const trash = (
+    <button type="button" className="icon-button bad" disabled={busy} aria-label={`Delete ${c.kind === "duel" ? "Duel" : "Challenge"}`}
+      title="Delete" onClick={() => run(() => store.removeChallenge(c.id))}>
+      <Icon name="trash" size={18} />
+    </button>
   );
   let status: string;
   let actions: ReactNode = null;
@@ -347,7 +440,7 @@ function ChallengeLine({ challenge: c, first, busy, run }: {
     } else {
       const winner = duelWinner(c.my_score ?? 0, c.their_score ?? 0);
       status = `You ${c.my_score} · ${first} ${c.their_score} · ${winner === "me" ? "You win!" : winner === "them" ? `${first} wins` : "It's a tie"}`;
-      actions = remove("Clear");
+      actions = trash;
     }
   } else if (c.status === "pending") {
     if (c.sent) {
@@ -370,18 +463,28 @@ function ChallengeLine({ challenge: c, first, busy, run }: {
     } else {
       const winner = weekWinner(c.my_correct, c.my_total, c.their_correct, c.their_total);
       status = `${scores} · ${winner === "me" ? "You win!" : winner === "them" ? `${first} wins` : "It's a tie"}`;
-      actions = remove("Clear");
+      actions = trash;
     }
   }
   const finished = (c.kind === "duel" && c.my_done && c.their_done)
     || (c.kind === "week" && c.status === "active" && weekStatus(c.end_day ?? "", dayString()).kind === "finished");
-  return (
-    <div className="challenge-line">
+  const body = (
+    <>
       <Icon name={finished ? "trophy" : c.kind === "duel" ? "bolt" : "calendar"} size={20} className="accent" />
       <span className="grow stack tiny-gap">
         <span className="strong">{c.kind === "duel" ? "Flashcard Duel" : "7-Day Challenge"}</span>
         <span className="small muted">{status}</span>
       </span>
+    </>
+  );
+  return (
+    <div className="challenge-line">
+      {onOpen ? (
+        <button type="button" className="challenge-open" onClick={onOpen} aria-label={`Review Duel: ${status}`}>
+          {body}
+          <Icon name="chevron" size={16} className="muted" />
+        </button>
+      ) : body}
       {actions}
     </div>
   );

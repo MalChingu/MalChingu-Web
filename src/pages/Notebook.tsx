@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "../components/Icon";
 import { KoreanText } from "../components/KoreanText";
 import { noteTags, type NoteDraft } from "../components/NoteMenu";
+import { NoteText } from "../components/GuideNotes";
 import { Card, ConfirmDialog, Page, Segmented, SpeakButton, copyText, useSwipe } from "../components/ui";
 import { romanize } from "../core/romanizer";
 import { useStore } from "../lib/store";
@@ -78,7 +79,7 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
         <Card><p className="muted center">{when === "today" ? "No notes today" : when === "week" ? "No notes this week" : "No notes yet"}</p></Card>
       ) : notes.map((n) => (
         <Card key={n.id} className="notebook-item">
-          <div className="note-body"><KoreanText text={n.body} /></div>
+          <div className="note-body"><NoteText text={n.body} /></div>
           <div className="row">
             <span className="small muted grow">
               {[noteTags(n.guide_id ? titles.get(n.guide_id) ?? "Deleted guide" : null, n.day_number, n.section), formatWhen(n.created_at)]

@@ -5,7 +5,7 @@ import { ACHIEVEMENTS, shownTitle } from "../core/achievements";
 import { levelLabel } from "../core/progress";
 import { BUILT_IN } from "../core/wordBank";
 import { Icon } from "../components/Icon";
-import { BlockedSheet, FriendsCard } from "../components/Friends";
+import { BlockedSheet, FriendPage, FriendsCard } from "../components/Friends";
 import { AvatarImage, AvatarPicker } from "../components/Avatar";
 import { DeleteSubscriptionNotice, PlanCard, SubscriptionSettings } from "../components/Plan";
 import { Button, Card, ConfirmDialog, Logo, Page, RoundButton, SectionTitle, Segmented, Sheet, copyText, useMediaQuery } from "../components/ui";
@@ -36,6 +36,8 @@ export function Profile() {
   const voice = useKoreanVoice();
   // A phone is too narrow for "Romanization" in a third of the card: Show Word In is a select there.
   const narrow = useMediaQuery("(max-width: 479px)");
+  /** The friend (or request) whose page is open, in place of Profile. */
+  const [friendID, setFriendID] = useState<string | null>(null);
 
 
   const run = async (action: () => Promise<void>) => { setWorking(true); setCopied(false); await action(); setWorking(false); };
@@ -43,6 +45,8 @@ export function Profile() {
   const earnedIDs = new Set(store.earned.map((a) => a.id));
   const title = shownTitle(settings.profile.title, store.earned);
   const turnOff = <Button kind="danger" icon="x" full disabled={working} onClick={() => setConfirming("turnOff")}>Turn Off Connector</Button>;
+
+  if (friendID) return <FriendPage friendID={friendID} onBack={() => setFriendID(null)} />;
 
   return (
     <Page title="Profile">
@@ -102,7 +106,7 @@ export function Profile() {
             subscription in Settings). */}
         <PlanCard className="plan-profile" />
 
-        <FriendsCard />
+        <FriendsCard openFriend={setFriendID} />
 
         <Card>
           <SectionTitle>About the App</SectionTitle>

@@ -56,7 +56,8 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
 - **Red is for wrong, destructive or "no":**
   - Incorrect and ✕ marks;
   - Sign Out (filled);
-  - Delete Account, Block, Report, Remove Friend, Cancel Request and Turn Off Connector (red outline);
+  - Delete Account, Cancel Request and Turn Off Connector (red outline);
+  - Remove Friend, Block and Report in a friend's ⋯ menu (red menu items);
   - decline and cancel ✕ marks.
 - **Purple (accent) is for the one main action on a screen** (Continue, Accept, Challenge Friend, Get the Korean
   Voice), links, and anything chosen or focused.
@@ -90,7 +91,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 |---|---|---|---|---|---|
 | Prominent | Accent fill, white text | The one main action | `Button kind="prominent"` | `Button` (primary) | `.glassProminent` |
 | Glass (neutral) | White 82% glass, thin white edge, soft shadow, dark text | Everything else: Usage and Tenses, Decline, Cancel, Play Sample, Copy Request, Open Guide, Practice All Vocabulary | `Button` (default `glass`) | `GlassButton` | `.glass` |
-| Danger | Red text, red 1.5px outline, no fill | Delete Account, Block, Report, Remove Friend, Cancel Request, Turn Off Connector | `kind="danger"`, `.delete-account` | `OutlinedRedButton` | red outlined capsule |
+| Danger | Red text, red 1.5px outline, no fill | Delete Account, Cancel Request, Turn Off Connector | `kind="danger"`, `.delete-account` | `OutlinedRedButton` | red outlined capsule |
 | Destructive | Red fill, white text | Sign Out, confirming a delete | `kind="destructive"`, `.sign-out` | `Button` with `colors.redFill` | `.borderedProminent` + `.red` / `role: .destructive` |
 | Compact | 36px tall, 16px sides, no shadow | In a row next to text (Unblock, Play Duel) | `compact` | `GlassButton(compact = true)` | `.controlSize(.small)` |
 | Large | 52px tall | Full-width actions under a card's content | `large full` | `GlassButton(large = true)`, 52dp min | `.controlSize(.large)` |
@@ -173,11 +174,11 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   what happens to the subscription: a website one "is cancelled straight away, and you won't be charged again"; an App
   Store one still set to renew "doesn't cancel… Apple keeps billing until you cancel it", with Manage (Apple apps) or
   "Manage through Apple Account" (web, Android). Deletion is never blocked.
-- **Report (a friend's page, friends only):** a red-outlined Report with a flag (web `flag`, Apple `flag`, Android
-  `Flag`) under Block. Requests (incoming or sent) have no Report: strangers can only be blocked. Report asks
+- **Report (a friend's page, friends only):** Report with a flag (web `flag`, Apple `flag`, Android `Flag`), red, in
+  the ⋯ menu under Block. Requests (incoming or sent) have no Report: strangers can only be blocked. Report asks
   "Report Jin?", "We'll review it. They're blocked too, and aren't told.", then the four reasons, one per line
   (Inappropriate name or username, Inappropriate picture, Harassment or spam, Something else) and Cancel. A reason
-  reports and blocks them, the page closes, and "Thanks" says "We'll look into it. Jin is blocked, and isn't told."
+  reports and blocks them, the page goes back, and "Thanks" says "We'll look into it. Jin is blocked, and isn't told."
   with Done. 3 different people's reports suspend an account until it's reviewed (restored or deleted) through the
   Korimal connector, by the reviewer accounts only.
 - **A suspended account goes to sign-in, everywhere:** the same check as a deleted account's (on open and coming back
@@ -225,6 +226,24 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   - ? yellow: Didn't Know.
 - A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect) with the
   practice mic on the right; line 2 is the answer. Never "The answer is …".
+- **A friend's page:** a page of its own (pushed, with Back), never a sheet, opened from a friend's bubble or a row in
+  Friend Requests. Top right, a round ⋯ ("Jin Options") opens a menu: Remove Friend, Block and Report, all red, each
+  asking first as before. A request has only Block (incoming) or nothing (sent; Cancel Request stays a red-outlined
+  button on the page). From the top:
+  - the picture, the name, @username and the level badge;
+  - for a friend, the record together as two plain lines, not in a card: a small-caps label (DUELS, CHALLENGES) and
+    "4W · 2L · 1T" (the T only when there's a tie). The server keeps the counts, so deleting a duel doesn't change
+    them;
+  - Decline / Accept for an incoming request, Cancel Request for a sent one;
+  - one card with the latest duel and the latest week challenge only: starting a new one deletes the last one of that
+    kind for you both;
+  - Challenge Friend (purple).
+- **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or
+  "Waiting for Jin to play"), then a card with a row per word: the Korean, its romanization · meaning and Listen, then
+  "You" and the friend's answer with ✓ or ✗ ("I don't know" for none). The friend's answers show only once they've
+  played; until then "Not played yet".
+- **Deleting a finished duel or challenge (no Clear):** swipe the row left on iPhone, iPad and Android (red behind it
+  with a trash); a trash button at the row's end on the web and the Mac. It goes at once, only for you.
 - Streak star (Today): 70 (px / dp / pt; 56pt in the Mac's page bar), the day count inside at 19% of the star's size
   (15% for three digits).
 - **The Day Streak** (the star, Stats' Day Streak, the practice reminder, the connector) counts days with at least one
@@ -272,6 +291,13 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   (web, Mac), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
   this day on every device.", Remove in red), then deletes just that task for good; the day keeps its goals and other
   tasks. On the Mac, a task's right-click menu has Remove Task too.
+- **My notes' text:** the editor has Title, Bullet and Normal (a segmented control) above the text box; it sets the
+  lines the cursor or selection is on (stored as `## ` and `- `). Enter on a bullet starts the next one; Enter on an
+  empty bullet ends the list. Notes show formatted (a title in bold, bullets with •), and a list's preview line drops
+  the markers.
+- **Romanization in a guide's notes:** a note line with Korean but no romanization in brackets gets one under it,
+  small and muted, made by the app's romanizer. The connector asks for the romanization after every Korean sentence or
+  phrase.
 - **A guide's ⋯ menu (Guide Options):** Edit Guide, Delete Guide (red). Edit Guide is one sheet with the Title and
   the Start date, and Save (✓ on Android), with no explanation text. Start is any day within a year either side of
   today; the guide's length can't change, and its days move with the start. Web: a sheet with the title field and the

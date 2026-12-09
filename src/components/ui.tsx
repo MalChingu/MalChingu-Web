@@ -27,10 +27,11 @@ export function PosTag({ pos }: { pos: PartOfSpeech }) {
 export function KoreanHeadline({ word, mode = "both", size = 52 }: { word: Word; mode?: DisplayMode; size?: number }) {
   return (
     <div className="headline">
-      {mode !== "romanization" && <div className="headline-hangul" style={{ fontSize: size }} lang="ko">{word.hangul}</div>}
+      {/* Smaller on a narrow phone, so a long word or phrase fits without breaking inside a word. */}
+      {mode !== "romanization" && <div className="headline-hangul" style={{ fontSize: `min(${size}px, ${(size * 0.22).toFixed(1)}vw)` }} lang="ko">{word.hangul}</div>}
       {mode !== "korean" && (
         <div className={mode === "romanization" ? "headline-hangul" : "headline-roman"}
-          style={mode === "romanization" ? { fontSize: size * 0.8 } : undefined}>
+          style={mode === "romanization" ? { fontSize: `min(${size * 0.8}px, ${(size * 0.18).toFixed(1)}vw)` } : undefined}>
           {displayRomanization(word)}
         </div>
       )}

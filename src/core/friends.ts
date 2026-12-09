@@ -43,6 +43,24 @@ export interface ChallengeRow {
   their_correct: number;
   their_total: number;
   created_at: string;
+  /** Duel: your answers once you've played, theirs once both have. */
+  my_answers?: DuelAnswer[] | null;
+  their_answers?: DuelAnswer[] | null;
+}
+
+/** One card of a duel as played: the word, what was typed (empty for "I don't know") and whether it was right. */
+export interface DuelAnswer { word_id: string; answer: string; correct: boolean }
+
+/** A row of `friend_stats()`: your record against one friend. */
+export interface FriendStatsRow {
+  friend_id: string;
+  duel_wins: number; duel_losses: number; duel_ties: number;
+  week_wins: number; week_losses: number; week_ties: number;
+}
+
+/** A record as shown on a friend's page: "3W · 1L · 1T", leaving out ties when there are none. */
+export function recordLine(wins: number, losses: number, ties: number): string {
+  return [`${wins}W`, `${losses}L`, ...(ties ? [`${ties}T`] : [])].join(" · ");
 }
 
 /** A row of `my_blocks()`: someone you blocked. */

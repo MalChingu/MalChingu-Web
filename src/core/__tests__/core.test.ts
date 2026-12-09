@@ -182,7 +182,7 @@ describe("flashcard hints", () => {
 });
 
 import { challengeNeedsMe, daysBetween, duelWinner, isValidUsername, looksLikeEmail, normalizeUsername, orderFriends, percent,
-  pickDuelWords, usernameBase, usernameCandidates, weekStatus, weekWinner, type FriendRow } from "../friends";
+  pickDuelWords, recordLine, usernameBase, usernameCandidates, weekStatus, weekWinner, type FriendRow } from "../friends";
 import friendsCases from "./friends.cases.json";
 
 describe("friends (same cases as the iPhone and Android apps)", () => {
@@ -204,6 +204,9 @@ describe("friends (same cases as the iPhone and Android apps)", () => {
       expect(weekWinner(c.mine[0], c.mine[1], c.theirs[0], c.theirs[1]), JSON.stringify(c)).toBe(c.winner);
     }
     for (const c of friendsCases.duelWinner) expect(duelWinner(c.mine, c.theirs)).toBe(c.winner);
+  });
+  it("writes a record together", () => {
+    for (const c of friendsCases.record) expect(recordLine(c.wins, c.losses, c.ties)).toBe(c.line);
   });
   it("counts a 7-Day Challenge's days left", () => {
     for (const c of friendsCases.weekStatus) {
@@ -369,4 +372,36 @@ describe("romanized Korean (shared cases)", () => {
   const words = romanizedCases.words as unknown as Word[];
   it.each(romanizedCases.read)("reads $text", (c) => { expect(readRomanized(c.text, words)).toBe(c.expect); });
   it.each(romanizedCases.spells)("$text spells $korean", (c) => { expect(spellsKorean(c.text, c.korean)).toBe(c.expect); });
+});
+
+import { deromanize, koreanLexicon } from "../deromanize";
+import { soundsOut } from "../romanized";
+import deromanizeCases from "./deromanize.cases.json";
+import builtInWords from "../words.json";
+
+describe("deromanize (shared cases)", () => {
+  const lexicon = koreanLexicon(builtInWords as unknown as Word[]);
+  it.each(deromanizeCases.cases)("reads $text", (c) => { expect(deromanize(c.text, lexicon)).toBe(c.expect); });
+  it.each(deromanizeCases.soundsOut)("$korean sounds out $text", (c) => { expect(soundsOut(c.text, c.korean)).toBe(c.expect); });
+});
+
+import { noteRomanization } from "../noteMarkup";
+import { romanize as romanizeKorean } from "../romanizer";
+import noteRomanizationCases from "./noteRomanization.cases.json";
+
+describe("note romanization (shared cases)", () => {
+  it.each(noteRomanizationCases.cases)("$line", (c) => {
+    expect(noteRomanization(noteBlocks(c.line)[0], romanizeKorean)).toBe(c.expect);
+  });
+});
+
+import { continueList, lineStyle, setLineStyle, type LineStyle } from "../noteFormat";
+import noteFormatCases from "./noteFormat.cases.json";
+
+describe("note formatting (shared cases)", () => {
+  it.each(noteFormatCases.style)("$style: $text", (c) => {
+    expect(setLineStyle(c.text, c.start, c.end, c.style as LineStyle)).toEqual(c.expect);
+  });
+  it.each(noteFormatCases.lineStyle)("$line", (c) => { expect(lineStyle(c.line)).toBe(c.expect); });
+  it.each(noteFormatCases.enter)("enter in $text at $at", (c) => { expect(continueList(c.text, c.at)).toEqual(c.expect); });
 });

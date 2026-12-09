@@ -5,6 +5,8 @@ import { useStore } from "../lib/store";
 import { pageZoom } from "../lib/zoom";
 import { Icon } from "./Icon";
 import { KoreanText } from "./KoreanText";
+import { NotePreview } from "./GuideNotes";
+import { continueList, setLineStyle, styleAt, type Edit, type LineStyle } from "../core/noteFormat";
 import { Card, ConfirmDialog, FloatingPanel, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, copyText, useSwipe, useWide } from "./ui";
 import { romanize } from "../core/romanizer";
 
@@ -184,7 +186,7 @@ export function NotesPanel({ guideID, dayNumber, draft, setDraft, onClose, openA
               <div key={n.id} className="glass card note-item note-row">
                 <button type="button" className="note-open" aria-label={`Edit note: ${n.body.slice(0, 60)}`}
                   onClick={() => setDraft({ id: n.id, body: n.body, guide_id: n.guide_id, day_number: n.day_number, section: n.section })}>
-                  <span className="note-body note-clamp"><KoreanText text={n.body} /></span>
+                  <span className="note-body note-clamp"><NotePreview text={n.body} /></span>
                   <span className="small muted">{tag(n.guide_id, n.day_number, n.section, n.created_at)}</span>
                 </button>
                 <button type="button" className="icon-button bad" aria-label="Delete note" title="Delete Note"
@@ -248,9 +250,7 @@ function NoteFields({ draft, onChange, onSave }: { draft: NoteDraft; onChange: (
   return (
     <>
       <Card>
-        <textarea className="text-input text-area note-input" rows={6} value={draft.body} autoFocus aria-label="Note"
-          placeholder="What do you want to remember?" onChange={(e) => onChange({ ...draft, body: e.target.value })}
-          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onSave(); } }} />
+        <NoteEditor value={draft.body} onChange={(body) => onChange({ ...draft, body })} onSave={onSave} />
       </Card>
       <Card>
         <SectionTitle>Where It Belongs</SectionTitle>
@@ -279,6 +279,50 @@ function NoteFields({ draft, onChange, onSave }: { draft: NoteDraft; onChange: (
         )}
       </Card>
     </>
+  );
+}
+
+const STYLES: { value: LineStyle; label: string }[] = [
+  { value: "title", label: "Title" }, { value: "bullet", label: "Bullet" }, { value: "normal", label: "Normal" },
+];
+
+/** A note's text box, with Title, Bullet and Normal above it for the lines the cursor is on. Enter on a bullet starts
+ *  the next bullet; Ctrl/⌘ + Enter saves. */
+function NoteEditor({ value, onChange, onSave }: { value: string; onChange: (value: string) => void; onSave: () => void }) {
+  const box = useRef<HTMLTextAreaElement>(null);
+  const [style, setStyle] = useState<LineStyle>(() => styleAt(value, value.length));
+  const follow = () => { const el = box.current; if (el) setStyle(styleAt(el.value, el.selectionStart)); };
+  const apply = (edit: Edit) => {
+    onChange(edit.text);
+    // Put the cursor back once React has the new text in the box.
+    requestAnimationFrame(() => {
+      const el = box.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(edit.start, edit.end);
+      setStyle(styleAt(edit.text, edit.start));
+    });
+  };
+  return (
+    <div className="note-editor">
+      <div className="note-styles">
+        <Segmented label="Line style" value={style}
+          onChange={(next) => { const el = box.current; if (el) apply(setLineStyle(el.value, el.selectionStart, el.selectionEnd, next)); }}
+          options={STYLES} />
+      </div>
+      <textarea ref={box} className="text-input text-area note-input" rows={6} value={value} autoFocus aria-label="Note"
+        placeholder="What do you want to remember?" onChange={(e) => { onChange(e.target.value); setStyle(styleAt(e.target.value, e.target.selectionStart)); }}
+        onSelect={follow} onClick={follow}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); onSave(); return; }
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            const el = e.currentTarget;
+            if (el.selectionStart !== el.selectionEnd) return;
+            const edit = continueList(el.value, el.selectionStart);
+            if (edit) { e.preventDefault(); apply(edit); }
+          }
+        }} />
+    </div>
   );
 }
 

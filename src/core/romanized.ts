@@ -64,3 +64,25 @@ export function spellsKorean(text: string, korean: string): boolean {
   const typed = loose(text);
   return typed.length > 0 && typed === loose(romanize(korean));
 }
+
+/** Edit distance between two strings. */
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+
+/** Whether Korean (a translator's answer) only sounds out the text: the translator didn't know it as English and
+ *  wrote its letters in Hangul, near enough (해트고 for "haetgo", 에오젠 for "eojeneun"). Then the text was romanized
+ *  Korean. */
+export function soundsOut(text: string, korean: string): boolean {
+  if (!containsHangul(korean) || containsHangul(text) || /[a-z]/i.test(korean)) return false;
+  const typed = loose(text);
+  const heard = loose(romanize(korean));
+  if (!typed || !heard) return false;
+  return distance(typed, heard) <= Math.max(2, Math.floor(typed.length * 0.4));
+}

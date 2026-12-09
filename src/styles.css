@@ -176,10 +176,10 @@ button:disabled { cursor: default; opacity: 0.45; }
 
 /* Word display */
 .headline { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.headline-hangul { font-weight: 800; line-height: 1.1; font-family: var(--font-display); word-break: keep-all; }
-.headline-roman { font-size: 1.25rem; color: var(--text-2); font-weight: 500; }
+.headline-hangul { font-weight: 800; line-height: 1.1; font-family: var(--font-display); word-break: keep-all; overflow-wrap: anywhere; }
+.headline-roman { font-size: clamp(1rem, 5vw, 1.25rem); overflow-wrap: anywhere; color: var(--text-2); font-weight: 500; }
 .pos-tag { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.07em; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); }
-.meaning-line { font-size: 1.45rem; font-weight: 650; text-align: center; }
+.meaning-line { font-size: clamp(1.05rem, 5.2vw, 1.45rem); overflow-wrap: break-word; font-weight: 650; text-align: center; }
 .meaning-line.left { text-align: left; }
 .example { display: flex; align-items: flex-start; gap: 8px; }
 .example-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
@@ -310,6 +310,13 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-heading { margin: 6px 0 0; font-size: 0.98rem; font-weight: 700; }
 .note-heading:first-child { margin-top: 0; }
 .note-p { margin: 0; }
+/* The romanization the app adds under a Korean note line that came without one. */
+.note-roman { display: block; color: var(--text-2); font-size: 0.88em; }
+.note-text { display: flex; flex-direction: column; gap: 6px; }
+.note-text .note-heading { font-size: 1.05rem; }
+.note-preview-line { display: block; }
+.note-preview-line.heading { font-weight: 700; }
+.note-dot { color: var(--accent); font-weight: 700; }
 .note-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .note-list li::marker { color: var(--accent); font-weight: 700; }
 .note-key { color: var(--accent); font-weight: 700; font-size: 1.04em; }
@@ -400,11 +407,12 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .segment.unknown { background: var(--warning-fill); }
 .round-center { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 16px 0; }
 .flashcard {
-  position: relative; border-radius: 32px; min-height: 340px; display: flex; flex-direction: column; touch-action: pan-y;
+  position: relative; border-radius: 32px; min-height: min(340px, 52dvh); display: flex; flex-direction: column; touch-action: pan-y;
   user-select: none; cursor: grab; transition: transform 0.05s;
 }
 .flashcard:active { cursor: grabbing; }
-.flashcard-top { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; }
+.flashcard-top { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; min-width: 0; }
+@media (max-width: 420px) { .flashcard-top, .flashcard-bottom { padding: 16px; } }
 .flashcard-bottom { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; border-top: 1px solid var(--divider); }
 /* The answer box: the same white field as Today's quiz (--field, no outline until focused), at the same size; centred text. */
 .flashcard-input { width: 100%; height: 44px; padding: 0 16px; border: 2px solid transparent; border-radius: 999px; background: var(--field);
@@ -769,9 +777,11 @@ button.achievement { cursor: pointer; }
 .action-menu { min-width: 200px; }
 .note-menu-hint { padding: 6px 10px 2px; font-size: 0.72rem; color: var(--text-3); }
 .note-input { min-height: 140px; }
+.note-editor { display: flex; flex-direction: column; gap: 10px; }
+.note-styles .segmented button { padding: 6px; font-size: 0.9rem; }
 .filters { display: flex; flex-direction: column; gap: 10px; }
 .notebook-item { gap: 8px; }
-.note-body { white-space: pre-wrap; word-break: keep-all; overflow-wrap: break-word; user-select: text; }
+.note-body { white-space: normal; word-break: keep-all; overflow-wrap: break-word; user-select: text; }
 /* The Notes panel's list: each note a tappable card, its text cut to four lines. */
 .notes-list { display: flex; flex-direction: column; gap: 10px; }
 /* A wrapper that only listens for swipes; its children lay out as if it weren't there. */
@@ -862,6 +872,22 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .stack.tiny-gap { gap: 2px; }
 .challenges .divided > * + * { padding-top: 12px; margin-top: 12px; }
 .challenge-line { display: flex; align-items: center; gap: 12px; }
+/* A played duel's row opens its review: the whole row is the button. */
+.challenge-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* Your record with a friend: two plain columns under their level, not a card. */
+.friend-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; padding: 0 0 4px; }
+.friend-stat { display: flex; flex-direction: column; gap: 4px; }
+.friend-stat-value { font-size: 1.1rem; font-weight: 700; }
+.duel-score { font-size: 3rem; }
+.duel-review-row { display: flex; flex-direction: column; gap: 6px; }
+.duel-answers { display: flex; flex-direction: column; gap: 2px; padding-left: 2px; }
+.duel-answer { display: flex; align-items: center; gap: 6px; font-size: 0.92rem; }
+.duel-answer.right svg { color: var(--green); }
+.duel-answer.wrong svg { color: var(--red); }
+.duel-answer-who { font-weight: 600; min-width: 56px; }
+.duel-answer-text { color: var(--text); overflow-wrap: anywhere; }
+.duel-answer.unplayed .duel-answer-text { color: var(--text-2); }
 .challenge-option { display: flex; align-items: flex-start; gap: 12px; text-align: left; padding: 14px; border-radius: 18px;
   border: 1px solid var(--divider); background: var(--field); font: inherit; color: inherit; cursor: pointer; }
 .challenge-option .grow { display: flex; flex-direction: column; gap: 2px; }

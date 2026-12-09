@@ -7,7 +7,7 @@ import { computeStats, emptyDay, emptyProgress, estimateLevel, recordOnDay, reco
 import { giveUp, newQuiz, revealHint, submit, isFinished, type Outcome, type QuizSession } from "../core/quiz";
 import { activeCustomWords, BUILT_IN, builtInWord } from "../core/wordBank";
 import { challengeNeedsMe, friendLabel, isValidUsername, looksLikeEmail, normalizeUsername, pickDuelWords,
-  type BlockRow, type ChallengeRow, type FriendRow, type ReportReason, type UserSearchRow } from "../core/friends";
+  type BlockRow, type ChallengeRow, type DuelAnswer, type FriendStatsRow, type FriendRow, type ReportReason, type UserSearchRow } from "../core/friends";
 import { dayString, wordOfDay } from "../core/wordOfDay";
 import { readPlan, type Plan } from "../core/plan";
 import { readSubscription, type Interval, type Subscription } from "./subscription";
@@ -67,8 +67,8 @@ const now = () => new Date().toISOString();
 interface PublicCard { username: string | null; level: string }
 
 /** Friends, requests and challenges: loaded from the server each refresh, never kept offline. */
-interface FriendsState { rows: FriendRow[]; challenges: ChallengeRow[]; blocks: BlockRow[]; loaded: boolean; error: string | null }
-const NO_FRIENDS: FriendsState = { rows: [], challenges: [], blocks: [], loaded: false, error: null };
+interface FriendsState { rows: FriendRow[]; challenges: ChallengeRow[]; blocks: BlockRow[]; stats: FriendStatsRow[]; loaded: boolean; error: string | null }
+const NO_FRIENDS: FriendsState = { rows: [], challenges: [], blocks: [], stats: [], loaded: false, error: null };
 
 export const USERNAME_RULE = "Use 3–20 letters, numbers, dots or underscores, starting with a letter or number.";
 
@@ -176,7 +176,10 @@ interface Store {
   challengeFriend: (friend: FriendRow, kind: "duel" | "week") => Promise<string | null>;
   acceptChallenge: (id: string) => Promise<string | null>;
   removeChallenge: (id: string) => Promise<string | null>;
-  submitDuel: (id: string, score: number) => Promise<string | null>;
+  /** Your duel score and, for going over it later, your answers. */
+  submitDuel: (id: string, score: number, answers: DuelAnswer[]) => Promise<string | null>;
+  /** Your record against each friend (duels and 7-Day Challenges). */
+  friendStats: FriendStatsRow[];
   playDuel: (challenge: ChallengeRow) => void;
   duel: Duel | null;
   endDuel: () => void;
@@ -279,12 +282,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const loadFriends = useCallback(async () => {
     if (!userID) return;
     const ticket = ++friendsLoad.current;
-    const [f, c, me, p, b] = await Promise.all([
+    const [f, c, me, p, b, st] = await Promise.all([
       supabase.rpc("my_friends"),
       supabase.rpc("my_challenges"),
       supabase.from("public_profiles").select("username,level").eq("user_id", userID).maybeSingle(),
       supabase.rpc("my_plan"),
       supabase.rpc("my_blocks"),
+      supabase.rpc("friend_stats"),
     ]);
     if (ticket !== friendsLoad.current) return;
     if (!p.error) {
@@ -298,7 +302,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return;
     }
     setFriendsState({ rows: (f.data ?? []) as FriendRow[], challenges: (c.data ?? []) as ChallengeRow[],
-      blocks: b.error ? [] : (b.data ?? []) as BlockRow[], loaded: true, error: null });
+      blocks: b.error ? [] : (b.data ?? []) as BlockRow[], stats: st.error ? [] : (st.data ?? []) as FriendStatsRow[],
+      loaded: true, error: null });
     setCard((me.data as PublicCard | null) ?? null);
   }, [userID]);
 
@@ -737,7 +742,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const unblockUser = useCallback((id: string) => callFriends("unblock_user", { p_user: id }), [callFriends]);
   const acceptChallenge = useCallback((id: string) => callFriends("accept_challenge", { p_id: id, p_today: dayString() }), [callFriends]);
   const removeChallenge = useCallback((id: string) => callFriends("remove_challenge", { p_id: id }), [callFriends]);
-  const submitDuel = useCallback((id: string, score: number) => callFriends("submit_duel", { p_id: id, p_score: score }), [callFriends]);
+  const submitDuel = useCallback((id: string, score: number, answers: DuelAnswer[]) =>
+    callFriends("submit_duel", { p_id: id, p_score: score, p_answers: answers }), [callFriends]);
 
   const challengeFriend = useCallback(async (friend: FriendRow, kind: "duel" | "week") => {
     if (!friend.user_id) return "They haven't accepted yet.";
@@ -845,7 +851,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     friendsError: friendsState.error, username: card === undefined ? undefined : card?.username ?? null, plan, friendsWaiting,
     subscription, refreshPlan, startCheckout, manageSubscription, cancelSubscription, resumeSubscription,
     setUsername, usernameAvailable, searchUsers, requestFriend, acceptFriend, removeFriend, challengeFriend, acceptChallenge,
-    removeChallenge, submitDuel, playDuel, duel, endDuel: () => setDuel(null),
+    removeChallenge, submitDuel, friendStats: friendsState.stats, playDuel, duel, endDuel: () => setDuel(null),
   };
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }
