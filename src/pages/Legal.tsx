@@ -24,7 +24,7 @@ const HEADING: Record<LegalKind, string> = {
 /** Signing in from the Delete Account page comes back to it (see main.tsx, if sign-in lands on the home page). */
 export const AFTER_SIGN_IN_KEY = "korimal.afterSignIn";
 const DELETE_PHRASE = "delete my account";
-const UPDATED = "Nov 29, 2026";
+const UPDATED = "Dec 9, 2026";
 const CONTACT = "atinderpaulk@rezpoint.xyz";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -97,7 +97,9 @@ function Privacy() {
         <ul>
           <li>Listen uses the Korean voice on your device. The text is not sent to us.</li>
           <li>Translating Korean in the notes uses translators that run on your device: Apple Translation, Google ML Kit on Android, or your browser's built-in translator. ML Kit may download its Korean language model once.</li>
-          <li>When you tap the microphone, what you say is turned into text by your device's or browser's speech recogniser (from Apple, Google or your browser's maker), which may process the audio on their servers under their own policies. Korimal receives only the text and does not store recordings.</li>
+          <li>When you tap the microphone, what you say is turned into text by your device's or browser's speech recogniser (from Apple, Google or your browser's maker), which may process the audio on their servers under their own policies.</li>
+          <li>When you answer a Check Yourself question or a Past Form card by speaking, your answer (a few seconds of audio) is also recorded and sent through Korimal's server to Groq, which turns it into text with the Whisper speech model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. On Android, the app asks for the microphone the first time.</li>
+          <li>Korimal receives only the text and does not store or log recordings or what you said.</li>
         </ul>
       </Section>
       <Section title="How We Use Information">
@@ -117,6 +119,7 @@ function Privacy() {
           <li>Stripe processes Korimal Pro payments and subscriptions on korimal.com and in the Android app (its checkout opens in your browser) under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
           <li>Apple processes Korimal Pro bought in the iPhone, iPad and Mac app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
           <li>Apple and Google provide sign-in, and on their devices the voice, translation and speech features described above. Apple Push Notification service and Google's Firebase Cloud Messaging deliver notifications to your device; they receive the device token and the notification's text.</li>
+          <li>Groq turns spoken answers into text (see Speech, Voice and Translation); it receives only the recording, not your account details.</li>
           <li>Anthropic provides Claude, only if you connect it.</li>
           <li>Vercel hosts this website and the web app and counts anonymous page views with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
           <li>Google Fonts provides the website's font, so your browser contacts Google when the web app loads, which shares your IP address with Google.</li>

@@ -224,7 +224,7 @@ const server = spawn("npx", ["vite", "preview", "--port", "4173", "--strictPort"
 await new Promise((r) => setTimeout(r, 2500));
 mkdirSync("screenshots", { recursive: true });
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const failures = [];
 const check = (ok, message) => { console.log(`${ok ? "✔" : "✘"} ${message}`); if (!ok) failures.push(message); };
 
@@ -1843,6 +1843,53 @@ try {
     await page.getByRole("button", { name: "Check", exact: true }).click();
     await page.locator(".check-said.bad").waitFor({ timeout: 5000 });
     check(true, "typing jibi isseoyo is not quite right");
+
+    // Whisper: the answer is recorded too (a fake microphone: a tone, then quiet) and sent to the transcribe function;
+    // its text is checked first, ahead of the browser's guess.
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        const audio = new AudioContext();
+        const tone = audio.createOscillator();
+        const level = audio.createGain();
+        level.gain.value = 0.5;
+        const out = audio.createMediaStreamDestination();
+        tone.connect(level).connect(out);
+        tone.start();
+        setTimeout(() => { level.gain.value = 0; }, 700);
+        return out.stream;
+      };
+    });
+    let sent = null;
+    let whisperSays = ["지금 집에 있어요"];
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/functions/v1/transcribe", async (route) => {
+      sent = route.request().postDataJSON();
+      if (whisperSays === null) return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "unavailable" }) });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ said: whisperSays }) });
+    });
+    await page.evaluate(() => { window.__say = "지금 지비 있어요"; });
+    await page.getByRole("button", { name: "Say Your Answer" }).click();
+    await page.waitForFunction(() => document.querySelector(".check-said")?.textContent?.includes("지금 집에 있어요"), null, { timeout: 15000 });
+    check(await said.innerText() === "✓ You said “지금 집에 있어요”", `Whisper's text is checked first (${await said.innerText()})`);
+    check(sent && sent.audio.length > 100 && /^audio\//.test(sent.mime) && sent.expected.includes("지금 집에 있어요."),
+      `the recording goes to Whisper with the answers to expect (${sent && sent.mime}, ${sent && JSON.stringify(sent.expected)})`);
+    whisperSays = null;
+    await page.evaluate(() => { window.__say = "집에 있어요"; });
+    await page.getByRole("button", { name: "Say Your Answer" }).click();
+    await page.waitForFunction(() => document.querySelector(".check-said")?.textContent === "✓ You said “집에 있어요”", null, { timeout: 15000 });
+    check(true, "when Whisper can't be used, the browser's own guess is used");
+    {
+      // A browser without a speech recogniser (Firefox): answers still get a microphone, through Whisper.
+      const plain = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await plain.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+      await plain.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+      await plain.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });
+      const p2 = await plain.newPage();
+      await p2.goto("http://localhost:4173/#guides");
+      await p2.getByRole("button", { name: /Travel Basics/ }).click();
+      await p2.getByRole("button", { name: "Check Yourself · 1" }).click();
+      check(await p2.getByRole("button", { name: "Say Your Answer" }).isVisible(), "without a speech recogniser, answers still have a microphone (Whisper)");
+      await plain.close();
+    }
     delete day.self_check;
     await context.close();
   }
