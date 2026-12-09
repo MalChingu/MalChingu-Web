@@ -202,7 +202,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
 
   const finish = (correct: boolean, gaveUp = false) => {
     if (!word) return;
-    store.record(word.id, { correct, source: "flashcard", gaveUp, hints: hintShown ? 1 : 0 });
+    // A duel is a game with a friend: its answers don't touch word progress, the day or the Day Streak.
+    if (!duel) store.record(word.id, { correct, source: "flashcard", gaveUp, hints: hintShown ? 1 : 0 });
     setResults((r) => [...r, { word, correct, dontKnow: gaveUp, answer: gaveUp ? "" : answer.trim() }]);
     setNudge(null);
   };

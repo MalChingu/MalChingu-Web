@@ -181,7 +181,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .pos-tag { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.07em; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); }
 .meaning-line { font-size: clamp(1.05rem, 5.2vw, 1.45rem); overflow-wrap: break-word; font-weight: 650; text-align: center; }
 .meaning-line.left { text-align: left; }
-.example { display: flex; align-items: flex-start; gap: 8px; }
+.example { display: flex; align-items: center; gap: 8px; }
 .example-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .example-korean { font-size: 1.15rem; font-weight: 600; }
 .divided > * + * { border-top: 1px solid var(--divider); padding-top: 12px; margin-top: 12px; }
@@ -312,6 +312,8 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-p { margin: 0; }
 /* The romanization the app adds under a Korean note line that came without one. */
 .note-roman { display: block; color: var(--text-2); font-size: 0.88em; }
+/* A taught sentence: the Korean, its romanization, then the English, each on its own line. */
+.note-korean, .note-english { display: block; }
 .note-text { display: flex; flex-direction: column; gap: 6px; }
 .note-text .note-heading { font-size: 1.05rem; }
 .note-preview-line { display: block; }
@@ -319,6 +321,10 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-dot { color: var(--accent); font-weight: 700; }
 .note-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .note-list li::marker { color: var(--accent); font-weight: 700; }
+.note-lists { display: flex; flex-direction: column; gap: 4px; }
+.note-list .note-list { margin-top: 4px; }
+ul.note-list.level-2 { list-style-type: circle; }
+ul.note-list.level-3 { list-style-type: square; }
 .note-key { color: var(--accent); font-weight: 700; font-size: 1.04em; }
 /* Purple Korean is a button: hover, focus or tap shows what it means. */
 .note-key[role="button"] { cursor: help; border-radius: 4px;
@@ -778,7 +784,27 @@ button.achievement { cursor: pointer; }
 .note-menu-hint { padding: 6px 10px 2px; font-size: 0.72rem; color: var(--text-3); }
 .note-input { min-height: 140px; }
 .note-editor { display: flex; flex-direction: column; gap: 10px; }
-.note-styles .segmented button { padding: 6px; font-size: 0.9rem; }
+/* The note editor: a toolbar of icons, like a word processor's, over a box that shows the formatting itself. */
+.note-tools { display: flex; gap: 4px; flex-wrap: wrap; }
+.note-tool { width: 40px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--text); background: transparent; }
+.note-tool:hover:not(:disabled) { background: var(--glass); }
+.note-tool.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.note-tool:disabled { opacity: 0.35; }
+.note-tools .note-tool:nth-child(4) { margin-left: 8px; }
+.note-rich { white-space: pre-wrap; overflow-wrap: anywhere; outline: none; cursor: text; line-height: 1.5; overflow-y: auto; max-height: 50vh; }
+.note-rich[data-empty="true"]::before { content: attr(data-placeholder); color: var(--muted); position: absolute; pointer-events: none; }
+.ne-line { --indent: 1.5em; }
+.ne-line[data-style="title"] { font-weight: 700; font-size: 1.15em; margin: 2px 0; }
+.ne-line[data-level] { position: relative; padding-left: calc(var(--indent) * var(--level, 1)); }
+.ne-line[data-level="1"] { --level: 1; }
+.ne-line[data-level="2"] { --level: 2; }
+.ne-line[data-level="3"] { --level: 3; }
+.ne-line[data-level]::before { position: absolute; left: calc(var(--indent) * (var(--level, 1) - 1)); width: var(--indent);
+  color: var(--accent); font-weight: 700; }
+.ne-line[data-style="bullet"]::before { content: "•"; text-align: center; }
+.ne-line[data-style="bullet"][data-level="2"]::before { content: "◦"; }
+.ne-line[data-style="bullet"][data-level="3"]::before { content: "▪"; }
+.ne-line[data-style="numbered"]::before { content: attr(data-n) "."; text-align: left; font-variant-numeric: tabular-nums; }
 .filters { display: flex; flex-direction: column; gap: 10px; }
 .notebook-item { gap: 8px; }
 .note-body { white-space: normal; word-break: keep-all; overflow-wrap: break-word; user-select: text; }
@@ -870,7 +896,14 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .friend-page-name { font-size: 1.4rem; font-weight: 700; margin-top: 6px; }
 .button-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .stack.tiny-gap { gap: 2px; }
-.challenges .divided > * + * { padding-top: 12px; margin-top: 12px; }
+/* The latest duel and challenge: a plain list (no card), a line between rows, like a mail app's. */
+.challenge-list { border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
+.challenge-list > * { padding: 12px 4px; }
+.challenge-list > * + * { border-top: 1px solid var(--divider); }
+/* A friend's page: the row of friends at the top, this one outlined. */
+.friend-switcher { padding: 4px 2px 8px; }
+.friend.current .friend-picture { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.friend.current .friend-caption { color: var(--accent); font-weight: 700; }
 .challenge-line { display: flex; align-items: center; gap: 12px; }
 /* A played duel's row opens its review: the whole row is the button. */
 .challenge-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none;
@@ -889,7 +922,8 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .duel-answer-text { color: var(--text); overflow-wrap: anywhere; }
 .duel-answer.unplayed .duel-answer-text { color: var(--text-2); }
 .challenge-option { display: flex; align-items: flex-start; gap: 12px; text-align: left; padding: 14px; border-radius: 18px;
-  border: 1px solid var(--divider); background: var(--field); font: inherit; color: inherit; cursor: pointer; }
+  border: 1px solid var(--glass-border); background: var(--glass-strong); box-shadow: 0 1px 3px rgba(40, 30, 120, 0.08);
+  font: inherit; color: inherit; cursor: pointer; }
 .challenge-option .grow { display: flex; flex-direction: column; gap: 2px; }
 .challenge-option:disabled { opacity: 0.55; cursor: default; }
 .challenge-option:not(:disabled):hover { border-color: var(--accent); }
@@ -977,7 +1011,6 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .tour-title { margin: 0; font-size: 1.25rem; }
 @media (max-width: 899px) { .tour { bottom: calc(96px + env(safe-area-inset-bottom)); } }
 /* A usage sentence: Hangul, romanization, (English,) then Listen, one under another. */
-.example.stacked { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 /* Today's answer on a phone: ✕ and ✓ above a full-width field, so "Meaning in English" fits on one line. */
 @media (max-width: 429px) {
   .quiz-row { flex-wrap: wrap; row-gap: 10px; }

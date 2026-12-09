@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { planLimit } from "../core/plan";
 import { useStore } from "../lib/store";
-import { APPLE_CANCEL_STEPS, cancelMessage, deleteNotice, hasSubscription, priceText, subscriptionLine, type Subscription } from "../lib/subscription";
+import { APPLE_CANCEL_STEPS, cancelMessage, deleteNotice, hasSubscription, priceText, subscriptionEnded, subscriptionLine, type Subscription } from "../lib/subscription";
 import { hideProFeatures, showProFeatures, showUpgrade, upgradeToPro } from "../lib/upgrade";
 import { Icon } from "./Icon";
 import { Button, ConfirmDialog } from "./ui";
@@ -90,14 +90,17 @@ export function LimitNote({ label, message, full }: { label: string; message: st
 /** Settings → Account, between Blocked and Delete Account: the subscription, where it stands, and its controls. A
  *  website subscription has Manage (Stripe's portal: card, invoices, monthly or yearly) and Cancel (it ends with the
  *  paid period), or Resume once it's set to end. An App Store one is managed in the Apple Account, so it says so.
- *  Nothing without a subscription. */
+ *  Once one has ended (a trial too), it stays: "Ended Dec 4.", with Manage for a website one and Resume, which opens
+ *  checkout for a new one. Nothing without a subscription. */
 export function SubscriptionSettings() {
   const store = useStore();
   const [busy, setBusy] = useState<"manage" | "cancel" | "resume" | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sub = store.subscription;
-  if (store.plan !== "pro" || !hasSubscription(sub)) return null;
+  const ended = subscriptionEnded(sub);
+  if (!ended && (store.plan !== "pro" || !hasSubscription(sub))) return null;
+  if (!sub) return null;
   const run = async (what: "manage" | "cancel" | "resume", action: () => Promise<string | null>) => {
     setBusy(what);
     setError(null);
@@ -121,7 +124,19 @@ export function SubscriptionSettings() {
         {error && <p className="small error" role="alert">{error}</p>}
       </div>
       {/* Beside the text on a wide screen, centred under it on a phone. */}
-      {stripe && (
+      {ended ? (
+        <div className="subscription-buttons">
+          {stripe && (
+            <Button compact disabled={busy !== null} onClick={() => run("manage", store.manageSubscription)}>
+              {busy === "manage" ? "Opening…" : "Manage"}
+            </Button>
+          )}
+          {/* A new subscription, at the same price; checkout leaves the page on success. */}
+          <Button compact disabled={busy !== null} onClick={() => run("manage", () => store.startCheckout(sub.interval ?? "month"))}>
+            {busy === "manage" ? "Opening…" : "Resume"}
+          </Button>
+        </div>
+      ) : stripe && (
         <div className="subscription-buttons">
           <Button compact disabled={busy !== null} onClick={() => run("manage", store.manageSubscription)}>
             {busy === "manage" ? "Opening…" : "Manage"}

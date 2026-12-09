@@ -46,7 +46,7 @@ export function Profile() {
   const title = shownTitle(settings.profile.title, store.earned);
   const turnOff = <Button kind="danger" icon="x" full disabled={working} onClick={() => setConfirming("turnOff")}>Turn Off Connector</Button>;
 
-  if (friendID) return <FriendPage friendID={friendID} onBack={() => setFriendID(null)} />;
+  if (friendID) return <FriendPage key={friendID} friendID={friendID} onBack={() => setFriendID(null)} onSwitch={setFriendID} />;
 
   return (
     <Page title="Profile">

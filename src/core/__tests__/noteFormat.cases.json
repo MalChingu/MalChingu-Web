@@ -1,5 +1,5 @@
 {
-  "_about": "Note formatting as it's written: setLineStyle(text, start, end, style) and continueList(text, at). Positions are UTF-16 offsets (the Swift and Kotlin ports convert). The same file is in the iPhone/iPad/Mac app (note-format-cases.json) and Android (note-format-cases.json).",
+  "_about": "Note formatting as it's written: setLineStyle(text, start, end, style), continueList(text, at) (Enter), indentLines(text, start, end, by) and removeMarker(text, at) (Backspace at the start of an item). Positions are UTF-16 offsets (the Swift and Kotlin ports convert). The same file is in the iPhone/iPad/Mac app (note-format-cases.json) and Android (note-format-cases.json).",
   "style": [
     { "text": "Topic markers", "start": 3, "end": 3, "style": "title", "expect": { "text": "## Topic markers", "start": 6, "end": 6 } },
     { "text": "## Topic markers", "start": 6, "end": 6, "style": "normal", "expect": { "text": "Topic markers", "start": 3, "end": 3 } },
@@ -7,20 +7,47 @@
     { "text": "- one\n## two", "start": 8, "end": 8, "style": "bullet", "expect": { "text": "- one\n- two", "start": 8, "end": 8 } },
     { "text": "- one\n- two", "start": 0, "end": 11, "style": "normal", "expect": { "text": "one\ntwo", "start": 0, "end": 7 } },
     { "text": "a\nb", "start": 0, "end": 2, "style": "title", "expect": { "text": "## a\nb", "start": 3, "end": 5 } },
-    { "text": "", "start": 0, "end": 0, "style": "bullet", "expect": { "text": "- ", "start": 2, "end": 2 } }
+    { "text": "", "start": 0, "end": 0, "style": "bullet", "expect": { "text": "- ", "start": 2, "end": 2 } },
+    { "text": "one\ntwo\nthree", "start": 0, "end": 13, "style": "numbered", "expect": { "text": "1. one\n2. two\n3. three", "start": 3, "end": 22 } },
+    { "text": "- a\n  - b\nc", "start": 0, "end": 11, "style": "numbered", "expect": { "text": "1. a\n  1. b\n2. c", "start": 3, "end": 16 } },
+    { "text": "1. a\n2. b\n3. c", "start": 5, "end": 5, "style": "bullet", "expect": { "text": "1. a\n- b\n2. c", "start": 7, "end": 7 } },
+    { "text": "  - deep", "start": 8, "end": 8, "style": "title", "expect": { "text": "## deep", "start": 7, "end": 7 } }
   ],
   "lineStyle": [
     { "line": "## Title", "expect": "title" },
     { "line": "- item", "expect": "bullet" },
     { "line": "• item", "expect": "bullet" },
     { "line": "plain", "expect": "normal" },
-    { "line": "-not a bullet", "expect": "normal" }
+    { "line": "-not a bullet", "expect": "normal" },
+    { "line": "1. first", "expect": "numbered" },
+    { "line": "12) twelfth", "expect": "numbered" },
+    { "line": "  - nested", "expect": "bullet" },
+    { "line": "1.5 kg", "expect": "normal" }
   ],
   "enter": [
     { "text": "- one", "at": 5, "expect": { "text": "- one\n- ", "start": 8, "end": 8 } },
     { "text": "- one\n- ", "at": 8, "expect": { "text": "- one\n", "start": 6, "end": 6 } },
     { "text": "plain", "at": 5, "expect": null },
     { "text": "- one", "at": 1, "expect": null },
-    { "text": "- one two", "at": 5, "expect": { "text": "- one\n-  two", "start": 8, "end": 8 } }
+    { "text": "- one two", "at": 5, "expect": { "text": "- one\n-  two", "start": 8, "end": 8 } },
+    { "text": "1. a\n2. b", "at": 4, "expect": { "text": "1. a\n2. \n3. b", "start": 8, "end": 8 } },
+    { "text": "- a\n  - b", "at": 9, "expect": { "text": "- a\n  - b\n  - ", "start": 14, "end": 14 } },
+    { "text": "- a\n  - ", "at": 8, "expect": { "text": "- a\n- ", "start": 6, "end": 6 } },
+    { "text": "1. a\n2. ", "at": 8, "expect": { "text": "1. a\n", "start": 5, "end": 5 } },
+    { "text": "1. a", "at": 1, "expect": null }
+  ],
+  "indent": [
+    { "text": "1. a\n2. b\n3. c", "start": 5, "end": 5, "by": 1, "expect": { "text": "1. a\n  1. b\n2. c", "start": 10, "end": 10 } },
+    { "text": "1. a\n  1. b\n2. c", "start": 7, "end": 7, "by": -1, "expect": { "text": "1. a\n2. b\n3. c", "start": 8, "end": 8 } },
+    { "text": "- a\n- b", "start": 0, "end": 7, "by": 1, "expect": { "text": "  - a\n  - b", "start": 4, "end": 11 } },
+    { "text": "    - c", "start": 6, "end": 6, "by": 1, "expect": { "text": "    - c", "start": 6, "end": 6 } },
+    { "text": "plain", "start": 2, "end": 2, "by": 1, "expect": { "text": "plain", "start": 2, "end": 2 } }
+  ],
+  "backspace": [
+    { "text": "- a\n  - b", "at": 8, "expect": { "text": "- a\n- b", "start": 6, "end": 6 } },
+    { "text": "1. a\n2. b", "at": 8, "expect": { "text": "1. a\nb", "start": 5, "end": 5 } },
+    { "text": "## Title", "at": 3, "expect": { "text": "Title", "start": 0, "end": 0 } },
+    { "text": "- a", "at": 1, "expect": null },
+    { "text": "plain", "at": 0, "expect": null }
   ]
 }

@@ -44,11 +44,14 @@ export function readSubscription(raw: unknown): Subscription {
 /** "Dec 4", in the device's own time zone. */
 export const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
-/** The line under Pro in Profile: the trial, renewal or end date, or a failed payment. `price` is what it costs each
- *  period ("$4.99/month"), or null when it isn't known. Null for Pro given by hand or a subscription that has ended. */
+/** Stripe's and Apple's statuses for a subscription that is over (cancelled to the end, or never paid). */
+const ENDED = new Set(["canceled", "unpaid", "incomplete_expired"]);
+
+/** The line under Pro in Profile and in Settings: the trial, renewal or end date, a failed payment, or when it ended.
+ *  `price` is what it costs each period ("$4.99/month"), or null when it isn't known. Null for Pro given by hand. */
 export function subscriptionLine(sub: Subscription, price: string | null): string | null {
   if (sub.source !== "stripe" && sub.source !== "apple") return null;
-  if (sub.status === "canceled") return null;
+  if (subscriptionEnded(sub)) return sub.renewsAt ? `Ended ${shortDate(sub.renewsAt)}.` : "Your subscription has ended.";
   if (sub.status === "past_due") {
     return sub.source === "apple"
       ? "Your last payment didn't go through. Update your payment method in your Apple Account settings."
@@ -85,9 +88,14 @@ export function yearlySaving(monthly: number, yearly: number): string | null {
   return months >= 1 ? `${months} ${months === 1 ? "month" : "months"} free` : null;
 }
 
-/** A subscription to show in Settings: bought on the website or in the App Store, and not ended. */
+/** A subscription that's running: bought on the website or in the App Store, and not ended. */
 export const hasSubscription = (sub: Subscription | null): sub is Subscription =>
-  !!sub && (sub.source === "stripe" || sub.source === "apple") && sub.status !== "canceled";
+  !!sub && (sub.source === "stripe" || sub.source === "apple") && !ENDED.has(sub.status ?? "");
+
+/** A website or App Store subscription (or free trial) that has ended: Settings still shows it, with Manage and
+ *  Resume (which starts a new one). */
+export const subscriptionEnded = (sub: Subscription | null): boolean =>
+  !!sub && (sub.source === "stripe" || sub.source === "apple") && ENDED.has(sub.status ?? "");
 
 /** Cancel Subscription's confirmation: when Pro ends, and that nothing more is charged. */
 export function cancelMessage(sub: Subscription): string {

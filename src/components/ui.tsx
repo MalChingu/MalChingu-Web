@@ -69,12 +69,14 @@ export function GlossedKorean({ words }: { words: HintWord[] }) {
  *  English) shows each word's English under it. */
 export function ExampleView({ example, showEnglish = true, glossed }: { example: Example; showEnglish?: boolean; glossed?: HintWord[] | null }) {
   return (
-    // Always the same lines as a flashcard's question: Hangul, then romanization, then Listen.
-    <div className="example stacked">
-      {glossed ? <div className="example-korean"><GlossedKorean words={glossed} /></div>
-        : <div className="example-korean" lang="ko">{example.korean}</div>}
-      <div className="muted">{example.romanization || romanize(example.korean)}</div>
-      {showEnglish && <div>{example.english}</div>}
+    // Hangul, then romanization, then the English, with Listen on the right, in line with them (like a tense's row).
+    <div className="example">
+      <div className="example-text">
+        {glossed ? <div className="example-korean"><GlossedKorean words={glossed} /></div>
+          : <div className="example-korean" lang="ko">{example.korean}</div>}
+        <div className="muted">{example.romanization || romanize(example.korean)}</div>
+        {showEnglish && <div>{example.english}</div>}
+      </div>
       <SpeakButton text={example.korean} />
     </div>
   );
