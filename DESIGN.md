@@ -299,6 +299,16 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   - It stays English when every word is English in your words, when it's one syllable ("son" is son, not 손), or once
     the swap button has picked English.
   - When the translator turns romanized text into Korean, that Korean shows the same way, with its English.
+  - **Where a translation comes from:** your words first; else the AI translation (the translate function, on
+    Groq); else the device's own translator (Apple Translation, ML Kit on Android, the browser's in Chrome and Edge).
+    Translate works in every browser this way.
+  - **An AI translation** shows the translation, then, when there is one, a muted line "Dictionary form: **가다** ·
+    to go" and a one-line note on what the ending or particle adds, then a small muted "AI translation" label
+    (0.75rem, Text 2), so learners know it can now and then be wrong.
+  - When neither can translate: "Couldn't translate this right now."
+- **Word pop-up in the notes (all apps):** a purple form not in your words shows Not in your words and Translate.
+  Translate asks the AI with the form's line as context (only the Korean of a bullet), then shows its translation with
+  the same dictionary form, note and "AI translation" label; the device's translator is used when the AI can't answer.
 - **The guide's side column (web, wide screens):** Days and Translate always stay beside the page while it scrolls.
   When the column is taller than the window, the list of days scrolls inside it, so Translate stays in view.
 - **Check Yourself answers:** a spoken answer is checked against the Korean answer only, without the explanation after

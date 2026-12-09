@@ -641,6 +641,9 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .translate-line, .translate-match { display: flex; align-items: center; gap: 6px; }
 .translate-match .word-row { min-width: 0; }
 .translate-out { display: flex; flex-direction: column; gap: 2px; }
+/* Under an AI translation: dictionary form, note, and a small "AI translation" label. */
+.ai-extras { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.ai-label { font-size: 0.75rem; color: var(--text-2); }
 /* What was typed: its romanization; for romanized Korean, the Korean it was read as above it. */
 .translate-read { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .translate-text { font-size: 1.05rem; font-weight: 600; }
