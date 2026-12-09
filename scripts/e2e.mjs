@@ -1413,7 +1413,9 @@ try {
     await editor.waitFor();
     check(await editor.getByRole("button", { name: "Back to Notes" }).count() === 0, "editing from My Notes has no Back button");
     check(await editor.getByRole("button", { name: "Save Note" }).isDisabled(), "✓ waits for a change");
-    await editor.locator("textarea").fill("Ask about 에서 and 에");
+    await editor.getByRole("textbox", { name: "Note" }).click();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type(" and 에");
     check(await editor.getByRole("button", { name: "Save Note" }).isEnabled(), "a change turns ✓ on");
     await page.screenshot({ path: "screenshots/my-notes-edit.png" });
     await page.mouse.click(40, 840);
@@ -1651,7 +1653,9 @@ try {
   // answers), on a small phone.
   {
     FRIENDS = [{ id: "99999999-9999-4999-8999-999999999990", user_id: FRIEND, direction: "outgoing", status: "accepted", username: "minji",
-      name: "Minji", avatar: "Rocket", level: "beginner", email: null, created_at: stamp }];
+      name: "Minji", avatar: "Rocket", level: "beginner", email: null, created_at: stamp },
+    { id: "99999999-9999-4999-8999-999999999988", user_id: "99999999-9999-4999-8999-999999999987", direction: "incoming", status: "accepted",
+      username: "jin", name: "Jin", avatar: "Chess", level: "beginner", email: null, created_at: stamp }];
     const words = ["b-가다", "b-오다", "b-먹다"];
     CHALLENGES = [{ id: "c1", kind: "duel", status: "active", sent: true, friend_id: FRIEND, friend_username: "minji", friend_name: "Minji",
       friend_avatar: "Rocket", words, start_day: null, end_day: null, my_score: 2, their_score: 1, my_done: true, their_done: true,
@@ -1683,6 +1687,20 @@ try {
     await friendPage.getByRole("button", { name: "Delete Duel" }).click();
     await friendPage.getByRole("button", { name: /^Review Duel/ }).waitFor({ state: "detached" });
     check(CHALLENGES.length === 0, "🗑 deletes the finished duel from your page");
+    // The friends row at the top: the friend shown is outlined; tapping another shows theirs on the same page.
+    const switcher = friendPage.getByRole("navigation", { name: "Friends" });
+    check(await switcher.getByRole("button").count() === 2 &&
+      await switcher.getByRole("button", { name: "Minji" }).getAttribute("aria-current") === "page", "a friend's page has the friends row, with them marked");
+    await page.screenshot({ path: "screenshots/friend-switcher-phone.png" });
+    await switcher.getByRole("button", { name: "Jin" }).click();
+    const jinPage = pageTitled(page, "Jin");
+    await jinPage.waitFor();
+    check(await jinPage.getByText("@jin").isVisible() &&
+      await jinPage.getByRole("navigation", { name: "Friends" }).getByRole("button", { name: "Jin" }).getAttribute("aria-current") === "page",
+      "tapping another friend in the row shows their page");
+    await jinPage.getByRole("button", { name: /^Back/ }).first().click();
+    await page.getByRole("heading", { name: "Profile", level: 1 }).waitFor();
+    check(true, "Back from the switched page goes back to Profile");
     FRIENDS = [];
     CHALLENGES = [];
     STATS = [];
@@ -2002,6 +2020,34 @@ try {
     await page.keyboard.press("Alt+KeyN");
     await newNote.waitFor();
     check(await newNote.locator("select").first().inputValue() === GUIDE, "Alt+N inside a guide starts a note for that guide");
+    // The editor shows formatting, not markers: a title, a bullet typed as "- ", Tab for a level, Enter on an empty
+    // item to come back out, Backspace to end the list, and "1. " for a numbered list that Enter carries on.
+    const box = newNote.getByRole("textbox", { name: "Note" });
+    await page.keyboard.type("Particles");
+    await newNote.getByRole("button", { name: "Title" }).click();
+    check(await newNote.getByRole("button", { name: "Title" }).getAttribute("aria-pressed") === "true", "Title shows it's on");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("- 에서 for places");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.type("집에서 at home");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("1. first");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("second");
+    const shown = await box.locator(".ne-line").evaluateAll((lines) => lines.map((l) =>
+      [l.dataset.style, l.dataset.level ?? "", l.dataset.n ?? "", l.textContent, getComputedStyle(l, "::before").content].join("|")));
+    check(JSON.stringify(shown) === JSON.stringify(["title|||Particles|none", 'bullet|1||에서 for places|"•"', 'bullet|2||집에서 at home|"◦"',
+      'numbered|1|1|first|"1."', 'numbered|1|2|second|"2."']), `the editor shows a title, bullets by level and numbers (${JSON.stringify(shown)})`);
+    await newNote.screenshot({ path: "screenshots/note-editor.png" });
+    const before = db.user_notes.length;
+    await newNote.getByRole("button", { name: "Save Note" }).click();
+    await page.waitForTimeout(500);
+    const saved = db.user_notes[before]?.body;
+    check(saved === "## Particles\n- 에서 for places\n  - 집에서 at home\n1. first\n2. second", `the note is saved as the shared plain text (${JSON.stringify(saved)})`);
+    db.user_notes = [];
     await page.keyboard.press("Escape");
     await newNote.waitFor({ state: "detached" });
     await page.getByRole("button", { name: "Open Notes" }).click();

@@ -152,8 +152,11 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   renew."; a failed payment says where to update the card), "Subscribed through the App Store. Manage it on your
   iPhone, iPad or Mac." for an App Store one, or "No limit on study guides." for Pro given by hand. No buttons. App
   Store lines have no price on the web (the App Store charges each country its own).
-- **Subscription (Profile → Settings → Account):** between Blocked and Delete Account, only while there's a
-  subscription that hasn't ended. The recurring icon (circular arrows: web `repeat`, Apple
+- **Subscription (Profile → Settings → Account):** between Blocked and Delete Account, while there's a subscription,
+  and still once it (or a free trial) has ended or been cancelled: then the line says "Ended Dec 4." and the buttons
+  are Manage (Stripe's portal, for a website subscription; Apple's subscription settings in the Apple apps for an App
+  Store one) and **Resume**, which starts Pro again (the website's checkout on the web and Android, the Upgrade sheet
+  in the Apple apps). The recurring icon (circular arrows: web `repeat`, Apple
   `arrow.triangle.2.circlepath`, Android `Autorenew`), then "Subscription" with the status line under it, lined up
   with the title's text (not the icon). The buttons sit on the right, centred against the title and line, on larger
   screens (the web wider than a phone, iPad, Mac, Android tablets), and centred under the text on phones. Buttons never
@@ -168,6 +171,10 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   - **Cancel asks first:** "Cancel Korimal Pro?", when Pro ends ("You keep Pro until Dec 27, then your account goes
     back to free. You won't be charged again." / "Your free trial ends Dec 4 and you won't be charged."), then Keep Pro
     and a red Cancel Pro. A website subscription ends with the paid period; a trial ends without a charge. No pause.
+- **When Pro ends** (cancelled, unpaid or expired, a free trial included; not while a payment is being retried), the
+  account goes back to the free plan's limits at once: a photo of your own becomes one of the preset pictures, picked
+  at random; only the 2 newest study guides and the 50 newest words in My Words are kept (the oldest go first). The
+  database does it, so it's the same on every device.
 - **After buying:** a "Welcome to Korimal Pro" sheet: the trial's end date and price, what Pro adds, and a large Done.
   On the web and Android it first says "Setting up Pro…" with a spinner until the plan says Pro.
 - **Delete Account (every platform, and korimal.com/delete-account):** above "Type delete my account", in semibold,
@@ -227,7 +234,9 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect) with the
   practice mic on the right; line 2 is the answer. Never "The answer is …".
 - **A friend's page:** a page of its own (pushed, with Back), never a sheet, opened from a friend's bubble or a row in
-  Friend Requests. Top right, a round ⋯ ("Jin Options") opens a menu: Remove Friend, Block and Report, all red, each
+  Friend Requests. With 2 or more friends, a row of their pictures and first names runs across the top (scrolling
+  sideways); the friend shown is outlined in purple, and tapping another shows theirs on the same page (Back still
+  goes back to where you came from). Top right, a round ⋯ ("Jin Options") opens a menu: Remove Friend, Block and Report, all red, each
   asking first as before. A request has only Block (incoming) or nothing (sent; Cancel Request stays a red-outlined
   button on the page). From the top:
   - the picture, the name, @username and the level badge;
@@ -235,20 +244,27 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     "4W · 2L · 1T" (the T only when there's a tie). The server keeps the counts, so deleting a duel doesn't change
     them;
   - Decline / Accept for an incoming request, Cancel Request for a sent one;
-  - one card with the latest duel and the latest week challenge only: starting a new one deletes the last one of that
-    kind for you both;
-  - Challenge Friend (purple).
+  - the latest duel and the latest week challenge only, as a plain list from edge to edge (no card), a thin divider
+    between rows, like Mail's: starting a new one deletes the last one of that kind for you both;
+  - Challenge Friend (purple). Its choices (Flashcard Duel, 7-Day Challenge) are white glass cards with a soft
+    shadow, never grey.
+- **Examples (Usage and Tenses, a word's sheet):** Listen sits on the right of the example, in line with it and
+  centred against its lines; never on a line of its own, never left-aligned.
 - **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or
   "Waiting for Jin to play"), then a card with a row per word: the Korean, its romanization · meaning and Listen, then
   "You" and the friend's answer with ✓ or ✗ ("I don't know" for none). The friend's answers show only once they've
   played; until then "Not played yet".
-- **Deleting a finished duel or challenge (no Clear):** swipe the row left on iPhone, iPad and Android (red behind it
-  with a trash); a trash button at the row's end on the web and the Mac. It goes at once, only for you.
+- **Deleting a finished duel or challenge (no Clear):** swipe the row left on iPhone, iPad and Android, as in Mail and
+  Gmail: the row sits on the page's own background, so nothing red shows until it moves; the red, with a trash, is
+  revealed behind it as it slides. A trash button at the row's end on the web and the Mac. It goes at once, only for
+  you.
 - Streak star (Today): 70 (px / dp / pt; 56pt in the Mac's page bar), the day count inside at 19% of the star's size
   (15% for three digits).
 - **The Day Streak** (the star, Stats' Day Streak, the practice reminder, the connector) counts days with at least one
-  right answer: Today's quiz, flashcards, a guide's flashcards or a duel. A wrong answer or "I don't know" alone doesn't
+  right answer: Today's quiz, flashcards or a guide's flashcards. A wrong answer or "I don't know" alone doesn't
   keep it, but still counts everywhere else in Stats (Days Studied, the last 14 days, words practised, accuracy).
+  A duel is a game with a friend: its answers count only for the duel, not for the Day Streak, a word's streak or
+  Stats.
   Today's practice reminder stays on until today has a right answer.
 - Red dot (13px with a 2px card-coloured ring) means something is waiting. A red count capsule shows how many
   (Friend Requests).
@@ -291,12 +307,26 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   (web, Mac), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
   this day on every device.", Remove in red), then deletes just that task for good; the day keeps its goals and other
   tasks. On the Mac, a task's right-click menu has Remove Task too.
-- **My notes' text:** the editor has Title, Bullet and Normal (a segmented control) above the text box; it sets the
-  lines the cursor or selection is on (stored as `## ` and `- `). Enter on a bullet starts the next one; Enter on an
-  empty bullet ends the list. Notes show formatted (a title in bold, bullets with •), and a list's preview line drops
-  the markers.
-- **Romanization in a guide's notes:** a note line with Korean but no romanization in brackets gets one under it,
-  small and muted, made by the app's romanizer. The connector asks for the romanization after every Korean sentence or
+- **My notes' text:** the editor shows formatting as it's written, like a word processor, never the markers. Above
+  the text box, a row of icon buttons (40 × 36, the current line's style tinted purple): **Title** (web `heading`,
+  Apple `textformat.size`, Android `Title`), **Bulleted List** (`list.bullet`, `FormatListBulleted`), **Numbered List**
+  (`list.number`, `FormatListNumbered`), a small gap, then **Decrease Indent** and **Increase Indent**
+  (`decrease.indent` / `increase.indent`, `FormatIndentDecrease` / `FormatIndentIncrease`), dimmed unless the line is
+  a list item that can move. Title, Bulleted List and Numbered List turn the line(s) back to normal text when
+  pressed again.
+  - Lists have three levels: • ◦ ▪ by level, and numbers 1., 2., 3. counted separately at each level and put right
+    after every change. Tab and Shift-Tab change an item's level on a keyboard.
+  - Enter in a list starts the next item at the same level; Enter on an empty item moves it back a level, or ends the
+    list at the first. Backspace at the start of an item takes its bullet or number off (a deeper item moves back a
+    level first).
+  - Typing `- `, `* `, `1. ` or `## ` at the start of a line makes it that style.
+  - A note is stored as plain text the three apps share: `## ` a title, `- ` a bullet, `1. ` a numbered item, two
+    spaces before the marker for each level below the first.
+  - Notes show formatted everywhere (a title in bold, bullets • ◦ ▪ and numbers indented by level), and a list's
+    preview line drops the markers.
+- **Romanization in a guide's notes:** a line teaching a Korean sentence ("한국어 (romanization) — English") shows the
+  Korean, then its romanization (small and muted), then the English, each on a line of its own. A note line with
+  Korean but no romanization in brackets gets one under it, small and muted, made by the app's romanizer. The connector asks for the romanization after every Korean sentence or
   phrase.
 - **A guide's ⋯ menu (Guide Options):** Edit Guide, Delete Guide (red). Edit Guide is one sheet with the Title and
   the Start date, and Save (✓ on Android), with no explanation text. Start is any day within a year either side of

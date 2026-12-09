@@ -157,10 +157,35 @@ function LevelTag({ level }: { level: Level }) {
   return <span className={`level-tag level-${level}`}><Icon name="cap" size={16} className="level-icon" /> {levelLabel[level]}</span>;
 }
 
+/** The row of friends at the top of a friend's page (with 2 or more): a tap switches to that friend's page. */
+function FriendSwitcher({ current, onSwitch }: { current: string; onSwitch: (id: string) => void }) {
+  const store = useStore();
+  const friends = orderFriends(store.friends).filter((f) => f.status === "accepted");
+  if (friends.length < 2) return null;
+  return (
+    <nav className="friends-scroll friend-switcher" aria-label="Friends">
+      {friends.map((f) => {
+        const waiting = isWaiting(f, store.challenges);
+        return (
+          <button key={f.id} type="button" className={`friend ${f.id === current ? "current" : ""}`}
+            aria-current={f.id === current ? "page" : undefined} onClick={() => { if (f.id !== current) onSwitch(f.id); }}
+            aria-label={`${friendLabel(f)}${waiting ? ", challenge waiting" : ""}`}>
+            <span className="friend-picture">
+              <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={52} />
+              {waiting && <span className="friend-dot" />}
+            </span>
+            <span className="friend-caption">{shortLabel(f)}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 /** A friend's page (a page of its own, with ← back to Profile): picture, name, @username and level, your record
  *  together, the latest duel and 7-Day Challenge, then Challenge Friend. Remove Friend, Block and Report are in the ⋯
  *  menu at the top right. A finished duel opens its review. */
-export function FriendPage({ friendID, onBack }: { friendID: string; onBack: () => void }) {
+export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; onBack: () => void; onSwitch?: (id: string) => void }) {
   const store = useStore();
   const friend = store.friends.find((f) => f.id === friendID) ?? null;
   const [busy, setBusy] = useState(false);
@@ -221,6 +246,8 @@ export function FriendPage({ friendID, onBack }: { friendID: string; onBack: () 
       back={{ label: "Back to Profile", onClick: onBack }}
       actions={menu.length > 0 ? <ActionMenu label={`${first} Options`} actions={menu} /> : undefined}>
       <div className="page-content narrow">
+      {/* Your friends, to switch between their pages; this one outlined. */}
+      {accepted && onSwitch && <FriendSwitcher current={friend.id} onSwitch={onSwitch} />}
       <div className="center stack friend-page">
         <PersonPicture avatar={friend.avatar} name={friend.name || friend.username || ""} size={96} />
         {friend.name && <div className="friend-page-name">{friend.name}</div>}
@@ -257,13 +284,12 @@ export function FriendPage({ friendID, onBack }: { friendID: string; onBack: () 
       {accepted && (
         <div className="stack">
           {(duel || week) && (
-            <div className="glass card challenges" style={{ padding: 14 }}>
-              <div className="divided">
-                {[duel, week].filter((c): c is ChallengeRow => !!c).map((c) => (
-                  <ChallengeLine key={c.id} challenge={c} first={first} busy={busy} run={run}
-                    onOpen={c.kind === "duel" && c.my_done ? () => setReviewing(c.id) : undefined} />
-                ))}
-              </div>
+            // A plain list like a mail app's: no card, a line between rows.
+            <div className="challenge-list">
+              {[duel, week].filter((c): c is ChallengeRow => !!c).map((c) => (
+                <ChallengeLine key={c.id} challenge={c} first={first} busy={busy} run={run}
+                  onOpen={c.kind === "duel" && c.my_done ? () => setReviewing(c.id) : undefined} />
+              ))}
             </div>
           )}
           {choosing ? (

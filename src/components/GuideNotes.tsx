@@ -7,7 +7,7 @@ import { selectingIn } from "../pages/Today";
 import { KoreanText, koreanToSay, MicButton, heardNothing } from "./KoreanText";
 import type { Heard } from "../lib/listen";
 import { useNoteMenu } from "./NoteMenu";
-import { noteBlocks, noteRomanization, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
+import { noteBlocks, noteLineParts, noteRomanization, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
 import { romanize } from "../core/romanizer";
 import { activeCustomWords, BUILT_IN } from "../core/wordBank";
 import { useStore } from "../lib/store";
@@ -158,24 +158,61 @@ function GlossTips({ children }: { children: ReactNode }) {
   );
 }
 
-/** A line's own text, and under it (guide notes) the romanization of Korean that came without one. */
+/** A line's own text. In guide notes, a line teaching a Korean sentence shows the Korean, its romanization and its
+ *  English each on a line of their own; other Korean that came without a romanization gets one under it. */
 function Line({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
+  const parts = romanized ? noteLineParts(block, romanize) : null;
+  if (parts) {
+    return (
+      <>
+        <span className="note-korean"><Spans spans={parts.korean} /></span>
+        <span className="note-roman">{parts.romanization}</span>
+        {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}
+      </>
+    );
+  }
   const roman = romanized ? noteRomanization(block, romanize) : null;
   return <><Spans spans={block.spans} />{roman && <span className="note-roman">{roman}</span>}</>;
 }
 
-/** Runs of bullets or numbered items become one list. */
+/** The glyph a bullet shows at each level, as in a word processor. */
+export const BULLETS = ["•", "◦", "▪"];
+
+/** A run of list items as lists: items at one level and of one kind make a list, and deeper items nest inside the
+ *  item above them (bullets ●, ○, ■ by level; numbers count each list on its own). */
+function listTree(run: NoteBlock[], romanized: boolean): ReactNode[] {
+  let i = 0;
+  let key = 0;
+  const depth = (b: NoteBlock) => b.level ?? 1;
+  const walk = (level: number): ReactNode[] => {
+    const out: ReactNode[] = [];
+    while (i < run.length && depth(run[i]) >= level) {
+      // An item deeper than the one before it with nothing to nest under: a list of its own.
+      if (depth(run[i]) > level) { out.push(...walk(level + 1)); continue; }
+      const kind = run[i].kind;
+      const items: ReactNode[] = [];
+      while (i < run.length && depth(run[i]) === level && run[i].kind === kind) {
+        const b = run[i++];
+        const nested = i < run.length && depth(run[i]) > level ? walk(level + 1) : null;
+        items.push(<li key={items.length} value={b.number}><Line block={b} romanized={romanized} />{nested}</li>);
+      }
+      const className = `note-list level-${Math.min(level, 3)}`;
+      out.push(kind === "bullet" ? <ul key={key++} className={className}>{items}</ul> : <ol key={key++} className={className}>{items}</ol>);
+    }
+    return out;
+  };
+  return walk(1);
+}
+
+/** Runs of bullets or numbered items become lists. */
 function renderBlocks(blocks: NoteBlock[], romanized: boolean): ReactNode[] {
   const out: ReactNode[] = [];
   for (let i = 0; i < blocks.length;) {
     const block = blocks[i];
     if (block.kind === "bullet" || block.kind === "numbered") {
       const run: NoteBlock[] = [];
-      while (i < blocks.length && blocks[i].kind === block.kind) run.push(blocks[i++]);
-      const items = run.map((b, j) => <li key={j} value={b.number}><Line block={b} romanized={romanized} /></li>);
-      out.push(block.kind === "bullet"
-        ? <ul key={out.length} className="note-list">{items}</ul>
-        : <ol key={out.length} className="note-list">{items}</ol>);
+      while (i < blocks.length && (blocks[i].kind === "bullet" || blocks[i].kind === "numbered")) run.push(blocks[i++]);
+      out.push(<div key={out.length} className="note-lists">{listTree(run, romanized)}</div>);
       continue;
     }
     out.push(block.kind === "heading"
@@ -199,8 +236,9 @@ export function NotePreview({ text }: { text: string }) {
   return (
     <>
       {blocks.map((b, i) => (
-        <span key={i} className={`note-preview-line ${b.kind === "heading" ? "heading" : ""}`}>
-          {b.kind === "bullet" && <span className="note-dot" aria-hidden="true">• </span>}
+        <span key={i} className={`note-preview-line ${b.kind === "heading" ? "heading" : ""}`}
+          style={b.level ? { paddingLeft: `${(b.level - 1) * 1.1}em` } : undefined}>
+          {b.kind === "bullet" && <span className="note-dot" aria-hidden="true">{BULLETS[(b.level ?? 1) - 1]} </span>}
           {b.kind === "numbered" && `${b.number}. `}
           <Spans spans={b.spans} />
         </span>

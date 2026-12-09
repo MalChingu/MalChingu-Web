@@ -83,8 +83,8 @@ export function recordOnDay(d: StudyDay, a: Answer, now: string): StudyDay {
   };
 }
 
-/** Whether a day keeps the Day Streak: at least one right answer (Today's quiz, flashcards, a guide's flashcards, a
- *  duel). A wrong answer or "I don't know" alone still counts in the stats, but not for the streak. */
+/** Whether a day keeps the Day Streak: at least one right answer (Today's quiz, flashcards, a guide's flashcards;
+ *  never a duel, which isn't recorded). A wrong answer or "I don't know" alone still counts in the stats, but not for the streak. */
 export const keepsStreak = (d: StudyDay) => d.correct > 0;
 
 export const attempts = (p: WordProgress) => p.correct + p.wrong;

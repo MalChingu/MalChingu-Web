@@ -399,5 +399,68 @@
  {
   "input": "",
   "blocks": []
+ },
+ {
+  "input": "## Steps\n1. Stem\n  - 가다 → 가\n    - ends in a vowel\n2. Add 요\n- Done",
+  "blocks": [
+   {
+    "kind": "heading",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "Steps"
+     }
+    ]
+   },
+   {
+    "kind": "numbered",
+    "number": 1,
+    "spans": [
+     {
+      "kind": "text",
+      "text": "Stem"
+     }
+    ]
+   },
+   {
+    "kind": "bullet",
+    "level": 2,
+    "spans": [
+     {
+      "kind": "text",
+      "text": "가다 → 가"
+     }
+    ]
+   },
+   {
+    "kind": "bullet",
+    "level": 3,
+    "spans": [
+     {
+      "kind": "text",
+      "text": "ends in a vowel"
+     }
+    ]
+   },
+   {
+    "kind": "numbered",
+    "number": 2,
+    "spans": [
+     {
+      "kind": "text",
+      "text": "Add 요"
+     }
+    ]
+   },
+   {
+    "kind": "bullet",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "Done"
+     }
+    ]
+   }
+  ]
  }
 ]

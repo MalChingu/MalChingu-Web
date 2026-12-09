@@ -28,7 +28,10 @@
     { "sub": { "source": "apple", "status": "past_due", "interval": "month", "renewsAt": "2026-12-27T12:00:00Z" },
       "price": null, "expect": "Your last payment didn't go through. Update your payment method in your Apple Account settings." },
     { "sub": { "source": "stripe", "status": "canceled", "interval": "month", "renewsAt": "2026-12-27T12:00:00Z" },
-      "price": "$4.99/month", "expect": null },
+      "price": "$4.99/month", "expect": "Ended Dec 27." },
+    { "sub": { "source": "apple", "status": "canceled", "interval": "month", "renewsAt": "2026-12-04T12:00:00Z", "trialEnd": "2026-12-04T12:00:00Z" },
+      "price": null, "expect": "Ended Dec 4." },
+    { "sub": { "source": "stripe", "status": "unpaid" }, "price": null, "expect": "Your subscription has ended." },
     { "sub": { "source": "manual", "status": null }, "price": null, "expect": null },
     { "sub": { "source": null, "status": null }, "price": null, "expect": null }
   ],
@@ -78,6 +81,15 @@
     { "sub": { "source": "stripe", "status": "past_due" }, "expect": true },
     { "sub": { "source": "stripe", "status": "canceled" }, "expect": false },
     { "sub": { "source": "manual", "status": null }, "expect": false },
+    { "sub": { "source": null, "status": null }, "expect": false }
+  ],
+  "ended": [
+    { "sub": { "source": "stripe", "status": "canceled" }, "expect": true },
+    { "sub": { "source": "apple", "status": "canceled" }, "expect": true },
+    { "sub": { "source": "stripe", "status": "incomplete_expired" }, "expect": true },
+    { "sub": { "source": "stripe", "status": "active", "cancelAtPeriodEnd": true }, "expect": false },
+    { "sub": { "source": "apple", "status": "past_due" }, "expect": false },
+    { "sub": { "source": "manual", "status": "canceled" }, "expect": false },
     { "sub": { "source": null, "status": null }, "expect": false }
   ],
   "welcome": [

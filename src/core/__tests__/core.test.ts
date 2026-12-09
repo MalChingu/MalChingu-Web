@@ -337,7 +337,7 @@ describe("streak star colour (shared cases)", () => {
   it.each(streakCases.cases)("$days days → $heat", ({ days, heat }) => { expect(streakHeat(days)).toBe(heat); });
 });
 
-import { NO_SUBSCRIPTION, cancelMessage, checkoutLabel, checkoutLead, checkoutNote, deleteNotice, hasSubscription, readSubscription,
+import { NO_SUBSCRIPTION, cancelMessage, checkoutLabel, checkoutLead, checkoutNote, deleteNotice, hasSubscription, subscriptionEnded, readSubscription,
   subscriptionLine, welcomeMessage, yearlySaving, type Subscription } from "../subscription";
 import subscriptionCases from "./subscription.cases.json";
 
@@ -362,6 +362,7 @@ describe("subscription (shared cases)", () => {
   it.each(subscriptionCases.cancel)("cancel message for $sub.status", (c) => { expect(cancelMessage(sub(c))).toBe(c.expect); });
   it.each(subscriptionCases.delete)("delete notice for $sub.source $sub.status", (c) => { expect(deleteNotice(sub(c))).toBe(c.expect); });
   it.each(subscriptionCases.shown)("shown for $sub.source $sub.status", (c) => { expect(hasSubscription(sub(c))).toBe(c.expect); });
+  it.each(subscriptionCases.ended)("ended for $sub.source $sub.status", (c) => { expect(subscriptionEnded(sub(c))).toBe(c.expect); });
   it.each(subscriptionCases.welcome)("welcome for $sub.source $sub.status", (c) => { expect(welcomeMessage(sub(c), c.price)).toBe(c.expect); });
 });
 
@@ -395,7 +396,18 @@ describe("note romanization (shared cases)", () => {
   });
 });
 
-import { continueList, lineStyle, setLineStyle, type LineStyle } from "../noteFormat";
+import { noteLineParts } from "../noteMarkup";
+import noteLinesCases from "./noteLines.cases.json";
+
+describe("note lines (shared cases)", () => {
+  const joined = (spans: { text: string }[] | null) => (spans ? spans.map((s) => s.text).join("") : null);
+  it.each(noteLinesCases.cases)("$line", (c) => {
+    const parts = noteLineParts(noteBlocks(c.line)[0], romanizeKorean);
+    expect(parts && { korean: joined(parts.korean), romanization: parts.romanization, english: joined(parts.english) }).toEqual(c.expect);
+  });
+});
+
+import { continueList, indentLines, lineStyle, removeMarker, setLineStyle, type LineStyle } from "../noteFormat";
 import noteFormatCases from "./noteFormat.cases.json";
 
 describe("note formatting (shared cases)", () => {
@@ -404,4 +416,6 @@ describe("note formatting (shared cases)", () => {
   });
   it.each(noteFormatCases.lineStyle)("$line", (c) => { expect(lineStyle(c.line)).toBe(c.expect); });
   it.each(noteFormatCases.enter)("enter in $text at $at", (c) => { expect(continueList(c.text, c.at)).toEqual(c.expect); });
+  it.each(noteFormatCases.indent)("indent $by: $text", (c) => { expect(indentLines(c.text, c.start, c.end, c.by as 1 | -1)).toEqual(c.expect); });
+  it.each(noteFormatCases.backspace)("backspace in $text at $at", (c) => { expect(removeMarker(c.text, c.at)).toEqual(c.expect); });
 });

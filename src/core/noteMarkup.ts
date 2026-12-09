@@ -2,11 +2,12 @@
 // The same rules as Shared/NoteMarkup.swift and Android's core/NoteMarkup.kt; the three share their tests.
 //
 // Blocks: "## Heading", a line that is only **bold** (a heading too), "- " / "• " / "* " bullets,
-// "1. " numbered items and paragraphs (one per line). Inside a block: **bold** for the key Korean
+// "1. " numbered items (both with a level: two spaces before the marker for each level below the first, up to 3) and paragraphs (one per line). Inside a block: **bold** for the key Korean
 // forms, [한글] for a pronunciation (only when the brackets hold Hangul) and `code`, shown as plain text.
 
 export type NoteSpan = { kind: "text" | "bold" | "pron"; text: string };
-export type NoteBlock = { kind: "heading" | "bullet" | "numbered" | "paragraph"; number?: number; spans: NoteSpan[] };
+/** `level` is a list item's depth, 2 or 3 (two spaces before the marker for each level); left out at the first. */
+export type NoteBlock = { kind: "heading" | "bullet" | "numbered" | "paragraph"; number?: number; level?: number; spans: NoteSpan[] };
 
 const HANGUL = /[ᄀ-ᇿ㄰-㆏ꥠ-꥿가-힯ힰ-퟿]/;
 
@@ -15,13 +16,16 @@ export function noteBlocks(text: string): NoteBlock[] {
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
+    const indent = raw.match(/^[ \t]*/)![0].replace(/\t/g, "  ").length;
+    const level = Math.min(3, 1 + Math.floor(indent / 2));
+    const deep = level > 1 ? { level } : {};
     let m: RegExpMatchArray | null;
     if ((m = line.match(/^#{1,6}\s+(.+)$/)) || (m = line.match(/^\*\*([^*]+)\*\*:?$/))) {
       blocks.push({ kind: "heading", spans: noteSpans(withoutColon(m[1])) });
     } else if ((m = line.match(/^[-•*–]\s+(.+)$/))) {
-      blocks.push({ kind: "bullet", spans: noteSpans(m[1]) });
+      blocks.push({ kind: "bullet", ...deep, spans: noteSpans(m[1]) });
     } else if ((m = line.match(/^(\d{1,3})[.)]\s+(.+)$/))) {
-      blocks.push({ kind: "numbered", number: Number(m[1]), spans: noteSpans(m[2]) });
+      blocks.push({ kind: "numbered", number: Number(m[1]), ...deep, spans: noteSpans(m[2]) });
     } else {
       blocks.push({ kind: "paragraph", spans: noteSpans(line) });
     }
@@ -76,4 +80,47 @@ export function noteRomanization(block: NoteBlock, romanize: (korean: string) =>
   const korean = (end < 0 ? text : text.slice(0, end)).replace(/[\s→:,;]+$/, "").trim();
   if ((korean.match(/[가-힣]/g)?.length ?? 0) < 2) return null;
   return romanize(korean).trim();
+}
+
+/** A note line that teaches a Korean sentence, in its three parts: the Korean (its spans, so bold forms stay), its
+ *  romanization (the one written in brackets after it, else made by `romanize`) and the English after a dash or "="
+ *  (null when there's none). The apps show each on its own line. Null when the line isn't that shape: a heading, a line
+ *  that starts in English, Korean shorter than two syllables, or something else after the Korean ("씻었어요 [씨서써요]
+ *  means washed"); those show as they are, with `noteRomanization` under them. */
+export interface NoteLineParts { korean: NoteSpan[]; romanization: string; english: NoteSpan[] | null }
+
+export function noteLineParts(block: NoteBlock, romanize: (korean: string) => string): NoteLineParts | null {
+  if (block.kind === "heading") return null;
+  const text = block.spans.map((s) => s.text).join("");
+  if (!/^[가-힣]/.test(text)) return null;
+  const found = text.search(/\s[—–-]\s|\s=\s|[(（]|[A-Za-z]{2,}/);
+  let at = found < 0 ? text.length : found;
+  const koreanEnd = text.slice(0, at).replace(/\s+$/, "").length;
+  let roman: string | null = null;
+  const written = text.slice(at).match(/^\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]/);
+  if (written) { roman = written[1].trim(); at += written[0].length; }
+  let english: NoteSpan[] | null = null;
+  const dash = text.slice(at).match(/^\s*(?:[—–-]|=)\s+/);
+  if (dash) {
+    const start = at + dash[0].length;
+    english = start < text.length ? sliceSpans(block.spans, start, text.length) : null;
+  } else if (text.slice(at).trim()) {
+    return null;
+  }
+  const korean = sliceSpans(block.spans, 0, koreanEnd);
+  const spoken = korean.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim();
+  if ((spoken.match(/[가-힣]/g)?.length ?? 0) < 2) return null;
+  return { korean, romanization: roman ?? romanize(spoken).trim(), english };
+}
+
+/** The spans covering characters `from` to `to` of their joined text. */
+function sliceSpans(spans: NoteSpan[], from: number, to: number): NoteSpan[] {
+  const out: NoteSpan[] = [];
+  let at = 0;
+  for (const s of spans) {
+    const start = Math.max(from, at), end = Math.min(to, at + s.text.length);
+    if (end > start) out.push({ kind: s.kind, text: s.text.slice(start - at, end - at) });
+    at += s.text.length;
+  }
+  return out;
 }
