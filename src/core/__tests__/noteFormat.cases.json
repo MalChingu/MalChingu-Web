@@ -1,5 +1,5 @@
 {
-  "_about": "Note formatting as it's written: setLineStyle(text, start, end, style), continueList(text, at) (Enter), indentLines(text, start, end, by) and removeMarker(text, at) (Backspace at the start of an item). Positions are UTF-16 offsets (the Swift and Kotlin ports convert). The same file is in the iPhone/iPad/Mac app (note-format-cases.json) and Android (note-format-cases.json).",
+  "_about": "Note formatting as it's written: setLineStyle(text, start, end, style), continueList(text, at) (Enter), indentLines(text, start, end, by), removeMarker(text, at) (Backspace at the start of an item) and toggleInline(text, start, end, style) (B and U: bold \"**\" and underline \"<u>…</u>\"). Positions are UTF-16 offsets (the Swift and Kotlin ports convert). The same file is in the iPhone/iPad/Mac app (note-format-cases.json) and Android (note-format-cases.json).",
   "style": [
     { "text": "Topic markers", "start": 3, "end": 3, "style": "title", "expect": { "text": "## Topic markers", "start": 6, "end": 6 } },
     { "text": "## Topic markers", "start": 6, "end": 6, "style": "normal", "expect": { "text": "Topic markers", "start": 3, "end": 3 } },
@@ -49,5 +49,23 @@
     { "text": "## Title", "at": 3, "expect": { "text": "Title", "start": 0, "end": 0 } },
     { "text": "- a", "at": 1, "expect": null },
     { "text": "plain", "at": 0, "expect": null }
+  ],
+  "inline": [
+    { "text": "hello world", "start": 0, "end": 5, "style": "bold", "expect": { "text": "**hello** world", "start": 2, "end": 7 } },
+    { "text": "**hello** world", "start": 2, "end": 7, "style": "bold", "expect": { "text": "hello world", "start": 0, "end": 5 } },
+    { "text": "**hello** world", "start": 0, "end": 9, "style": "bold", "expect": { "text": "hello world", "start": 0, "end": 5 } },
+    { "text": "hello world", "start": 3, "end": 3, "style": "bold", "expect": { "text": "hel****lo world", "start": 5, "end": 5 } },
+    { "text": "he**llo** world", "start": 6, "end": 6, "style": "bold", "expect": { "text": "hello world", "start": 4, "end": 4 } },
+    { "text": "hello", "start": 5, "end": 5, "style": "underline", "expect": { "text": "hello<u></u>", "start": 8, "end": 8 } },
+    { "text": "- one\n- two", "start": 0, "end": 11, "style": "underline", "expect": { "text": "- <u>one</u>\n- <u>two</u>", "start": 5, "end": 21 } },
+    { "text": "- <u>one</u>\n- <u>two</u>", "start": 0, "end": 25, "style": "underline", "expect": { "text": "- one\n- two", "start": 0, "end": 11 } },
+    { "text": "a **b** c d", "start": 0, "end": 9, "style": "bold", "expect": { "text": "**a b c** d", "start": 2, "end": 7 } },
+    { "text": "## Title", "start": 3, "end": 8, "style": "underline", "expect": { "text": "## <u>Title</u>", "start": 6, "end": 11 } },
+    { "text": "say  hi ", "start": 0, "end": 8, "style": "bold", "expect": { "text": "**say  hi** ", "start": 2, "end": 9 } },
+    { "text": "- 안녕하세요", "start": 2, "end": 7, "style": "underline", "expect": { "text": "- <u>안녕하세요</u>", "start": 5, "end": 10 } },
+    { "text": "1. 학교에 가요", "start": 3, "end": 6, "style": "bold", "expect": { "text": "1. **학교에** 가요", "start": 5, "end": 8 } },
+    { "text": "**a** b", "start": 3, "end": 3, "style": "underline", "expect": { "text": "**a<u></u>** b", "start": 6, "end": 6 } },
+    { "text": "it's **big**", "start": 10, "end": 10, "style": "bold", "expect": { "text": "it's **big**", "start": 12, "end": 12 } },
+    { "text": "a <u></u> b", "start": 5, "end": 5, "style": "underline", "expect": { "text": "a  b", "start": 2, "end": 2 } }
   ]
 }

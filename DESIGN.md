@@ -292,7 +292,13 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Soon (an Android build without Stripe checkout), Pro.
 - **Friends:** Incoming Friend Request, Sent Friend Request, Friend Requests (Incoming / Sent), Add Friend
   (usernames only).
-- **Translate (the web's card, the Mac's sidebar):** Korean ⇄ English.
+- **Translate (the web's card, the Mac's sidebar, a sheet on phones):** Korean ⇄ English.
+  - **Where it is:** in the guide's side column on a wide web page (1180 px and up) and in the Mac's sidebar.
+    Anywhere narrower (a phone, a tablet, the web zoomed in), a Translate button on the guide page opens the whole
+    card: on the web the round button above Notes (a sheet under 900 px, a floating panel above that; no card at the
+    bottom of the page), on iPhone/iPad a Translate button (`translate`) in the toolbar that opens a sheet (Done to
+    close), on Android a round Translate button (`Translate`) before Guide Options that opens a bottom sheet. Each has
+    your words, the AI translation, Listen and Save (to My Notes → Translations, tagged with the guide and day).
   - A form's own meaning comes before its grammar note: 했어요 shows "Past of 하다" then **to do**.
   - Romanized Korean ("gayo", "yeohaeng") is read as the Korean it spells: the Korean, its romanization and Listen on
     top, the direction switches to Korean → English, then its English (from your words, else the translator).
@@ -335,7 +341,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   tasks. On the Mac, a task's right-click menu has Remove Task too.
 - **My notes' text:** the editor shows formatting as it's written, like a word processor, never the markers. Above
   the text box, a row of icon buttons (40 × 36, the current line's style tinted purple): **Title** (web `heading`,
-  Apple `textformat.size`, Android `Title`), **Bulleted List** (`list.bullet`, `FormatListBulleted`), **Numbered List**
+  Apple `textformat.size`, Android `Title`), a small gap, **Bold** (`bold`, `FormatBold`) and **Underline**
+  (`underline`, `FormatUnderlined`), tinted when the cursor is in bold or underlined text, a small gap, **Bulleted List** (`list.bullet`, `FormatListBulleted`), **Numbered List**
   (`list.number`, `FormatListNumbered`), a small gap, then **Decrease Indent** and **Increase Indent**
   (`decrease.indent` / `increase.indent`, `FormatIndentDecrease` / `FormatIndentIncrease`), dimmed unless the line is
   a list item that can move. Title, Bulleted List and Numbered List turn the line(s) back to normal text when
@@ -346,10 +353,16 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     list at the first. Backspace at the start of an item takes its bullet or number off (a deeper item moves back a
     level first).
   - Typing `- `, `* `, `1. ` or `## ` at the start of a line makes it that style.
+  - Bold and Underline (and Ctrl/⌘+B, Ctrl/⌘+U) work on the selected text, line by line; when it's all bold already
+    they take it off. With nothing selected, inside bold text they take it off, at the end of it they step out (what's
+    typed next is plain), and anywhere else what's typed next is bold or underlined.
   - A note is stored as plain text the three apps share: `## ` a title, `- ` a bullet, `1. ` a numbered item, two
-    spaces before the marker for each level below the first.
-  - Notes show formatted everywhere (a title in bold, bullets • ◦ ▪ and numbers indented by level), and a list's
-    preview line drops the markers.
+    spaces before the marker for each level below the first, `**bold**` and `<u>underlined</u>` (not `__`, which is
+    a blank in a question). A marker without its pair shows as it is.
+  - Notes show formatted everywhere (a title in bold, bullets • ◦ ▪ and numbers indented by level, bold and
+    underline), the guide's notes list included: each note there shows about four lines, formatted, the rest faded
+    out, and the whole note opens it (its purple Korean isn't tappable in the list). A one-line preview drops the
+    markers.
 - **Romanization in a guide's notes:** a line teaching a Korean sentence ("한국어 (romanization) — English") shows the
   Korean, then its romanization (small and muted), then the English, each on a line of its own. A note line with
   Korean but no romanization in brackets gets one under it, small and muted, made by the app's romanizer. The connector asks for the romanization after every Korean sentence or

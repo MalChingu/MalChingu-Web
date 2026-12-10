@@ -36,7 +36,7 @@ function Spans({ spans }: { spans: NoteSpan[] }) {
       {spans.map((s, i) => {
         if (s.kind === "bold") {
           // Short key forms such as -았어요 stay on one line.
-          const wrap = s.text.length <= 14 ? "nowrap" : "";
+          const wrap = [s.text.length <= 14 ? "nowrap" : "", s.underline ? "note-u" : ""].filter(Boolean).join(" ");
           if (!HANGUL.test(s.text) || !tips) return <strong key={i} className={wrap || undefined}>{s.text}</strong>;
           // Purple Korean: hover, focus or tap shows what it means.
           return (
@@ -51,6 +51,7 @@ function Spans({ spans }: { spans: NoteSpan[] }) {
           );
         }
         if (s.kind === "pron") return <span key={i} className="note-pron" title="Pronunciation">{s.text}</span>;
+        if (s.underline) return <u key={i} className="note-u"><KoreanText text={s.text} /></u>;
         return <Fragment key={i}><KoreanText text={s.text} /></Fragment>;
       })}
     </>

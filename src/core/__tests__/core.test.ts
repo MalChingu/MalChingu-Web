@@ -410,7 +410,7 @@ describe("note lines (shared cases)", () => {
   });
 });
 
-import { continueList, indentLines, lineStyle, removeMarker, setLineStyle, type LineStyle } from "../noteFormat";
+import { continueList, indentLines, lineStyle, removeMarker, setLineStyle, toggleInline, type InlineStyle, type LineStyle } from "../noteFormat";
 import noteFormatCases from "./noteFormat.cases.json";
 
 describe("note formatting (shared cases)", () => {
@@ -421,4 +421,7 @@ describe("note formatting (shared cases)", () => {
   it.each(noteFormatCases.enter)("enter in $text at $at", (c) => { expect(continueList(c.text, c.at)).toEqual(c.expect); });
   it.each(noteFormatCases.indent)("indent $by: $text", (c) => { expect(indentLines(c.text, c.start, c.end, c.by as 1 | -1)).toEqual(c.expect); });
   it.each(noteFormatCases.backspace)("backspace in $text at $at", (c) => { expect(removeMarker(c.text, c.at)).toEqual(c.expect); });
+  it.each(noteFormatCases.inline)("$style: $text ($start-$end)", (c) => {
+    expect(toggleInline(c.text, c.start, c.end, c.style as InlineStyle)).toEqual(c.expect);
+  });
 });

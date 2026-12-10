@@ -462,5 +462,93 @@
     ]
    }
   ]
+ },
+ {
+  "input": "- a <u>b **c** d</u> e",
+  "blocks": [
+   {
+    "kind": "bullet",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "a "
+     },
+     {
+      "kind": "text",
+      "text": "b ",
+      "underline": true
+     },
+     {
+      "kind": "bold",
+      "text": "c",
+      "underline": true
+     },
+     {
+      "kind": "text",
+      "text": " d",
+      "underline": true
+     },
+     {
+      "kind": "text",
+      "text": " e"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "**x <u>y</u> z** and <u>**q**</u>",
+  "blocks": [
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "bold",
+      "text": "x "
+     },
+     {
+      "kind": "bold",
+      "text": "y",
+      "underline": true
+     },
+     {
+      "kind": "bold",
+      "text": " z"
+     },
+     {
+      "kind": "text",
+      "text": " and "
+     },
+     {
+      "kind": "bold",
+      "text": "q",
+      "underline": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "a <u></u> c <u>no end and </u> stray",
+  "blocks": [
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "a <u></u> c "
+     },
+     {
+      "kind": "text",
+      "text": "no end and ",
+      "underline": true
+     },
+     {
+      "kind": "text",
+      "text": " stray"
+     }
+    ]
+   }
+  ]
  }
 ]

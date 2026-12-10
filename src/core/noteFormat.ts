@@ -157,3 +157,110 @@ export function removeMarker(text: string, at: number): Edit | null {
 export function renumber(text: string, start = 0, end = start): Edit {
   return remark(text, start, end, () => undefined);
 }
+
+export type InlineStyle = "bold" | "underline";
+/** The markers around bold and underlined text, as noteMarkup reads them. */
+export const INLINE_MARKERS: Record<InlineStyle, [string, string]> = { bold: ["**", "**"], underline: ["<u>", "</u>"] };
+
+/** The bold or underlined runs on a line: where each opening marker and its closing marker start. Empty runs count,
+ *  so a pair just added (the cursor between) is one. */
+export function inlineRuns(line: string, style: InlineStyle): [number, number][] {
+  const [open, close] = INLINE_MARKERS[style];
+  const out: [number, number][] = [];
+  let i = line.indexOf(open);
+  while (i >= 0) {
+    const end = line.indexOf(close, i + open.length);
+    if (end < 0) break;
+    out.push([i, end]);
+    i = line.indexOf(open, end + close.length);
+  }
+  return out;
+}
+
+/** A change: `del` characters taken out at `at`, or `ins` put in there. A position just at an insertion moves past it
+ *  when `push` is set. */
+interface Op { at: number; del: number; ins: string; push: boolean }
+
+function apply(text: string, ops: Op[], start: number, end: number): Edit {
+  const sorted = [...ops].sort((a, b) => a.at - b.at);
+  const map = (p: number) => {
+    let delta = 0;
+    for (const op of sorted) {
+      if (op.del === 0) {
+        if (p > op.at || (p === op.at && op.push)) delta += op.ins.length;
+      } else if (p >= op.at + op.del) delta -= op.del;
+      else if (p > op.at) delta -= p - op.at;
+    }
+    return p + delta;
+  };
+  let out = text;
+  for (const op of [...sorted].reverse()) out = out.slice(0, op.at) + op.ins + out.slice(op.at + op.del);
+  return { text: out, start: map(start), end: map(end) };
+}
+
+/** Bold or underline on or off for the selection, like a word processor's B and U. On each selected line (after its
+ *  title, bullet or number marker), the text is wrapped in the markers; when everything selected is already bold
+ *  (underlined), those runs are unwrapped instead. With no selection: at the end of a run the cursor steps out past
+ *  its closing marker (to type on without it); inside a run it's unwrapped; else an empty pair is added with the
+ *  cursor between, to type into. */
+export function toggleInline(text: string, start: number, end: number, style: InlineStyle): Edit {
+  const [open, close] = INLINE_MARKERS[style];
+  const lines = text.split("\n");
+  const starts: number[] = [];
+  lines.reduce((at, line) => { starts.push(at); return at + line.length + 1; }, 0);
+  const unwrap = (from: number, run: [number, number]): Op[] => [
+    { at: from + run[0], del: open.length, ins: "", push: false },
+    { at: from + run[1], del: close.length, ins: "", push: false },
+  ];
+  const lo = Math.min(start, end), hi = Math.max(start, end);
+  if (lo === hi) {
+    const [line] = selectedLines(text, lo, lo);
+    const from = starts[line];
+    const run = inlineRuns(lines[line], style).find(([o, c]) => from + o + open.length <= lo && lo <= from + c);
+    if (run && run[1] > run[0] + open.length && lo === from + run[1]) {
+      const after = from + run[1] + close.length;
+      return { text, start: after, end: after };
+    }
+    if (run) return apply(text, unwrap(from, run), lo, lo);
+    const marker = from + lineInfo(lines[line]).marker;
+    const at = Math.max(lo, marker);
+    return { text: text.slice(0, at) + open + close + text.slice(at), start: at + open.length, end: at + open.length };
+  }
+  const [first, last] = selectedLines(text, lo, hi);
+  // The selected text of each line, without its marker or the spaces at either end.
+  const parts: { line: number; from: number; s: number; e: number }[] = [];
+  for (let i = first; i <= last; i++) {
+    const from = starts[i];
+    let s = Math.max(lo, from + lineInfo(lines[i]).marker), e = Math.min(hi, from + lines[i].length);
+    while (s < e && /\s/.test(text[s])) s++;
+    while (e > s && /\s/.test(text[e - 1])) e--;
+    if (e > s) parts.push({ line: i, from, s, e });
+  }
+  if (!parts.length) return { text, start, end };
+  const inside = (p: (typeof parts)[number]) => inlineRuns(lines[p.line], style).find(([o, c]) =>
+    (p.from + o + open.length <= p.s && p.e <= p.from + c) || (p.s === p.from + o && p.e === p.from + c + close.length));
+  const ops: Op[] = [];
+  if (parts.every((p) => inside(p))) {
+    const done = new Set<string>();
+    for (const p of parts) {
+      const run = inside(p)!;
+      if (done.has(`${p.line}:${run[0]}`)) continue;
+      done.add(`${p.line}:${run[0]}`);
+      ops.push(...unwrap(p.from, run));
+    }
+    return apply(text, ops, lo, hi);
+  }
+  for (const p of parts) {
+    let s = p.s, e = p.e;
+    // Runs the selection touches join it, so markers never nest or overlap.
+    for (const run of inlineRuns(lines[p.line], style)) {
+      const o = p.from + run[0], c = p.from + run[1] + close.length;
+      if (c <= s || o >= e) continue;
+      s = Math.min(s, o); e = Math.max(e, c);
+      ops.push(...unwrap(p.from, run));
+    }
+    ops.push({ at: s, del: 0, ins: open, push: true }, { at: e, del: 0, ins: close, push: false });
+  }
+  const sel = apply(text, ops, parts[0].s, parts[parts.length - 1].e);
+  return sel;
+}
