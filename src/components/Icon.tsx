@@ -55,6 +55,8 @@ const PATHS: Record<string, string> = {
   trophy: "M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8 21h8M9 17h6v4",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   heading: "M6 4v16M18 4v16M6 12h12",
+  bold: "M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z",
+  underline: "M7 4v6a5 5 0 0 0 10 0V4M5 21h14",
   listBullet: "M10 6h10M10 12h10M10 18h10M4.5 6h.01M4.5 12h.01M4.5 18h.01",
   listNumber: "M11 6h9M11 12h9M11 18h9M4 4.5 5.5 3.5V9M4 9h3M4 14a1.5 1.5 0 0 1 3 .3c0 .8-.6 1.2-1.2 1.7L4 17.5V18h3",
   indentMore: "M4 5h16M12 10h8M12 14h8M4 19h16M4 9l3.5 3L4 15",

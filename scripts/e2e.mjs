@@ -2131,6 +2131,25 @@ try {
     await inside.close();
   }
 
+  // Translate on a phone: no card at the bottom of a guide page; its button opens it as a sheet.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.locator(".guide-card").first().click({ timeout: 15000 });
+    await page.getByRole("heading", { name: "Greetings", exact: true }).waitFor();
+    check(await page.locator(".translate-card").count() === 0, "a phone's guide page has no Translate card at the bottom");
+    await page.getByRole("button", { name: "Open Translate" }).click();
+    const sheet = page.getByRole("dialog", { name: "Translate" });
+    await sheet.waitFor({ timeout: 5000 });
+    check(await sheet.locator(".translate-card").count() === 1 && await sheet.evaluate((d) => !d.classList.contains("floating-panel")),
+      "the Translate button opens the full Translate card in a sheet");
+    await page.screenshot({ path: "screenshots/translate-phone.png" });
+    await context.close();
+  }
+
   // Alt+N: a new note from anywhere (inside a guide, for that guide). My Notes never turns the notes panel into a
   // centre modal. Selects: the arrow sits as far in from the right as the text from the left.
   {
@@ -2172,12 +2191,28 @@ try {
       [l.dataset.style, l.dataset.level ?? "", l.dataset.n ?? "", l.textContent, getComputedStyle(l, "::before").content].join("|")));
     check(JSON.stringify(shown) === JSON.stringify(["title|||Particles|none", 'bullet|1||에서 for places|"•"', 'bullet|2||집에서 at home|"◦"',
       'numbered|1|1|first|"1."', 'numbered|1|2|second|"2."']), `the editor shows a title, bullets by level and numbers (${JSON.stringify(shown)})`);
+    await page.keyboard.type(" ");
+    await page.keyboard.press("Control+b");
+    check(await newNote.getByRole("button", { name: "Bold" }).getAttribute("aria-pressed") === "true", "Ctrl+B turns Bold on");
+    await page.keyboard.type("big");
+    await page.keyboard.press("Control+b");
+    await page.keyboard.type(" ");
+    await newNote.getByRole("button", { name: "Underline" }).click();
+    check(await newNote.getByRole("button", { name: "Underline" }).getAttribute("aria-pressed") === "true", "the Underline button turns it on");
+    await page.keyboard.type("me");
+    const inline = await box.locator(".ne-line").last().evaluate((l) => ({
+      b: [...l.querySelectorAll(".ne-b")].map((e) => e.textContent).join(""),
+      u: [...l.querySelectorAll(".ne-u")].map((e) => e.textContent).join(""),
+      shown: l.innerText, bold: l.querySelector(".ne-b") && getComputedStyle(l.querySelector(".ne-b")).fontWeight,
+      line: l.querySelector(".ne-u") && getComputedStyle(l.querySelector(".ne-u")).textDecorationLine }));
+    check(inline.b === "big" && inline.u === "me" && inline.shown === "second big me" && inline.bold === "700" && inline.line === "underline",
+      `bold and underline show styled, with their markers hidden (${JSON.stringify(inline)})`);
     await newNote.screenshot({ path: "screenshots/note-editor.png" });
     const before = db.user_notes.length;
     await newNote.getByRole("button", { name: "Save Note" }).click();
     await page.waitForTimeout(500);
     const saved = db.user_notes[before]?.body;
-    check(saved === "## Particles\n- 에서 for places\n  - 집에서 at home\n1. first\n2. second", `the note is saved as the shared plain text (${JSON.stringify(saved)})`);
+    check(saved === "## Particles\n- 에서 for places\n  - 집에서 at home\n1. first\n2. second **big** <u>me</u>", `the note is saved as the shared plain text (${JSON.stringify(saved)})`);
     db.user_notes = [];
     await page.keyboard.press("Escape");
     await newNote.waitFor({ state: "detached" });

@@ -6,7 +6,7 @@ import { addDays, dayString } from "../core/wordOfDay";
 import { Icon } from "../components/Icon";
 import { CheckYourself, GuideNotes, GuideSection } from "../components/GuideNotes";
 import { TranslateCard } from "../components/TranslateCard";
-import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, WordRow, copyText } from "../components/ui";
+import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, WordRow, copyText, useMediaQuery } from "../components/ui";
 import { overviewPoints } from "../core/guideOverview";
 import { useStore } from "../lib/store";
 import { maxGuideDays, planLimit } from "../core/plan";
@@ -29,18 +29,20 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   const [notebook, setNotebook] = useState<"notes" | "translations" | null>(null);
   // The Notes panel: its list (this guide's notes inside a guide) or the note being written.
   const [notesPanel, setNotesPanel] = useState<{ guideID: string | null; day: number | null; draft: NoteDraft | null } | null>(null);
-  // Zoomed in on a laptop: Translate opens from its own button instead of the side column, one panel at a time.
+  // Zoomed in on a laptop: Translate opens from its own button instead of the side column, one panel at a time. The
+  // same on a phone or tablet, where the side column would be at the bottom of the page.
   const compact = useCompact();
+  const floating = useFloatingTranslate(compact);
   const [translatePanel, setTranslatePanel] = useState<{ initial?: string } | null>(null);
   useEffect(() => { if (notesPanel) setTranslatePanel(null); }, [notesPanel]);
-  useEffect(() => { if (!compact) setTranslatePanel(null); }, [compact]);
+  useEffect(() => { if (!floating) setTranslatePanel(null); }, [floating]);
   // Right-click → Translate with the panel closed: open it with that text (an open panel takes it itself).
   useEffect(() => {
-    if (!compact || translatePanel) return;
+    if (!floating || translatePanel) return;
     const receive = (e: Event) => { setNotesPanel(null); setTranslatePanel({ initial: (e as CustomEvent<string>).detail }); };
     window.addEventListener(TRANSLATE_EVENT, receive);
     return () => window.removeEventListener(TRANSLATE_EVENT, receive);
-  }, [compact, translatePanel]);
+  }, [floating, translatePanel]);
   const guides = [...store.data.guides].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const open = guides.find((g) => g.id === openGuideID);
   const noteCount = store.data.notes.length + store.data.savedTranslations.length;
@@ -156,13 +158,22 @@ function startingDay(guide: StudyGuideRow, days: number[]): number {
   return days[days.length - 1];
 }
 
+/** Whether Translate opens from its own button (zoomed in, or where the side column isn't beside the page). */
+function useFloatingTranslate(compact: boolean) {
+  return useMediaQuery("(max-width: 1179px)") || compact;
+}
+
 function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook, compact, openTranslate, translatePanel, closeTranslate }: {
   guide: StudyGuideRow; onBack: () => void; practice: Practice;
   addNote: (draft: NoteDraft) => void; openNotes: (day: number | null) => void; openNotebook: (tab: "notes" | "translations") => void;
-  /** Zoomed in on a laptop: no side column; Translate is a button above Notes that opens a floating panel. */
+  /** Zoomed in on a laptop: no side column; Translate is a button above Notes that opens a floating panel (as it is on
+   *  a phone or tablet, where the side column has only the days). */
   compact: boolean; openTranslate: () => void; translatePanel: { initial?: string } | null; closeTranslate: () => void;
 }) {
   const store = useStore();
+  /** Translate is a button that opens a panel (a sheet on a phone) rather than a card in the side column. */
+  const floating = useFloatingTranslate(compact);
+  const phone = useMediaQuery("(max-width: 899px)");
   const today = guideDayNumber(guide);
   const sessions = store.data.sessions.filter((s) => s.guide_id === guide.id).sort((a, b) => a.day_number - b.day_number);
   const dayNumbers = sessions.map((s) => s.day_number);
@@ -257,22 +268,23 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook
             );
           })}
         </nav>
-        <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} openSaved={() => openNotebook("translations")} />
+        {!floating && <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} openSaved={() => openNotebook("translations")} />}
         </aside>}
       </div>
       </NoteMenuProvider>
 
-      {compact && (
+      {floating && (
         <button type="button" className="fab fab-translate" aria-label="Open Translate" title="Translate" onClick={openTranslate}>
           <Icon name="swap" size={24} strokeWidth={2.2} />
         </button>
       )}
-      {compact && translatePanel && (
-        <FloatingPanel title="Translate" onClose={closeTranslate}>
-          <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} initial={translatePanel.initial} inPanel
-            openSaved={() => { closeTranslate(); openNotebook("translations"); }} />
-        </FloatingPanel>
-      )}
+      {floating && translatePanel && (() => {
+        const card = <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} initial={translatePanel.initial} inPanel
+          openSaved={() => { closeTranslate(); openNotebook("translations"); }} />;
+        // A sheet on a phone, a panel beside the page on anything wider.
+        return phone ? <Sheet title="Translate" onClose={closeTranslate}>{card}</Sheet>
+          : <FloatingPanel title="Translate" onClose={closeTranslate}>{card}</FloatingPanel>;
+      })()}
       <NoteFab onClick={() => openNotes(session?.day_number ?? null)} />
       {confirmingDelete && (
         <ConfirmDialog title="Delete This Guide?"

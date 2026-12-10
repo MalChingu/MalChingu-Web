@@ -795,7 +795,12 @@ button.achievement { cursor: pointer; }
 .note-tool:hover:not(:disabled) { background: var(--glass); }
 .note-tool.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .note-tool:disabled { opacity: 0.35; }
-.note-tools .note-tool:nth-child(4) { margin-left: 8px; }
+.note-tools .note-tool:nth-child(2), .note-tools .note-tool:nth-child(4), .note-tools .note-tool:nth-child(6) { margin-left: 8px; }
+/* Bold and underline in the editor: the text styled, its ** and <u> </u> markers hidden. */
+.ne-mark { display: none; }
+.ne-b { font-weight: 700; }
+.ne-u { text-decoration: underline; text-underline-offset: 0.15em; }
+.note-u, .note-key.note-u[role="button"] { text-decoration: underline; text-underline-offset: 0.15em; }
 .note-rich { white-space: pre-wrap; overflow-wrap: anywhere; outline: none; cursor: text; line-height: 1.5; overflow-y: auto; max-height: 50vh; }
 .note-rich[data-empty="true"]::before { content: attr(data-placeholder); color: var(--muted); position: absolute; pointer-events: none; }
 .ne-line { --indent: 1.5em; }

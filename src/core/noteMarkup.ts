@@ -3,9 +3,11 @@
 //
 // Blocks: "## Heading", a line that is only **bold** (a heading too), "- " / "• " / "* " bullets,
 // "1. " numbered items (both with a level: two spaces before the marker for each level below the first, up to 3) and paragraphs (one per line). Inside a block: **bold** for the key Korean
-// forms, [한글] for a pronunciation (only when the brackets hold Hangul) and `code`, shown as plain text.
+// forms, <u>underline</u> (inside or around bold), [한글] for a pronunciation (only when the brackets hold Hangul)
+// and `code`, shown as plain text. A marker without its pair, or an empty pair, stays as it's written.
 
-export type NoteSpan = { kind: "text" | "bold" | "pron"; text: string };
+/** `underline` is set (true) only on underlined text or bold. */
+export type NoteSpan = { kind: "text" | "bold" | "pron"; text: string; underline?: true };
 /** `level` is a list item's depth, 2 or 3 (two spaces before the marker for each level); left out at the first. */
 export type NoteBlock = { kind: "heading" | "bullet" | "numbered" | "paragraph"; number?: number; level?: number; spans: NoteSpan[] };
 
@@ -39,19 +41,37 @@ function withoutColon(text: string): string {
 
 export function noteSpans(text: string): NoteSpan[] {
   const spans: NoteSpan[] = [];
-  const add = (kind: NoteSpan["kind"], piece: string) => {
+  let under = false;
+  const add = (kind: NoteSpan["kind"], piece: string, underline = under && kind !== "pron") => {
     if (!piece) return;
     const last = spans[spans.length - 1];
-    if (kind === "text" && last?.kind === "text") last.text += piece;
-    else spans.push({ kind, text: piece });
+    if (kind === "text" && last?.kind === "text" && !!last.underline === underline) last.text += piece;
+    else spans.push(underline ? { kind, text: piece, underline: true } : { kind, text: piece });
+  };
+  // Bold text, with any underlined part of it (**a <u>b</u>**) as its own span.
+  const addBold = (inner: string) => {
+    let j = 0;
+    while (j < inner.length) {
+      const open = under ? -1 : inner.indexOf("<u>", j);
+      const close = open < 0 ? -1 : inner.indexOf("</u>", open + 3);
+      if (open < 0 || close < 0) { add("bold", inner.slice(j)); return; }
+      add("bold", inner.slice(j, open));
+      add("bold", inner.slice(open + 3, close), true);
+      j = close + 4;
+    }
   };
   let i = 0;
   while (i < text.length) {
     if (text.startsWith("**", i)) {
       const end = text.indexOf("**", i + 2);
-      if (end > i + 2) { add("bold", text.slice(i + 2, end)); i = end + 2; continue; }
+      if (end > i + 2) { addBold(text.slice(i + 2, end)); i = end + 2; continue; }
       add("text", "**"); i += 2; continue;
     }
+    if (!under && text.startsWith("<u>", i)) {
+      const end = text.indexOf("</u>", i + 3);
+      if (end > i + 3) { under = true; i += 3; continue; }
+    }
+    if (under && text.startsWith("</u>", i)) { under = false; i += 4; continue; }
     if (text[i] === "[") {
       const end = text.indexOf("]", i + 1);
       const inner = end > i + 1 ? text.slice(i + 1, end) : "";
@@ -119,7 +139,7 @@ function sliceSpans(spans: NoteSpan[], from: number, to: number): NoteSpan[] {
   let at = 0;
   for (const s of spans) {
     const start = Math.max(from, at), end = Math.min(to, at + s.text.length);
-    if (end > start) out.push({ kind: s.kind, text: s.text.slice(start - at, end - at) });
+    if (end > start) out.push({ ...s, text: s.text.slice(start - at, end - at) });
     at += s.text.length;
   }
   return out;
