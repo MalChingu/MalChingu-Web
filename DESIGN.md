@@ -406,6 +406,10 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Korean, then its romanization (small and muted), then the English, each on a line of its own. A note line with
   Korean but no romanization in brackets gets one under it, small and muted, made by the app's romanizer. The connector asks for the romanization after every Korean sentence or
   phrase.
+- **Study days and rest days:** Claude or ChatGPT picks a guide's study days within its timeframe from how the learner
+  studies on each weekday (the connector's `study_by_weekday`). A day with no lesson is a rest day: the guide's status
+  reads "Rest Day · Day 3 of 14", the Days list skips it, and opening the guide shows the nearest study day (the later
+  one on a tie).
 - **A guide's ⋯ menu (Guide Options):** Edit Guide, Delete Guide (red). Edit Guide is one sheet with the Title and
   the Start date, and Save (✓ on Android), with no explanation text. Start is any day within a year either side of
   today; the guide's length can't change, and its days move with the start. Web: a sheet with the title field and the

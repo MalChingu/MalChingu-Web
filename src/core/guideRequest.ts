@@ -14,7 +14,11 @@ export function guideLength(days: number): string {
 /** @param start, today: "yyyy-MM-dd" */
 export function guideRequest(days: number, minutesPerDay: number, start: string, focus = "", today: string = dayString()): string {
   const when = start === today ? "today" : start === addDays(today, 1) ? "tomorrow" : `on ${start}`;
-  let text = `Create a guide in Korimal for ${guideLength(days)}, learning ${minutesPerDay} minutes a day, starting ${when}.`;
+  // Longer than a day: the AI picks the study days in the timeframe from how the user studies on each weekday.
+  let text = days === 1
+    ? `Create a guide in Korimal for a day, learning ${minutesPerDay} minutes, starting ${when}.`
+    : `Create a guide in Korimal for ${guideLength(days)}, learning ${minutesPerDay} minutes on each study day, starting ${when}. ` +
+      "Choose my study days from how I study on each weekday.";
   if (focus) text += ` Focus on ${focus}.`;
   return text;
 }

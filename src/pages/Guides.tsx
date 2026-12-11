@@ -112,7 +112,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
           <div className="stack">
             <Icon name="bulb" size={32} className="accent" />
             <h3>Turn Your Notes Into a Plan</h3>
-            <p className="muted">Give Claude your tutor's notes, PDFs, screenshots or anything you found online, plus a timeframe. Claude builds a day-by-day study guide and saves it here, with the vocabulary ready as flashcards.</p>
+            <p className="muted">Give Claude or ChatGPT your tutor's notes, PDFs, screenshots or anything you found online, plus a timeframe. It builds a study guide, picking your study days from how you study each weekday, and saves it here with the vocabulary ready as flashcards.</p>
             <Button kind="prominent" icon="plus" full large onClick={() => setCreating(true)}>Create Guide</Button>
           </div>
         </Card>
@@ -123,7 +123,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
         return (
           <button key={guide.id} type="button" className="glass card guide-card" onClick={() => setOpenGuideID(guide.id)}>
             <div className="row"><h3 className="grow">{guide.title}</h3><Icon name="chevron" size={16} className="muted" /></div>
-            <div className="muted">{guideStatus(guide)}</div>
+            <div className="muted">{guideStatus(guide, store.data.sessions.filter((s) => s.guide_id === guide.id).map((s) => s.day_number))}</div>
             <progress value={done} max={Math.max(tasks.length, 1)} />
             <div className="small muted">{done} of {tasks.length} tasks done</div>
           </button>
@@ -144,19 +144,19 @@ function GuideLimit() {
   return <LimitNote label={limit.label ?? ""} message={limit.message ?? "Free accounts hold 2 study guides at a time."} full={!limit.canCreate} />;
 }
 
-function guideStatus(guide: StudyGuideRow): string {
+function guideStatus(guide: StudyGuideRow, studyDays: number[]): string {
   const day = guideDayNumber(guide);
-  if (day) return `Day ${day} of ${guide.total_days}`;
+  // A day the guide has no session for is a rest day (the AI picks the study days in the timeframe).
+  if (day) return `${studyDays.includes(day) ? "" : "Rest Day · "}Day ${day} of ${guide.total_days}`;
   if (guide.start_date > dayString()) return `Starts ${formatDay(guide.start_date, { month: "short", day: "numeric", year: "numeric" })} · ${guide.total_days} days`;
   return `${guide.total_days} days · finished`;
 }
 
-/** The day to open on: today if the guide is running, the first day if it hasn't started, the last if it's over. */
+/** The day to open on: the study day nearest today (the later one on a tie, so a rest day opens the next study day):
+ *  today if the guide is running, the first day if it hasn't started, the last if it's over. */
 function startingDay(guide: StudyGuideRow, days: number[]): number {
-  const today = guideDayNumber(guide);
-  if (today && days.includes(today)) return today;
-  if (guide.start_date > dayString()) return days[0];
-  return days[days.length - 1];
+  const target = Math.round((new Date(dayString() + "T00:00:00").getTime() - new Date(guide.start_date + "T00:00:00").getTime()) / 86_400_000) + 1;
+  return days.reduce((best, d) => (Math.abs(d - target) < Math.abs(best - target) || (Math.abs(d - target) === Math.abs(best - target) && d > best) ? d : best), days[0]);
 }
 
 /** Whether Translate opens from its own button (zoomed in, or where the side column isn't beside the page). */
