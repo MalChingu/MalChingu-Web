@@ -242,6 +242,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   "Challenge Friends": a friends row to pick from (tap a picture to pick it, again to unpick; up to 5, then the rest
   fade), then the same two choices and ⚙ / Cancel row as Challenge Friend on a friend's page. No explanatory line.
   The choices fade with "Pick at least one friend." until someone is picked; a duel starts its round straight away.
+  Each choice keeps the height of its longest text (its other texts sit hidden underneath), so picking or unpicking
+  friends never resizes the sheet or the friend page.
 - **A friend's page:** a page of its own (pushed, with Back), never a sheet, opened from a friend's bubble or a row in
   Friend Requests. On a friend's page, a row of your friends' pictures and first names runs across the top (scrolling
   sideways), as on Profile; the friend shown is outlined in purple, and tapping another shows theirs on the same page (Back still
