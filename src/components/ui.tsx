@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent,
 import { createPortal } from "react-dom";
 import { posLabel, type DisplayMode, type Example, type PartOfSpeech, type Word } from "../core/models";
 import type { HintWord } from "../core/hints";
-import { attempts, isMastered, type WordProgress } from "../core/progress";
+import { attempts, isKnown, isMastered, type WordProgress } from "../core/progress";
 import { displayRomanization, romanize } from "../core/romanizer";
 import { speak, useKoreanVoice } from "../lib/speech";
 import { useStore } from "../lib/store";
@@ -92,7 +92,7 @@ export function WordRow({ word, progress, onClick }: { word: Word; progress?: Wo
       <span className="word-row-right">
         <span className="word-row-meaning">{word.meanings[0]}</span>
         {progress && attempts(progress) > 0 && (
-          <span className={`small ${isMastered(progress) ? "good" : "muted"}`} aria-label={`Streak ${progress.streak}`}>
+          <span className={`small ${isMastered(progress) ? "good" : isKnown(progress) ? "orange" : "muted"}`} aria-label={`Streak ${progress.streak}`}>
             <Icon name={isMastered(progress) ? "seal" : "flame"} size={13} /> {progress.streak}
           </span>
         )}

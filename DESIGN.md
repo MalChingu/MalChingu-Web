@@ -34,7 +34,7 @@ update it when the design changes. It's identical in all three repos (`malchingu
 | Red | `#C62828` | `--red`, `--red-fill` | `colors.red`, `colors.redFill` | `.red` | Wrong, destructive, cancel or decline marks |
 | Yellow (text) | `#A16207` | `--yellow` | `colors.yellow` | `QuizResultBanner.unknownText` | Didn't Know text and icon |
 | Yellow (fill) | `#EAB308` | `--warning-fill` | `UNKNOWN_YELLOW` | `.yellow` | "I don't know" button, Didn't Know bars, a full limit card's outline |
-| Orange | `#B45309` | `--orange` | `colors.orange` | `.orange` | Advanced level, hint bulb |
+| Orange | `#B45309` | `--orange` | `colors.orange` | `.orange` | Advanced level, hint bulb, a known word's streak flame |
 | Teal | `#0F766E` | `--teal` | `colors.teal` | `.teal` | Upper Beginner level **only** |
 | Purple | `#7E22CE` | `--purple` | `colors.purple` | `.purple` | Intermediate level |
 | Glass | white 62% with backdrop blur and 170% saturation (web) / white 50% with no blur (Android, the same look), 75–80% edge | `--glass`, `--glass-border` | `colors.card`, `colors.cardBorder` | `.glassEffect` | Cards. Tinted by the wash, never solid white |
@@ -259,6 +259,9 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Gmail: the row sits on the page's own background, so nothing red shows until it moves; the red, with a trash, is
   revealed behind it as it slides. A trash button at the row's end on the web and the Mac. It goes at once, only for
   you.
+- **A word's streak** (word lists, Best Streaks): a flame and the current streak, grey; orange (filled on iPhone, iPad,
+  Mac and Android) once the word is known (right 3 times in a row at some point; it stays known after a miss); a green
+  seal with a check, symmetrical, once mastered (5 in a row now).
 - Streak star (Today): 70 (px / dp / pt; 56pt in the Mac's page bar), the day count inside at 19% of the star's size
   (15% for three digits).
 - **The Day Streak** (the star, Stats' Day Streak, the practice reminder, the connector) counts days with at least one
