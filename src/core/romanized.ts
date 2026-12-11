@@ -1,5 +1,5 @@
 // Romanized Korean typed into Translate ("gayo", "yeohaeng"): the Korean it spells, when it's a form the app knows. The
-// same cases are in the iPhone/iPad/Mac app (romanized-cases.json).
+// same cases are in the iPhone/iPad app (romanized-cases.json).
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
 

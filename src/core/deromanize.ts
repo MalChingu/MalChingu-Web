@@ -1,6 +1,6 @@
 // Romanized Korean → Hangul ("haetgo" → 했고, "eojeneun" → 어제는): the Hangul spellings whose Revised Romanization is
 // what was typed, most likely first. Translate uses it when the browser's translator only spelled romanized Korean
-// out in Hangul (해트고). The same cases are in the iPhone/iPad/Mac app (deromanize-cases.json).
+// out in Hangul (해트고). The same cases are in the iPhone/iPad app (deromanize-cases.json).
 import hintWords from "./hintWords.json";
 import type { Word } from "./models";
 import { romanize } from "./romanizer";

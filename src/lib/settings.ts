@@ -4,7 +4,7 @@ import { readChallengeSettings, writeChallengeSettings, type ChallengeSettings }
 import type { DisplayMode, PartOfSpeech } from "../core/models";
 
 /** Your row of `profiles`: every setting is its own column (typed and checked by the database), shared with the
- *  iPhone, Mac and Android apps, which also use the notification and widget columns. */
+ *  iPhone/iPad and Android apps, which also use the notification and widget columns. */
 export interface ProfileRow {
   name?: string;
   avatar?: string | null;
@@ -42,7 +42,7 @@ export type FlashcardSource = "builtIn" | "mine" | "mix";
 export interface Settings {
   display: DisplayMode;
   deckSize: number;
-  /** The Flashcards round setup, saved with the account (shared with the Mac app). */
+  /** The Flashcards round setup, saved with the account (shared with the iPhone/iPad app). */
   flashcardSource: FlashcardSource;
   /** Parts of speech for flashcards; empty means all. */
   flashcardTypes: PartOfSpeech[];

@@ -41,7 +41,7 @@ const SOURCES: { value: FlashcardSource; label: string }[] = [
 ];
 const FORM_LABEL: Record<CardForm, string> = { dictionary: "Dictionary", past: "Past", present: "Present" };
 
-/** The round setup. Every choice is saved with the account, so the next round (and the Mac app) starts the same way. */
+/** The round setup. Every choice is saved with the account, so the next round (and the iPhone/iPad app) starts the same way. */
 function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWords: () => void }) {
   const store = useStore();
   const { flashcardSource: source, flashcardTypes: types, flashcardForms: forms, flashcardSeconds: seconds, deckSize } = store.settings;

@@ -10,7 +10,7 @@ import { Button, ConfirmDialog } from "./ui";
 // sidebar, phones in Profile → About, and free accounts also on the Guides page.
 
 /** Pro shows a badge and where the subscription stands (trial, renewal or end date); a subscription bought in the
- *  iPhone/iPad/Mac app adds where it's managed. Its controls are in Settings (SubscriptionSettings). A free account
+ *  iPhone/iPad app adds where it's managed. Its controls are in Settings (SubscriptionSettings). A free account
  *  shows its guide count and Upgrade to Pro. Nothing until the plan has loaded. */
 export function PlanCard({ className = "" }: { className?: string }) {
   const store = useStore();
@@ -27,7 +27,7 @@ export function PlanCard({ className = "" }: { className?: string }) {
               ?? "No limit on study guides."}
           </span>
           {sub?.source === "apple" && (
-            <span className="small muted">Subscribed through the App Store. Manage it on your iPhone, iPad or Mac.</span>
+            <span className="small muted">Subscribed through the App Store. Manage it on your iPhone or iPad.</span>
           )}
         </div>
       </div>

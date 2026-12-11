@@ -1,4 +1,4 @@
-// When a recorded answer is over: the same rule on the web, Android and iPhone/Mac. Speech is a level above
+// When a recorded answer is over: the same rule on the web, Android and iPhone/iPad. Speech is a level above
 // SPEECH_LEVEL for at least 2 readings in a row; once there has been speech, 1.2 s of quiet ends it. Nothing is ever
 // longer than 10 s, and with no speech at all it gives up after 5 s.
 
