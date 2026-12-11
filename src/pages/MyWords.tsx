@@ -126,10 +126,10 @@ function AddWordsHelp({ onClose }: { onClose: () => void }) {
       <Card>
         <div className="section-title">Adding Words</div>
         <Steps steps={[
-          { title: "Connect Claude Once", text: connected ? "Done. Your connector link is set up."
-            : "Create your connector link in Profile → Claude Connector and add it in Claude." },
-          { title: "Ask Claude to Add Them", text: "In a Claude chat, write \"Add these words to Korimal:\" followed by your words. Claude fills in the rest and can add many at once." },
-          { title: "Refresh Here", text: "When Claude says they are saved, come back to this page. They show up here and in flashcards. Words that are already built in or saved aren't added twice." },
+          { title: "Connect Claude or ChatGPT Once", text: connected ? "Done. Your connector link is set up."
+            : "Create your connector link in Profile → Connector and add it in Claude or ChatGPT." },
+          { title: "Ask to Add Them", text: "In a Claude or ChatGPT chat, write \"Add these words to Korimal:\" followed by your words. It fills in the rest and can add many at once." },
+          { title: "Refresh Here", text: "When it says they are saved, come back to this page. They show up here and in flashcards. Words that are already built in or saved aren't added twice." },
         ]} />
       </Card>
       <Card>

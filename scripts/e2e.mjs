@@ -724,7 +724,9 @@ try {
       badge: getComputedStyle(document.querySelector(".level-tag .level-icon")).color }));
     check(borders.card === borders.badge, `${label}: profile card border matches the level badge (${JSON.stringify(borders)})`);
     await page.getByRole("radio", { name: "Settings", exact: true }).click();
-    await page.getByText("Claude Connector", { exact: true }).waitFor();
+    await page.getByText("Connector", { exact: true }).waitFor();
+    check(await page.locator(".connector-steps li").count() === 2 && await page.getByText("No authentication", { exact: false }).isVisible(),
+      "Profile's Connector explains both Claude and ChatGPT");
     check(await page.getByRole("button", { name: "Create a New Link" }).count() === 0, `${label}: no way to replace an active link`);
     // Word of the Day: no note under it, and Show Word In is a select on a phone ("Romanization" doesn't fit a third of
     // the card) and the segmented control on a wide screen.
@@ -2264,13 +2266,13 @@ try {
     await page.keyboard.press("Escape");
     await edit.waitFor({ state: "detached" });
 
-    // Delete Account and Sign Out: the same height as the Claude Connector buttons.
+    // Delete Account and Sign Out: the same height as the Connector buttons.
     const signOutHeight = (await page.getByRole("button", { name: "Sign Out" }).boundingBox()).height;
     await page.getByRole("radio", { name: "Settings" }).click();
     const deleteHeight = (await page.getByRole("button", { name: "Delete Account" }).boundingBox()).height;
     const connectorHeight = (await page.getByRole("button", { name: /Connector/ }).first().boundingBox()).height;
     check(Math.abs(signOutHeight - connectorHeight) < 0.5 && Math.abs(deleteHeight - connectorHeight) < 0.5,
-      `Sign Out and Delete Account are as tall as the Claude Connector buttons (${signOutHeight}, ${deleteHeight}, ${connectorHeight})`);
+      `Sign Out and Delete Account are as tall as the Connector buttons (${signOutHeight}, ${deleteHeight}, ${connectorHeight})`);
     await page.getByRole("button", { name: "Delete Account" }).scrollIntoViewIfNeeded();
     await page.screenshot({ path: "screenshots/profile-settings-buttons.png" });
     await page.getByRole("button", { name: "Delete Account" }).click();
