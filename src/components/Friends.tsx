@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { challengeDays, challengeIncludes, challengeNeedsMe, challengePlayers, duelFinished, duelPlaces, friendLabel, isValidUsername,
-  looksLikeEmail, namesLine, normalizeUsername, orderFriends, percent, recordLine, shortLabel, usernameCandidates, weekPlaces,
+  friendCaption, looksLikeEmail, namesLine, normalizeUsername, orderFriends, percent, recordLine, shortLabel, usernameCandidates, weekPlaces,
   weekStatus, REPORT_REASONS, type ChallengePlayer, type ChallengeRow, type FriendRow, type ReportReason,
   type UserSearchRow } from "../core/friends";
 import { CHALLENGE_OPTIONS, challengePlayable, challengeTitle, readChallengeSettings } from "../core/challengeSettings";
@@ -33,6 +33,28 @@ export function PersonPicture({ avatar, name, size }: { avatar: string | null; n
   );
 }
 
+/** A friend in a friends row: their picture and a caption that fits (friendCaption: up to 12 characters, smaller text
+ *  for longer names). `current` rings the friend whose page is showing; `picked` rings and ticks a picked friend;
+ *  `faded` when no more can be picked. Used by Profile's Friends row, a friend's page and the friend pickers. */
+function FriendAvatar({ friend, waiting, current, picked, faded, onClick }: {
+  friend: FriendRow; waiting?: boolean; current?: boolean; picked?: boolean; faded?: boolean; onClick: () => void;
+}) {
+  const caption = friendCaption(shortLabel(friend));
+  const label = friendLabel(friend);
+  return (
+    <button type="button" className={`friend ${current ? "current" : ""} ${picked ? "picked" : ""} ${faded ? "faded" : ""}`}
+      aria-current={current ? "page" : undefined} aria-pressed={picked === undefined ? undefined : picked}
+      aria-label={`${label}${waiting ? ", challenge waiting" : ""}`} title={label} onClick={onClick}>
+      <span className="friend-picture">
+        <PersonPicture avatar={friend.avatar} name={friend.name || friend.username || ""} size={52} />
+        {waiting && <span className="friend-dot" />}
+        {picked && <span className="friend-check" aria-hidden="true"><Icon name="check" size={12} strokeWidth={3.4} /></span>}
+      </span>
+      <span className="friend-caption" style={{ fontSize: caption.size }}>{caption.text}</span>
+    </button>
+  );
+}
+
 const isWaiting = (f: FriendRow, challenges: ChallengeRow[]) =>
   (f.status === "pending" && f.direction === "incoming") || challenges.some((c) => challengeIncludes(c, f.user_id) && challengeNeedsMe(c));
 
@@ -54,19 +76,9 @@ export function FriendsCard({ openFriend }: { openFriend: (id: string) => void }
       <SectionTitle>Friends</SectionTitle>
       <div className="friends-row">
         <div className="friends-scroll">
-          {friends.map((f) => {
-            const waiting = isWaiting(f, store.challenges);
-            return (
-              <button key={f.id} type="button" className="friend" onClick={() => setOpenID(f.id)}
-                aria-label={`${friendLabel(f)}${waiting ? ", challenge waiting" : ""}`}>
-                <span className="friend-picture">
-                  <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={52} />
-                  {waiting && <span className="friend-dot" />}
-                </span>
-                <span className="friend-caption">{shortLabel(f)}</span>
-              </button>
-            );
-          })}
+          {friends.map((f) => (
+            <FriendAvatar key={f.id} friend={f} waiting={isWaiting(f, store.challenges)} onClick={() => setOpenID(f.id)} />
+          ))}
         </div>
         {friends.length > 0 && (
           <button type="button" className="friend" aria-label="Challenge Friends" title="Challenge Friends"
@@ -176,20 +188,10 @@ function FriendSwitcher({ current, onSwitch }: { current: string; onSwitch: (id:
   if (friends.length === 0) return null;
   return (
     <nav className="friends-scroll friend-switcher" aria-label="Friends">
-      {friends.map((f) => {
-        const waiting = isWaiting(f, store.challenges);
-        return (
-          <button key={f.id} type="button" className={`friend ${f.id === current ? "current" : ""}`}
-            aria-current={f.id === current ? "page" : undefined} onClick={() => { if (f.id !== current) onSwitch(f.id); }}
-            aria-label={`${friendLabel(f)}${waiting ? ", challenge waiting" : ""}`}>
-            <span className="friend-picture">
-              <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={52} />
-              {waiting && <span className="friend-dot" />}
-            </span>
-            <span className="friend-caption">{shortLabel(f)}</span>
-          </button>
-        );
-      })}
+      {friends.map((f) => (
+        <FriendAvatar key={f.id} friend={f} waiting={isWaiting(f, store.challenges)} current={f.id === current}
+          onClick={() => { if (f.id !== current) onSwitch(f.id); }} />
+      ))}
     </nav>
   );
 }
@@ -311,26 +313,23 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
           )}
           {choosing ? (
             <div className="stack challenge-options" role="group" aria-label="Challenge Friend">
-              {/* Who's in it: this friend, plus any others added (up to 5 friends). */}
+              {/* Who's in it, on one line: this friend, any others added (a tap takes them out), then + (up to 5). */}
               <div className="challenge-with" role="group" aria-label="With">
                 <span className="section-title">With</span>
-                <div className="challenge-with-people">
-                  {group.map((f) => (
-                    <span key={f.id} className="with-chip">
-                      <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={26} />
-                      <span>{shortLabel(f)}</span>
-                      {f.id !== friend.id && (
-                        <button type="button" className="with-chip-remove" aria-label={`Remove ${shortLabel(f)}`}
-                          onClick={() => setExtra((ids) => ids.filter((id) => id !== f.id))}>
-                          <Icon name="x" size={12} strokeWidth={3} />
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                  {others.length > 0 && group.length < MAX_INVITEES && (
-                    <button type="button" className="link small" onClick={() => setPicking(true)}>+ Add Friends</button>
-                  )}
-                </div>
+                {group.map((f) => f.id === friend.id ? (
+                  <span key={f.id} className="with-person" title={friendLabel(f)} aria-label={friendLabel(f)} role="img">
+                    <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={36} />
+                  </span>
+                ) : (
+                  <button key={f.id} type="button" className="with-person removable" title={`Remove ${friendLabel(f)}`}
+                    aria-label={`Remove ${friendLabel(f)}`} onClick={() => setExtra((ids) => ids.filter((id) => id !== f.id))}>
+                    <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={36} />
+                    <span className="with-remove" aria-hidden="true"><Icon name="x" size={10} strokeWidth={3.4} /></span>
+                  </button>
+                ))}
+                {others.length > 0 && group.length < MAX_INVITEES && (
+                  <RoundButton icon="plus" tint="glass" size={36} label="Add Friends" onClick={() => setPicking(true)} />
+                )}
               </div>
               <ChallengeChoices group={group} busy={busy} run={run}
                 onStarted={() => { setChoosing(false); setExtra([]); }} onCancel={() => { setChoosing(false); setExtra([]); }} />
@@ -506,22 +505,19 @@ function ChallengeChoices({ group, busy, run, onStarted, onCancel }: {
   );
 }
 
-/** Friends to tick, up to `max` (picture, name and a checkbox). */
-function FriendPickList({ friends, ids, max, onChange }: {
+/** Friends to pick for a duel or challenge, as a friends row: a tap picks a picture (ringed and ticked), another
+ *  tap unpicks it; once `max` are picked the rest fade. */
+function FriendPickRow({ friends, ids, max, onChange }: {
   friends: FriendRow[]; ids: string[]; max: number; onChange: (ids: string[]) => void;
 }) {
   const full = ids.length >= max;
   return (
-    <div className="divided">
+    <div className="friends-scroll friend-pick-row" role="group" aria-label="Friends">
       {orderFriends(friends).map((f) => {
         const on = ids.includes(f.id);
         return (
-          <label key={f.id} className={`row friend-pick ${!on && full ? "muted" : ""}`}>
-            <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={36} />
-            <span className="grow">{friendLabel(f)}</span>
-            <input type="checkbox" checked={on} disabled={!on && full} aria-label={friendLabel(f)}
-              onChange={(e) => onChange(e.target.checked ? [...ids, f.id] : ids.filter((id) => id !== f.id))} />
-          </label>
+          <FriendAvatar key={f.id} friend={f} picked={on} faded={!on && full}
+            onClick={() => { if (on) onChange(ids.filter((id) => id !== f.id)); else if (!full) onChange([...ids, f.id]); }} />
         );
       })}
     </div>
@@ -546,8 +542,7 @@ function ChallengeFriendsSheet({ friends, onClose }: { friends: FriendRow[]; onC
   return (
     <Sheet title="Challenge Friends" onClose={onClose}>
       <div className="stack challenge-options" role="group" aria-label="Challenge Friends">
-        <p className="small muted">Pick up to {MAX_INVITEES} friends for one duel or challenge.</p>
-        <FriendPickList friends={friends} ids={ids} max={MAX_INVITEES} onChange={setIDs} />
+        <FriendPickRow friends={friends} ids={ids} max={MAX_INVITEES} onChange={setIDs} />
         <ChallengeChoices group={group} busy={busy} run={run} onStarted={onClose} onCancel={onClose} />
         {error && <p className="error small center" role="alert">{error}</p>}
       </div>
@@ -582,17 +577,14 @@ function ChallengeSettingsSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** + Add Friends in Challenge Friend: tick other friends to bring into the duel or challenge (up to `max`). */
+/** + (Add Friends) in Challenge Friend: pick other friends to bring into the duel or challenge (up to `max`). */
 function FriendPickerSheet({ friends, chosen, max, onDone, onClose }: {
   friends: FriendRow[]; chosen: string[]; max: number; onDone: (ids: string[]) => void; onClose: () => void;
 }) {
   const [ids, setIDs] = useState(chosen);
   return (
     <Sheet title="Add Friends" onClose={onClose} trailing={<Button compact kind="prominent" onClick={() => onDone(ids)}>Done</Button>}>
-      <div className="stack">
-        <p className="small muted">Up to {max + 1} friends in one duel or challenge.</p>
-        <FriendPickList friends={friends} ids={ids} max={max} onChange={setIDs} />
-      </div>
+      <FriendPickRow friends={friends} ids={ids} max={max} onChange={setIDs} />
     </Sheet>
   );
 }

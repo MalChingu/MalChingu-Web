@@ -1783,7 +1783,9 @@ try {
     FRIENDS = [{ id: "99999999-9999-4999-8999-999999999990", user_id: FRIEND, direction: "outgoing", status: "accepted", username: "minji",
       name: "Minji", avatar: "Rocket", level: "beginner", email: null, created_at: stamp },
     { id: "99999999-9999-4999-8999-999999999988", user_id: JIN, direction: "incoming", status: "accepted",
-      username: "jin", name: "Jin", avatar: "Chess", level: "beginner", email: null, created_at: stamp }];
+      username: "jin", name: "Jin", avatar: "Chess", level: "beginner", email: null, created_at: stamp },
+    { id: "99999999-9999-4999-8999-999999999986", user_id: "99999999-9999-4999-8999-999999999985", direction: "incoming", status: "accepted",
+      username: "lightspeed", name: "LightSpeedKR", avatar: "Chess", level: "beginner", email: null, created_at: stamp }];
     const player = (user_id, name, extra) => ({ user_id, me: user_id === USER, host: false, name, username: name?.toLowerCase() ?? null,
       avatar: null, accepted: true, done: true, score: null, correct: 0, total: 0, ...extra });
     const base = { status: "active", friend_username: "minji", friend_name: "Minji", friend_avatar: "Rocket", friend_id: FRIEND, start_day: null,
@@ -1829,8 +1831,23 @@ try {
     const gearBox = await gear.boundingBox();
     check(!!gearBox && !!cancelBox && gearBox.x < cancelBox.x && Math.abs((gearBox.y + gearBox.height / 2) - (cancelBox.y + cancelBox.height / 2)) < 2,
       "⚙ sits on the left of Cancel, on the same row");
+    // A 12-character name fits its caption whole (smaller text), in the friends row at the top.
+    const longCaption = page.locator('.friend-switcher .friend[aria-label^="LightSpeedKR"] .friend-caption');
+    check(await longCaption.textContent() === "LightSpeedKR"
+      && await longCaption.evaluate((el) => el.scrollWidth <= el.clientWidth + 0.5),
+      "a 12-character name fits its caption, whole, with smaller text");
+    const withRow = friendPage.getByRole("group", { name: "With" });
+    const withTops = await withRow.locator(".section-title, .with-person, .round-button").evaluateAll((els) =>
+      els.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
+    check(withTops.length === 3 && Math.max(...withTops) - Math.min(...withTops) < 3
+      && await withRow.getByRole("img", { name: "Minji" }).count() === 1,
+      "With is one line: the label, Minji's picture and +");
     await gear.click();
     const sheet = page.getByRole("dialog", { name: "Challenge Settings" });
+    const sheetBox = await sheet.boundingBox();
+    const doneBox = await sheet.getByRole("button", { name: "Done" }).boundingBox();
+    check(!!sheetBox && !!doneBox && doneBox.x + doneBox.width <= sheetBox.x + sheetBox.width - 8,
+      "Challenge Settings' Done sits fully inside the sheet");
     await sheet.getByRole("switch", { name: /Hints/ }).check();
     await sheet.getByRole("radiogroup", { name: "Time per Card" }).getByRole("radio", { name: "20 s" }).click();
     await sheet.getByRole("radiogroup", { name: "Cards per Duel" }).getByRole("radio", { name: "5", exact: true }).click();
@@ -1842,15 +1859,27 @@ try {
       "Challenge Settings save to the account, apart from the flashcard settings");
     await page.screenshot({ path: "screenshots/challenge-settings-phone.png" });
     await sheet.getByRole("button", { name: "Done" }).click();
+    // Remembered with the account: after a reload, ⚙ shows the same choices.
+    await page.reload();
+    await page.locator('.friends-scroll .friend[aria-label^="Minji"]').click();
+    await friendPage.waitFor();
+    await friendPage.getByRole("button", { name: "Challenge Friend" }).click();
+    await friendPage.getByRole("button", { name: "Challenge Settings" }).click();
+    check(await sheet.getByRole("radiogroup", { name: "Cards per Duel" }).getByRole("radio", { name: "5", exact: true }).getAttribute("aria-checked") === "true",
+      "Challenge Settings are remembered after a reload");
+    await sheet.getByRole("button", { name: "Done" }).click();
     check(await friendPage.getByText(/^5 words, the same for both of you.*20 seconds a card, hints on\./).isVisible()
       && await friendPage.getByText("3-Day Challenge").isVisible(), "the options follow the settings: 5 words, 20 s, hints, a 3-Day Challenge");
-    await friendPage.getByRole("button", { name: "+ Add Friends" }).click();
+    await withRow.getByRole("button", { name: "Add Friends" }).click();
     const picker = page.getByRole("dialog", { name: "Add Friends" });
-    await picker.getByRole("checkbox", { name: "Jin" }).check();
+    check(await picker.getByRole("checkbox").count() === 0 && await picker.locator(".friend-pick-row .friend").count() === 2,
+      "Add Friends is a row of pictures, not a checklist");
+    await picker.getByRole("button", { name: "Jin", exact: true }).click();
+    check(await picker.getByRole("button", { name: "Jin", exact: true }).getAttribute("aria-pressed") === "true", "tapping a picture picks it");
+    await page.screenshot({ path: "screenshots/add-friends-picker-phone.png" });
     await picker.getByRole("button", { name: "Done" }).click();
-    const withRow = friendPage.getByRole("group", { name: "With" });
-    check(await withRow.getByText("Jin", { exact: true }).isVisible() && await friendPage.getByText(/the same for everyone/).isVisible(),
-      "+ Add Friends adds Jin: the duel is now for everyone");
+    check(await withRow.getByRole("button", { name: "Remove Jin" }).isVisible() && await friendPage.getByText(/the same for everyone/).isVisible(),
+      "+ adds Jin's picture to With: the duel is now for everyone");
     await page.screenshot({ path: "screenshots/challenge-friend-group-phone.png" });
     await friendPage.getByRole("button", { name: /^Flashcard Duel/ }).click();
     await page.locator(".duel-screen").waitFor();
@@ -1877,12 +1906,14 @@ try {
     const duelChoice = pickSheet.getByRole("button", { name: /^Flashcard Duel/ });
     check(await duelChoice.isDisabled() && await pickSheet.getByRole("button", { name: /^3-Day Challenge/ }).isDisabled(),
       "the choices stay faded until a friend is picked");
-    await pickSheet.getByRole("checkbox", { name: "Minji" }).check();
-    await pickSheet.getByRole("checkbox", { name: "Jin" }).check();
+    check(await pickSheet.getByText(/Pick up to/).count() === 0 && await pickSheet.getByRole("checkbox").count() === 0,
+      "Challenge Friends has a picture row, no checklist and no 'Pick up to' line");
+    await pickSheet.getByRole("button", { name: "Minji", exact: true }).click();
+    await pickSheet.getByRole("button", { name: "Jin", exact: true }).click();
     check(await duelChoice.isDisabled() && await pickSheet.getByText("Finish your current duel with them first.").isVisible(),
       "the same group's open duel blocks a new one");
     await page.screenshot({ path: "screenshots/challenge-friends-sheet-phone.png" });
-    await pickSheet.getByRole("checkbox", { name: "Jin" }).uncheck();
+    await pickSheet.getByRole("button", { name: "Jin", exact: true }).click();
     await duelChoice.click();
     await page.locator(".duel-screen").waitFor();
     const quick = challengeCalls.filter((c) => c.fn === "start_challenge").at(-1);
