@@ -942,6 +942,10 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
   border: 1px solid var(--glass-border); background: var(--glass-strong); box-shadow: 0 1px 3px rgba(40, 30, 120, 0.08);
   font: inherit; color: inherit; cursor: pointer; }
 .challenge-option .grow { display: flex; flex-direction: column; gap: 2px; }
+/* A choice's text sits over every text it can show (hidden), so picking friends never changes its height. */
+.steady-text { display: grid; }
+.steady-text > * { grid-area: 1 / 1; }
+.steady-ghost { visibility: hidden; }
 .challenge-option:disabled { cursor: default; }
 .challenge-option:disabled > * { opacity: 0.55; }
 .challenge-option:not(:disabled):hover { border-color: var(--accent); }

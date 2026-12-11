@@ -1908,12 +1908,19 @@ try {
       "the choices stay faded until a friend is picked");
     check(await pickSheet.getByText(/Pick up to/).count() === 0 && await pickSheet.getByRole("checkbox").count() === 0,
       "Challenge Friends has a picture row, no checklist and no 'Pick up to' line");
+    const sheetHeight = async () => (await pickSheet.boundingBox())?.height ?? 0;
+    const heights = [await sheetHeight()];
     await pickSheet.getByRole("button", { name: "Minji", exact: true }).click();
+    heights.push(await sheetHeight());
     await pickSheet.getByRole("button", { name: "Jin", exact: true }).click();
+    heights.push(await sheetHeight());
     check(await duelChoice.isDisabled() && await pickSheet.getByText("Finish your current duel with them first.").isVisible(),
       "the same group's open duel blocks a new one");
     await page.screenshot({ path: "screenshots/challenge-friends-sheet-phone.png" });
     await pickSheet.getByRole("button", { name: "Jin", exact: true }).click();
+    heights.push(await sheetHeight());
+    check(heights.every((h) => Math.abs(h - heights[0]) <= 1),
+      `the sheet keeps its size while friends are picked (${heights.map(Math.round).join(", ")})`);
     await duelChoice.click();
     await page.locator(".duel-screen").waitFor();
     const quick = challengeCalls.filter((c) => c.fn === "start_challenge").at(-1);
