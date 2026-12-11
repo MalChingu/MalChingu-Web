@@ -12,21 +12,21 @@
       "expect": "builtIn"
     },
     {
-      "hangul": "개발자",
+      "hangul": "프로그래머",
       "mine": [
-        "개발자"
+        "프로그래머"
       ],
       "expect": "mine"
     },
     {
-      "hangul": "개발자 ",
+      "hangul": "프로그래머 ",
       "mine": [
-        "개발자"
+        "프로그래머"
       ],
       "expect": "mine"
     },
     {
-      "hangul": "개발자",
+      "hangul": "프로그래머",
       "mine": [
         "요즘"
       ],
@@ -43,22 +43,22 @@
       "_note": "built-in spellings resolve to the built-in word; mine to My Words; unknown ones are skipped; repeats once",
       "spellings": [
         "친구",
-        "개발자",
+        "프로그래머",
         "없는단어",
         "친구"
       ],
       "mine": [
-        "개발자"
+        "프로그래머"
       ],
       "expect": [
         "b-친구",
-        "mine:개발자"
+        "mine:프로그래머"
       ]
     },
     {
       "spellings": [],
       "mine": [
-        "개발자"
+        "프로그래머"
       ],
       "expect": []
     }
