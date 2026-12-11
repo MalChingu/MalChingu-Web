@@ -244,17 +244,34 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     "4W · 2L · 1T" (the T only when there's a tie). The server keeps the counts, so deleting a duel doesn't change
     them;
   - Decline / Accept for an incoming request, Cancel Request for a sent one;
-  - the latest duel and the latest week challenge only, as a plain list from edge to edge (no card), a thin divider
-    between rows, like Mail's: starting a new one deletes the last one of that kind for you both;
-  - Challenge Friend (purple). Its choices (Flashcard Duel, 7-Day Challenge) are the same white glass cards with a
-    soft shadow, never grey; one that can't be started now (a duel still open) keeps the same card and only its
-    text fades.
+  - every duel and challenge this friend is in (1-on-1 or a group), newest first, as a plain list from edge to edge (no
+    card), a thin divider between rows, like Mail's. One of each kind per group of players: starting a new one deletes
+    the last one of that kind for that group. A row: the icon, the title (Flashcard Duel, or "3-Day", "7-Day" or
+    "14-Day Challenge"), for a group "With Ana and Ben", then the status in grey ("Ana 9 · You 7 · Ben 5 · Ana wins"; a
+    group lists the best first). Its buttons (Cancel Duel, Play Duel; Decline, Accept; Cancel; Leave) go on their own
+    line under it, on the right, so the status keeps the row's width on a phone;
+  - **Cancel Duel** (a text button) on any duel not everyone has played, for every player. It asks first ("Cancel the
+    Duel?", "It's deleted for both of you / everyone and doesn't count in your record", Cancel Duel / Keep);
+  - a duel set up by a newer app than yours says "Update Korimal to play this duel." and has no Play Duel;
+  - Challenge Friend (purple). It opens, from the top: **With**, a small-caps label then a chip per player (picture
+    and first name; this friend always, the others with a ✕) and "+ Add Friends", which opens a sheet of your other
+    friends to tick, up to 5 friends in all; the two choices (Flashcard Duel, and the Day Challenge named by its
+    length), white glass cards with a soft shadow, never grey, whose text follows your challenge settings ("5 words,
+    the same for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the
+    same group) keeps the same card and only its text fades; then one row: a round glass ⚙ (Challenge Settings) on
+    the left, aligned with a glass Cancel that fills the rest.
+- **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, Done at the top right. "Duels and challenges you start
+  are played by these, for everyone in them." Flashcard Duel: Hints: One per Card (switch), Time per Card (Off, 10 s,
+  20 s, 30 s), Cards per Duel (5, 10, 15, 20); Day Challenge: Challenge Length (3, 7, 14 Days), each a segmented
+  control. Saved with the account, separate from Flashcards' own settings; the defaults are no hints, no timer, 10
+  cards and 7 days. A duel or challenge keeps the rules of whoever started it.
 - **Examples (Usage and Tenses, a word's sheet):** Listen sits on the right of the example, in line with it and
   centred against its lines; never on a line of its own, never left-aligned.
 - **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or
-  "Waiting for Jin to play"), then a card with a row per word: the Korean, its romanization · meaning and Listen, then
-  "You" and the friend's answer with ✓ or ✗ ("I don't know" for none). The friend's answers show only once they've
-  played; until then "Not played yet".
+  "Waiting for Jin to play"); a group shows everyone's score, best first, instead. Then a card with a row per word: the
+  Korean, its romanization · meaning and Listen, then "You" and each other player's answer with ✓ or ✗ ("I don't
+  know" for none). Others' answers show only once everyone has played: "Not played yet" for one who hasn't, "Shown
+  once everyone has played" for one who has.
 - **Deleting a finished duel or challenge (no Clear):** swipe the row left on iPhone, iPad and Android, as in Mail and
   Gmail: the row sits on the page's own background, so nothing red shows until it moves; the red, with a trash, is
   revealed behind it as it slides. A trash button at the row's end on the web and the Mac. It goes at once, only for
@@ -399,9 +416,11 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 | Event | Title | Body |
 |---|---|---|
 | A friend request to you | Friend Request | LightSpeed (@lightspeed) wants to be friends. |
-| A duel from a friend | Flashcard Duel | LightSpeed challenged you to a Flashcard Duel. |
-| A 7-Day Challenge from a friend | 7-Day Challenge | LightSpeed challenged you to a 7-Day Challenge. |
+| A duel from a friend | Flashcard Duel | LightSpeed challenged you to a Flashcard Duel. / LightSpeed challenged you and 2 others to a Flashcard Duel. |
+| A Day Challenge from a friend | 7-Day Challenge (its length) | LightSpeed challenged you to a 7-Day Challenge. |
 | Your friend finishes your duel (only to the one who finished first) | Duel Results | LightSpeed finished your duel: you 8, LightSpeed 6. You win! / LightSpeed wins. / It's a tie. |
+| The last player finishes a group duel (to everyone else) | Duel Results | Duel results: Ana 9, you 7, Ben 5. |
+| A player cancels a duel (to the others) | Flashcard Duel | LightSpeed cancelled your Flashcard Duel. |
 | A friend is reported (only to the reviewer accounts) | Report / Account Suspended | @jin: Inappropriate picture (1 of 3). / @jin, 3 reports. Review it in Claude. |
 
 - **Taps:** a friend request opens Friend Requests; a challenge or results open Profile. One arriving while the app is
