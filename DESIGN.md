@@ -233,6 +233,11 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   - ? yellow: Didn't Know.
 - A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect) with the
   practice mic on the right; line 2 is the answer. Never "The answer is …".
+- **Profile's Friends row:** friends' pictures (scrolling sideways), then three round accent-tinted buttons: ⚡ Challenge
+  Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. ⚡ opens a sheet,
+  "Challenge Friends": your friends to tick (up to 5), then the same two choices and ⚙ / Cancel row as Challenge
+  Friend on a friend's page. The choices fade with "Pick at least one friend." until someone is ticked; a duel starts
+  its round straight away.
 - **A friend's page:** a page of its own (pushed, with Back), never a sheet, opened from a friend's bubble or a row in
   Friend Requests. On a friend's page, a row of your friends' pictures and first names runs across the top (scrolling
   sideways), as on Profile; the friend shown is outlined in purple, and tapping another shows theirs on the same page (Back still
