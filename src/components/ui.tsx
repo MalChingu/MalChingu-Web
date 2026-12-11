@@ -11,8 +11,8 @@ import { Icon, type IconName } from "./Icon";
 import { pageZoom } from "../lib/zoom";
 
 
-export function Card({ children, className = "", padding = 18 }: { children: ReactNode; className?: string; padding?: number }) {
-  return <div className={`glass card ${className}`} style={{ padding }}>{children}</div>;
+export function Card({ children, className = "", padding = 18, id }: { children: ReactNode; className?: string; padding?: number; id?: string }) {
+  return <div id={id} className={`glass card ${className}`} style={{ padding }}>{children}</div>;
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {

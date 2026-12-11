@@ -845,6 +845,17 @@ try {
     await page.getByRole("button", { name: "Create Guide" }).click();
     await audit("Create Guide sheet", "create-guide");
     {
+      const first = page.getByText("Connect AI First");
+      if (await first.count()) {
+        const setUp = page.getByRole("dialog", { name: "Create Guide" }).getByRole("button", { name: "Set Up" });
+        const [fb, sb] = [await first.boundingBox(), await setUp.boundingBox()];
+        check(!!fb && !!sb && Math.abs((fb.y + fb.height / 2) - (sb.y + sb.height / 2)) < 4 && sb.x > fb.x,
+          `${scheme}: Connect AI First has its Set Up button on the same line`);
+        check(!(await page.getByRole("dialog", { name: "Create Guide" }).textContent()).includes("Set it up once"),
+          `${scheme}: Create Guide no longer says "Set it up once in Profile"`);
+      }
+    }
+    {
       const claude = page.getByRole("button", { name: "Continue in Claude" });
       const gpt = page.getByRole("button", { name: "Continue in ChatGPT" });
       const [cb, gb] = [await claude.boundingBox(), await gpt.boundingBox()];
@@ -1869,6 +1880,8 @@ try {
     const doneBox = await sheet.getByRole("button", { name: "Done" }).boundingBox();
     check(!!sheetBox && !!doneBox && doneBox.x + doneBox.width <= sheetBox.x + sheetBox.width - 8,
       "Challenge Settings' Done sits fully inside the sheet");
+    check(!(await sheet.textContent()).includes("played by these") && await sheet.getByText("Flashcard Duel", { exact: true }).count() === 0
+      && await sheet.getByText("Day Challenge", { exact: true }).count() === 0, "Challenge Settings has no explanation or section headings");
     await sheet.getByRole("switch", { name: /Hints/ }).check();
     await sheet.getByRole("radiogroup", { name: "Time per Card" }).getByRole("radio", { name: "20 s" }).click();
     await sheet.getByRole("radiogroup", { name: "Cards per Duel" }).getByRole("radio", { name: "5", exact: true }).click();
