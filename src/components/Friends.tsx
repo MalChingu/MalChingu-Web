@@ -17,7 +17,8 @@ import { Icon } from "./Icon";
 import { ActionMenu, Button, Card, ConfirmDialog, Page, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, Toggle,
   type MenuAction } from "./ui";
 
-// Profile → About → Friends: a row of friends' pictures, then Friend Requests (with a count of requests to you) and +;
+// Profile → About → Friends: a row of friends' pictures, then ⚡ Challenge Friends, Friend Requests (with a count of
+// requests to you) and +;
 // a page for each friend or request (Accept, Challenge Friend, Remove Friend), adding by username, and choosing a
 // username.
 
@@ -41,6 +42,7 @@ export function FriendsCard({ openFriend }: { openFriend: (id: string) => void }
   const setOpenID = openFriend;
   const [adding, setAdding] = useState(false);
   const [requesting, setRequesting] = useState(false);
+  const [challenging, setChallenging] = useState(false);
   const ordered = orderFriends(store.friends);
   // The row holds friends; requests (to you and from you) are under Friend Requests.
   const friends = ordered.filter((f) => f.status === "accepted");
@@ -66,6 +68,12 @@ export function FriendsCard({ openFriend }: { openFriend: (id: string) => void }
             );
           })}
         </div>
+        {friends.length > 0 && (
+          <button type="button" className="friend" aria-label="Challenge Friends" title="Challenge Friends"
+            onClick={() => setChallenging(true)}>
+            <span className="friend-picture friend-add"><Icon name="bolt" size={24} strokeWidth={2.2} /></span>
+          </button>
+        )}
         <button type="button" className="friend" title="Friend Requests"
           aria-label={incoming > 0 ? `Friend Requests, ${incoming} new` : "Friend Requests"} onClick={() => setRequesting(true)}>
           <span className="friend-picture friend-add">
@@ -83,6 +91,7 @@ export function FriendsCard({ openFriend }: { openFriend: (id: string) => void }
       {requesting && <RequestsSheet requests={requests} onClose={() => setRequesting(false)}
         onOpen={(id) => { setRequesting(false); setOpenID(id); }} />}
       {adding && <AddFriendSheet onClose={() => setAdding(false)} />}
+      {challenging && <ChallengeFriendsSheet friends={friends.filter((f) => f.user_id)} onClose={() => setChallenging(false)} />}
     </Card>
   );
 }
@@ -206,7 +215,6 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
   /** Challenge Friend: the other friends (friendship ids) added to this one, the friend picker and the ⚙ sheet. */
   const [extra, setExtra] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => { window.scrollTo(0, 0); }, [reviewing]);
   // Gone (removed, blocked or declined elsewhere): back to Profile.
   useEffect(() => { if (!friend && !thanked && store.friendsLoaded) onBack(); });
@@ -228,15 +236,6 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const others = store.friends.filter((f) => f.status === "accepted" && f.user_id && f.id !== friend.id);
   const group = [friend, ...extra.map((id) => others.find((f) => f.id === id)).filter((f): f is FriendRow => !!f)];
-  const many = group.length > 1;
-  const groupKey = group.map((f) => f.user_id).sort().join();
-  const sameGroup = (c: ChallengeRow) =>
-    challengePlayers(c).filter((p) => !p.me).map((p) => p.user_id).sort().join() === groupKey;
-  const openDuel = challenges.some((c) => c.kind === "duel" && sameGroup(c) && !duelFinished(c));
-  const openWeek = challenges.some((c) => c.kind === "week" && sameGroup(c)
-    && (c.status === "pending" || weekStatus(c.end_day ?? "", dayString(), challengeDays(c)).kind === "running"));
-  const rules = store.settings.challenge;
-  const duelExtras = [rules.seconds ? `${rules.seconds} seconds a card` : "", rules.hints ? "hints on" : ""].filter(Boolean).join(", ");
   const stats = store.friendStats.find((s) => s.friend_id === friend.user_id);
   const accepted = friend.status === "accepted";
 
@@ -333,29 +332,8 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
                   )}
                 </div>
               </div>
-              <button type="button" className="challenge-option" disabled={busy || openDuel}
-                onClick={() => run(() => store.challengeFriend(group, "duel")).then((ok) => ok && setChoosing(false))}>
-                <Icon name="bolt" size={22} className="accent" />
-                <span className="grow">
-                  <span className="strong">Flashcard Duel</span>
-                  <span className="small muted">{openDuel ? `Finish your current duel with ${many ? "them" : first} first.`
-                    : `${rules.cards} words, the same for ${many ? "everyone" : "both of you"}. Start now; the ${many ? "highest" : "higher"} score wins.${duelExtras ? ` ${duelExtras[0].toUpperCase()}${duelExtras.slice(1)}.` : ""}`}</span>
-                </span>
-              </button>
-              <button type="button" className="challenge-option" disabled={busy || openWeek}
-                onClick={() => run(() => store.challengeFriend(group, "week")).then((ok) => ok && setChoosing(false))}>
-                <Icon name="calendar" size={22} className="accent" />
-                <span className="grow">
-                  <span className="strong">{challengeTitle(rules.days)}</span>
-                  <span className="small muted">{openWeek ? `You already have a challenge with ${many ? "them" : first}.`
-                    : `Starts when ${many ? "everyone accepts" : `${first} accepts`}. Whoever gets the most answers right out of all they answer in ${rules.days} days wins.`}</span>
-                </span>
-              </button>
-              {/* ⚙ on the left, on the same row as Cancel. */}
-              <div className="challenge-bottom">
-                <RoundButton icon="gear" tint="glass" label="Challenge Settings" onClick={() => setSettingsOpen(true)} />
-                <Button full onClick={() => { setChoosing(false); setExtra([]); }}>Cancel</Button>
-              </div>
+              <ChallengeChoices group={group} busy={busy} run={run}
+                onStarted={() => { setChoosing(false); setExtra([]); }} onCancel={() => { setChoosing(false); setExtra([]); }} />
             </div>
           ) : (
             <Button kind="prominent" icon="bolt" full large disabled={busy} onClick={() => setChoosing(true)}>Challenge Friend</Button>
@@ -365,7 +343,6 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
 
       {error && <p className="error small center" role="alert">{error}</p>}
 
-      {settingsOpen && <ChallengeSettingsSheet onClose={() => setSettingsOpen(false)} />}
       {picking && (
         <FriendPickerSheet friends={others} chosen={extra} max={MAX_INVITEES - 1}
           onDone={(ids) => { setExtra(ids); setPicking(false); }} onClose={() => setPicking(false)} />
@@ -478,6 +455,106 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
   );
 }
 
+/** The two kinds of challenge for a group of friends, worded by your challenge settings, then ⚙ (Challenge Settings) on
+ *  the left of Cancel. A choice fades when that exact group already has one open, or when no one is picked yet. Used by
+ *  a friend's page (Challenge Friend) and by Challenge Friends in the Friends row. */
+function ChallengeChoices({ group, busy, run, onStarted, onCancel }: {
+  group: FriendRow[]; busy: boolean; run: (action: () => Promise<string | null>) => Promise<boolean>;
+  onStarted: () => void; onCancel: () => void;
+}) {
+  const store = useStore();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const none = group.length === 0;
+  const many = group.length > 1;
+  const first = none ? "" : shortLabel(group[0]);
+  const groupKey = group.map((f) => f.user_id).sort().join();
+  const sameGroup = (c: ChallengeRow) =>
+    challengePlayers(c).filter((p) => !p.me).map((p) => p.user_id).sort().join() === groupKey;
+  const openDuel = !none && store.challenges.some((c) => c.kind === "duel" && sameGroup(c) && !duelFinished(c));
+  const openWeek = !none && store.challenges.some((c) => c.kind === "week" && sameGroup(c)
+    && (c.status === "pending" || weekStatus(c.end_day ?? "", dayString(), challengeDays(c)).kind === "running"));
+  const rules = store.settings.challenge;
+  const duelExtras = [rules.seconds ? `${rules.seconds} seconds a card` : "", rules.hints ? "hints on" : ""].filter(Boolean).join(", ");
+  const pick = "Pick at least one friend.";
+  return (
+    <>
+      <button type="button" className="challenge-option" disabled={busy || none || openDuel}
+        onClick={() => run(() => store.challengeFriend(group, "duel")).then((ok) => ok && onStarted())}>
+        <Icon name="bolt" size={22} className="accent" />
+        <span className="grow">
+          <span className="strong">Flashcard Duel</span>
+          <span className="small muted">{none ? pick : openDuel ? `Finish your current duel with ${many ? "them" : first} first.`
+            : `${rules.cards} words, the same for ${many ? "everyone" : "both of you"}. Start now; the ${many ? "highest" : "higher"} score wins.${duelExtras ? ` ${duelExtras[0].toUpperCase()}${duelExtras.slice(1)}.` : ""}`}</span>
+        </span>
+      </button>
+      <button type="button" className="challenge-option" disabled={busy || none || openWeek}
+        onClick={() => run(() => store.challengeFriend(group, "week")).then((ok) => ok && onStarted())}>
+        <Icon name="calendar" size={22} className="accent" />
+        <span className="grow">
+          <span className="strong">{challengeTitle(rules.days)}</span>
+          <span className="small muted">{none ? pick : openWeek ? `You already have a challenge with ${many ? "them" : first}.`
+            : `Starts when ${many ? "everyone accepts" : `${first} accepts`}. Whoever gets the most answers right out of all they answer in ${rules.days} days wins.`}</span>
+        </span>
+      </button>
+      {/* ⚙ on the left, on the same row as Cancel. */}
+      <div className="challenge-bottom">
+        <RoundButton icon="gear" tint="glass" label="Challenge Settings" onClick={() => setSettingsOpen(true)} />
+        <Button full onClick={onCancel}>Cancel</Button>
+      </div>
+      {settingsOpen && <ChallengeSettingsSheet onClose={() => setSettingsOpen(false)} />}
+    </>
+  );
+}
+
+/** Friends to tick, up to `max` (picture, name and a checkbox). */
+function FriendPickList({ friends, ids, max, onChange }: {
+  friends: FriendRow[]; ids: string[]; max: number; onChange: (ids: string[]) => void;
+}) {
+  const full = ids.length >= max;
+  return (
+    <div className="divided">
+      {orderFriends(friends).map((f) => {
+        const on = ids.includes(f.id);
+        return (
+          <label key={f.id} className={`row friend-pick ${!on && full ? "muted" : ""}`}>
+            <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={36} />
+            <span className="grow">{friendLabel(f)}</span>
+            <input type="checkbox" checked={on} disabled={!on && full} aria-label={friendLabel(f)}
+              onChange={(e) => onChange(e.target.checked ? [...ids, f.id] : ids.filter((id) => id !== f.id))} />
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+/** ⚡ in the Friends row: pick up to 5 friends, then a duel or a challenge with all of them, without opening a friend's
+ *  page first. A duel starts straight away. */
+function ChallengeFriendsSheet({ friends, onClose }: { friends: FriendRow[]; onClose: () => void }) {
+  const [ids, setIDs] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const group = ids.map((id) => friends.find((f) => f.id === id)).filter((f): f is FriendRow => !!f);
+  const run = async (action: () => Promise<string | null>) => {
+    setBusy(true);
+    setError(null);
+    const failed = await action();
+    setBusy(false);
+    if (failed) setError(failed);
+    return !failed;
+  };
+  return (
+    <Sheet title="Challenge Friends" onClose={onClose}>
+      <div className="stack challenge-options" role="group" aria-label="Challenge Friends">
+        <p className="small muted">Pick up to {MAX_INVITEES} friends for one duel or challenge.</p>
+        <FriendPickList friends={friends} ids={ids} max={MAX_INVITEES} onChange={setIDs} />
+        <ChallengeChoices group={group} busy={busy} run={run} onStarted={onClose} onCancel={onClose} />
+        {error && <p className="error small center" role="alert">{error}</p>}
+      </div>
+    </Sheet>
+  );
+}
+
 /** ⚙ in Challenge Friend: how the duels and challenges you start are played, for everyone in them. Separate from your
  *  flashcard settings; saved with your account. */
 function ChallengeSettingsSheet({ onClose }: { onClose: () => void }) {
@@ -510,24 +587,11 @@ function FriendPickerSheet({ friends, chosen, max, onDone, onClose }: {
   friends: FriendRow[]; chosen: string[]; max: number; onDone: (ids: string[]) => void; onClose: () => void;
 }) {
   const [ids, setIDs] = useState(chosen);
-  const full = ids.length >= max;
   return (
     <Sheet title="Add Friends" onClose={onClose} trailing={<Button compact kind="prominent" onClick={() => onDone(ids)}>Done</Button>}>
       <div className="stack">
         <p className="small muted">Up to {max + 1} friends in one duel or challenge.</p>
-        <div className="divided">
-          {orderFriends(friends).map((f) => {
-            const on = ids.includes(f.id);
-            return (
-              <label key={f.id} className={`row friend-pick ${!on && full ? "muted" : ""}`}>
-                <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={36} />
-                <span className="grow">{friendLabel(f)}</span>
-                <input type="checkbox" checked={on} disabled={!on && full} aria-label={friendLabel(f)}
-                  onChange={(e) => setIDs((now) => e.target.checked ? [...now, f.id] : now.filter((id) => id !== f.id))} />
-              </label>
-            );
-          })}
-        </div>
+        <FriendPickList friends={friends} ids={ids} max={max} onChange={setIDs} />
       </div>
     </Sheet>
   );

@@ -1863,6 +1863,34 @@ try {
     await page.getByRole("alertdialog", { name: "Leave the Duel?" }).getByRole("button", { name: "Leave" }).click();
     await page.locator(".duel-screen").waitFor({ state: "detached" });
     check(challengeCalls.some((c) => c.fn === "submit_duel"), "leaving sends the score");
+    // ⚡ Challenge Friends in the Friends row (before Friend Requests and +): pick friends, then a duel or challenge.
+    await page.goto("http://localhost:4173/#profile");
+    await page.reload();
+    await page.getByRole("button", { name: "Challenge Friends" }).waitFor();
+    const row = page.locator(".friends-row > .friend");
+    const rowLabels = await row.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    check(rowLabels[0] === "Challenge Friends" && /^Friend Requests/.test(rowLabels[1] ?? "") && rowLabels[2] === "Add Friend",
+      "⚡ Challenge Friends sits in the Friends row before Friend Requests and +");
+    await page.screenshot({ path: "screenshots/friends-row-phone.png" });
+    await page.getByRole("button", { name: "Challenge Friends" }).click();
+    const pickSheet = page.getByRole("dialog", { name: "Challenge Friends" });
+    const duelChoice = pickSheet.getByRole("button", { name: /^Flashcard Duel/ });
+    check(await duelChoice.isDisabled() && await pickSheet.getByRole("button", { name: /^3-Day Challenge/ }).isDisabled(),
+      "the choices stay faded until a friend is picked");
+    await pickSheet.getByRole("checkbox", { name: "Minji" }).check();
+    await pickSheet.getByRole("checkbox", { name: "Jin" }).check();
+    check(await duelChoice.isDisabled() && await pickSheet.getByText("Finish your current duel with them first.").isVisible(),
+      "the same group's open duel blocks a new one");
+    await page.screenshot({ path: "screenshots/challenge-friends-sheet-phone.png" });
+    await pickSheet.getByRole("checkbox", { name: "Jin" }).uncheck();
+    await duelChoice.click();
+    await page.locator(".duel-screen").waitFor();
+    const quick = challengeCalls.filter((c) => c.fn === "start_challenge").at(-1);
+    check(quick?.p_kind === "duel" && JSON.stringify(quick.p_friends) === JSON.stringify([FRIEND]),
+      "Challenge Friends starts a duel with the friends picked, straight away");
+    await page.getByRole("button", { name: "Leave Duel" }).click();
+    await page.getByRole("alertdialog", { name: "Leave the Duel?" }).getByRole("button", { name: "Leave" }).click();
+    await page.locator(".duel-screen").waitFor({ state: "detached" });
     FRIENDS = [];
     CHALLENGES = [];
     db.profiles = db.profiles.map((r) => { const { challenge_settings: _, ...rest } = r; return rest; });
