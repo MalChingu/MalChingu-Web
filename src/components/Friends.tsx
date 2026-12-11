@@ -609,10 +609,8 @@ function ChallengeLine({ challenge: c, busy, run, onOpen }: {
       <Icon name="trash" size={18} />
     </button>
   );
-  /** Until everyone has played, anyone in a duel can cancel it: it's gone for everyone and isn't counted. */
-  const cancel = (
-    <button type="button" className="link small" disabled={busy} onClick={() => setConfirmCancel(true)}>Cancel Duel</button>
-  );
+  /** Until everyone has played, anyone in a duel can cancel it: it's gone for everyone and isn't counted. An icon (✕). */
+  const cancel = <RoundButton icon="x" tint="glass" size={36} label="Cancel Duel" disabled={busy} onClick={() => setConfirmCancel(true)} />;
   let status: string;
   let actions: ReactNode = null;
   if (c.kind === "duel") {
@@ -626,7 +624,7 @@ function ChallengeLine({ challenge: c, busy, run, onOpen }: {
       actions = (
         <span className="row">
           {cancel}
-          {playable && <Button kind="prominent" icon="play" compact disabled={busy} onClick={() => store.playDuel(c)}>Play Duel</Button>}
+          {playable && <RoundButton icon="bolt" tint="accent" size={36} label="Play Duel" disabled={busy} onClick={() => store.playDuel(c)} />}
         </span>
       );
     } else if (!duelFinished(c)) {
@@ -640,7 +638,8 @@ function ChallengeLine({ challenge: c, busy, run, onOpen }: {
     const waiting = namesLine(others.filter((p) => !p.accepted).map(playerName));
     if (iHost) {
       status = `Waiting for ${waiting} to accept.`;
-      actions = remove("Cancel");
+      actions = <RoundButton icon="x" tint="glass" size={36} label="Cancel Challenge" disabled={busy}
+        onClick={() => run(() => store.removeChallenge(c.id))} />;
     } else if (me?.accepted) {
       status = `You're in. Waiting for ${waiting} to accept.`;
       actions = remove("Leave");

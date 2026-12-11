@@ -248,9 +248,11 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     card), a thin divider between rows, like Mail's. One of each kind per group of players: starting a new one deletes
     the last one of that kind for that group. A row: the icon, the title (Flashcard Duel, or "3-Day", "7-Day" or
     "14-Day Challenge"), for a group "With Ana and Ben", then the status in grey ("Ana 9 · You 7 · Ben 5 · Ana wins"; a
-    group lists the best first). Its buttons (Cancel Duel, Play Duel; Decline, Accept; Cancel; Leave) go on their own
-    line under it, on the right, so the status keeps the row's width on a phone;
-  - **Cancel Duel** (a text button) on any duel not everyone has played, for every player. It asks first ("Cancel the
+    group lists the best first). Its buttons go on the right, under the status when it needs the row's width. Cancel
+    and Play are round icon buttons, never text: ✕ in glass (Cancel Duel, Cancel Challenge) and the duel's ⚡ in purple
+    (Play Duel), each named for screen readers and with a tooltip on the web and Mac. Decline, Accept and Leave stay
+    text;
+  - **Cancel Duel** (✕) on any duel not everyone has played, for every player. It asks first ("Cancel the
     Duel?", "It's deleted for both of you / everyone and doesn't count in your record", Cancel Duel / Keep);
   - a duel set up by a newer app than yours says "Update Korimal to play this duel." and has no Play Duel;
   - Challenge Friend (purple). It opens, from the top: **With**, a small-caps label then a chip per player (picture
