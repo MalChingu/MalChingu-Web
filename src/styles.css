@@ -909,6 +909,15 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .friend-page .level-tag { margin-top: 4px; }
 .friend-page-name { font-size: 1.4rem; font-weight: 700; margin-top: 6px; }
 .button-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Continue in Claude / ChatGPT: side by side; where too narrow for the full labels, logo + "Continue". */
+.continue-in { container-type: inline-size; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.continue-in .button { justify-content: center; gap: 8px; white-space: nowrap; min-width: 0; }
+.continue-in .assistant-logo { flex: none; }
+.continue-in .continue-short { display: none; }
+@container (max-width: 400px) {
+  .continue-in .continue-long { display: none; }
+  .continue-in .continue-short { display: inline; }
+}
 .stack.tiny-gap { gap: 2px; }
 /* The latest duel and challenge: a plain list (no card), a line between rows, like a mail app's. */
 .challenge-list { border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
