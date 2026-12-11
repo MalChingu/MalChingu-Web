@@ -612,28 +612,28 @@ try {
       // AI translation (the translate function) comes before the browser's translator, here with none at all (Safari,
       // Firefox): the translation, then the dictionary form, the note and the "AI translation" label.
       TRANSLATE_AI = {
-        "ko>냉장고에서": { translation: "from the fridge", korean: null, dictionaryForm: "냉장고", dictionaryMeaning: "refrigerator",
+        "ko>주차장에서": { translation: "from the parking lot", korean: null, dictionaryForm: "주차장", dictionaryMeaning: "parking lot",
           note: "-에서 marks where something comes from." },
-        "en>refrigerator": { translation: "냉장고", korean: "냉장고", dictionaryForm: null, dictionaryMeaning: null, note: null },
-        "en>naengjanggo": { translation: "refrigerator", korean: "냉장고", dictionaryForm: null, dictionaryMeaning: null, note: null },
+        "en>parking lot": { translation: "주차장", korean: "주차장", dictionaryForm: null, dictionaryMeaning: null, note: null },
+        "en>juchajang": { translation: "parking lot", korean: "주차장", dictionaryForm: null, dictionaryMeaning: null, note: null },
       };
-      await translate("냉장고에서");
-      await card.locator(".translate-out", { hasText: "from the fridge" }).waitFor({ timeout: 5000 });
+      await translate("주차장에서");
+      await card.locator(".translate-out", { hasText: "from the parking lot" }).waitFor({ timeout: 5000 });
       const extras = card.locator(".ai-extras");
-      check((await extras.innerText()).includes("Dictionary form: 냉장고 · refrigerator") && (await extras.innerText()).includes("-에서 marks")
+      check((await extras.innerText()).includes("Dictionary form: 주차장 · parking lot") && (await extras.innerText()).includes("-에서 marks")
         && await extras.locator(".ai-label", { hasText: "AI translation" }).isVisible(),
         "AI translation: the translation, dictionary form, note and AI label, with no browser translator");
       await card.screenshot({ path: "screenshots/translate-ai.png" });
-      await translate("refrigerator");
-      await card.locator(".translate-out", { hasText: "냉장고" }).waitFor({ timeout: 5000 });
+      await translate("parking lot");
+      await card.locator(".translate-out", { hasText: "주차장" }).waitFor({ timeout: 5000 });
       check(await direction() === "English", "AI translation: English → Korean");
       await field.fill("");
-      await translate("naengjanggo");
-      await card.locator(".translate-out", { hasText: "refrigerator" }).waitFor({ timeout: 5000 });
-      check(await direction() === "Korean" && await card.locator(".translate-read strong").innerText() === "냉장고"
-        && await card.locator(".translate-read .muted").innerText() === "naengjanggo",
-        "AI translation: romanized Korean it reads (naengjanggo) shows as 냉장고 with its English");
-      await translate("수박");
+      await translate("juchajang");
+      await card.locator(".translate-out", { hasText: "parking lot" }).waitFor({ timeout: 5000 });
+      check(await direction() === "Korean" && await card.locator(".translate-read strong").innerText() === "주차장"
+        && await card.locator(".translate-read .muted").innerText() === "juchajang",
+        "AI translation: romanized Korean it reads (juchajang) shows as 주차장 with its English");
+      await translate("참외");
       await card.locator(".translate-results", { hasText: "Couldn't translate this right now" }).waitFor({ timeout: 5000 });
       check(true, "AI translation unavailable and no browser translator: says it couldn't translate right now");
       TRANSLATE_AI = null;
@@ -1841,8 +1841,8 @@ try {
   {
     const day = db.guide_sessions[0];
     const notes = day.grammar_notes;
-    day.grammar_notes = "- **냉장고에서** 우유를 꺼냈어요.";
-    TRANSLATE_AI = { "ko>냉장고에서": { translation: "from the fridge", korean: null, dictionaryForm: "냉장고", dictionaryMeaning: "refrigerator", note: null } };
+    day.grammar_notes = "- **주차장에서** 우유를 꺼냈어요.";
+    TRANSLATE_AI = { "ko>주차장에서": { translation: "from the parking lot", korean: null, dictionaryForm: "주차장", dictionaryMeaning: "parking lot", note: null } };
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
     await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
@@ -1851,16 +1851,16 @@ try {
     await page.getByRole("button", { name: /Travel Basics/ }).click();
     await page.locator(".section-toggle", { hasText: "Notes" }).first().click();
     // Hovering shows the pop-up; a click keeps it open.
-    await page.locator(".note-key", { hasText: "냉장고에서" }).first().hover();
+    await page.locator(".note-key", { hasText: "주차장에서" }).first().hover();
     await page.locator("#gloss-tip").waitFor({ timeout: 5000 });
-    await page.locator(".note-key", { hasText: "냉장고에서" }).first().click();
+    await page.locator(".note-key", { hasText: "주차장에서" }).first().click();
     const before = translateCalls.length;
     await page.locator("#gloss-tip .gloss-translate").click();
     await page.locator("#gloss-tip .ai-label").waitFor({ timeout: 5000 });
     await page.screenshot({ path: "screenshots/gloss-tip-ai.png" });
     const sent = translateCalls[before];
-    check(sent?.text === "냉장고에서" && sent?.context === "냉장고에서 우유를 꺼냈어요."
-      && (await page.locator("#gloss-tip").innerText()).includes("from the fridge"),
+    check(sent?.text === "주차장에서" && sent?.context === "주차장에서 우유를 꺼냈어요."
+      && (await page.locator("#gloss-tip").innerText()).includes("from the parking lot"),
       `word pop-up: Translate asks the AI with the note line as context (${JSON.stringify(sent)}), and shows the AI label`);
     day.grammar_notes = notes;
     TRANSLATE_AI = null;

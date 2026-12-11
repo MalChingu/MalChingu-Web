@@ -159,7 +159,7 @@ describe("English for past and present forms (shared cases)", () => {
   });
   it("gives every built-in verb and adjective a past and present", () => {
     const conjugated = BUILT_IN.filter((w) => w.pos === "verb" || w.pos === "adjective");
-    expect(conjugated.length).toBe(137);
+    expect(conjugated.length).toBe(325);
     for (const w of conjugated) {
       expect(acceptedForForm(w, "past").length, w.hangul).toBeGreaterThan(0);
       expect(acceptedForForm(w, "present").length, w.hangul).toBeGreaterThan(0);
