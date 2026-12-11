@@ -28,11 +28,15 @@ const Recognizer = (): (new () => Recognition) | undefined => {
 
 export type Heard = { said: string[]; error?: string };
 
+/** Set once the browser has said it can't take expected answers (Chrome's online recogniser: "phrases-not-supported",
+ *  which ends listening at once): from then on it isn't told. */
+let phrasesRefused = false;
+
 /** Tells the recogniser which answers to expect, where the browser can be told (Chrome's contextual phrases); it
  *  then hears them more readily. Elsewhere it does nothing. */
 function expect(recognition: Recognition, expected: string[]) {
   const Phrase = (window as unknown as { SpeechRecognitionPhrase?: new (phrase: string, boost: number) => unknown }).SpeechRecognitionPhrase;
-  if (!Phrase || !("phrases" in recognition) || expected.length === 0) return;
+  if (phrasesRefused || !Phrase || !("phrases" in recognition) || expected.length === 0) return;
   try {
     recognition.phrases = expected.map((p) => new Phrase(p, 5));
   } catch {
@@ -46,17 +50,20 @@ const canRecord = () => typeof navigator !== "undefined" && !!navigator.mediaDev
 /** Whether there's a microphone button: the browser's recogniser, or (for answers sent to Whisper) recording. */
 export const canListen = (whisper = false) => Recognizer() !== undefined || (whisper && canRecord());
 
-/** The browser's own recogniser, once. */
+/** The browser's own recogniser, once. If it refuses the expected answers, it starts again without them. */
 function recognise(lang: "ko-KR" | "en-US", expected: string[]): { heard: Promise<Heard>; stop: () => void } {
   const R = Recognizer();
   if (!R) return { heard: Promise.resolve({ said: [], error: "unsupported" }), stop: () => {} };
-  const recognition = new R();
-  recognition.lang = lang;
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 5;
-  recognition.continuous = false;
-  expect(recognition, expected);
-  const heard = new Promise<Heard>((resolve) => {
+  let current: Recognition | null = null;
+  let stopped = false;
+  const once = (): Promise<Heard> => new Promise<Heard>((resolve) => {
+    const recognition = new R();
+    current = recognition;
+    recognition.lang = lang;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 5;
+    recognition.continuous = false;
+    expect(recognition, expected);
     let said: string[] = [];
     let error: string | undefined;
     recognition.onresult = (event) => {
@@ -65,19 +72,26 @@ function recognise(lang: "ko-KR" | "en-US", expected: string[]): { heard: Promis
     };
     recognition.onerror = (event) => { error = event.error; };
     recognition.onend = () => resolve({ said, error });
+    try {
+      recognition.start();
+    } catch {
+      resolve({ said: [], error: "busy" });
+    }
   });
-  try {
-    recognition.start();
-  } catch {
-    return { heard: Promise.resolve({ said: [], error: "busy" }), stop: () => {} };
-  }
-  return { heard, stop: () => recognition.stop() };
+  const heard = (async () => {
+    const first = await once();
+    if (first.error !== "phrases-not-supported" || stopped) return first;
+    phrasesRefused = true;
+    return await once();
+  })();
+  return { heard, stop: () => { stopped = true; current?.stop(); } };
 }
 
 type Recording = { audio: Blob | null; speech: boolean; error?: string };
 
-/** Records until the answer is over (see SpeechGate) or `stop`. `audio` is null when nothing was recorded. */
-function record(): { done: Promise<Recording>; stop: () => void } {
+/** Records until the answer is over (see SpeechGate) or `stop`. `audio` is null when nothing was recorded.
+ *  `context` is made in the tap itself: Safari only lets sound be measured from one made then. */
+function record(context: AudioContext | null): { done: Promise<Recording>; stop: () => void } {
   let stopNow = () => {};
   let stopped = false;
   const done = (async (): Promise<Recording> => {
@@ -85,6 +99,7 @@ function record(): { done: Promise<Recording>; stop: () => void } {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch (e) {
+      void context?.close();
       return { audio: null, speech: false, error: (e as DOMException)?.name === "NotAllowedError" ? "not-allowed" : "audio-capture" };
     }
     const type = ["audio/webm", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported?.(t)) ?? "";
@@ -92,11 +107,20 @@ function record(): { done: Promise<Recording>; stop: () => void } {
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
     const gate = new SpeechGate();
-    const context = new AudioContext();
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 1024;
-    context.createMediaStreamSource(stream).connect(analyser);
-    const samples = new Float32Array(analyser.fftSize);
+    // Where sound can't be measured (no AudioContext, or one the browser keeps paused), the levels read as silence:
+    // the answer then ends after NO_SPEECH_MS and is sent all the same (see listenOnce).
+    let analyser: AnalyserNode | null = null;
+    try {
+      if (context) {
+        await context.resume().catch(() => {});
+        analyser = context.createAnalyser();
+        analyser.fftSize = 1024;
+        context.createMediaStreamSource(stream).connect(analyser);
+      }
+    } catch {
+      analyser = null;
+    }
+    const samples = new Float32Array(1024);
     const started = performance.now();
     return await new Promise<Recording>((resolve) => {
       let finished = false;
@@ -107,7 +131,7 @@ function record(): { done: Promise<Recording>; stop: () => void } {
         window.clearInterval(timer);
         recorder.onstop = () => {
           stream.getTracks().forEach((t) => t.stop());
-          void context.close();
+          void context?.close();
           const mime = (recorder.mimeType || type || "audio/webm").split(";")[0];
           resolve({ audio: chunks.length ? new Blob(chunks, { type: mime }) : null, speech: gate.heardSpeech });
         };
@@ -116,9 +140,11 @@ function record(): { done: Promise<Recording>; stop: () => void } {
       stopNow = finish;
       if (stopped) { recorder.start(); finish(); return; }
       timer = window.setInterval(() => {
-        analyser.getFloatTimeDomainData(samples);
         let sum = 0;
-        for (const v of samples) sum += v * v;
+        if (analyser && context?.state === "running") {
+          analyser.getFloatTimeDomainData(samples);
+          for (const v of samples) sum += v * v;
+        }
         if (gate.feed(Math.sqrt(sum / samples.length), performance.now() - started)) finish();
       }, 100);
       recorder.start();
@@ -155,13 +181,22 @@ async function transcribe(audio: Blob, expected: string[]): Promise<string[] | n
 export function listenOnce(lang: "ko-KR" | "en-US", expected: string[] = [], whisper = false): { heard: Promise<Heard>; stop: () => void } {
   if (!whisper || !canRecord()) return recognise(lang, expected);
   const browser = Recognizer() ? recognise(lang, expected) : null;
-  const recording = record();
+  let context: AudioContext | null = null;
+  try {
+    context = new AudioContext();
+  } catch {
+    context = null;
+  }
+  const recording = record(context);
   const heard = (async (): Promise<Heard> => {
     const rec = await recording.done;
     // A recording that couldn't start (no permission, no microphone) leaves the browser's recogniser to finish alone.
     if (!rec.error) browser?.stop();
     const own = browser ? await browser.heard : { said: [] as string[] };
-    if (!rec.audio || !rec.speech) {
+    // Nothing recorded, or the browser heard it and the recording didn't pick up speech: the browser's guesses.
+    // When neither heard speech, the recording is still sent (a quiet microphone): Whisper's text for silence is
+    // dropped by the transcribe function.
+    if (!rec.audio || (!rec.speech && own.said.length)) {
       return own.said.length ? own : { said: [], error: rec.error ?? own.error };
     }
     const whispered = await transcribe(rec.audio, expected);

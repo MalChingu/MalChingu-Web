@@ -1867,6 +1867,50 @@ try {
     await context.close();
   }
 
+  // Chrome's online recogniser refuses expected answers ("phrases-not-supported", ending at once): the microphone
+  // listens again without them, and later taps don't send them.
+  {
+    const day = db.guide_sessions[0];
+    day.self_check = [{ question: "지금 집__ 있어요.", answer: "에: 집에 있어요." }];
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    await context.addInitScript(() => {
+      window.__starts = [];
+      window.SpeechRecognitionPhrase = class { constructor(phrase, boost) { this.phrase = phrase; this.boost = boost; } };
+      class FakeRecognition {
+        phrases = [];
+        start() {
+          const refused = this.phrases.length > 0;
+          window.__starts.push(refused ? "phrases" : "plain");
+          setTimeout(() => {
+            if (refused) this.onerror?.({ error: "phrases-not-supported" });
+            else this.onresult?.({ results: [[{ transcript: window.__say ?? "" }]] });
+            this.onend?.();
+          }, 50);
+        }
+        stop() { this.onend?.(); }
+      }
+      window.SpeechRecognition = FakeRecognition;
+      window.webkitSpeechRecognition = FakeRecognition;
+      // No microphone to record from: the recogniser alone.
+      navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("none", "NotFoundError"); };
+    });
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    await page.getByRole("button", { name: "Check Yourself · 1" }).click();
+    await page.evaluate(() => { window.__say = "집에 있어요"; });
+    await page.getByRole("button", { name: "Say Your Answer" }).click();
+    await page.locator(".check-said.good").waitFor({ timeout: 5000 });
+    await page.getByRole("button", { name: "Say Your Answer" }).click();
+    await page.waitForFunction(() => window.__starts.length === 3);
+    const starts = await page.evaluate(() => window.__starts);
+    check(JSON.stringify(starts) === JSON.stringify(["phrases", "plain", "plain"]),
+      `a recogniser that refuses expected answers listens again without them, and isn't sent them again (${starts})`);
+    await context.close();
+  }
+
   // Check Yourself: saying the answer to a fill-in-the-blank question with a labelled answer ("에: 집에 있어요.").
   {
     const day = db.guide_sessions[0];
