@@ -842,7 +842,26 @@ try {
     await audit("Guides", "guides"); await width("Guides");
     await page.getByRole("button", { name: "Create Guide" }).click();
     await audit("Create Guide sheet", "create-guide");
-    check(await page.getByRole("button", { name: "Continue in Claude" }).count() === 0, `${scheme}: no Continue in Claude button on the web`);
+    {
+      const claude = page.getByRole("button", { name: "Continue in Claude" });
+      const gpt = page.getByRole("button", { name: "Continue in ChatGPT" });
+      const [cb, gb] = [await claude.boundingBox(), await gpt.boundingBox()];
+      check(!!cb && !!gb && Math.abs(cb.y - gb.y) < 1 && gb.x > cb.x, `${scheme}: Continue in Claude and ChatGPT sit side by side`);
+      check(await claude.locator("svg.assistant-logo").count() === 1 && await gpt.locator("svg.assistant-logo").count() === 1,
+        `${scheme}: each Continue button has its app's logo`);
+      const label = async (b) => (await b.evaluate((el) => [...el.querySelectorAll("span")].filter((x) => getComputedStyle(x).display !== "none").map((x) => x.textContent).join("")));
+      const wide = (page.viewportSize()?.width ?? 0) > 600;
+      check(await label(claude) === (wide ? "Continue in Claude" : "Continue"), `${scheme}: the Continue label fits the width (${await label(claude)})`);
+      const fits = await claude.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+      check(fits, `${scheme}: the Continue label isn't cut off`);
+      if (process.env.SHOTS) await page.locator(".continue-in").screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-wide.png` });
+      const before = page.viewportSize();
+      await page.setViewportSize({ width: 360, height: 780 });
+      check(await label(claude) === "Continue" && await label(gpt) === "Continue", `${scheme}: on a small phone each reads logo + Continue`);
+      check(Math.abs((await claude.boundingBox()).y - (await gpt.boundingBox()).y) < 1, `${scheme}: still side by side on a small phone`);
+      if (process.env.SHOTS) await page.locator(".continue-in").screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-narrow.png` });
+      if (before) await page.setViewportSize(before);
+    }
     check(await page.locator("textarea[aria-label='Focus']").getAttribute("rows") === "3", `${scheme}: focus box is three lines`);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /Travel Basics/ }).click();

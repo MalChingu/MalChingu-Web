@@ -1,3 +1,4 @@
+import { ContinueIn } from "../components/ContinueIn";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { guideRequest } from "../core/guideRequest";
 import type { GuideSessionRow, StudyGuideRow, Word } from "../core/models";
@@ -421,10 +422,11 @@ function CreateGuide({ onClose }: { onClose: () => void }) {
       <Card>
         <SectionTitle>Request</SectionTitle>
         <p>{request}</p>
-        <Button kind="prominent" icon={copied ? "check" : "copy"} full large onClick={() => { copyText(request); setCopied(true); }}>
+        <ContinueIn request={request} onCopied={() => setCopied(true)} />
+        <Button icon={copied ? "check" : "copy"} full large onClick={() => { copyText(request); setCopied(true); }}>
           {copied ? "Request Copied" : "Copy Request"}
         </Button>
-        <p className="small muted">Paste it into a Claude chat, attach your PDFs, screenshots or notes if you have any, then send. Claude sets the level from your stats. When it says the guide is saved, come back here.</p>
+        <p className="small muted">Continue in Claude or ChatGPT, or paste it into a chat yourself. Attach your PDFs, screenshots or notes if you have any, then send. Claude sets the level from your stats. When it says the guide is saved, come back here.</p>
       </Card>
     </Sheet>
   );
