@@ -914,9 +914,12 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .friend-switcher { padding: 4px 2px 8px; }
 .friend.current .friend-picture { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 .friend.current .friend-caption { color: var(--accent); font-weight: 700; }
-.challenge-line { display: flex; align-items: center; gap: 12px; }
+.challenge-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.challenge-line > .grow, .challenge-line > .challenge-open { flex: 1 1 210px; min-width: 0; }
+/* Its buttons sit at the right; on a narrow screen they drop to their own line under the text, still on the right. */
+.challenge-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 /* A played duel's row opens its review: the whole row is the button. */
-.challenge-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none;
+.challenge-open { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none;
   color: inherit; font: inherit; text-align: left; cursor: pointer; }
 /* Your record with a friend: two plain columns under their level, not a card. */
 .friend-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: center; padding: 0 0 4px; }
@@ -938,6 +941,17 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .challenge-option:disabled { cursor: default; }
 .challenge-option:disabled > * { opacity: 0.55; }
 .challenge-option:not(:disabled):hover { border-color: var(--accent); }
+/* Challenge Friend: who's in it (this friend, plus any added), and ⚙ on the left of Cancel, on one row. */
+.challenge-with { display: flex; flex-direction: column; gap: 6px; }
+.challenge-with-people { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.with-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px;
+  background: var(--glass-strong); border: 1px solid var(--glass-border); font-weight: 600; font-size: 0.92rem; }
+.with-chip-remove { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: -4px;
+  border: 0; border-radius: 50%; background: var(--divider); color: var(--text-2); cursor: pointer; padding: 0; }
+.challenge-bottom { display: flex; align-items: center; gap: 10px; }
+.challenge-bottom .round-button { flex: none; }
+.friend-pick { gap: 12px; padding: 10px 2px; cursor: pointer; }
+.friend-pick input { width: 20px; height: 20px; accent-color: var(--accent); }
 .search-result { gap: 12px; }
 .username-field { display: flex; align-items: center; gap: 2px; height: 48px; padding: 0 18px; border-radius: 999px;
   border: 1px solid var(--divider); background: var(--field); font-size: 1.1rem; }

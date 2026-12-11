@@ -1,4 +1,5 @@
-// Friends: usernames, friend requests and the two challenges (a Flashcard Duel and a 7-Day Challenge).
+// Friends: usernames, friend requests and the two kinds of challenge (a Flashcard Duel and a Day Challenge), with one
+// friend or several.
 // The rules here are shared with the iPhone/Mac app (Shared/Friends.swift) and the Android app (core/Friends.kt);
 // friends.cases.json checks that all three agree.
 
@@ -20,7 +21,9 @@ export interface FriendRow {
   created_at: string;
 }
 
-/** A row of `my_challenges()`. Duel: `their_score` only once both have played. Week: both sides' answers in its 7 days. */
+/** A row of `my_challenges()`. `friend_*`, `their_*` and `sent` are about the first other player (host first), as
+ *  before groups; `players` lists everyone. Duel: others' scores only once everyone has played. Challenge: everyone's
+ *  answers in its days. */
 export interface ChallengeRow {
   id: string;
   kind: "duel" | "week";
@@ -46,6 +49,26 @@ export interface ChallengeRow {
   /** Duel: your answers once you've played, theirs once both have. */
   my_answers?: DuelAnswer[] | null;
   their_answers?: DuelAnswer[] | null;
+  /** Everyone in it, host first (missing from an older server). */
+  players?: ChallengePlayer[];
+  /** The rules it's played by, copied from the host's settings when it started (see core/challengeSettings). */
+  settings?: Record<string, unknown> | null;
+}
+
+/** One player of a duel or challenge. Others' `score` and `answers` only once everyone has played a duel. */
+export interface ChallengePlayer {
+  user_id: string;
+  me: boolean;
+  host: boolean;
+  name: string | null;
+  username: string | null;
+  avatar: string | null;
+  accepted: boolean;
+  done: boolean;
+  score: number | null;
+  answers?: DuelAnswer[] | null;
+  correct: number;
+  total: number;
 }
 
 /** One card of a duel as played: the word, what was typed (empty for "I don't know") and whether it was right. */
@@ -110,10 +133,49 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
 
-/** Where a 7-Day Challenge is on `today`: running with days left (today counts), or finished. */
-export function weekStatus(endDay: string, today: string): { kind: "running"; daysLeft: number } | { kind: "finished" } {
+/** Where a challenge of `days` days (3, 7 or 14) is on `today`: running with days left (today counts), or finished. */
+export function weekStatus(endDay: string, today: string, days = 7): { kind: "running"; daysLeft: number } | { kind: "finished" } {
   const left = daysBetween(today, endDay) + 1;
-  return left > 0 ? { kind: "running", daysLeft: Math.min(left, 7) } : { kind: "finished" };
+  return left > 0 ? { kind: "running", daysLeft: Math.min(left, days) } : { kind: "finished" };
+}
+
+/** A challenge's length in days: from its settings, else from its start and end, else 7. */
+export function challengeDays(c: Pick<ChallengeRow, "settings" | "start_day" | "end_day">): number {
+  const days = c.settings?.days;
+  if (typeof days === "number" && days > 0) return days;
+  return c.start_day && c.end_day ? daysBetween(c.start_day, c.end_day) + 1 : 7;
+}
+
+/** Places in a duel: 1 + how many scored higher, so equal scores share a place ([4, 4, 3] → [1, 1, 3]). */
+export const duelPlaces = (scores: number[]): number[] => scores.map((s) => 1 + scores.filter((o) => o > s).length);
+
+/** Places in a challenge: 1 + how many got a higher share right (as weekWinner), so equal shares share a place. */
+export function weekPlaces(results: { correct: number; total: number }[]): number[] {
+  return results.map((r) => 1 + results.filter((o) => weekWinner(o.correct, o.total, r.correct, r.total) === "me").length);
+}
+
+/** Everyone in a duel or challenge, host first: `players`, or (from an older server) you and the one friend. */
+export function challengePlayers(c: ChallengeRow): ChallengePlayer[] {
+  if (c.players?.length) return c.players;
+  const me: ChallengePlayer = { user_id: "", me: true, host: c.sent, name: null, username: null, avatar: null, accepted: true,
+    done: c.my_done, score: c.my_score, answers: c.my_answers, correct: c.my_correct, total: c.my_total };
+  const them: ChallengePlayer = { user_id: c.friend_id, me: false, host: !c.sent, name: c.friend_name, username: c.friend_username,
+    avatar: c.friend_avatar, accepted: c.status === "active" || !c.sent, done: c.their_done, score: c.their_score,
+    answers: c.their_answers, correct: c.their_correct, total: c.their_total };
+  return c.sent ? [me, them] : [them, me];
+}
+
+/** Whether a friend is in a duel or challenge. */
+export const challengeIncludes = (c: ChallengeRow, userID: string | null) =>
+  !!userID && challengePlayers(c).some((p) => !p.me && p.user_id === userID);
+
+/** Whether everyone has played a duel. */
+export const duelFinished = (c: ChallengeRow) => challengePlayers(c).every((p) => p.done);
+
+/** The other players' names, for "with Ana, Ben and Cal". */
+export function namesLine(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 /** Correct out of answered, as a whole percent; null with no answers. */
@@ -133,8 +195,11 @@ export function duelWinner(mine: number, theirs: number): Winner {
 }
 
 /** Whether a challenge is waiting on you: a duel you haven't played, or a 7-Day Challenge sent to you. */
-export function challengeNeedsMe(c: Pick<ChallengeRow, "kind" | "status" | "sent" | "my_done">): boolean {
-  return c.kind === "duel" ? !c.my_done : c.status === "pending" && !c.sent;
+export function challengeNeedsMe(c: Pick<ChallengeRow, "kind" | "status" | "sent" | "my_done" | "players">): boolean {
+  if (c.kind === "duel") return !c.my_done;
+  if (c.status !== "pending") return false;
+  const me = c.players?.find((p) => p.me);
+  return me ? !me.accepted : !c.sent;
 }
 
 /** The name to show for a friend: their name, else @username, else the email a request went to. */

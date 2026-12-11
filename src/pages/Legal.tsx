@@ -24,7 +24,7 @@ const HEADING: Record<LegalKind, string> = {
 /** Signing in from the Delete Account page comes back to it (see main.tsx, if sign-in lands on the home page). */
 export const AFTER_SIGN_IN_KEY = "korimal.afterSignIn";
 const DELETE_PHRASE = "delete my account";
-const UPDATED = "Dec 9, 2026";
+const UPDATED = "Dec 11, 2026";
 const CONTACT = "atinderpaulk@rezpoint.xyz";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -71,7 +71,7 @@ function Privacy() {
           <li>Anyone signed in to Korimal can search for your username and see it with your profile picture and level. They cannot see your name or email address this way.</li>
           <li>Your friends, and people you send a friend request to, also see your display name.</li>
           <li>Nobody is shown your email address. Friends are added by username only.</li>
-          <li>In a Flashcard Duel, you and your friend see each other's score once you have both played. In a 7-Day Challenge, you each see how many answers the other got right, and how many they answered, during those 7 days. Friends do not see your words, notes, guides or other study data.</li>
+          <li>In a Flashcard Duel, everyone in it sees each other's score and answers once all have played. In a Day Challenge (3, 7 or 14 days), everyone in it sees how many answers the others got right, and how many they answered, during those days. A duel or challenge can include up to 5 friends of the person who starts it; everyone in it sees the others' name, username and picture, even if they aren't friends with each other. Friends do not see your words, notes, guides or other study data.</li>
         </ul>
         <ul>
           <li>Your username is set once and can't be changed. Names and usernames that use offensive words can't be saved.</li>

@@ -184,9 +184,12 @@ describe("flashcard hints", () => {
   });
 });
 
-import { challengeNeedsMe, daysBetween, duelWinner, isValidUsername, looksLikeEmail, normalizeUsername, orderFriends, percent,
-  pickDuelWords, recordLine, usernameBase, usernameCandidates, weekStatus, weekWinner, type FriendRow } from "../friends";
+import { challengeNeedsMe, daysBetween, duelPlaces, duelWinner, isValidUsername, looksLikeEmail, namesLine, normalizeUsername,
+  orderFriends, percent, pickDuelWords, recordLine, usernameBase, usernameCandidates, weekPlaces, weekStatus, weekWinner,
+  type FriendRow } from "../friends";
 import friendsCases from "./friends.cases.json";
+import { challengePlayable, challengeTitle, duelRulesLine, readChallengeSettings, writeChallengeSettings } from "../challengeSettings";
+import challengeCases from "./challengeSettings.cases.json";
 
 describe("friends (same cases as the iPhone and Android apps)", () => {
   it("suggests a username from a name", () => {
@@ -208,12 +211,19 @@ describe("friends (same cases as the iPhone and Android apps)", () => {
     }
     for (const c of friendsCases.duelWinner) expect(duelWinner(c.mine, c.theirs)).toBe(c.winner);
   });
+  it("places players in a group duel or challenge, ties sharing a place", () => {
+    for (const c of friendsCases.duelPlaces) expect(duelPlaces(c.scores), JSON.stringify(c)).toEqual(c.places);
+    for (const c of friendsCases.weekPlaces) {
+      expect(weekPlaces(c.results.map(([correct, total]) => ({ correct, total }))), JSON.stringify(c)).toEqual(c.places);
+    }
+    for (const c of friendsCases.names) expect(namesLine(c.names)).toBe(c.line);
+  });
   it("writes a record together", () => {
     for (const c of friendsCases.record) expect(recordLine(c.wins, c.losses, c.ties)).toBe(c.line);
   });
   it("counts a 7-Day Challenge's days left", () => {
     for (const c of friendsCases.weekStatus) {
-      const status = weekStatus(c.end, c.today);
+      const status = weekStatus(c.end, c.today, (c as { days?: number }).days);
       expect(status.kind === "running" ? status.daysLeft : null, `${c.today} → ${c.end}`).toBe(c.daysLeft);
     }
     expect(daysBetween("2026-03-07", "2026-03-09")).toBe(2);   // across a clock change
@@ -423,5 +433,19 @@ describe("note formatting (shared cases)", () => {
   it.each(noteFormatCases.backspace)("backspace in $text at $at", (c) => { expect(removeMarker(c.text, c.at)).toEqual(c.expect); });
   it.each(noteFormatCases.inline)("$style: $text ($start-$end)", (c) => {
     expect(toggleInline(c.text, c.start, c.end, c.style as InlineStyle)).toEqual(c.expect);
+  });
+});
+
+describe("challenge settings (same cases as the iPhone and Android apps)", () => {
+  it("reads and writes settings", () => {
+    for (const c of challengeCases.read) expect(readChallengeSettings(c.stored), JSON.stringify(c.stored)).toEqual(c.settings);
+    for (const c of challengeCases.write) expect(writeChallengeSettings(c.settings)).toEqual(c.stored);
+  });
+  it("knows which rules it can play by", () => {
+    for (const c of challengeCases.playable) expect(challengePlayable(c.settings), JSON.stringify(c.settings)).toBe(c.playable);
+  });
+  it("labels duels and challenges", () => {
+    for (const c of challengeCases.duelLine) expect(duelRulesLine(c.settings)).toBe(c.line);
+    for (const c of challengeCases.title) expect(challengeTitle(c.days)).toBe(c.title);
   });
 });

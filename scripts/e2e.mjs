@@ -25,6 +25,8 @@ let BLOCKS = [];
 /** my_challenges() and friend_stats(): none unless a test adds some. */
 let CHALLENGES = [];
 let STATS = [];
+/** start_challenge, cancel_duel and submit_duel calls. */
+let challengeCalls = [];
 let deleteCalls = 0;
 let TRANSLATE_AI = null;
 const translateCalls = [];
@@ -109,6 +111,35 @@ async function fakeSupabase(route) {
   if (url.pathname === "/rest/v1/rpc/remove_challenge") {
     const { p_id } = JSON.parse(route.request().postData() ?? "{}");
     CHALLENGES = CHALLENGES.filter((c) => c.id !== p_id);
+    return json(null);
+  }
+  if (url.pathname === "/rest/v1/rpc/start_challenge") {
+    // Like the real function: everyone listed (host first), the host's settings copied on.
+    const args = request.postDataJSON();
+    challengeCalls.push({ fn: "start_challenge", ...args });
+    const profile = db.profiles.find((r) => r.user_id === USER);
+    const id = `c-${challengeCalls.length}`;
+    const players = [{ user_id: USER, me: true, host: true, name: "Test Learner", username: null, avatar: null, accepted: true, done: false,
+      score: null, correct: 0, total: 0 }, ...args.p_friends.map((fid) => {
+      const f = FRIENDS.find((x) => x.user_id === fid);
+      return { user_id: fid, me: false, host: false, name: f?.name ?? null, username: f?.username ?? null, avatar: f?.avatar ?? null,
+        accepted: args.p_kind === "duel", done: false, score: null, correct: 0, total: 0 };
+    })];
+    const rules = profile?.challenge_settings ?? {};
+    const settings = args.p_kind === "duel" ? { v: 1, hints: !!rules.hints, seconds: rules.seconds ?? 0, cards: args.p_words.length }
+      : { v: 1, days: rules.days ?? 7 };
+    CHALLENGES = [{ id, kind: args.p_kind, status: args.p_kind === "duel" ? "active" : "pending", sent: true, friend_id: args.p_friends[0],
+      friend_username: players[1].username, friend_name: players[1].name, friend_avatar: players[1].avatar, words: args.p_words,
+      start_day: null, end_day: null, my_score: null, their_score: null, my_done: false, their_done: false, my_correct: 0, my_total: 0,
+      their_correct: 0, their_total: 0, created_at: new Date().toISOString(), players, settings }, ...CHALLENGES];
+    return json(id);
+  }
+  if (url.pathname === "/rest/v1/rpc/cancel_duel" || url.pathname === "/rest/v1/rpc/submit_duel") {
+    const args = request.postDataJSON();
+    challengeCalls.push({ fn: url.pathname.split("/").pop(), ...args });
+    if (url.pathname.endsWith("cancel_duel")) CHALLENGES = CHALLENGES.filter((c) => c.id !== args.p_id);
+    else CHALLENGES = CHALLENGES.map((c) => c.id === args.p_id ? { ...c, my_done: true, my_score: args.p_score,
+      players: c.players?.map((p) => p.me ? { ...p, done: true, score: args.p_score, answers: args.p_answers } : p) } : c);
     return json(null);
   }
   if (url.pathname === "/rest/v1/rpc/my_blocks") return json(BLOCKS);
@@ -1742,6 +1773,99 @@ try {
     FRIENDS = [];
     CHALLENGES = [];
     STATS = [];
+    await context.close();
+  }
+
+  // Challenge Friend: ⚙ beside Cancel opens Challenge Settings (saved with the account, not the flashcard settings);
+  // + Add Friends makes it a group; a group duel's standings; Cancel Duel; a duel by newer rules asks for an update.
+  {
+    const JIN = "99999999-9999-4999-8999-999999999987";
+    FRIENDS = [{ id: "99999999-9999-4999-8999-999999999990", user_id: FRIEND, direction: "outgoing", status: "accepted", username: "minji",
+      name: "Minji", avatar: "Rocket", level: "beginner", email: null, created_at: stamp },
+    { id: "99999999-9999-4999-8999-999999999988", user_id: JIN, direction: "incoming", status: "accepted",
+      username: "jin", name: "Jin", avatar: "Chess", level: "beginner", email: null, created_at: stamp }];
+    const player = (user_id, name, extra) => ({ user_id, me: user_id === USER, host: false, name, username: name?.toLowerCase() ?? null,
+      avatar: null, accepted: true, done: true, score: null, correct: 0, total: 0, ...extra });
+    const base = { status: "active", friend_username: "minji", friend_name: "Minji", friend_avatar: "Rocket", friend_id: FRIEND, start_day: null,
+      end_day: null, my_correct: 0, my_total: 0, their_correct: 0, their_total: 0, words: ["b-가다", "b-오다", "b-먹다"] };
+    CHALLENGES = [
+      { ...base, id: "g1", kind: "duel", sent: false, my_score: 2, their_score: 3, my_done: true, their_done: true, created_at: "2026-12-01T00:00:00Z",
+        players: [player(FRIEND, "Minji", { host: true, score: 3 }), player(USER, "Test Learner", { score: 2 }), player(JIN, "Jin", { score: 3 })],
+        settings: { v: 1, cards: 3 } },
+      { ...base, id: "u1", kind: "duel", sent: false, my_score: null, their_score: null, my_done: false, their_done: true, created_at: "2026-12-02T00:00:00Z",
+        players: [player(FRIEND, "Minji", { host: true }), player(USER, "Test Learner", { done: false })], settings: { v: 1, cards: 3 } },
+      { ...base, id: "n1", kind: "duel", sent: false, my_score: null, their_score: null, my_done: false, their_done: false, created_at: "2026-12-03T00:00:00Z",
+        players: [player(FRIEND, "Minji", { host: true, done: false }), player(USER, "Test Learner", { done: false }), player(JIN, "Jin", { done: false })],
+        settings: { v: 2, cards: 3, sudden_death: true } },
+    ];
+    challengeCalls = [];
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#profile");
+    await page.locator('.friends-scroll .friend[aria-label^="Minji"]').click();
+    const friendPage = pageTitled(page, "Minji");
+    await friendPage.waitFor();
+    const group = friendPage.locator(".challenge-line", { hasText: "Minji 3 · Jin 3 · You 2" });
+    check(await group.getByText("With Minji and Jin").isVisible() && await group.getByText(/Minji and Jin tie for first/).isVisible(),
+      "a group duel shows who's in it and everyone's score, best first, ties sharing first");
+    const newer = friendPage.locator(".challenge-line", { hasText: "Update Korimal to play this duel." });
+    check(await newer.count() === 1 && await newer.getByRole("button", { name: "Play Duel" }).count() === 0,
+      "a duel by rules this app doesn't know asks for an update instead of Play Duel");
+    await page.screenshot({ path: "screenshots/group-challenges-phone.png", fullPage: true });
+    // The newer-rules duel goes from the server, so the next reload drops it (and its group can start a new duel).
+    CHALLENGES = CHALLENGES.filter((c) => c.id !== "n1");
+    const open = friendPage.locator(".challenge-line", { hasText: "Minji challenged you. 3 words" });
+    await open.getByRole("button", { name: "Cancel Duel" }).click();
+    const confirm = page.getByRole("alertdialog", { name: "Cancel the Duel?" });
+    await confirm.getByRole("button", { name: "Cancel Duel" }).click();
+    await open.waitFor({ state: "detached" });
+    check(challengeCalls.some((c) => c.fn === "cancel_duel" && c.p_id === "u1") && !CHALLENGES.some((c) => c.id === "u1"),
+      "Cancel Duel (after confirming) cancels a duel not everyone has played");
+    await friendPage.getByRole("button", { name: "Challenge Friend" }).click();
+    const gear = friendPage.getByRole("button", { name: "Challenge Settings" });
+    const cancelBox = await friendPage.locator(".challenge-bottom").getByRole("button", { name: "Cancel" }).boundingBox();
+    const gearBox = await gear.boundingBox();
+    check(!!gearBox && !!cancelBox && gearBox.x < cancelBox.x && Math.abs((gearBox.y + gearBox.height / 2) - (cancelBox.y + cancelBox.height / 2)) < 2,
+      "⚙ sits on the left of Cancel, on the same row");
+    await gear.click();
+    const sheet = page.getByRole("dialog", { name: "Challenge Settings" });
+    await sheet.getByRole("switch", { name: /Hints/ }).check();
+    await sheet.getByRole("radiogroup", { name: "Time per Card" }).getByRole("radio", { name: "20 s" }).click();
+    await sheet.getByRole("radiogroup", { name: "Cards per Duel" }).getByRole("radio", { name: "5", exact: true }).click();
+    await sheet.getByRole("radiogroup", { name: "Challenge Length" }).getByRole("radio", { name: "3 Days" }).click();
+    await page.waitForTimeout(400);
+    const saved = db.profiles.find((r) => r.user_id === USER)?.challenge_settings;
+    check(JSON.stringify(saved) === JSON.stringify({ hints: true, seconds: 20, cards: 5, days: 3 })
+      && db.profiles.find((r) => r.user_id === USER)?.flashcard_seconds === undefined,
+      "Challenge Settings save to the account, apart from the flashcard settings");
+    await page.screenshot({ path: "screenshots/challenge-settings-phone.png" });
+    await sheet.getByRole("button", { name: "Done" }).click();
+    check(await friendPage.getByText(/^5 words, the same for both of you.*20 seconds a card, hints on\./).isVisible()
+      && await friendPage.getByText("3-Day Challenge").isVisible(), "the options follow the settings: 5 words, 20 s, hints, a 3-Day Challenge");
+    await friendPage.getByRole("button", { name: "+ Add Friends" }).click();
+    const picker = page.getByRole("dialog", { name: "Add Friends" });
+    await picker.getByRole("checkbox", { name: "Jin" }).check();
+    await picker.getByRole("button", { name: "Done" }).click();
+    const withRow = friendPage.getByRole("group", { name: "With" });
+    check(await withRow.getByText("Jin", { exact: true }).isVisible() && await friendPage.getByText(/the same for everyone/).isVisible(),
+      "+ Add Friends adds Jin: the duel is now for everyone");
+    await page.screenshot({ path: "screenshots/challenge-friend-group-phone.png" });
+    await friendPage.getByRole("button", { name: /^Flashcard Duel/ }).click();
+    await page.locator(".duel-screen").waitFor();
+    const start = challengeCalls.find((c) => c.fn === "start_challenge");
+    check(start?.p_kind === "duel" && JSON.stringify(start.p_friends) === JSON.stringify([FRIEND, JIN]) && start.p_words.length === 5,
+      "the duel starts with both friends and 5 words");
+    check(await page.locator(".duel-screen [aria-label$='seconds left']").count() === 1 && await page.locator(".duel-screen .hint-button").count() === 1,
+      "the duel is played by the settings: a 20-second timer and a hint");
+    await page.getByRole("button", { name: "Leave Duel" }).click();
+    await page.getByRole("alertdialog", { name: "Leave the Duel?" }).getByRole("button", { name: "Leave" }).click();
+    await page.locator(".duel-screen").waitFor({ state: "detached" });
+    check(challengeCalls.some((c) => c.fn === "submit_duel"), "leaving sends the score");
+    FRIENDS = [];
+    CHALLENGES = [];
+    db.profiles = db.profiles.map((r) => { const { challenge_settings: _, ...rest } = r; return rest; });
     await context.close();
   }
 

@@ -152,7 +152,8 @@ export function App() {
       {/* A Flashcard Duel covers the whole app until it's finished or left, so it's played (and scored) once. */}
       {store.duel && (
         <div className="duel-screen app-background">
-          <Round key={store.duel.id} words={store.duel.words} duel={store.duel} doneLabel="Back to Friends" onClose={store.endDuel} />
+          <Round key={store.duel.id} words={store.duel.words} duel={store.duel} seconds={store.duel.seconds} doneLabel="Back to Friends"
+            onClose={store.endDuel} />
         </div>
       )}
       <main className="main" aria-hidden={store.duel ? true : undefined}>

@@ -1,0 +1,30 @@
+{
+  "read": [
+    { "stored": {}, "settings": { "hints": false, "seconds": 0, "cards": 10, "days": 7 } },
+    { "stored": null, "settings": { "hints": false, "seconds": 0, "cards": 10, "days": 7 } },
+    { "stored": { "hints": true, "seconds": 20, "cards": 5, "days": 14 }, "settings": { "hints": true, "seconds": 20, "cards": 5, "days": 14 } },
+    { "stored": { "v": 1, "hints": "yes", "seconds": 15, "cards": 12, "days": 30 }, "settings": { "hints": false, "seconds": 0, "cards": 10, "days": 7 } },
+    { "stored": { "days": 3, "other": 1 }, "settings": { "hints": false, "seconds": 0, "cards": 10, "days": 3 } }
+  ],
+  "write": [
+    { "settings": { "hints": false, "seconds": 0, "cards": 10, "days": 7 }, "stored": {} },
+    { "settings": { "hints": true, "seconds": 0, "cards": 20, "days": 7 }, "stored": { "hints": true, "cards": 20 } },
+    { "settings": { "hints": false, "seconds": 30, "cards": 10, "days": 3 }, "stored": { "seconds": 30, "days": 3 } }
+  ],
+  "playable": [
+    { "settings": null, "playable": true },
+    { "settings": {}, "playable": true },
+    { "settings": { "v": 1, "cards": 10 }, "playable": true },
+    { "settings": { "v": 2, "cards": 10 }, "playable": false }
+  ],
+  "duelLine": [
+    { "settings": { "hints": false, "seconds": 0, "cards": 10 }, "line": "10 cards" },
+    { "settings": { "hints": true, "seconds": 20, "cards": 5 }, "line": "5 cards · 20 s a card · hints" },
+    { "settings": { "hints": false, "seconds": 10, "cards": 15 }, "line": "15 cards · 10 s a card" }
+  ],
+  "title": [
+    { "days": 3, "title": "3-Day Challenge" },
+    { "days": 7, "title": "7-Day Challenge" },
+    { "days": 14, "title": "14-Day Challenge" }
+  ]
+}
