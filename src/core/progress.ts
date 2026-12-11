@@ -89,6 +89,8 @@ export const keepsStreak = (d: StudyDay) => d.correct > 0;
 
 export const attempts = (p: WordProgress) => p.correct + p.wrong;
 export const isMastered = (p: WordProgress) => p.streak >= MASTERY_STREAK;
+/** Known: right 3 times in a row at some point (counts toward the level, and stays known after a miss). */
+export const isKnown = (p: WordProgress) => p.best_streak >= KNOWN_STREAK;
 
 /** Consecutive days (with a right answer, see `keepsStreak`) ending today, or yesterday so the streak isn't shown broken
  *  before today's session. */
