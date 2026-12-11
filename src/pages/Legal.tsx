@@ -80,17 +80,18 @@ function Privacy() {
           <li>You can report a friend from their page, for an inappropriate name, username or picture, harassment or spam, or something else. Reporting also blocks them, and they aren't told. If 3 different people report an account, it's suspended (signed out and hidden from everyone) until we review it, usually within 24 hours, and then restore it or delete it.</li>
         </ul>
       </Section>
-      <Section title="The Claude Connector">
+      <Section title="The Connector (Claude and ChatGPT)">
         <p>
-          You can connect Korimal to Claude, an AI assistant made by Anthropic, so Claude can write study guides and add
-          words for you. The app creates a personal connector link for your account; we store only a one-way hash of its
-          key. When you ask Claude to use Korimal, Claude can read your study progress, guides and notes on guides and
-          save guides and words to your account, only through that link.
+          You can connect Korimal to Claude, an AI assistant made by Anthropic, or ChatGPT, made by OpenAI, so it can write
+          study guides and add words for you. The app creates a personal connector link for your account; we store only a
+          one-way hash of its key. When you ask the assistant to use Korimal, it can read your study progress, guides and
+          notes on guides and save guides and words to your account, only through that link.
         </p>
         <p>
-          Anything you share in a Claude chat, such as your tutor's notes or screenshots, is handled by Anthropic under{" "}
-          <External href="https://www.anthropic.com/legal/privacy">Anthropic's Privacy Policy</External>. You can turn the
-          connector off at any time in Profile, which stops the link from working.
+          Anything you share in a chat, such as your tutor's notes or screenshots, is handled by the assistant's maker:
+          by Anthropic under <External href="https://www.anthropic.com/legal/privacy">Anthropic's Privacy Policy</External>,
+          or by OpenAI under <External href="https://openai.com/policies/privacy-policy">OpenAI's Privacy Policy</External>.
+          You can turn the connector off at any time in Profile, which stops the link from working in both.
         </p>
       </Section>
       <Section title="Speech, Voice and Translation">
@@ -110,18 +111,18 @@ function Privacy() {
           <li>To show your progress, streaks, level and achievements, and to pick the words you need to practise</li>
           <li>To send the reminders you turn on, which are scheduled on your device</li>
           <li>To send notifications about friend requests, challenges and duel results, if you allow them</li>
-          <li>To run the Claude connector when you use it</li>
+          <li>To run the connector when you use it with Claude or ChatGPT</li>
           <li>To keep the service working and secure</li>
         </ul>
       </Section>
       <Section title="Third-Party Services">
         <ul>
-          <li>Supabase stores your account and study data and runs the Claude connector.</li>
+          <li>Supabase stores your account and study data and runs the connector.</li>
           <li>Stripe processes Korimal Pro payments and subscriptions on korimal.com and in the Android app (its checkout opens in your browser) under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
           <li>Apple processes Korimal Pro bought in the iPhone and iPad app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
           <li>Apple and Google provide sign-in, and on their devices the voice, translation and speech features described above. Apple Push Notification service and Google's Firebase Cloud Messaging deliver notifications to your device; they receive the device token and the notification's text.</li>
           <li>Groq turns spoken answers into text and translates text that isn't in your words (see Speech, Voice and Translation); it receives only the recording or the text, not your account details.</li>
-          <li>Anthropic provides Claude, only if you connect it.</li>
+          <li>Anthropic provides Claude, and OpenAI provides ChatGPT, only if you connect them.</li>
           <li>Vercel hosts this website and the web app and counts anonymous page views with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
           <li>Google Fonts provides the website's font, so your browser contacts Google when the web app loads, which shares your IP address with Google.</li>
         </ul>
@@ -152,7 +153,7 @@ function Privacy() {
         <ul>
           <li>Edit your name and profile picture in Profile.</li>
           <li>Remove or block people, unblock them in Settings, and accept or decline friend requests and challenges.</li>
-          <li>Turn notifications, the Claude connector and the microphone on or off.</li>
+          <li>Turn notifications, the connector and the microphone on or off.</li>
           <li>Delete your account in Settings.</li>
           <li>Ask us for a copy of your data or to correct it by email.</li>
         </ul>
@@ -191,7 +192,7 @@ function Terms() {
         <ul>
           <li>You sign in with Apple or Google, and you are responsible for the security of that account.</li>
           <li>You must be at least 13 years old, or the minimum age to use online services where you live.</li>
-          <li>Keep your Claude connector link private: anyone who has it can add to your Korimal account. You can turn it off and create a new one in Profile.</li>
+          <li>Keep your connector link private: anyone who has it can add to your Korimal account. You can turn it off and create a new one in Profile.</li>
         </ul>
       </Section>
       <Section title="Your Content">
@@ -203,12 +204,13 @@ function Terms() {
           add only content you have the right to use.
         </p>
       </Section>
-      <Section title="The Claude Connector and AI-Generated Content">
+      <Section title="The Connector and AI-Generated Content">
         <p>
-          Korimal can connect to Claude, an AI assistant provided by Anthropic. Study guides, explanations, translations
-          and words written by Claude are generated automatically and can contain mistakes, so check anything important
-          with a teacher or another trusted source. Your use of Claude is also governed by{" "}
-          <External href="https://www.anthropic.com/legal/consumer-terms">Anthropic's terms</External>.
+          Korimal can connect to Claude, an AI assistant provided by Anthropic, or ChatGPT, provided by OpenAI. Study
+          guides, explanations, translations and words written by them are generated automatically and can contain
+          mistakes, so check anything important with a teacher or another trusted source. Your use of Claude is also
+          governed by <External href="https://www.anthropic.com/legal/consumer-terms">Anthropic's terms</External>, and
+          your use of ChatGPT by <External href="https://openai.com/policies/terms-of-use">OpenAI's terms</External>.
         </p>
       </Section>
       <Section title="Acceptable Use">
@@ -367,7 +369,7 @@ function DeleteAccount() {
         <ul>
           <li>Your account and its Apple or Google sign-in, your name, username and profile picture.</li>
           <li>Your words, progress, stats, quiz answers, study guides and their tasks, notes and saved translations.</li>
-          <li>Your Claude connector link, friends, friend requests, blocks and challenges, and the reports you made or that were made about you.</li>
+          <li>Your connector link, friends, friend requests, blocks and challenges, and the reports you made or that were made about you.</li>
         </ul>
         <p>They are removed from our servers straight away. Nothing linked to your account is kept.</p>
       </Section>

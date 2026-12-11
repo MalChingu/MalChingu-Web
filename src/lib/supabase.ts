@@ -9,7 +9,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
 });
 
-/** The Claude connector, served from Malchingu's own site (Vercel passes it on to the Supabase function, see
+/** The connector (Claude and ChatGPT), served from Malchingu's own site (Vercel passes it on to the Supabase function, see
  *  vercel.json), so Claude shows Malchingu's icon for it rather than Supabase's. Links made with the Supabase address
  *  keep working. */
 export const CONNECTOR_BASE_URL = "https://www.korimal.com/mcp";

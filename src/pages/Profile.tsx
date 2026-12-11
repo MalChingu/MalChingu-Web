@@ -174,7 +174,7 @@ export function Profile() {
         </Card>
 
         <Card>
-          <SectionTitle>Claude Connector</SectionTitle>
+          <SectionTitle>Connector</SectionTitle>
           {store.connectorURL ? (
             <div className="stack">
               <code className="connector-url">{store.connectorURL}</code>
@@ -191,7 +191,12 @@ export function Profile() {
           ) : (
             <Button kind="prominent" icon="link" full disabled={working} onClick={() => run(store.createConnectorLink)}>Create Connector Link</Button>
           )}
-          <p className="small muted">In Claude, open Settings → Connectors → Add custom connector, name it Korimal and paste this link. Then share your notes, PDFs or screenshots in a chat and ask for a study guide or to add words. Treat the link like a password: anyone who has it can add to your Malchingu.</p>
+          <p className="small muted">Lets Claude or ChatGPT write study guides and add words to your Korimal. Add the link once, in either or both:</p>
+          <ul className="small muted connector-steps">
+            <li><strong>Claude:</strong> Settings → Connectors → Add custom connector. Name it Korimal and paste the link.</li>
+            <li><strong>ChatGPT</strong> (paid plans, on the website): Settings → Apps &amp; Connectors → Advanced settings, turn on Developer mode. Then Create, name it Korimal, paste the link as the server URL and choose No authentication. In a chat, pick Korimal from + → Developer mode.</li>
+          </ul>
+          <p className="small muted">Then share your notes, PDFs or screenshots in a chat and ask for a study guide or to add words. Treat the link like a password: anyone who has it can add to your Korimal.</p>
         </Card>
 
         <Card>
@@ -214,7 +219,7 @@ export function Profile() {
 
       {editing && <EditProfileSheet onClose={() => setEditing(false)} />}
       {confirming === "turnOff" && (
-        <ConfirmDialog title="Turn Off the Connector?" message="The link stops working in Claude. You can create a new link afterwards and add it to Claude again."
+        <ConfirmDialog title="Turn Off the Connector?" message="The link stops working in Claude and ChatGPT. You can create a new link afterwards and add it again."
           confirmLabel="Turn Off" onCancel={() => setConfirming(null)}
           onConfirm={() => { setConfirming(null); run(store.revokeConnectorLink); }} />
       )}
