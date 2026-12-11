@@ -173,7 +173,7 @@ export function Profile() {
           )}
         </Card>
 
-        <Card>
+        <Card id="connector">
           <SectionTitle>Connector</SectionTitle>
           {store.connectorURL ? (
             <div className="stack">

@@ -279,10 +279,9 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     the same for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the
     same group) keeps the same card and only its text fades; then one row: a round glass ⚙ (Challenge Settings) on
     the left, aligned with a glass Cancel that fills the rest.
-- **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, Done at the top right. "Duels and challenges you start
-  are played by these, for everyone in them." Flashcard Duel: Hints: One per Card (switch), Time per Card (Off, 10 s,
-  20 s, 30 s), Cards per Duel (5, 10, 15, 20); Day Challenge: Challenge Length (3, 7, 14 Days), each a segmented
-  control. Saved with the account, separate from Flashcards' own settings; the defaults are no hints, no timer, 10
+- **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, Done at the top right, with no explanation
+  text or section headings: Hints: One per Card (switch), Time per Card (Off, 10 s, 20 s, 30 s), Cards per Duel (5, 10,
+  15, 20), Challenge Length (3, 7, 14 Days), each a segmented control. Saved with the account, separate from Flashcards' own settings; the defaults are no hints, no timer, 10
   cards and 7 days. A duel or challenge keeps the rules of whoever started it.
 - **Examples (Usage and Tenses, a word's sheet):** Listen sits on the right of the example, in line with it and
   centred against its lines; never on a line of its own, never left-aligned.
@@ -406,6 +405,9 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Korean, then its romanization (small and muted), then the English, each on a line of its own. A note line with
   Korean but no romanization in brackets gets one under it, small and muted, made by the app's romanizer. The connector asks for the romanization after every Korean sentence or
   phrase.
+- **Create Guide without a connector:** a card at the top: "Connect AI First" (link icon) with a glass Set Up button on
+  the same line, which closes the sheet and opens Profile (on the web, scrolled to Connector), then "Guides are written
+  by Claude or ChatGPT and saved to Korimal through a connector."
 - **Study days and rest days:** Claude or ChatGPT picks a guide's study days within its timeframe from how the learner
   studies on each weekday (the connector's `study_by_weekday`). A day with no lesson is a rest day: the guide's status
   reads "Rest Day · Day 3 of 14", the Days list skips it, and opening the guide shows the nearest study day (the later

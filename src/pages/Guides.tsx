@@ -393,8 +393,15 @@ function CreateGuide({ onClose }: { onClose: () => void }) {
       {!store.data.hasConnectorToken && (
         <Card>
           <div className="stack">
-            <strong><Icon name="link" size={16} /> Connect Claude First</strong>
-            <p className="muted small">Guides are written by Claude or ChatGPT and saved to Korimal through a connector. Set it up once in Profile → Connector.</p>
+            <div className="connect-first">
+              <strong><Icon name="link" size={16} /> Connect AI First</strong>
+              <Button compact onClick={() => {
+                onClose();
+                window.location.hash = "profile";
+                setTimeout(() => document.getElementById("connector")?.scrollIntoView({ block: "center" }), 150);
+              }}>Set Up</Button>
+            </div>
+            <p className="muted small">Guides are written by Claude or ChatGPT and saved to Korimal through a connector.</p>
           </div>
         </Card>
       )}

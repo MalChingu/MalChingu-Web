@@ -88,6 +88,7 @@ button:disabled { cursor: default; opacity: 0.45; }
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
 }
+.connect-first { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .card { border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; width: 100%; text-align: left; }
 
 /* Text helpers */
