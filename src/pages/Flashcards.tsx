@@ -11,7 +11,8 @@ import { flashcardHint, type FlashcardHint } from "../core/flashcardHint";
 import type { FlashcardSource } from "../lib/settings";
 import { speak } from "../lib/speech";
 import { useStore, type Duel } from "../lib/store";
-import { duelWinner } from "../core/friends";
+import { duelFinished } from "../core/friends";
+import { standingsLine } from "../components/Friends";
 import { pageZoom } from "../lib/zoom";
 import { MyWords } from "./MyWords";
 import { formInSentence, pastFormRight } from "../core/koreanWords";
@@ -151,7 +152,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
   forms?: CardForm[];
   /** Seconds per card; 0 is no timer. */
   seconds?: number;
-  /** A Flashcard Duel: no hints, and the score is sent once, at the end or on leaving. */
+  /** A Flashcard Duel: hints and timer by its rules, and the score is sent once, at the end or on leaving. */
   duel?: Duel;
 }) {
   const store = useStore();
@@ -186,7 +187,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
   const form: CardForm = mode === "past" ? "dictionary" : forms?.[index] ?? "dictionary";
   const shown = (form === "past" ? word?.tenses?.past : form === "present" ? word?.tenses?.present : undefined) ?? word?.hangul ?? "";
   // One hint per card, when hints are on (Flashcards → Hints).
-  const hint = word && !duel && store.settings.flashcardHints ? flashcardHint(word, shown, mode === "past") : null;
+  const hint = word && (duel ? duel.hints : store.settings.flashcardHints) ? flashcardHint(word, shown, mode === "past") : null;
   const right = results.filter((r) => r.correct).length;
 
   const sendDuel = async () => {
@@ -491,13 +492,12 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
   );
 }
 
-/** Round Complete in a duel: who won, or that your friend hasn't played yet. */
+/** Round Complete in a duel: everyone's scores and who won, or that the others haven't all played yet. */
 function DuelResult({ duel, error }: { duel: Duel; error: string | null }) {
   const store = useStore();
   const c = store.challenges.find((x) => x.id === duel.id);
-  const first = duel.friend.split(/\s+/)[0];
-  const both = c?.my_done && c.their_done;
-  const winner = both ? duelWinner(c.my_score ?? 0, c.their_score ?? 0) : null;
+  const first = duel.group ? duel.friend : duel.friend.split(/\s+/)[0];
+  const winner = c?.my_done && duelFinished(c);
   return (
     <Card>
       <div className="center stack small-gap" role="status">
@@ -505,8 +505,8 @@ function DuelResult({ duel, error }: { duel: Duel; error: string | null }) {
         <span className="strong">Flashcard Duel with {duel.friend}</span>
         {error ? <span className="error small">Couldn't send your score: {error}</span>
           : !c?.my_done ? <span className="muted small">Sending your score…</span>
-          : winner ? <span>You {c.my_score} · {first} {c.their_score} · {winner === "me" ? "You win!" : winner === "them" ? `${first} wins` : "It's a tie"}</span>
-          : <span className="muted small">Your score is in. You'll see who won once {first} plays.</span>}
+          : winner ? <span>{standingsLine(c)}</span>
+          : <span className="muted small">Your score is in. You'll see who won once {duel.group ? "everyone has played" : `${first} plays`}.</span>}
       </div>
     </Card>
   );

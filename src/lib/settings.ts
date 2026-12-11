@@ -1,5 +1,6 @@
 import { DEFAULT_AVATAR, isAvatarPreset, isPhotoAvatar } from "../core/avatars";
 import type { CardForm } from "../core/englishForms";
+import { readChallengeSettings, writeChallengeSettings, type ChallengeSettings } from "../core/challengeSettings";
 import type { DisplayMode, PartOfSpeech } from "../core/models";
 
 /** Your row of `profiles`: every setting is its own column (typed and checked by the database), shared with the
@@ -17,6 +18,8 @@ export interface ProfileRow {
   flashcard_seconds?: number;
   flashcard_hints?: boolean;
   tour_done?: boolean;
+  /** How your duels and challenges are played (only what differs from the default; see core/challengeSettings). */
+  challenge_settings?: Record<string, unknown>;
   word_notification?: boolean;
   word_notification_minutes?: number;
   practice_reminder?: boolean;
@@ -51,6 +54,8 @@ export interface Settings {
   flashcardHints: boolean;
   /** The first-time tour of Today, Flashcards, Guides and Stats has been shown (finished or skipped). */
   tourDone: boolean;
+  /** How the duels and challenges you start are played (⚙ in Challenge Friend), separate from flashcards. */
+  challenge: ChallengeSettings;
   profile: Profile;
 }
 
@@ -69,6 +74,7 @@ export function readSettings(row: ProfileRow): Settings {
     flashcardSeconds: [10, 20, 30].includes(row.flashcard_seconds as number) ? (row.flashcard_seconds as number) : 0,
     flashcardHints: row.flashcard_hints !== false,
     tourDone: row.tour_done === true,
+    challenge: readChallengeSettings(row.challenge_settings),
     profile: { name: row.name ?? "", avatar: readAvatar(row.avatar), title: row.title ?? null },
   };
 }
@@ -84,6 +90,7 @@ export function settingsPatch(change: Partial<Settings>): ProfileRow {
   if (change.flashcardSeconds !== undefined) patch.flashcard_seconds = change.flashcardSeconds;
   if (change.flashcardHints !== undefined) patch.flashcard_hints = change.flashcardHints;
   if (change.tourDone !== undefined) patch.tour_done = change.tourDone;
+  if (change.challenge !== undefined) patch.challenge_settings = writeChallengeSettings(change.challenge);
   if (change.profile !== undefined) {
     patch.name = change.profile.name;
     patch.avatar = change.profile.avatar;

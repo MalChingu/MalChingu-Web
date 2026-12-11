@@ -6,10 +6,12 @@ import { computeStats, emptyDay, emptyProgress, estimateLevel, recordOnDay, reco
   type Answer, type StudyDay, type WordProgress } from "../core/progress";
 import { giveUp, newQuiz, revealHint, submit, isFinished, type Outcome, type QuizSession } from "../core/quiz";
 import { activeCustomWords, BUILT_IN, builtInWord } from "../core/wordBank";
-import { challengeNeedsMe, friendLabel, isValidUsername, looksLikeEmail, normalizeUsername, pickDuelWords,
+import { challengeNeedsMe, challengePlayers, friendLabel, isValidUsername, looksLikeEmail, namesLine, normalizeUsername, pickDuelWords,
+  shortLabel,
   type BlockRow, type ChallengeRow, type DuelAnswer, type FriendStatsRow, type FriendRow, type ReportReason, type UserSearchRow } from "../core/friends";
 import { dayString, wordOfDay } from "../core/wordOfDay";
 import { readPlan, type Plan } from "../core/plan";
+import { readChallengeSettings } from "../core/challengeSettings";
 import { readSubscription, type Interval, type Subscription } from "./subscription";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
@@ -72,8 +74,9 @@ const NO_FRIENDS: FriendsState = { rows: [], challenges: [], blocks: [], stats: 
 
 export const USERNAME_RULE = "Use 3–20 letters, numbers, dots or underscores, starting with a letter or number.";
 
-/** A Flashcard Duel being played: its 10 words, the same for both friends. */
-export interface Duel { id: string; words: Word[]; friend: string }
+/** A Flashcard Duel being played: its words, the same for everyone, and its rules (from the host's challenge
+ *  settings). `friend` names the others: "Ana", or "Ana and Ben". */
+export interface Duel { id: string; words: Word[]; friend: string; seconds: number; hints: boolean; group: boolean }
 
 interface Store {
   session: Session | null;
@@ -172,8 +175,11 @@ interface Store {
   /** Reports a friend (and blocks them): `reason` is name, picture, harassment or other. Null when it's done. */
   reportUser: (userID: string, reason: ReportReason) => Promise<string | null>;
   unblockUser: (userID: string) => Promise<string | null>;
-  /** A duel starts straight away (see `duel`); a 7-Day Challenge waits for your friend to accept. */
-  challengeFriend: (friend: FriendRow, kind: "duel" | "week") => Promise<string | null>;
+  /** With one friend or several (up to 5), by your challenge settings. A duel starts straight away (see `duel`); a
+   *  Day Challenge waits for everyone to accept. */
+  challengeFriend: (friends: FriendRow[], kind: "duel" | "week") => Promise<string | null>;
+  /** Cancels a duel that not everyone has played: it's deleted for everyone and isn't counted. */
+  cancelDuel: (id: string) => Promise<string | null>;
   acceptChallenge: (id: string) => Promise<string | null>;
   removeChallenge: (id: string) => Promise<string | null>;
   /** Your duel score and, for going over it later, your answers. */
@@ -745,20 +751,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const submitDuel = useCallback((id: string, score: number, answers: DuelAnswer[]) =>
     callFriends("submit_duel", { p_id: id, p_score: score, p_answers: answers }), [callFriends]);
 
-  const challengeFriend = useCallback(async (friend: FriendRow, kind: "duel" | "week") => {
-    if (!friend.user_id) return "They haven't accepted yet.";
-    const words = kind === "duel" ? pickDuelWords(BUILT_IN) : [];
-    const { data: id, error } = await supabase.rpc("challenge_friend",
-      { p_friend: friend.user_id, p_kind: kind, p_words: kind === "duel" ? words.map((w) => w.id) : null });
+  const challengeFriend = useCallback(async (friends: FriendRow[], kind: "duel" | "week") => {
+    if (friends.length === 0 || friends.some((f) => !f.user_id)) return "They haven't accepted yet.";
+    const rules = settings.challenge;
+    const words = kind === "duel" ? pickDuelWords(BUILT_IN, rules.cards) : [];
+    const { data: id, error } = await supabase.rpc("start_challenge",
+      { p_kind: kind, p_friends: friends.map((f) => f.user_id), p_words: kind === "duel" ? words.map((w) => w.id) : null });
     await loadFriends();
     if (error) return friendsMessage(error);
-    if (kind === "duel" && typeof id === "string") setDuel({ id, words, friend: friendLabel(friend) });
+    if (kind === "duel" && typeof id === "string") {
+      const friend = friends.length === 1 ? friendLabel(friends[0]) : namesLine(friends.map(shortLabel));
+      setDuel({ id, words, friend, seconds: rules.seconds, hints: rules.hints, group: friends.length > 1 });
+    }
     return null;
-  }, [loadFriends, friendsMessage]);
+  }, [loadFriends, friendsMessage, settings.challenge]);
+  const cancelDuel = useCallback((id: string) => callFriends("cancel_duel", { p_id: id }), [callFriends]);
 
   const playDuel = useCallback((c: ChallengeRow) => {
     const words = (c.words ?? []).map((id) => builtInWord(id)).filter((w): w is Word => w !== null);
-    if (words.length) setDuel({ id: c.id, words, friend: friendLabel({ name: c.friend_name, username: c.friend_username, email: null }) });
+    const others = challengePlayers(c).filter((p) => !p.me);
+    const rules = readChallengeSettings(c.settings);
+    if (words.length) {
+      setDuel({ id: c.id, words, seconds: rules.seconds, hints: rules.hints, group: others.length > 1,
+        friend: others.length === 1 ? friendLabel({ ...others[0], email: null })
+          : namesLine(others.map((p) => shortLabel({ ...p, email: null }))) });
+    }
   }, []);
 
   const friendsWaiting = useMemo(() =>
@@ -851,7 +868,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     friendsError: friendsState.error, username: card === undefined ? undefined : card?.username ?? null, plan, friendsWaiting,
     subscription, refreshPlan, startCheckout, manageSubscription, cancelSubscription, resumeSubscription,
     setUsername, usernameAvailable, searchUsers, requestFriend, acceptFriend, removeFriend, challengeFriend, acceptChallenge,
-    removeChallenge, submitDuel, friendStats: friendsState.stats, playDuel, duel, endDuel: () => setDuel(null),
+    removeChallenge, cancelDuel, submitDuel, friendStats: friendsState.stats, playDuel, duel, endDuel: () => setDuel(null),
   };
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }
