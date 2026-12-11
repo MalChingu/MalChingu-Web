@@ -1,6 +1,6 @@
 // Friends: usernames, friend requests and the two kinds of challenge (a Flashcard Duel and a Day Challenge), with one
 // friend or several.
-// The rules here are shared with the iPhone/Mac app (Shared/Friends.swift) and the Android app (core/Friends.kt);
+// The rules here are shared with the iPhone/iPad app (Shared/Friends.swift) and the Android app (core/Friends.kt);
 // friends.cases.json checks that all three agree.
 
 import type { Word } from "./models";
@@ -219,7 +219,7 @@ export function orderFriends<T extends Pick<FriendRow, "direction" | "status" | 
   return [...rows].sort((a, b) => rank(a) - rank(b) || a.created_at.localeCompare(b.created_at));
 }
 
-/** Why a friend is reported (the database's report_user takes the value). The iPhone/Mac and Android apps list the
+/** Why a friend is reported (the database's report_user takes the value). The iPhone/iPad and Android apps list the
  *  same four, in this order. */
 export type ReportReason = "name" | "picture" | "harassment" | "other";
 export const REPORT_REASONS: { value: ReportReason; label: string }[] = [

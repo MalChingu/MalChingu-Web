@@ -1,5 +1,5 @@
 // Korimal Pro's subscription: what my_plan() says about it, the line under Pro in Profile, and the checkout words.
-// Shared with the iPhone/iPad/Mac app (Shared/Subscription.swift), checked by subscription.cases.json. A subscription
+// Shared with the iPhone/iPad app (Shared/Subscription.swift), checked by subscription.cases.json. A subscription
 // comes from Stripe (the website) or Apple (the app's in-app purchase); prices are passed in as text ("$4.99/month"),
 // because the App Store shows each country its own.
 

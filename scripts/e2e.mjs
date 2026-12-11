@@ -1380,7 +1380,7 @@ try {
     check(!(await card.isVisible()) && await page.locator(".subscription-settings").count() === 0,
       "Pro given by hand: no Subscription in Settings, and Profile leaves the plan to the sidebar");
 
-    // Bought in the iPhone/iPad/Mac app (the App Store): About still has no card on a wide screen. Settings has the
+    // Bought in the iPhone/iPad app (the App Store): About still has no card on a wide screen. Settings has the
     // renewal (no price: the App Store charges each country its own) and where to cancel it (only Apple can), and
     // Delete Account warns that it keeps billing.
     const appleSteps = "Manage through Apple Account";

@@ -18,7 +18,7 @@ import { CONNECTOR_BASE_URL, supabase } from "./supabase";
 import { SUSPENDED_MESSAGE, bannedRedirect, isBannedResponse, isGoneUserResponse, isMissingUserError } from "./accountGone";
 
 // App state for a signed-in learner: everything is read from and written straight to Supabase,
-// the same tables the iPhone/Mac app syncs with.
+// the same tables the iPhone/iPad app syncs with.
 
 interface Data {
   /** Your row of `profiles`: the settings, one column each. */

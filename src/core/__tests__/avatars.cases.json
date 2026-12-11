@@ -1,5 +1,5 @@
 {
-  "_about": "Profile pictures: seven presets (BankingBook's, less Car, whose place in the grid is the upload tile), stored as their key, or (Pro accounts) a photo stored as a base64 JPEG. Anything else shows the fallback. Shared by the web, iPhone/Mac and Android tests.",
+  "_about": "Profile pictures: seven presets (BankingBook's, less Car, whose place in the grid is the upload tile), stored as their key, or (Pro accounts) a photo stored as a base64 JPEG. Anything else shows the fallback. Shared by the web, iPhone/iPad and Android tests.",
   "presets": [
     "Astro",
     "Bolt",

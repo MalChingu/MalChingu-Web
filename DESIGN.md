@@ -1,6 +1,6 @@
 # Korimal Design Guide
 
-The one reference for how Korimal looks on the web, Android and iPhone/iPad/Mac. Read it before any UI change, and
+The one reference for how Korimal looks on the web, Android and iPhone/iPad. Read it before any UI change, and
 update it when the design changes. It's identical in all three repos (`malchingu-web`, `malchingu-android`,
 `malchingu-swift`); change all three copies together.
 
@@ -10,7 +10,7 @@ update it when the design changes. It's identical in all three repos (`malchingu
 - **The web and Android share one look:** a soft gradient wash, frosted white "glass" cards and capsule buttons.
   Android copies the web rather than Material's defaults. Don't use Material colour roles (`secondary`,
   `secondaryContainer`, `tertiary`) or tonal or elevated buttons unless this guide names them.
-- **iPhone, iPad and Mac follow Apple:** Liquid Glass (`.glassEffect`, `.buttonStyle(.glass)` /
+- **iPhone and iPad follow Apple:** Liquid Glass (`.glassEffect`, `.buttonStyle(.glass)` /
   `.glassProminent`), system fonts, SF Symbols, native forms, sheets and popovers. Keep the same content, order and
   colours as the others, but let Apple's controls look like Apple's.
 - **Light only.** There is no dark mode on any platform.
@@ -80,7 +80,7 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
 | Answer / meaning line | 1.45rem / 650 | `headlineSmall` | `.title2.weight(.semibold)` |
 | Body | 16px / 400 | `bodyLarge` | `.body` |
 | Button | 16px / 600 (large 1.05rem) | `GlassButton` 16sp SemiBold (large 17sp) | `.headline` |
-| Small / caption | 0.85rem | `bodySmall` | `Font.small` (`.footnote`; 13pt on the Mac, whose footnote is 10pt) |
+| Small / caption | 0.85rem | `bodySmall` | `Font.small` (`.footnote`) |
 | Section label | 0.75rem / 600, uppercase, +0.05em, Text 2 | `SectionLabel` (`labelMedium`, uppercase) | `Section` header, `.textCase(nil)` |
 
 ## 4. Buttons
@@ -98,7 +98,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Round icon | 36–60px circle, white icon | Red ✕ / green ✓ answer buttons, accent →, glass for neutral page actions (+, ?, ⋯, Back, the top bar's ✕): white glass with a black icon, never purple (on iPhone the bar's buttons get `.tint(.primary)`) | `RoundButton` | `RoundIconButton` + `RoundTint` | circle `.glass` / `roundButton` |
 | Quick mark | Outlined ✓ / ✕ circle icon, no fill, 40px target | Accept / decline / cancel beside a row's arrow; ✓ before ✕, and every ✕ in one column | `QuickButton` | `QuickButton` (Friends.kt) | `quickButton` |
 | Text link | Accent text, no box | Secondary navigation (Sign in with a Different Account, RezPoint Inc.) | `.link`, `<a>` | `TextButton` | `.buttonStyle(.plain)` + `.tint` |
-| Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad, Mac: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
+| Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
 | Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | `SignInWithAppleButton`, Google capsule |
 
 Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, with an 8px gap before the label.
@@ -111,16 +111,15 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - **Empty states:** centred text in a card ("No Words Yet", "No notes yet"), never left-aligned.
 - **Rows in a card:** at least 44 tall, dividers in `--divider` (Text at 9%). A row that opens something ends in a
   muted ›.
-- **Page layout:** 16px/dp side gutter, 16 between cards, content up to 720 wide (760 on the web's main column; Mac
-  1120 / form 820).
+- **Page layout:** 16px/dp side gutter, 16 between cards, content up to 720 wide (760 on the web's main column).
 - **Sheets:** one at a time; never open a sheet from a sheet. Anything that lists things to open becomes its own page
   (Friend Requests) so the item opens as the only sheet. A sheet has a header with ✕ on the left and a centered title.
   On iPhone, iPad and Android, Profile → Settings → Blocked is a page of its own too (back, the title, the list in a
-  card; its empty state in a card); the web and the Mac show it as a sheet.
+  card; its empty state in a card); the web shows it as a sheet.
   Its background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system
   sheet's glass), never a flat colour.
-- **Upgrade to Pro popup (web, Mac):** Pro is sold through Stripe on the website and in the Android app, and through
-  the App Store in the iPhone, iPad and Mac app.
+- **Upgrade to Pro popup (web):** Pro is sold through Stripe on the website and in the Android app, and through
+  the App Store in the iPhone and iPad app.
   - what Pro adds (outlined green ✓ per line) first, then the price at the bottom, centred;
   - on hover (the sidebar's Upgrade to Pro), the price is both plans ("$4.99/mo or $49.99/yr") and "7-day free trial"
     under it, with no button, because it closes when the pointer leaves;
@@ -137,8 +136,6 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
   tapping one slides to it. Start Free Trial buys whichever is showing.
-- **Upgrade to Pro on the Mac sidebar:** pointing at it shows the preview; a click closes the preview and opens the
-  checkout popover once it has closed (re-opening a closing popover does nothing), and hovering can't close checkout.
 - **Upgrade sheet (Android):** the same as the web's clicked popup, in a sheet, with the full-width Start Free Trial,
   and the price part swiping between Monthly and Yearly like the iPhone's. Start Free Trial opens
   Stripe's checkout in a browser tab ("Opening Checkout…" meanwhile) and the sheet closes; Stripe comes back to
@@ -146,11 +143,11 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Play's own billing turns Stripe off (`STRIPE_CHECKOUT` in build.gradle.kts): features, Coming Soon, then the faded
   button.
 - **Pro in Profile → About:** iPhone, iPad and Android have no Pro card, only the Pro badge beside the level; the
-  Mac and the web on wide screens have the badge in the sidebar, so About has nothing. The subscription is in
+  web on wide screens has the badge in the sidebar, so About has nothing. The subscription is in
   Settings → Account. The web on phones (no sidebar) keeps a Pro card: the badge, then a small muted line on the
   subscription ("Free trial until Dec 4, then $49.99/year.", "$4.99/month, renews Dec 27.", "Ends Dec 27. It won't
   renew."; a failed payment says where to update the card), "Subscribed through the App Store. Manage it on your
-  iPhone, iPad or Mac." for an App Store one, or "No limit on study guides." for Pro given by hand. No buttons. App
+  iPhone or iPad." for an App Store one, or "No limit on study guides." for Pro given by hand. No buttons. App
   Store lines have no price on the web (the App Store charges each country its own).
 - **Subscription (Profile → Settings → Account):** between Blocked and Delete Account, while there's a subscription,
   and still once it (or a free trial) has ended or been cancelled: then the line says "Ended Dec 4." and the buttons
@@ -159,14 +156,13 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   in the Apple apps). The recurring icon (circular arrows: web `repeat`, Apple
   `arrow.triangle.2.circlepath`, Android `Autorenew`), then "Subscription" with the status line under it, lined up
   with the title's text (not the icon). The buttons sit on the right, centred against the title and line, on larger
-  screens (the web wider than a phone, iPad, Mac, Android tablets), and centred under the text on phones. Buttons never
+  screens (the web wider than a phone, iPad, Android tablets), and centred under the text on phones. Buttons never
   say "Subscription":
   - **Stripe (the website):** web: compact glass **Manage** (Stripe's portal: card, invoices, monthly or yearly) and
     **Cancel**, or **Resume** once it's set to end. Android: the same (the portal opens in a browser tab); without
     Stripe checkout in the build, Cancel only. Apple apps: Cancel only (no Resume or portal there: App Review doesn't
     allow taking up an outside payment);
-  - **App Store:** Apple apps: **Manage** opens Apple's subscription settings (the system sheet on iPhone and iPad, the
-    App Store's Subscriptions page on the Mac), with no line about it. Web and Android: "Manage through Apple Account"
+  - **App Store:** Apple apps: **Manage** opens Apple's subscription settings (the system sheet), with no line about it. Web and Android: "Manage through Apple Account"
     in small muted text under the status line, also once it's set to end (it's resumed there too);
   - **Cancel asks first:** "Cancel Korimal Pro?", when Pro ends ("You keep Pro until Dec 27, then your account goes
     back to free. You won't be charged again." / "Your free trial ends Dec 4 and you won't be charged."), then Keep Pro
@@ -210,19 +206,18 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - **Switch rows:** the label wraps rather than running up to the switch (24dp gap on Android).
 - **Text fields:** capsule, the Field colour, no outline until focused (then the accent at 16%; red for a wrong
   answer), no autocorrect for answers and usernames, and the placeholder in Text 2 (set it: Safari's own placeholder
-  grey is much lighter, which makes the white box look faded). Apple's placeholder can't be restyled (pale on iPhone,
-  black on the Mac), so answer boxes draw their own (`answerPlaceholder`). Never Material's grey outline or a
+  grey is much lighter, which makes the white box look faded). Apple's placeholder can't be restyled (pale on iPhone), so answer boxes draw their own (`answerPlaceholder`). Never Material's grey outline or a
   `surface` fill.
 - **Answer boxes** (Today's quiz, a word's quiz, flashcards, Past Form) are one size everywhere: 44px tall with 1.1rem
   text on the web, `titleMedium` on Android, `.title3` at 44pt on Apple. A flashcard's is centred; it isn't bigger.
 - **The keyboard:** on phones and tablets (Android, iPhone, iPad, the web on a touch screen) nothing focuses an answer
   box on its own, so the on-screen keyboard only comes up when the box is tapped. With a mouse and keyboard (the web on
-  a computer, the Mac) a flashcard's box is ready to type in.
-- **Flashcard shortcuts** work while typing in the answer box. Alt+H (⌥H on a Mac) shows the hint; Alt+L (⌥L) also
-  listens to its sentence. On the web and the Mac, Ctrl+L (⌃L) listens to the card and Ctrl+D (⌃D) is "I don't know".
-  The round's ? button lists them (web, Mac). Android with a keyboard has Enter, Alt+H and Alt+L.
+  a computer) a flashcard's box is ready to type in.
+- **Flashcard shortcuts (web)** work while typing in the answer box. Alt+H (⌥H on a Mac keyboard) shows the hint;
+  Alt+L (⌥L) also listens to its sentence; Ctrl+L (⌃L) listens to the card and Ctrl+D (⌃D) is "I don't know". The
+  round's ? button lists them. Android with a keyboard has Enter, Alt+H and Alt+L.
 - **A button waiting for input** (the ✓ before anything is typed) is faded to 45%, keeping its colour and icon. Never
-  invisible: on the Mac a disabled `.glassProminent` loses its tint, so Apple fades it with `.opacity` instead of
+  invisible: a disabled `.glassProminent` can lose its tint, so Apple fades it with `.opacity` instead of
   `.disabled`, and the action ignores an empty answer.
 
 ## 7. Icons and marks
@@ -255,7 +250,7 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     "14-Day Challenge"), for a group "With Ana and Ben", then the status in grey ("Ana 9 · You 7 · Ben 5 · Ana wins"; a
     group lists the best first). Its buttons go on the right, under the status when it needs the row's width. Cancel
     and Play are round icon buttons, never text: ✕ in glass (Cancel Duel, Cancel Challenge) and the duel's ⚡ in purple
-    (Play Duel), each named for screen readers and with a tooltip on the web and Mac. Decline, Accept and Leave stay
+    (Play Duel), each named for screen readers and with a tooltip on the web. Decline, Accept and Leave stay
     text;
   - **Cancel Duel** (✕) on any duel not everyone has played, for every player. It asks first ("Cancel the
     Duel?", "It's deleted for both of you / everyone and doesn't count in your record", Cancel Duel / Keep);
@@ -281,12 +276,12 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   once everyone has played" for one who has.
 - **Deleting a finished duel or challenge (no Clear):** swipe the row left on iPhone, iPad and Android, as in Mail and
   Gmail: the row sits on the page's own background, so nothing red shows until it moves; the red, with a trash, is
-  revealed behind it as it slides. A trash button at the row's end on the web and the Mac. It goes at once, only for
+  revealed behind it as it slides. A trash button at the row's end on the web. It goes at once, only for
   you.
-- **A word's streak** (word lists, Best Streaks): a flame and the current streak, grey; orange (filled on iPhone, iPad,
-  Mac and Android) once the word is known (right 3 times in a row at some point; it stays known after a miss); a green
+- **A word's streak** (word lists, Best Streaks): a flame and the current streak, grey; orange (filled on iPhone, iPad
+  and Android) once the word is known (right 3 times in a row at some point; it stays known after a miss); a green
   seal with a check, symmetrical, once mastered (5 in a row now).
-- Streak star (Today): 70 (px / dp / pt; 56pt in the Mac's page bar), the day count inside at 19% of the star's size
+- Streak star (Today): 70 (px / dp / pt), the day count inside at 19% of the star's size
   (15% for three digits).
 - **The Day Streak** (the star, Stats' Day Streak, the practice reminder, the connector) counts days with at least one
   right answer: Today's quiz, flashcards or a guide's flashcards. A wrong answer or "I don't know" alone doesn't
@@ -306,9 +301,9 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - **Android:** `Page` (`ui/Page.kt`): the same. The header is the list's first item and scrolls away; nothing is
   pinned. Behind the status bar is a strip of the page's own background (`washBackground()`, lined up with the
   window), so it can't be seen and scrolled cards disappear under the clock. Never a lighter or white band.
-- **Apple:** the system large title, which collapses into the navigation bar. The Mac draws `MacPageBar`.
+- **Apple:** the system large title, which collapses into the navigation bar.
 - **Free accounts:** Upgrade to Pro, compact and centered right under the title, only on pages with a Pro limit (Study
-  Guides, My Words). Not on My Notes. On the web's wide screens and the Mac, it's in the sidebar instead (above the
+  Guides, My Words). Not on My Notes. On the web's wide screens, it's in the sidebar instead (above the
   profile), compact and centred: the same size as Start Free Trial.
 
 ## 9. Words
@@ -319,8 +314,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Soon (an Android build without Stripe checkout), Pro.
 - **Friends:** Incoming Friend Request, Sent Friend Request, Friend Requests (Incoming / Sent), Add Friend
   (usernames only).
-- **Translate (the web's card, the Mac's sidebar, a sheet on phones):** Korean ⇄ English.
-  - **Where it is:** in the guide's side column on a wide web page (1180 px and up) and in the Mac's sidebar.
+- **Translate (the web's card, a sheet on phones and tablets):** Korean ⇄ English.
+  - **Where it is:** in the guide's side column on a wide web page (1180 px and up).
     Anywhere narrower (a phone, a tablet, the web zoomed in), a Translate button on the guide page opens the whole
     card: on the web the round button above Notes (a sheet under 900 px, a floating panel above that; no card at the
     bottom of the page), on iPhone/iPad a Translate button (`translate`) in the toolbar that opens a sheet (Done to
@@ -356,16 +351,16 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   You said “샀어요” (sasseoyo) · not quite. Tap to see the answer. The Past Form box says "In Korean or English letters".
 - **Spoken answers through Whisper (Check Yourself, Past Form):** the answer is also recorded and sent to Whisper
   (the `transcribe` function, on Groq), whose text is checked first, then the device's own guesses. Recording ends
-  1.2 s after speech stops (10 s at most; 5 s with no speech, and then nothing is sent). Web and iPhone/Mac record
+  1.2 s after speech stops (10 s at most; 5 s with no speech, and then nothing is sent). Web and iPhone/iPad record
   alongside the browser's or Apple's recogniser; a browser without one (Firefox) still shows 🎤 for answers. Android
   records in the app (asking for the microphone the first time): the mic turns red while recording ("Listening… tap
   to stop") and shows a small spinner while Whisper checks. If Whisper can't be used (signed out, offline, no key,
   the free limit), the device's own recogniser is used: on Android the speech prompt opens ("Say it once more"), and
   later answers go straight to it until the app is opened again. Translate's 🎤 never uses Whisper.
 - **Removing a task:** every task (a guide day's and Today's) has a trash at its end: shown on hover with a mouse
-  (web, Mac), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
+  (web), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
   this day on every device.", Remove in red), then deletes just that task for good; the day keeps its goals and other
-  tasks. On the Mac, a task's right-click menu has Remove Task too.
+  tasks.
 - **My notes' text:** the editor shows formatting as it's written, like a word processor, never the markers. Above
   the text box, a row of icon buttons (40 × 36, the current line's style tinted purple): **Title** (web `heading`,
   Apple `textformat.size`, Android `Title`), a small gap, **Bold** (`bold`, `FormatBold`) and **Underline**
@@ -400,7 +395,7 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   date row; Android: the title field and a Start row that opens the date picker; Apple: the title field and the
   compact date picker.
 
-## 10. Splash (iPhone, iPad, Mac, Android)
+## 10. Splash (iPhone, iPad, Android)
 
 - **When:** each launch, not when coming back to the app. The web has none (its sign-in page has the logo and typing).
 - **Looks:** the wash, the blinking logo (120) popping in, then "Korimal" (42, heavy) and "코리말" (Title 2 / `titleLarge`,
@@ -414,7 +409,7 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - **Code:** Apple `SplashView` (shown by `KTalkApp`), Android `ui/splash/Splash.kt` (shown by `MainActivity`). Android's
   system launch screen is the base colour with no icon, so the logo isn't shown twice.
 
-## 11. Notifications (iPhone, iPad, Mac, Android)
+## 11. Notifications (iPhone, iPad, Android)
 
 - **Push (from the server):** friend requests, challenges and duel results, sent by `send-push` when the database
   changes. The apps' own reminders (Word of the Day, practice) are still scheduled on the device. The web has none:

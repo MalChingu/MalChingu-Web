@@ -6,7 +6,7 @@
 //   challenge: { v, days }
 //
 // `v` is the rules version. An app that knows a lower version can't play by those rules, so it shows "Update Korimal
-// to play this duel" instead (challengePlayable). To add a setting: add it here, in the iPhone/Mac and Android
+// to play this duel" instead (challengePlayable). To add a setting: add it here, in the iPhone/iPad and Android
 // copies, to the database's private.challenge_settings_for, bump CHALLENGE_RULES and `v`, and add cases to
 // challengeSettings.cases.json.
 

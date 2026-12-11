@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 
-// The same Supabase project as the iPhone/Mac app. The publishable key is safe to ship:
+// The same Supabase project as the iPhone/iPad app. The publishable key is safe to ship:
 // every table is protected by row-level security.
 export const SUPABASE_URL = "https://nxlsnpzfbazwlccxtwpt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_9G82LPPiH9TnoSOfoQkxQg_4OWTAPtj";
