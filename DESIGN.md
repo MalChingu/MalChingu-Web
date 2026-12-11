@@ -113,7 +113,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   muted ›.
 - **Page layout:** 16px/dp side gutter, 16 between cards, content up to 720 wide (760 on the web's main column).
 - **Sheets:** one at a time; never open a sheet from a sheet. Anything that lists things to open becomes its own page
-  (Friend Requests) so the item opens as the only sheet. A sheet has a header with ✕ on the left and a centered title.
+  (Friend Requests) so the item opens as the only sheet. A sheet has a header with ✕ on the left, a centered title,
+  and any button on the right (Done) as wide as its text, never clipped.
   On iPhone, iPad and Android, Profile → Settings → Blocked is a page of its own too (back, the title, the list in a
   card; its empty state in a card); the web shows it as a sheet.
   Its background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system
@@ -162,7 +163,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
     **Cancel**, or **Resume** once it's set to end. Android: the same (the portal opens in a browser tab); without
     Stripe checkout in the build, Cancel only. Apple apps: Cancel only (no Resume or portal there: App Review doesn't
     allow taking up an outside payment);
-  - **App Store:** Apple apps: **Manage** opens Apple's subscription settings (the system sheet), with no line about it. Web and Android: "Manage through Apple Account"
+  - **App Store:** Apple apps: **Manage** opens Apple's subscription settings (the system sheet), with no line about
+    it. Web and Android: "Manage through Apple Account"
     in small muted text under the status line, also once it's set to end (it's resumed there too);
   - **Cancel asks first:** "Cancel Korimal Pro?", when Pro ends ("You keep Pro until Dec 27, then your account goes
     back to free. You won't be charged again." / "Your free trial ends Dec 4 and you won't be charged."), then Keep Pro
@@ -206,7 +208,8 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
 - **Switch rows:** the label wraps rather than running up to the switch (24dp gap on Android).
 - **Text fields:** capsule, the Field colour, no outline until focused (then the accent at 16%; red for a wrong
   answer), no autocorrect for answers and usernames, and the placeholder in Text 2 (set it: Safari's own placeholder
-  grey is much lighter, which makes the white box look faded). Apple's placeholder can't be restyled (pale on iPhone), so answer boxes draw their own (`answerPlaceholder`). Never Material's grey outline or a
+  grey is much lighter, which makes the white box look faded). Apple's placeholder can't be restyled (pale on iPhone), so answer
+  boxes draw their own (`answerPlaceholder`). Never Material's grey outline or a
   `surface` fill.
 - **Answer boxes** (Today's quiz, a word's quiz, flashcards, Past Form) are one size everywhere: 44px tall with 1.1rem
   text on the web, `titleMedium` on Android, `.title3` at 44pt on Apple. A flashcard's is centred; it isn't bigger.
@@ -228,11 +231,17 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   - ? yellow: Didn't Know.
 - A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect) with the
   practice mic on the right; line 2 is the answer. Never "The answer is …".
-- **Profile's Friends row:** friends' pictures (scrolling sideways), then three round accent-tinted buttons: ⚡ Challenge
-  Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. ⚡ opens a sheet,
-  "Challenge Friends": your friends to tick (up to 5), then the same two choices and ⚙ / Cancel row as Challenge
-  Friend on a friend's page. The choices fade with "Pick at least one friend." until someone is ticked; a duel starts
-  its round straight away.
+- **A friends row** (Profile, the top of a friend's page, and the friend pickers): each friend is a 52 picture with a
+  caption under it, 68 wide. The caption is the first name (or @username) whole up to 12 characters, else 11 and "…",
+  in a size that fits: 12 for up to 7 letters, 11 for 8, 10 for 9–10, 9 for 11–12, 8 beyond (Hangul and other wide
+  letters count as two). The shared rule is `friendCaption` (friends cases, "captions"). A ring outside the picture
+  (purple, 2.5) marks the friend whose page is showing, or a picked friend, whose caption turns purple and bold;
+  a picked one also has a small purple ✓ at its bottom right.
+- **Profile's Friends row:** friends' pictures (scrolling sideways), then three round accent-tinted buttons:
+  ⚡ Challenge Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. ⚡ opens a sheet,
+  "Challenge Friends": a friends row to pick from (tap a picture to pick it, again to unpick; up to 5, then the rest
+  fade), then the same two choices and ⚙ / Cancel row as Challenge Friend on a friend's page. No explanatory line.
+  The choices fade with "Pick at least one friend." until someone is picked; a duel starts its round straight away.
 - **A friend's page:** a page of its own (pushed, with Back), never a sheet, opened from a friend's bubble or a row in
   Friend Requests. On a friend's page, a row of your friends' pictures and first names runs across the top (scrolling
   sideways), as on Profile; the friend shown is outlined in purple, and tapping another shows theirs on the same page (Back still
@@ -255,9 +264,10 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   - **Cancel Duel** (✕) on any duel not everyone has played, for every player. It asks first ("Cancel the
     Duel?", "It's deleted for both of you / everyone and doesn't count in your record", Cancel Duel / Keep);
   - a duel set up by a newer app than yours says "Update Korimal to play this duel." and has no Play Duel;
-  - Challenge Friend (purple). It opens, from the top: **With**, a small-caps label then a chip per player (picture
-    and first name; this friend always, the others with a ✕) and "+ Add Friends", which opens a sheet of your other
-    friends to tick, up to 5 friends in all; the two choices (Flashcard Duel, and the Day Challenge named by its
+  - Challenge Friend (purple). It opens, from the top: **With**, on one line: the small-caps label, each player's
+    picture (36; this friend always, the others with a small ✕ and a tap takes them out), then a round glass + (Add
+    Friends) while there's room, which opens a sheet, "Add Friends", with a friends row to pick from (up to 5 friends
+    in all) and Done; the two choices (Flashcard Duel, and the Day Challenge named by its
     length), white glass cards with a soft shadow, never grey, whose text follows your challenge settings ("5 words,
     the same for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the
     same group) keeps the same card and only its text fades; then one row: a round glass ⚙ (Challenge Settings) on

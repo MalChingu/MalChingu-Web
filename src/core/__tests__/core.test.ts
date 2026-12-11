@@ -184,7 +184,7 @@ describe("flashcard hints", () => {
   });
 });
 
-import { challengeNeedsMe, daysBetween, duelPlaces, duelWinner, isValidUsername, looksLikeEmail, namesLine, normalizeUsername,
+import { challengeNeedsMe, daysBetween, duelPlaces, duelWinner, friendCaption, isValidUsername, looksLikeEmail, namesLine, normalizeUsername,
   orderFriends, percent, pickDuelWords, recordLine, usernameBase, usernameCandidates, weekPlaces, weekStatus, weekWinner,
   type FriendRow } from "../friends";
 import friendsCases from "./friends.cases.json";
@@ -217,6 +217,9 @@ describe("friends (same cases as the iPhone and Android apps)", () => {
       expect(weekPlaces(c.results.map(([correct, total]) => ({ correct, total }))), JSON.stringify(c)).toEqual(c.places);
     }
     for (const c of friendsCases.names) expect(namesLine(c.names)).toBe(c.line);
+  });
+  it("fits a friend's caption", () => {
+    for (const c of friendsCases.captions) expect(friendCaption(c.label), c.label).toEqual({ text: c.text, size: c.size });
   });
   it("writes a record together", () => {
     for (const c of friendsCases.record) expect(recordLine(c.wins, c.losses, c.ties)).toBe(c.line);

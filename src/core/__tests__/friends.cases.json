@@ -85,5 +85,20 @@
     { "names": ["Ana"], "line": "Ana" },
     { "names": ["Ana", "Ben"], "line": "Ana and Ben" },
     { "names": ["Ana", "Ben", "Cal"], "line": "Ana, Ben and Cal" }
+  ],
+  "captions": [
+    { "label": "Ana", "text": "Ana", "size": 12 },
+    { "label": "Minji", "text": "Minji", "size": 12 },
+    { "label": "Jonathan", "text": "Jonathan", "size": 11 },
+    { "label": "LightSpeed", "text": "LightSpeed", "size": 10 },
+    { "label": "@kpopfan2026", "text": "@kpopfan2026", "size": 9 },
+    { "label": "Christopherson", "text": "Christopher…", "size": 9 },
+    { "label": " Ben ", "text": "Ben", "size": 12 },
+    { "label": "민지", "text": "민지", "size": 12 },
+    { "label": "김민지", "text": "김민지", "size": 12 },
+    { "label": "이서연이", "text": "이서연이", "size": 11 },
+    { "label": "김민지서연", "text": "김민지서연", "size": 10 },
+    { "label": "김민지서연이", "text": "김민지서연이", "size": 9 },
+    { "label": "김민지서연이준호", "text": "김민지서연이준호", "size": 8 }
   ]
 }

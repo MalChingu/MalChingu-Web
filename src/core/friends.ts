@@ -213,6 +213,23 @@ export function shortLabel(f: Pick<FriendRow, "name" | "username" | "email">): s
   return name ? name.split(/\s+/)[0] : f.username ? `@${f.username}` : f.email?.split("@")[0] ?? "Friend";
 }
 
+/** The longest name a friends row shows whole, in characters; a longer one is cut to 11 and "…". */
+export const CAPTION_MAX = 12;
+
+/** A wide character (Hangul, CJK, kana) takes about two letters' room in a caption. */
+const isWide = (c: string) => /[\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/.test(c);
+
+/** A friend's caption under their picture in a friends row: the label whole up to 12 characters (else 11 and "…"),
+ *  and its text size (px on the web, sp on Android, pt on Apple), smaller for a longer label so it fits the 68-wide
+ *  caption without being cut. Shared with the other apps (friends.cases.json, "captions"). */
+export function friendCaption(label: string): { text: string; size: number } {
+  const chars = Array.from(label.trim());
+  const text = chars.length > CAPTION_MAX ? chars.slice(0, CAPTION_MAX - 1).join("") + "…" : chars.join("");
+  const units = Array.from(text).reduce((n, c) => n + (isWide(c) ? 2 : 1), 0);
+  const size = units <= 7 ? 12 : units <= 8 ? 11 : units <= 10 ? 10 : units <= 12 ? 9 : 8;
+  return { text, size };
+}
+
 /** Friends first in the row: requests to you, then friends, then requests you sent; oldest first within each. */
 export function orderFriends<T extends Pick<FriendRow, "direction" | "status" | "created_at">>(rows: T[]): T[] {
   const rank = (f: T) => f.status === "accepted" ? 1 : f.direction === "incoming" ? 0 : 2;
