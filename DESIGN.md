@@ -276,8 +276,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     Duel?", "It's deleted for both of you / everyone and doesn't count in your record", Cancel Duel / Keep);
   - a duel set up by a newer app than yours says "Update Korimal to play this duel." and has no Play Duel;
   - Challenge Friend (purple). On iPhone, iPad and Android it opens a page of its own: ✕ at the top left closes it
-    without starting anything, ⚙ (Challenge Settings) at the top right. On the web it opens on the friend's page, with
-    a round glass ✕ at the start of the With row to close it. From the top: **With**, on one line: the small-caps
+    without starting anything, ⚙ (Challenge Settings) at the top right. On the web it opens on the friend's page, with no ✕:
+    it closes when something starts, on switching friend, on leaving the page, or with Esc. From the top: **With**, on one line: the small-caps
     label, each player's picture (36; this friend always, the others with a small ✕ and a tap takes them out), then a
     round glass + (Add Friends) while there's room, which opens a sheet, "Add Friends", with a friends row to pick from
     (up to 5 friends in all) and Done; the two choices (Flashcard Duel, and the Day Challenge named by its length),
