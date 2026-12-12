@@ -218,6 +218,17 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
   const [extra, setExtra] = useState<string[]>([]);
   const [picking, setPicking] = useState(false);
   useEffect(() => { window.scrollTo(0, 0); }, [reviewing]);
+  // Esc closes Challenge Friend (it has no ✕); with a sheet open over it, Esc closes only the sheet.
+  useEffect(() => {
+    if (!choosing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector('[role="dialog"]')) return;
+      setChoosing(false);
+      setExtra([]);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [choosing]);
   // Gone (removed, blocked or declined elsewhere): back to Profile.
   useEffect(() => { if (!friend && !thanked && store.friendsLoaded) onBack(); });
   if (thanked) {
@@ -315,8 +326,6 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
             <div className="stack challenge-options" role="group" aria-label="Challenge Friend">
               {/* Who's in it, on one line: this friend, any others added (a tap takes them out), then + (up to 5). */}
               <div className="challenge-with" role="group" aria-label="With">
-                <RoundButton icon="x" tint="glass" size={36} label="Close Challenge Friend"
-                  onClick={() => { setChoosing(false); setExtra([]); }} />
                 <span className="section-title">With</span>
                 {group.map((f) => f.id === friend.id ? (
                   <span key={f.id} className="with-person" title={friendLabel(f)} aria-label={friendLabel(f)} role="img">

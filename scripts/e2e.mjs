@@ -1908,10 +1908,11 @@ try {
     check(challengeCalls.some((c) => c.fn === "cancel_duel" && c.p_id === "u1") && !CHALLENGES.some((c) => c.id === "u1"),
       "Cancel Duel (after confirming) cancels a duel not everyone has played");
     await friendPage.getByRole("button", { name: "Challenge Friend" }).click();
-    // ✕ at the top left (on the With row) closes it without starting anything.
-    await friendPage.getByRole("button", { name: "Close Challenge Friend" }).click();
-    check(await friendPage.getByRole("group", { name: "With" }).count() === 0 && !challengeCalls.some((c) => c.fn === "start_challenge"),
-      "✕ closes Challenge Friend without starting anything");
+    // No ✕ on the panel; Esc closes it without starting anything.
+    check(await friendPage.getByRole("button", { name: "Close Challenge Friend" }).count() === 0, "Challenge Friend has no ✕");
+    await page.keyboard.press("Escape");
+    await friendPage.getByRole("group", { name: "With" }).waitFor({ state: "detached" });
+    check(!challengeCalls.some((c) => c.fn === "start_challenge"), "Esc closes Challenge Friend without starting anything");
     await friendPage.getByRole("button", { name: "Challenge Friend" }).click();
     const gear = friendPage.getByRole("button", { name: "Challenge Settings" });
     const startButton = friendPage.locator(".challenge-bottom").getByRole("button", { name: "Start", exact: true });
@@ -1929,9 +1930,9 @@ try {
     const withRow = friendPage.getByRole("group", { name: "With" });
     const withTops = await withRow.locator(".section-title, .with-person, .round-button").evaluateAll((els) =>
       els.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
-    check(withTops.length === 4 && Math.max(...withTops) - Math.min(...withTops) < 3
+    check(withTops.length === 3 && Math.max(...withTops) - Math.min(...withTops) < 3
       && await withRow.getByRole("img", { name: "Minji" }).count() === 1,
-      "With is one line: ✕, the label, Minji's picture and +");
+      "With is one line: the label, Minji's picture and +");
     await gear.click();
     const sheet = page.getByRole("dialog", { name: "Challenge Settings" });
     const sheetBox = await sheet.boundingBox();
