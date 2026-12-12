@@ -289,8 +289,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     choice is picked, starts it: a duel opens its round straight away, a challenge is sent. On the web ⚙ sits on the
     left of Start, on the same row.
 - **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, a ✓ (Done) at the top right, never the word, with no explanation
-  text or section headings: Hints: One per Card (switch), Time per Card (Off, 10 s, 20 s, 30 s), Cards per Duel (5, 10,
-  15, 20), Challenge Length (3, 7, 14 Days), each a segmented control. Saved with the account, separate from Flashcards' own settings; the defaults are no hints, no timer, 10
+  text. Two small-caps titles: DUEL SETTINGS over Hints: One per Card (switch), Time per Card (Off, 10 s, 20 s, 30 s)
+  and Cards per Duel (5, 10, 15, 20); CHALLENGE SETTINGS over Challenge Length (3, 7, 14 Days). Each segmented control
+  has its name over it in grey. Saved with the account, separate from Flashcards' own settings; the defaults are no hints, no timer, 10
   cards and 7 days. A duel or challenge keeps the rules of whoever started it.
 - **Examples (Usage and Tenses, a word's sheet):** Listen sits on the right of the example, in line with it and
   centred against its lines; never on a line of its own, never left-aligned.
