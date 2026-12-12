@@ -13,7 +13,7 @@ import { USERNAME_REFUSED, nameAllowed } from "../core/names";
 import { AvatarImage } from "./Avatar";
 import { initials } from "../lib/settings";
 import { USERNAME_RULE, useStore } from "../lib/store";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { ActionMenu, Button, Card, ConfirmDialog, Page, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, Toggle,
   type MenuAction } from "./ui";
 
@@ -315,6 +315,8 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
             <div className="stack challenge-options" role="group" aria-label="Challenge Friend">
               {/* Who's in it, on one line: this friend, any others added (a tap takes them out), then + (up to 5). */}
               <div className="challenge-with" role="group" aria-label="With">
+                <RoundButton icon="x" tint="glass" size={36} label="Close Challenge Friend"
+                  onClick={() => { setChoosing(false); setExtra([]); }} />
                 <span className="section-title">With</span>
                 {group.map((f) => f.id === friend.id ? (
                   <span key={f.id} className="with-person" title={friendLabel(f)} aria-label={friendLabel(f)} role="img">
@@ -332,7 +334,7 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
                 )}
               </div>
               <ChallengeChoices group={group} choosable={[friend, ...others]} busy={busy} run={run}
-                onStarted={() => { setChoosing(false); setExtra([]); }} onCancel={() => { setChoosing(false); setExtra([]); }} />
+                onStarted={() => { setChoosing(false); setExtra([]); }} />
             </div>
           ) : (
             <Button kind="prominent" icon="bolt" full large disabled={busy} onClick={() => setChoosing(true)}>Challenge Friend</Button>
@@ -455,14 +457,16 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
 }
 
 /** The two kinds of challenge for a group of friends, worded by your challenge settings, then ⚙ (Challenge Settings) on
- *  the left of Cancel. A choice fades when that exact group already has one open, or when no one is picked yet. Used by
- *  a friend's page (Challenge Friend) and by Challenge Friends in the Friends row. */
-function ChallengeChoices({ group, choosable = group, busy, run, onStarted, onCancel }: {
+ *  the left of Start. A tap picks a kind (an accent ring and a ✓); Start starts it. A choice fades and can't be picked
+ *  when that exact group already has one open, or when no one is picked yet. Used by a friend's page (Challenge Friend)
+ *  and by Challenge Friends in the Friends row. */
+function ChallengeChoices({ group, choosable = group, busy, run, onStarted }: {
   group: FriendRow[]; choosable?: FriendRow[]; busy: boolean; run: (action: () => Promise<string | null>) => Promise<boolean>;
-  onStarted: () => void; onCancel: () => void;
+  onStarted: () => void;
 }) {
   const store = useStore();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selected, setSelected] = useState<"duel" | "week" | null>(null);
   const none = group.length === 0;
   const many = group.length > 1;
   const first = none ? "" : shortLabel(group[0]);
@@ -479,7 +483,7 @@ function ChallengeChoices({ group, choosable = group, busy, run, onStarted, onCa
   // height of its longest one and the sheet doesn't resize as friends are picked.
   const duelText = (n: "none" | "open" | "ready", plural: boolean, name: string) => n === "none" ? pick
     : n === "open" ? `Finish your current duel with ${plural ? "them" : name} first.`
-    : `${rules.cards} words, the same for ${plural ? "everyone" : "both of you"}. Start now; the ${plural ? "highest" : "higher"} score wins.${duelExtras ? ` ${duelExtras[0].toUpperCase()}${duelExtras.slice(1)}.` : ""}`;
+    : `${rules.cards} words, the same for ${plural ? "everyone" : "both of you"}. The ${plural ? "highest" : "higher"} score wins.${duelExtras ? ` ${duelExtras[0].toUpperCase()}${duelExtras.slice(1)}.` : ""}`;
   const weekText = (n: "none" | "open" | "ready", plural: boolean, name: string) => n === "none" ? pick
     : n === "open" ? `You already have a challenge with ${plural ? "them" : name}.`
     : `Starts when ${plural ? "everyone accepts" : `${name} accepts`}. Whoever gets the most answers right out of all they answer in ${rules.days} days wins.`;
@@ -487,28 +491,30 @@ function ChallengeChoices({ group, choosable = group, busy, run, onStarted, onCa
   const reserve = (text: (n: "none" | "open" | "ready", plural: boolean, name: string) => string) =>
     [text("none", false, ""), text("open", false, longest), text("open", true, ""), text("ready", false, longest),
       ...(choosable.length > 1 ? [text("ready", true, "")] : [])];
+  const duelOff = none || openDuel;
+  const weekOff = none || openWeek;
+  // A pick that can't be started any more (friends changed) is let go.
+  const shown = (selected === "duel" && duelOff) || (selected === "week" && weekOff) ? null : selected;
+  const option = (kind: "duel" | "week", icon: IconName, title: string, detail: string, reserved: string[], off: boolean) => (
+    <button type="button" className={`challenge-option ${shown === kind ? "picked" : ""}`} disabled={busy || off}
+      aria-pressed={shown === kind} onClick={() => setSelected(shown === kind ? null : kind)}>
+      <Icon name={icon} size={22} className="accent" />
+      <span className="grow">
+        <span className="strong">{title}</span>
+        <SteadyText shown={detail} reserved={reserved} />
+      </span>
+      <span className="challenge-pick" aria-hidden="true">{shown === kind && <Icon name="check" size={14} strokeWidth={3} />}</span>
+    </button>
+  );
   return (
     <>
-      <button type="button" className="challenge-option" disabled={busy || none || openDuel}
-        onClick={() => run(() => store.challengeFriend(group, "duel")).then((ok) => ok && onStarted())}>
-        <Icon name="bolt" size={22} className="accent" />
-        <span className="grow">
-          <span className="strong">Flashcard Duel</span>
-          <SteadyText shown={duelText(none ? "none" : openDuel ? "open" : "ready", many, first)} reserved={reserve(duelText)} />
-        </span>
-      </button>
-      <button type="button" className="challenge-option" disabled={busy || none || openWeek}
-        onClick={() => run(() => store.challengeFriend(group, "week")).then((ok) => ok && onStarted())}>
-        <Icon name="calendar" size={22} className="accent" />
-        <span className="grow">
-          <span className="strong">{challengeTitle(rules.days)}</span>
-          <SteadyText shown={weekText(none ? "none" : openWeek ? "open" : "ready", many, first)} reserved={reserve(weekText)} />
-        </span>
-      </button>
-      {/* ⚙ on the left, on the same row as Cancel. */}
+      {option("duel", "bolt", "Flashcard Duel", duelText(none ? "none" : openDuel ? "open" : "ready", many, first), reserve(duelText), duelOff)}
+      {option("week", "calendar", challengeTitle(rules.days), weekText(none ? "none" : openWeek ? "open" : "ready", many, first), reserve(weekText), weekOff)}
+      {/* ⚙ on the left, on the same row as Start. */}
       <div className="challenge-bottom">
         <RoundButton icon="gear" tint="glass" label="Challenge Settings" onClick={() => setSettingsOpen(true)} />
-        <Button full onClick={onCancel}>Cancel</Button>
+        <Button kind="prominent" full disabled={busy || !shown}
+          onClick={() => { if (shown) run(() => store.challengeFriend(group, shown)).then((ok) => ok && onStarted()); }}>Start</Button>
       </div>
       {settingsOpen && <ChallengeSettingsSheet onClose={() => setSettingsOpen(false)} />}
     </>
@@ -564,7 +570,7 @@ function ChallengeFriendsSheet({ friends, onClose }: { friends: FriendRow[]; onC
     <Sheet title="Challenge Friends" onClose={onClose}>
       <div className="stack challenge-options" role="group" aria-label="Challenge Friends">
         <FriendPickRow friends={friends} ids={ids} max={MAX_INVITEES} onChange={setIDs} />
-        <ChallengeChoices group={group} choosable={friends} busy={busy} run={run} onStarted={onClose} onCancel={onClose} />
+        <ChallengeChoices group={group} choosable={friends} busy={busy} run={run} onStarted={onClose} />
         {error && <p className="error small center" role="alert">{error}</p>}
       </div>
     </Sheet>

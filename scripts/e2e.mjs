@@ -464,7 +464,7 @@ try {
       // Flashcards: a three-card round.
       await page.getByRole("button", { name: "Flashcards" }).click();
       await page.getByRole("button", { name: "Fewer cards" }).click();
-      await page.getByRole("button", { name: "Start" }).click();
+      await page.getByRole("button", { name: "Start", exact: true }).click();
       await page.getByRole("heading", { name: /1 \/ \d+/ }).waitFor();
       await page.screenshot({ path: `screenshots/flashcard-${label}.png` });
       const total = Number((await page.getByRole("heading", { name: /1 \/ \d+/ }).textContent()).split("/")[1]);
@@ -824,7 +824,7 @@ try {
     });
     check(chosen[0] === expectedTab[scheme][0] && chosen[1] === expectedTab[scheme][1],
       `${scheme}: chosen tab is dark with light text (${chosen})`);
-    await page.getByRole("button", { name: "Start" }).click();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
     await audit("Flashcard card", "flashcard");
     await page.getByRole("button", { name: "I don't know" }).click();
     await audit("Flashcard answer");
@@ -1604,13 +1604,13 @@ try {
       dont_know: 0, hints_used: 0, first_reviewed: stamp, last_reviewed: stamp, updated_at: stamp }));
     await page.goto("http://localhost:4173/#flashcards");
     await page.reload();   // a hash change alone doesn't reload the data
-    await page.getByRole("button", { name: "Start" }).click({ timeout: 15000 });
+    await page.getByRole("button", { name: "Start", exact: true }).click({ timeout: 15000 });
     await page.locator(".hint-button").click();
     await page.locator(".hint").waitFor();
     check(await page.locator(".hint .glossed").count() === 0, "advanced: a flashcard hint has no English under the words");
     db.word_progress = progressBefore;
     await page.reload();
-    await page.getByRole("button", { name: "Start" }).click();
+    await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.locator(".hint-button").click();
     await page.locator(".hint").waitFor();
     check(await page.locator(".hint .glossed").count() === 1, "beginner: a flashcard hint shows the English under the words");
@@ -1653,7 +1653,7 @@ try {
     });
     const page = await context.newPage();
     await page.goto("http://localhost:4173/#flashcards");
-    await page.getByRole("button", { name: "Start" }).click({ timeout: 15000 });
+    await page.getByRole("button", { name: "Start", exact: true }).click({ timeout: 15000 });
     await page.getByRole("heading", { name: /1 \/ \d+/ }).waitFor();
     await page.waitForTimeout(300);
     const focused = await page.evaluate(() => document.activeElement?.classList.contains("flashcard-input") ?? false);
@@ -1908,11 +1908,19 @@ try {
     check(challengeCalls.some((c) => c.fn === "cancel_duel" && c.p_id === "u1") && !CHALLENGES.some((c) => c.id === "u1"),
       "Cancel Duel (after confirming) cancels a duel not everyone has played");
     await friendPage.getByRole("button", { name: "Challenge Friend" }).click();
+    // ✕ at the top left (on the With row) closes it without starting anything.
+    await friendPage.getByRole("button", { name: "Close Challenge Friend" }).click();
+    check(await friendPage.getByRole("group", { name: "With" }).count() === 0 && !challengeCalls.some((c) => c.fn === "start_challenge"),
+      "✕ closes Challenge Friend without starting anything");
+    await friendPage.getByRole("button", { name: "Challenge Friend" }).click();
     const gear = friendPage.getByRole("button", { name: "Challenge Settings" });
-    const cancelBox = await friendPage.locator(".challenge-bottom").getByRole("button", { name: "Cancel" }).boundingBox();
+    const startButton = friendPage.locator(".challenge-bottom").getByRole("button", { name: "Start", exact: true });
+    const cancelBox = await startButton.boundingBox();
     const gearBox = await gear.boundingBox();
-    check(!!gearBox && !!cancelBox && gearBox.x < cancelBox.x && Math.abs((gearBox.y + gearBox.height / 2) - (cancelBox.y + cancelBox.height / 2)) < 2,
-      "⚙ sits on the left of Cancel, on the same row");
+    check(!!gearBox && !!cancelBox && gearBox.x < cancelBox.x && Math.abs((gearBox.y + gearBox.height / 2) - (cancelBox.y + cancelBox.height / 2)) < 2
+      && await friendPage.locator(".challenge-bottom").getByRole("button", { name: "Cancel" }).count() === 0,
+      "⚙ sits on the left of Start, on the same row, and there's no Cancel");
+    check(await startButton.isDisabled(), "Start is faded until a kind is picked");
     // A 12-character name fits its caption whole (smaller text), in the friends row at the top.
     const longCaption = page.locator('.friend-switcher .friend[aria-label^="LightSpeedKR"] .friend-caption');
     check(await longCaption.textContent() === "LightSpeedKR"
@@ -1921,9 +1929,9 @@ try {
     const withRow = friendPage.getByRole("group", { name: "With" });
     const withTops = await withRow.locator(".section-title, .with-person, .round-button").evaluateAll((els) =>
       els.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
-    check(withTops.length === 3 && Math.max(...withTops) - Math.min(...withTops) < 3
+    check(withTops.length === 4 && Math.max(...withTops) - Math.min(...withTops) < 3
       && await withRow.getByRole("img", { name: "Minji" }).count() === 1,
-      "With is one line: the label, Minji's picture and +");
+      "With is one line: ✕, the label, Minji's picture and +");
     await gear.click();
     const sheet = page.getByRole("dialog", { name: "Challenge Settings" });
     const sheetBox = await sheet.boundingBox();
@@ -1965,7 +1973,12 @@ try {
     check(await withRow.getByRole("button", { name: "Remove Jin" }).isVisible() && await friendPage.getByText(/the same for everyone/).isVisible(),
       "+ adds Jin's picture to With: the duel is now for everyone");
     await page.screenshot({ path: "screenshots/challenge-friend-group-phone.png" });
-    await friendPage.getByRole("button", { name: /^Flashcard Duel/ }).click();
+    const pickDuel = friendPage.getByRole("button", { name: /^Flashcard Duel/ });
+    await pickDuel.click();
+    check(await pickDuel.getAttribute("aria-pressed") === "true" && await page.locator(".duel-screen").count() === 0
+      && !challengeCalls.some((c) => c.fn === "start_challenge"), "tapping a kind picks it (✓) without starting it");
+    await page.screenshot({ path: "screenshots/challenge-friend-picked-phone.png" });
+    await startButton.click();
     await page.locator(".duel-screen").waitFor();
     const start = challengeCalls.find((c) => c.fn === "start_challenge");
     check(start?.p_kind === "duel" && JSON.stringify(start.p_friends) === JSON.stringify([FRIEND, JIN]) && start.p_words.length === 5,
@@ -2006,10 +2019,11 @@ try {
     check(heights.every((h) => Math.abs(h - heights[0]) <= 1),
       `the sheet keeps its size while friends are picked (${heights.map(Math.round).join(", ")})`);
     await duelChoice.click();
+    await pickSheet.getByRole("button", { name: "Start", exact: true }).click();
     await page.locator(".duel-screen").waitFor();
     const quick = challengeCalls.filter((c) => c.fn === "start_challenge").at(-1);
     check(quick?.p_kind === "duel" && JSON.stringify(quick.p_friends) === JSON.stringify([FRIEND]),
-      "Challenge Friends starts a duel with the friends picked, straight away");
+      "Challenge Friends: pick a duel, then Start starts it with the friends picked");
     await page.getByRole("button", { name: "Leave Duel" }).click();
     await page.getByRole("alertdialog", { name: "Leave the Duel?" }).getByRole("button", { name: "Leave" }).click();
     await page.locator(".duel-screen").waitFor({ state: "detached" });
