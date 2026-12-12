@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { copyText } from "./ui";
 
 /** The Claude and ChatGPT marks (from @lobehub/icons, MIT), for the Continue in Claude / ChatGPT buttons. */
@@ -19,18 +20,31 @@ export function AssistantLogo({ id, size = 20 }: { id: Assistant; size?: number 
   );
 }
 
-/** "Continue in Claude" and "Continue in ChatGPT" side by side, each with its logo. Each copies the request and opens a
- *  new chat with it. Where the pair is too narrow for the full labels, each reads just "Continue" next to its logo. */
+export const PLUS_NOTE = "Only with Plus Plans";
+
+/** "Continue with" and two logo buttons of the same width, centred. Each copies the request and opens a new chat with
+ *  it. ChatGPT's has a * on its corner (taking no width) whose tip says it needs a Plus plan: shown on hover or focus,
+ *  or by tapping the * on a touch screen. */
 export function ContinueIn({ request, onCopied }: { request: string; onCopied?: () => void }) {
+  const [tip, setTip] = useState(false);
   return (
     <div className="continue-in">
+      <span className="continue-with">Continue with</span>
       {ASSISTANTS.map((a) => (
-        <button key={a.id} type="button" className="button glass large" aria-label={`Continue in ${a.name}`} title={`Continue in ${a.name}`}
-          onClick={() => { copyText(request); onCopied?.(); window.open(a.url(request), "_blank", "noopener"); }}>
-          <AssistantLogo id={a.id} />
-          <span className="continue-long">Continue in {a.name}</span>
-          <span className="continue-short">Continue</span>
-        </button>
+        <span key={a.id} className="continue-slot">
+          <button type="button" className="button glass continue-logo"
+            aria-label={a.id === "chatgpt" ? `Continue in ${a.name}, only with Plus plans` : `Continue in ${a.name}`}
+            title={a.id === "chatgpt" ? `Continue in ${a.name} (${PLUS_NOTE})` : `Continue in ${a.name}`}
+            onClick={() => { copyText(request); onCopied?.(); window.open(a.url(request), "_blank", "noopener"); }}>
+            <AssistantLogo id={a.id} size={22} />
+          </button>
+          {a.id === "chatgpt" && (
+            <button type="button" className="plus-star" aria-label={PLUS_NOTE} aria-expanded={tip}
+              onClick={() => setTip((on) => !on)} onBlur={() => setTip(false)}>*
+              <span role="tooltip" className={`plus-tip ${tip ? "on" : ""}`}>{PLUS_NOTE}</span>
+            </button>
+          )}
+        </span>
       ))}
     </div>
   );
