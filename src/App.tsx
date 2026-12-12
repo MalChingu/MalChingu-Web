@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FeedbackSheet } from "./components/Feedback";
 import { nextZoom, useCompact, useZoom } from "./lib/zoom";
 import { isNewNoteShortcut, requestNewNote, shortcutBlocked } from "./lib/newNote";
 import type { Word } from "./core/models";
@@ -34,6 +35,20 @@ const tabFromHash = (): Tab => {
 
 /** Bottom of the sidebar on wide screens: one button that steps the page through 100%, 150% and 200%, for big,
  *  sharp monitors. */
+/** Bottom of the sidebar, above Text Size: Feedback, which opens a sheet to send feedback about the app. */
+function FeedbackTab() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="tab feedback-tab" onClick={() => setOpen(true)}>
+        <Icon name="feedback" size={22} />
+        <span>Feedback</span>
+      </button>
+      {open && <FeedbackSheet onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 function TextSize() {
   const [zoom, setZoom] = useZoom();
   const next = nextZoom(zoom);
@@ -147,6 +162,7 @@ export function App() {
         ))}
         {/* The plan sits at the bottom, above Text Size: a Pro badge, or Upgrade to Pro. */}
         {store.plan && <div className="tabs-plan">{store.plan === "pro" ? <ProBadge /> : <UpgradeButton full={false} compact />}</div>}
+        <FeedbackTab />
         <TextSize />
       </nav>
       {/* A Flashcard Duel covers the whole app until it's finished or left, so it's played (and scored) once. */}

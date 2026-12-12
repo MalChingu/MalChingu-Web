@@ -120,6 +120,11 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Sheets:** one at a time; never open a sheet from a sheet. Anything that lists things to open becomes its own page
   (Friend Requests) so the item opens as the only sheet. A sheet has a header with ✕ on the left, a centered title,
   and any button on the right (Done) as wide as its text, never clipped.
+  **Feedback** (a sheet titled "Feedback"): a text box (up to 2,000 characters, placeholder "What do you like, what's
+  not working, or what would you add?"), then a full-width prominent Send Feedback under it, faded until something's
+  written; after sending, "Thanks for your feedback!" and Done. It's saved to the feedback table. On the web's wide
+  screens it opens from Feedback at the bottom of the sidebar (a tab-like row just above Text Size); on iPhone, iPad,
+  Android and the web without the sidebar, from a round feedback icon at the top right of Profile.
   On iPhone, iPad and Android, Profile → Settings → Blocked is a page of its own too (back, the title, the list in a
   card; its empty state in a card); the web shows it as a sheet.
   Its background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system

@@ -8,7 +8,8 @@ import { Icon } from "../components/Icon";
 import { BlockedSheet, FriendPage, FriendsCard } from "../components/Friends";
 import { AvatarImage, AvatarPicker } from "../components/Avatar";
 import { DeleteSubscriptionNotice, PlanCard, SubscriptionSettings } from "../components/Plan";
-import { Button, Card, ConfirmDialog, Logo, Page, RoundButton, SectionTitle, Segmented, Sheet, copyText, useMediaQuery } from "../components/ui";
+import { Button, Card, ConfirmDialog, Logo, Page, RoundButton, SectionTitle, Segmented, Sheet, copyText, useMediaQuery, useWide } from "../components/ui";
+import { FeedbackSheet } from "../components/Feedback";
 import { initials } from "../lib/settings";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
 import { speak, useKoreanVoice } from "../lib/speech";
@@ -48,6 +49,9 @@ export function Profile() {
   const voice = useKoreanVoice();
   // A phone is too narrow for "Romanization" in a third of the card: Show Word In is a select there.
   const narrow = useMediaQuery("(max-width: 479px)");
+  // Without the sidebar (which has Feedback at its bottom), Feedback is a round button at the top right.
+  const wide = useWide();
+  const [feedback, setFeedback] = useState(false);
   /** The friend (or request) whose page is open, in place of Profile. */
   const [friendID, setFriendID] = useState<string | null>(null);
 
@@ -61,7 +65,9 @@ export function Profile() {
   if (friendID) return <FriendPage key={friendID} friendID={friendID} onBack={() => setFriendID(null)} onSwitch={setFriendID} />;
 
   return (
-    <Page title="Profile">
+    <Page title="Profile"
+      actions={wide ? undefined : <RoundButton icon="feedback" tint="glass" label="Feedback" onClick={() => setFeedback(true)} size={40} />}>
+      {feedback && <FeedbackSheet onClose={() => setFeedback(false)} />}
       <Segmented label="Profile" value={part} onChange={setPart}
         options={[{ value: "about", label: "About" }, { value: "settings", label: "Settings" }]} />
 

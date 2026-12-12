@@ -41,6 +41,8 @@ let USER_GONE = false;
 /** 3 friends reported the account: my_account_status() says it's suspended. And the report_user calls. */
 let SUSPENDED = false;
 let reportCalls = [];
+/** send_feedback calls. */
+const feedbackCalls = [];
 /** Saves fail as if the account's rows had nowhere to point (a foreign key on user_id). */
 let SAVES_FAIL_FK = false;
 
@@ -152,6 +154,12 @@ async function fakeSupabase(route) {
     return json(null);
   }
   if (url.pathname === "/rest/v1/rpc/my_account_status") return json(SUSPENDED ? "suspended" : "active");
+  if (url.pathname === "/rest/v1/rpc/send_feedback") {
+    const body = request.postDataJSON();
+    if (!String(body.p_body ?? "").trim()) return json({ code: "22023", message: "Write your feedback first." }, 400);
+    feedbackCalls.push(body);
+    return json(null);
+  }
   if (url.pathname === "/rest/v1/rpc/report_user") {
     // Like the real function: friends only, and reporting also blocks them.
     const { p_user, p_reason } = request.postDataJSON();
@@ -721,6 +729,34 @@ try {
       check(await upgrade.isVisible() && above, "desktop: Upgrade to Pro sits above Text Size in the sidebar");
       check(!(await page.locator(".plan-profile").isVisible()), "desktop: Profile leaves the plan to the sidebar");
     }
+    // Feedback: at the bottom of the sidebar on wide screens; a round button at the top right of Profile without one.
+    const headerFeedback = page.locator(".page-header").getByRole("button", { name: "Feedback" });
+    if (label === "phone") {
+      const headerBox = await page.locator(".page-header").boundingBox();
+      const fbBox = await headerFeedback.boundingBox();
+      check(!!fbBox && !!headerBox && fbBox.x > headerBox.x + headerBox.width / 2, "phone: Feedback is a round button at the top right of Profile");
+      await headerFeedback.click();
+    } else {
+      check(await headerFeedback.count() === 0, "desktop: Profile has no Feedback button (it's in the sidebar)");
+      const fbTab = page.locator(".tabs").getByRole("button", { name: "Feedback" });
+      const [fbTabBox, sizeBox] = [await fbTab.boundingBox(), await page.locator(".tab.text-size").boundingBox()];
+      check(!!fbTabBox && !!sizeBox && fbTabBox.y < sizeBox.y && sizeBox.y - (fbTabBox.y + fbTabBox.height) < 12,
+        "desktop: Feedback sits at the bottom of the sidebar, just above Text Size");
+      await fbTab.click();
+    }
+    const fbSheet = page.getByRole("dialog", { name: "Feedback" });
+    const fbSend = fbSheet.getByRole("button", { name: "Send Feedback" });
+    const [fbText, fbSendBox] = [await fbSheet.getByLabel("Feedback").boundingBox(), await fbSend.boundingBox()];
+    check(await fbSend.isDisabled() && !!fbText && !!fbSendBox && fbSendBox.y > fbText.y + fbText.height,
+      `${label}: Feedback has a text box with Send Feedback under it, off until something's written`);
+    await fbSheet.getByLabel("Feedback").fill(`Love the duels (${label})`);
+    await fbSend.click();
+    await fbSheet.getByText("Thanks for your feedback!").waitFor();
+    const lastFeedback = feedbackCalls.at(-1);
+    check(lastFeedback?.p_body === `Love the duels (${label})` && lastFeedback?.p_platform === "web" && !!lastFeedback?.p_version,
+      `${label}: Send Feedback saves it with the platform and version, then thanks you`);
+    await fbSheet.getByRole("button", { name: "Done" }).click();
+    await fbSheet.waitFor({ state: "detached" });
     check(await page.getByText("Beginner").isVisible(), `${label}: profile shows the level`);
     const borders = await page.evaluate(() => ({
       card: getComputedStyle(document.querySelector(".profile-card")).borderTopColor,
