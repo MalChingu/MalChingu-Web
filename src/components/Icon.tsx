@@ -51,6 +51,7 @@ const PATHS: Record<string, string> = {
   swap: "M7 7h13M16 3l4 4-4 4M17 17H4M8 13l-4 4 4 4",
   bookmark: "M6 3h12v18l-6-4-6 4z",
   mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  feedback: "M4 4h16v12H9l-5 4zM8 9h8M8 12h5",
   menu: "M4 6h16M4 12h16M4 18h16",
   questionMark: "M8.5 8.5a3.5 3.5 0 1 1 5.2 3.1c-1 .6-1.7 1.4-1.7 2.6v.3M12 19h.01",
   bolt: "M13 2 4 14h7l-1 8 9-12h-7l1-8z",

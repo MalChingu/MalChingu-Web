@@ -174,6 +174,8 @@ interface Store {
   blockUser: (userID: string) => Promise<string | null>;
   /** Reports a friend (and blocks them): `reason` is name, picture, harassment or other. Null when it's done. */
   reportUser: (userID: string, reason: ReportReason) => Promise<string | null>;
+  /** Saves feedback about the app to the feedback table. Returns an error message, or null when it's sent. */
+  sendFeedback: (text: string) => Promise<string | null>;
   unblockUser: (userID: string) => Promise<string | null>;
   /** With one friend or several (up to 5), by your challenge settings. A duel starts straight away (see `duel`); a
    *  Day Challenge waits for everyone to accept. */
@@ -743,6 +745,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const acceptFriend = useCallback((id: string) => callFriends("accept_friend", { p_id: id }), [callFriends]);
   const removeFriend = useCallback((id: string) => callFriends("remove_friend", { p_id: id }), [callFriends]);
   const blockUser = useCallback((id: string) => callFriends("block_user", { p_user: id }), [callFriends]);
+  const sendFeedback = useCallback(async (text: string): Promise<string | null> => {
+    const { error } = await supabase.rpc("send_feedback", { p_body: text, p_platform: "web", p_version: __APP_VERSION__ });
+    if (!error) return null;
+    // The database's own messages ("Write your feedback first.", the daily limit) are worded for people.
+    return error.code === "P0001" || error.code === "22023" ? error.message : "Couldn't send your feedback. Try again.";
+  }, []);
   const reportUser = useCallback((id: string, reason: ReportReason) =>
     callFriends("report_user", { p_user: id, p_reason: reason }), [callFriends]);
   const unblockUser = useCallback((id: string) => callFriends("unblock_user", { p_user: id }), [callFriends]);
@@ -864,7 +872,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     openWord: (word, quizMode = false) => setOpenedWord({ word, quiz: quizMode }),
     openedWord, closeWord: () => setOpenedWord(null),
     friends: friendsState.rows, challenges: friendsState.challenges, blocks: friendsState.blocks, blockUser, unblockUser, reportUser,
-    friendsLoaded: friendsState.loaded,
+    sendFeedback, friendsLoaded: friendsState.loaded,
     friendsError: friendsState.error, username: card === undefined ? undefined : card?.username ?? null, plan, friendsWaiting,
     subscription, refreshPlan, startCheckout, manageSubscription, cancelSubscription, resumeSubscription,
     setUsername, usernameAvailable, searchUsers, requestFriend, acceptFriend, removeFriend, challengeFriend, acceptChallenge,

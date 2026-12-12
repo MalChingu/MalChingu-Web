@@ -127,7 +127,7 @@ button:disabled { cursor: default; opacity: 0.45; }
   border: 0; background: none; border-radius: 22px; color: var(--text-2); font-size: 0.68rem; font-weight: 500;
 }
 /* Phones have no sidebar and no Text Size: they always show the page at 100%. */
-.tab.text-size { display: none; }
+.tab.text-size, .tab.feedback-tab { display: none; }
 .tab.on { color: var(--accent); background: var(--accent-soft); }
 
 
@@ -611,7 +611,9 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
   .tab.on { border-color: var(--accent); background: var(--accent-soft); }
   .tab.profile-tab.on { border-color: var(--level); }
   /* Text Size sits at the bottom of the sidebar, like a tab, with the current size on the right. */
-  .tab.text-size { display: flex; margin-top: auto; }
+  /* Feedback, then Text Size, sit at the bottom of the sidebar, like tabs. */
+  .tab.feedback-tab { display: flex; margin-top: auto; }
+  .tab.text-size { display: flex; }
   .text-size-value { margin-left: auto; color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
   .main { max-width: none; margin: 0; min-width: 0; }
   .page { padding: 0; }
@@ -1146,7 +1148,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
   .tabs-plan .pro-badge { align-self: stretch; justify-content: center; }
   /* The size of Start Free Trial, centred. */
   .tabs-plan .upgrade-button { align-self: center; }
-  .tabs-plan + .tab.text-size { margin-top: 0; }
+  .tabs-plan + .tab.feedback-tab { margin-top: 0; }
   /* Wide screens: the sidebar has the plan (and Settings the subscription), so Profile leaves it out. */
   .plan-profile { display: none; }
 }
