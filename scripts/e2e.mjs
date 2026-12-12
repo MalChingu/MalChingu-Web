@@ -869,8 +869,9 @@ try {
         return {
           same: Math.abs(cb.width - gb.width) <= 1, logosLine: Math.abs(cb.y - gb.y) < 1 && gb.x > cb.x,
           labelLeft: Math.abs(label.x - (card.left + pad)) <= 2,
-          copyRight: Math.abs(cp.x + cp.width - (card.right - pad)) <= 2, orBetween: or.x > gb.x + gb.width - 1 && or.x < cp.x,
-          oneLine: Math.abs((cp.y + cp.height / 2) - (gb.y + gb.height / 2)) < 4,
+          copyRight: Math.abs(cp.x + cp.width - (card.right - pad)) <= 2, orBefore: or.x + or.width <= cp.x,
+          logosRight: Math.abs(gb.x + gb.width - (card.right - pad)) <= 2,
+          copyBelow: cp.y >= gb.y + gb.height - 1 && Math.abs((or.y + or.height / 2) - (cp.y + cp.height / 2)) < 4,
           inside: label.x >= card.left && cp.x + cp.width <= card.right + 1,
         };
       };
@@ -880,10 +881,10 @@ try {
         && await page.getByRole("dialog", { name: "Create Guide" }).getByRole("button", { name: /Copy Request/ }).count() === 1,
         `${scheme}: no *, and Copy Request only in the row`);
       let sh = await shape();
-      check(sh.same && sh.logosLine && sh.labelLeft && sh.copyRight && sh.orBetween && sh.inside,
-        `${scheme}: "Continue with" on the left; logos, "or" and Copy Request on the right (${JSON.stringify(sh)})`);
+      check(sh.same && sh.logosLine && sh.labelLeft && sh.logosRight && sh.copyRight && sh.inside,
+        `${scheme}: "Continue with" on the left, the logos on the right (${JSON.stringify(sh)})`);
       if ((page.viewportSize()?.width ?? 0) > 600) {
-        check(sh.oneLine, `${scheme}: on a wide screen it's all one line`);
+        check(sh.copyBelow && sh.orBefore, `${scheme}: on a wide screen "or Copy Request" is one line, right-aligned under the logos (${JSON.stringify(sh)})`);
         await gpt.hover();
         await page.waitForTimeout(200);
         const tip = row.getByRole("tooltip");

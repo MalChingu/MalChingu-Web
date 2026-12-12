@@ -914,11 +914,12 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .continue-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 4px; }
 .continue-with { color: var(--text-2); white-space: nowrap; margin-right: auto; }
 .continue-logos, .continue-copy { display: flex; align-items: center; gap: 10px; }
+.continue-copy { flex-basis: 100%; justify-content: flex-end; }
 .continue-or { color: var(--text-2); }
 .continue-copy .button { white-space: nowrap; }
 .continue-wrap { container-type: inline-size; }
 @container (max-width: 480px) {
-  .continue-copy { flex-basis: 100%; flex-direction: column; align-items: stretch; }
+  .continue-copy { flex-direction: column; align-items: stretch; }
   .continue-or { text-align: center; }
   .continue-copy .button { width: 100%; justify-content: center; }
 }
