@@ -1973,6 +1973,7 @@ try {
     await picker.getByRole("button", { name: "Jin", exact: true }).click();
     check(await picker.getByRole("button", { name: "Jin", exact: true }).getAttribute("aria-pressed") === "true", "tapping a picture picks it");
     await page.screenshot({ path: "screenshots/add-friends-picker-phone.png" });
+    check((await picker.getByRole("button", { name: "Done" }).innerText()).trim() === "", "Add Friends' Done is a ✓, not the word");
     await picker.getByRole("button", { name: "Done" }).click();
     check(await withRow.getByRole("button", { name: "Remove Jin" }).isVisible() && await friendPage.getByText(/the same for everyone/).isVisible(),
       "+ adds Jin's picture to With: the duel is now for everyone");
