@@ -968,6 +968,11 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .challenge-option:disabled { cursor: default; }
 .challenge-option:disabled > * { opacity: 0.55; }
 .challenge-option:not(:disabled):hover { border-color: var(--accent); }
+/* The picked kind: an accent ring and a ✓ in its circle. */
+.challenge-option.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.challenge-pick { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--divider); display: grid;
+  place-items: center; color: #fff; align-self: center; }
+.challenge-option.picked .challenge-pick { background: var(--accent); border-color: var(--accent); }
 /* Challenge Friend: who's in it (this friend, plus any added), and ⚙ on the left of Cancel, on one row. */
 .challenge-with { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .challenge-with .section-title { margin: 0 4px 0 0; }

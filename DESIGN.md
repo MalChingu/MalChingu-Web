@@ -107,7 +107,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   logo copies the request and opens a new chat with it. Tips, our own only (no browser tooltip): ChatGPT's "Only with
   Plus Plans" and the copy button's "Copy Request" ("Copied" after), on hover or keyboard focus (web, iPad) or a long
   press (a popover on iPhone, a tooltip on Android). A tip sits over its button's right edge so it stays inside the
-  card. On narrow cards (under 400; phones) the buttons go on their own line, left-aligned under the label.
+  card. On narrow cards (under 400; phones), or whenever they don't fit beside the label (measured by the buttons'
+  real width), the buttons go on their own line, left-aligned under the label.
 - **Card:** glass, radius 26px (web, Apple) / 28dp (Android `GlassCard`), padding 18–20, 12 between rows, full
   width. A section label goes at the top when the card has a heading. White things in a card (glass buttons, fields)
   must stand out from it; if a card looks solid white, it's too opaque.
@@ -241,10 +242,11 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (purple, 2.5) marks the friend whose page is showing, or a picked friend, whose caption turns purple and bold;
   a picked one also has a small purple ✓ at its bottom right.
 - **Profile's Friends row:** friends' pictures (scrolling sideways), then three round accent-tinted buttons:
-  ⚡ Challenge Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. ⚡ opens a sheet,
-  "Challenge Friends": a friends row to pick from (tap a picture to pick it, again to unpick; up to 5, then the rest
-  fade), then the same two choices and ⚙ / Cancel row as Challenge Friend on a friend's page. No explanatory line.
-  The choices fade with "Pick at least one friend." until someone is picked; a duel starts its round straight away.
+  ⚡ Challenge Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. ⚡ opens
+  "Challenge Friends" (a page on iPhone, iPad and Android, a sheet on the web): a friends row to pick from (tap a
+  picture to pick it, again to unpick; up to 5, then the rest fade), then the same two choices and Start as Challenge
+  Friend on a friend's page. No explanatory line. The choices fade with "Pick at least one friend." until someone is
+  picked.
   Each choice keeps the height of its longest text (its other texts sit hidden underneath), so picking or unpicking
   friends never resizes the sheet or the friend page.
 - **A friend's page:** a page of its own (pushed, with Back), never a sheet, opened from a friend's bubble or a row in
@@ -259,39 +261,49 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     them;
   - Decline / Accept for an incoming request, Cancel Request for a sent one;
   - every duel and challenge this friend is in (1-on-1 or a group), newest first, as a plain list from edge to edge (no
-    card), a thin divider between rows, like Mail's. One of each kind per group of players: starting a new one deletes
-    the last one of that kind for that group. A row: the icon, the title (Flashcard Duel, or "3-Day", "7-Day" or
-    "14-Day Challenge"), for a group "With Ana and Ben", then the status in grey ("Ana 9 · You 7 · Ben 5 · Ana wins"; a
-    group lists the best first). Its buttons go on the right, under the status when it needs the row's width. Cancel
-    and Play are round icon buttons, never text: ✕ in glass (Cancel Duel, Cancel Challenge) and the duel's ⚡ in purple
-    (Play Duel), each named for screen readers and with a tooltip on the web. Decline, Accept and Leave stay
-    text;
-  - **Cancel Duel** (✕) on any duel not everyone has played, for every player. It asks first ("Cancel the
+    card), a thin divider between rows, like Mail's (a native list on iPhone and iPad). One of each kind per group of
+    players: starting a new one deletes the last one of that kind for that group. A row: the icon, the title
+    (Flashcard Duel, or "3-Day", "7-Day" or "14-Day Challenge"), for a group "With Ana and Ben", then the status in
+    grey ("Ana 9 · You 7 · Ben 5 · Ana wins"; a group lists the best first), and ›. On iPhone, iPad and Android a row
+    keeps only ⚡ Play (purple, round, a duel you haven't played) and Accept (a challenge invite) on its right; tapping
+    the row opens its page. The web keeps its row buttons: round ✕ in glass (Cancel Duel, Cancel Challenge) and ⚡,
+    each named for screen readers and with a tooltip; Decline, Accept and Leave stay text;
+  - **Swipe left (iPhone, iPad, Android)**, as in Mail and Gmail: one red action, by state. Unfinished duel: Cancel
+    Duel. A challenge you started that hasn't begun: Cancel Challenge. An invite: Decline. A running challenge you're
+    in: Leave. Anything finished: Delete (a trash; only from your own view). The row sits on the page's background,
+    so nothing red shows until it moves;
+  - **Cancel Duel** on any duel not everyone has played, for every player. It asks first ("Cancel the
     Duel?", "It's deleted for both of you / everyone and doesn't count in your record", Cancel Duel / Keep);
   - a duel set up by a newer app than yours says "Update Korimal to play this duel." and has no Play Duel;
-  - Challenge Friend (purple). It opens, from the top: **With**, on one line: the small-caps label, each player's
-    picture (36; this friend always, the others with a small ✕ and a tap takes them out), then a round glass + (Add
-    Friends) while there's room, which opens a sheet, "Add Friends", with a friends row to pick from (up to 5 friends
-    in all) and Done; the two choices (Flashcard Duel, and the Day Challenge named by its
-    length), white glass cards with a soft shadow, never grey, whose text follows your challenge settings ("5 words,
-    the same for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the
-    same group) keeps the same card and only its text fades; then one row: a round glass ⚙ (Challenge Settings) on
-    the left, aligned with a glass Cancel that fills the rest.
+  - Challenge Friend (purple). On iPhone, iPad and Android it opens a page of its own: ✕ at the top left closes it
+    without starting anything, ⚙ (Challenge Settings) at the top right. On the web it opens on the friend's page, with
+    a round glass ✕ at the start of the With row to close it. From the top: **With**, on one line: the small-caps
+    label, each player's picture (36; this friend always, the others with a small ✕ and a tap takes them out), then a
+    round glass + (Add Friends) while there's room, which opens a sheet, "Add Friends", with a friends row to pick from
+    (up to 5 friends in all) and Done; the two choices (Flashcard Duel, and the Day Challenge named by its length),
+    white glass cards with a soft shadow, never grey, whose text follows your challenge settings ("5 words, the same
+    for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the same group)
+    keeps the same card and only its text fades and can't be picked. **Pick, then Start:** tapping a choice picks it
+    (a purple ring and a ✓ in its circle; tap again to unpick), and a purple **Start** at the bottom, faded until a
+    choice is picked, starts it: a duel opens its round straight away, a challenge is sent. On the web ⚙ sits on the
+    left of Start, on the same row.
 - **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, Done at the top right, with no explanation
   text or section headings: Hints: One per Card (switch), Time per Card (Off, 10 s, 20 s, 30 s), Cards per Duel (5, 10,
   15, 20), Challenge Length (3, 7, 14 Days), each a segmented control. Saved with the account, separate from Flashcards' own settings; the defaults are no hints, no timer, 10
   cards and 7 days. A duel or challenge keeps the rules of whoever started it.
 - **Examples (Usage and Tenses, a word's sheet):** Listen sits on the right of the example, in line with it and
   centred against its lines; never on a line of its own, never left-aligned.
+- **A duel's or challenge's page** (iPhone, iPad, Android; tapping a row): titled Flashcard Duel or N-Day Challenge,
+  with the row's swipe action (Cancel Duel, Cancel Challenge, Decline, Leave or Delete) as red text at the top right;
+  after it runs, the page goes back. A duel you haven't played or a challenge shows its players, status and ⚡ Play
+  Duel or Decline / Accept in a card. A duel you've played shows its review, below.
 - **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or
   "Waiting for Jin to play"); a group shows everyone's score, best first, instead. Then a card with a row per word: the
   Korean, its romanization · meaning and Listen, then "You" and each other player's answer with ✓ or ✗ ("I don't
   know" for none). Others' answers show only once everyone has played: "Not played yet" for one who hasn't, "Shown
   once everyone has played" for one who has.
-- **Deleting a finished duel or challenge (no Clear):** swipe the row left on iPhone, iPad and Android, as in Mail and
-  Gmail: the row sits on the page's own background, so nothing red shows until it moves; the red, with a trash, is
-  revealed behind it as it slides. A trash button at the row's end on the web. It goes at once, only for
-  you.
+- **Deleting a finished duel or challenge (no Clear):** swipe the row left on iPhone, iPad and Android (Delete, above),
+  or its page's Delete. A trash button at the row's end on the web. It goes at once, only for you.
 - **A word's streak** (word lists, Best Streaks): a flame and the current streak, grey; orange (filled on iPhone, iPad
   and Android) once the word is known (right 3 times in a row at some point; it stays known after a miss); a green
   seal with a check, symmetrical, once mastered (5 in a row now).
