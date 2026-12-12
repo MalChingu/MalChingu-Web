@@ -103,10 +103,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
 - **Continue with** (Create Guide's Request, How to Add Words' Example Request): "Continue with" in grey on the left;
   on the right two glass logo buttons of the same width (64), no text (Claude's orange mark, and the ChatGPT mark in
-  the text colour), then "or" in grey and a glass Copy Request (copy icon; "Copied" with a ✓ after). Each logo copies
-  the request and opens a new chat with it. ChatGPT's tip "Only with Plus Plans" shows on hover (web, iPad) or a long
-  press (a popover on iPhone, a tooltip on Android); there is no *. Where one line doesn't fit (phones), "or" gets its
-  own line, centred, and Copy Request goes full width under it.
+  the text colour). Under them, on one line and right-aligned, "or" in grey and a glass Copy Request (copy icon;
+  "Copied" with a ✓ after). Each logo copies the request and opens a new chat with it. ChatGPT's tip "Only with Plus
+  Plans" shows on hover (web, iPad) or a long press (a popover on iPhone, a tooltip on Android); there is no *. On
+  narrow cards (under 480; phones), "or" gets its own line, centred, and Copy Request goes full width under it.
 - **Card:** glass, radius 26px (web, Apple) / 28dp (Android `GlassCard`), padding 18–20, 12 between rows, full
   width. A section label goes at the top when the card has a heading. White things in a card (glass buttons, fields)
   must stand out from it; if a card looks solid white, it's too opaque.
