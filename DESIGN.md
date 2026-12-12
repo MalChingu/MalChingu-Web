@@ -237,7 +237,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect) with the
   practice mic on the right; line 2 is the answer. Never "The answer is …".
 - **A friends row** (Profile, the top of a friend's page, and the friend pickers): each friend is a 52 picture with a
-  caption under it, 68 wide. The caption is the first name (or @username) whole up to 12 characters, else 11 and "…",
+  caption under it in the main text colour (black, not grey), 68 wide, with 4 between friends. The caption is the first name (or @username) whole up to 12 characters, else 11 and "…",
   in a size that fits: 12 for up to 7 letters, 11 for 8, 10 for 9–10, 9 for 11–12, 8 beyond (Hangul and other wide
   letters count as two). The shared rule is `friendCaption` (friends cases, "captions"). A ring outside the picture
   (purple, 2.5) marks the friend whose page is showing, or a picked friend, whose caption turns purple and bold;
@@ -253,10 +253,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Each choice keeps the height of its longest text (its other texts sit hidden underneath), so picking or unpicking
   friends never resizes the sheet or the friend page.
 - **A friend's page:** a page of its own (pushed, with Back), never a sheet, opened from a friend's bubble or a row in
-  Friend Requests. On a friend's page, a row of your friends' pictures and first names runs across the top (on a wide web window,
-  with room beside the centred column, it's a column on the left instead, sticky and scrolling on its own, so the page
-  fits without scrolling) (scrolling
-  sideways), as on Profile; the friend shown is outlined in purple, and tapping another shows theirs on the same page (Back still
+  Friend Requests. On a friend's page, a row of your friends' pictures and first names runs across the top (scrolling sideways; on a
+  wide web window it's a column at the far left instead, under Back, sticky and scrolling on its own, so the page fits
+  without scrolling), as on Profile; the friend shown is outlined in purple, and tapping another shows theirs on the same page (Back still
   goes back to where you came from). Top right, a round ⋯ ("Jin Options") opens a menu: Remove Friend, Block and Report, all red text
   with no icons, each asking first as before. A request has only Block (incoming) or nothing (sent; Cancel Request stays a red-outlined
   button on the page). From the top:

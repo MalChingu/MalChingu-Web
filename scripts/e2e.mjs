@@ -2031,6 +2031,12 @@ try {
     check(!!switchBox && !!bigPicture && switchBox.x + switchBox.width <= bigPicture.x && switchBox.height > switchBox.width
       && await wideSwitcher.evaluate((el) => getComputedStyle(el).overflowY === "auto"),
       "laptop: the friends are a column on the left of the friend's page, scrolling on its own");
+    const backBox = await page.getByRole("button", { name: "Back to Profile" }).boundingBox();
+    check(!!backBox && !!switchBox && Math.abs(switchBox.x - backBox.x) < 8 && switchBox.y >= backBox.y + backBox.height,
+      `laptop: the friends column is at the far left, under Back (${Math.round(switchBox?.x ?? 0)} vs ${Math.round(backBox?.x ?? 0)})`);
+    const captionColour = await page.locator('.friend-switcher .friend:not(.current) .friend-caption').first().evaluate((el) => getComputedStyle(el).color);
+    const textColour = await page.evaluate(() => getComputedStyle(document.body).color);
+    check(captionColour === textColour, `friends' names are in the text colour, not grey (${captionColour})`);
     await page.getByRole("button", { name: "Challenge Friend" }).click();
     const wideStart = await page.getByRole("group", { name: "Challenge Friend" }).getByRole("button", { name: "Start", exact: true }).boundingBox();
     check(!!wideStart && wideStart.y + wideStart.height <= 982, `laptop: Challenge Friend's Start is on screen without scrolling (${Math.round(wideStart?.y ?? 0)})`);

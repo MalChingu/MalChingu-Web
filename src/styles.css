@@ -877,7 +877,7 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 
 /* Friends (Profile → About): a row of pictures with + at the end, each friend's page, and adding friends. */
 .friends-row { display: flex; align-items: flex-start; gap: 12px; }
-.friends-scroll { flex: 1; min-width: 0; display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px; min-height: 56px; }
+.friends-scroll { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px; min-height: 56px; }
 .friends-scroll::-webkit-scrollbar { display: none; }
 .friends-actions { display: flex; gap: 12px; flex: none; }
 /* Phones and tablets (no sidebar): ⚡, 👥 and + on their own centred line above the friends. */
@@ -908,7 +908,7 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .quick-button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 12%, transparent); }
 .quick-button:disabled { opacity: 0.5; cursor: default; }
 .friend-dot { position: absolute; top: 0; right: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--red-fill); border: 2px solid var(--base); }
-.friend-caption { font-size: 0.75rem; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2);
+.friend-caption { font-size: 0.75rem; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text);
   line-height: 16px; }
 .person-picture { border-radius: 50%; object-fit: cover; flex: none; display: inline-flex; align-items: center; justify-content: center; }
 .person-picture.placeholder { background: var(--brand-gradient); color: var(--on-fill); font-weight: 800; }
@@ -945,10 +945,10 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
    left that scrolls on its own, so the page itself fits without scrolling. */
 .friend-layout { container-type: inline-size; }
 @container (min-width: 800px) {
-  .friend-grid.with-switcher { display: grid; grid-template-columns: 88px minmax(0, 560px) 88px; justify-content: center;
-    gap: 0 24px; align-items: start; }
+  /* The column sits at the far left, under Back; the content stays centred in the space beside it. */
+  .friend-grid.with-switcher { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 0 24px; align-items: start; }
   .friend-grid.with-switcher > .page-content { grid-column: 2; grid-row: 1; }
-  .friend-grid.with-switcher > .friend-switcher { grid-column: 1; grid-row: 1; flex-direction: column; align-items: center;
+  .friend-grid.with-switcher > .friend-switcher { grid-column: 1; grid-row: 1; flex-direction: column; align-items: flex-start;
     overflow-x: hidden; overflow-y: auto; position: sticky; top: 16px; max-height: calc(100dvh / var(--zoom, 1) - 160px);
     padding: 4px 2px; }
 }
