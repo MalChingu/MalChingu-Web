@@ -860,54 +860,61 @@ try {
       const gpt = page.getByRole("button", { name: /^Continue in ChatGPT/ });
       const row = page.locator(".continue-in").first();
       const copy = row.getByRole("button", { name: "Copy Request" });
+      const card = () => row.evaluate((el) => el.closest(".card").getBoundingClientRect().toJSON());
       const shape = async () => {
-        const box = async (l) => (await l.boundingBox());
-        const [cb, gb, card, label, or, cp] = [await box(claude), await box(gpt),
-          await row.evaluate((el) => el.closest(".card").getBoundingClientRect().toJSON()),
-          await box(row.getByText("Continue with", { exact: true })), await box(row.getByText("or", { exact: true })), await box(copy)];
-        const pad = 18;
+        const [cb, gb, c, label, or, cp] = [await claude.boundingBox(), await gpt.boundingBox(), await card(),
+          await row.getByText("Continue with", { exact: true }).boundingBox(), await row.getByText("or", { exact: true }).boundingBox(), await copy.boundingBox()];
+        const mid = (b) => b.y + b.height / 2;
         return {
-          same: Math.abs(cb.width - gb.width) <= 1, logosLine: Math.abs(cb.y - gb.y) < 1 && gb.x > cb.x,
-          labelLeft: Math.abs(label.x - (card.left + pad)) <= 2,
-          copyRight: Math.abs(cp.x + cp.width - (card.right - pad)) <= 2, orBefore: or.x + or.width <= cp.x,
-          logosRight: Math.abs(gb.x + gb.width - (card.right - pad)) <= 2,
-          copyBelow: cp.y >= gb.y + gb.height - 1 && Math.abs((or.y + or.height / 2) - (cp.y + cp.height / 2)) < 4,
-          inside: label.x >= card.left && cp.x + cp.width <= card.right + 1,
+          same: Math.abs(cb.width - gb.width) <= 1 && Math.abs(cp.width - gb.width) <= 1,
+          actionsLine: Math.abs(mid(cb) - mid(gb)) < 2 && Math.abs(mid(gb) - mid(or)) < 4 && Math.abs(mid(gb) - mid(cp)) < 2,
+          order: cb.x < gb.x && gb.x + gb.width <= or.x && or.x + or.width <= cp.x,
+          labelLeft: Math.abs(label.x - (c.left + 18)) <= 2, copyRight: Math.abs(cp.x + cp.width - (c.right - 18)) <= 2,
+          labelBeside: Math.abs(mid(label) - mid(gb)) < 2,
         };
       };
       check(await claude.locator("svg.assistant-logo").count() === 1 && await gpt.locator("svg.assistant-logo").count() === 1
-        && !(await claude.textContent()).trim() && !(await gpt.textContent()).trim(), `${scheme}: the buttons are the app logos, without text`);
-      check(!(await row.textContent()).includes("*") && await page.getByRole("button", { name: "Request Copied" }).count() === 0
+        && !(await claude.textContent()).trim() && !(await gpt.textContent()).trim() && !(await copy.textContent()).trim(),
+        `${scheme}: the buttons are the app logos and a copy icon, without text`);
+      check(!(await row.textContent()).replace(/Only with Plus Plans|Copy Request|Copied/g, "").includes("*")
         && await page.getByRole("dialog", { name: "Create Guide" }).getByRole("button", { name: /Copy Request/ }).count() === 1,
         `${scheme}: no *, and Copy Request only in the row`);
+      check(await row.locator("[title]").count() === 0, `${scheme}: no browser tooltips (title) in the row, only our own`);
       let sh = await shape();
-      check(sh.same && sh.logosLine && sh.labelLeft && sh.logosRight && sh.copyRight && sh.inside,
-        `${scheme}: "Continue with" on the left, the logos on the right (${JSON.stringify(sh)})`);
+      check(sh.same && sh.actionsLine && sh.order && sh.labelLeft && sh.copyRight,
+        `${scheme}: "Continue with" on the left; logos, "or" and the copy icon on one line on the right (${JSON.stringify(sh)})`);
       if ((page.viewportSize()?.width ?? 0) > 600) {
-        check(sh.copyBelow && sh.orBefore, `${scheme}: on a wide screen "or Copy Request" is one line, right-aligned under the logos (${JSON.stringify(sh)})`);
-        await gpt.hover();
-        await page.waitForTimeout(200);
-        const tip = row.getByRole("tooltip");
-        check(await tip.textContent() === "Only with Plus Plans" && await tip.evaluate((el) => getComputedStyle(el).opacity === "1"),
-          `${scheme}: hovering ChatGPT shows "Only with Plus Plans"`);
+        check(sh.labelBeside, `${scheme}: on a wide screen "Continue with" is centred with the buttons`);
+        for (const [btn, text] of [[gpt, "Only with Plus Plans"], [copy, "Copy Request"]]) {
+          await btn.hover();
+          await page.waitForTimeout(200);
+          const tip = btn.locator("xpath=..").getByRole("tooltip");
+          const [tb, c, dialog] = [await tip.boundingBox(), await card(),
+            await page.getByRole("dialog", { name: "Create Guide" }).evaluate((el) => el.getBoundingClientRect().toJSON())];
+          check(await tip.textContent() === text && await tip.evaluate((el) => getComputedStyle(el).opacity === "1")
+            && tb.x >= c.left && tb.x + tb.width <= c.right && tb.y >= dialog.top,
+            `${scheme}: hovering shows "${text}", fully inside the card`);
+          await page.mouse.move(0, 0);
+        }
+      }
+      if (process.env.SHOTS) {
+        await gpt.hover(); await page.waitForTimeout(200);
+        await row.locator("xpath=..").screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-wide.png` });
         await page.mouse.move(0, 0);
       }
-      if (process.env.SHOTS) await row.screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-wide.png` });
       const before = page.viewportSize();
       await page.setViewportSize({ width: 360, height: 780 });
       sh = await shape();
       {
-        const [gb, or, cp, card] = [await gpt.boundingBox(), await row.getByText("or", { exact: true }).boundingBox(), await copy.boundingBox(),
-          await row.evaluate((el) => el.closest(".card").getBoundingClientRect().toJSON())];
-        const mid = (card.left + card.right) / 2;
-        check(sh.same && sh.logosLine && sh.labelLeft && or.y >= gb.y + gb.height - 1 && cp.y >= or.y + or.height - 1
-          && Math.abs(or.x + or.width / 2 - mid) <= 2 && Math.abs(cp.x - (card.left + 18)) <= 2 && Math.abs(cp.x + cp.width - (card.right - 18)) <= 2,
-          `${scheme}: on a small phone "or" has its own line, then Copy Request full width (${JSON.stringify(sh)})`);
+        const [label, cb, c] = [await row.getByText("Continue with", { exact: true }).boundingBox(), await claude.boundingBox(), await card()];
+        check(sh.same && sh.actionsLine && sh.order && sh.labelLeft && cb.y >= label.y + label.height - 1 && Math.abs(cb.x - (c.left + 18)) <= 2
+          && (await copy.boundingBox()).x + 64 <= c.right - 18 + 1,
+          `${scheme}: on a small phone the buttons are on their own line, left-aligned under "Continue with" (${JSON.stringify(sh)})`);
       }
       if (process.env.SHOTS) await row.screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-narrow.png` });
       if (before) await page.setViewportSize(before);
       await copy.click();
-      check(await row.getByRole("button", { name: "Copied" }).isVisible(), `${scheme}: Copy Request copies and reads "Copied"`);
+      check(await row.getByRole("button", { name: "Copied" }).isVisible(), `${scheme}: the copy icon copies and reads "Copied"`);
     }
     check(await page.locator("textarea[aria-label='Focus']").getAttribute("rows") === "3", `${scheme}: focus box is three lines`);
     if (await page.getByText("Connect AI First").count()) {
