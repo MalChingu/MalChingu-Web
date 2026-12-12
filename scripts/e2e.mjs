@@ -43,6 +43,19 @@ let SUSPENDED = false;
 let reportCalls = [];
 /** send_feedback calls. */
 const feedbackCalls = [];
+/** voice-summary calls, and whether it answers with the audio's link or "unavailable". */
+const voiceCalls = [];
+let VOICE_FAILS = false;
+/** 30 seconds of silence as a WAV, served as a voice summary's audio. */
+function silentWav(seconds = 30, rate = 8000) {
+  const data = Buffer.alloc(seconds * rate, 128);
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0); header.writeUInt32LE(36 + data.length, 4); header.write("WAVE", 8);
+  header.write("fmt ", 12); header.writeUInt32LE(16, 16); header.writeUInt16LE(1, 20); header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(rate, 24); header.writeUInt32LE(rate, 28); header.writeUInt16LE(1, 32); header.writeUInt16LE(8, 34);
+  header.write("data", 36); header.writeUInt32LE(data.length, 40);
+  return Buffer.concat([header, data]);
+}
 /** Saves fail as if the account's rows had nowhere to point (a foreign key on user_id). */
 let SAVES_FAIL_FK = false;
 
@@ -186,6 +199,20 @@ async function fakeSupabase(route) {
     return json(null);
   }
   if (url.pathname === "/functions/v1/delete-account") { deleteCalls++; return json({ deleted: true }); }
+  if (url.pathname === "/functions/v1/voice-summary") {
+    voiceCalls.push(request.postDataJSON() ?? {});
+    return VOICE_FAILS ? json({ error: "unavailable" }, 503)
+      : json({ url: "https://nxlsnpzfbazwlccxtwpt.supabase.co/storage/v1/object/sign/voice-summaries/day1.wav?token=t" });
+  }
+  // The signed audio file, answering byte ranges as storage does, so the browser can seek in it.
+  if (url.pathname.startsWith("/storage/v1/object/sign/voice-summaries/")) {
+    const body = silentWav();
+    const range = /bytes=(\d+)-(\d*)/.exec(request.headers().range ?? "");
+    if (!range) return route.fulfill({ status: 200, contentType: "audio/wav", headers: { "accept-ranges": "bytes" }, body });
+    const from = Number(range[1]); const to = range[2] ? Math.min(Number(range[2]), body.length - 1) : body.length - 1;
+    return route.fulfill({ status: 206, contentType: "audio/wav", body: body.subarray(from, to + 1),
+      headers: { "accept-ranges": "bytes", "content-range": `bytes ${from}-${to}/${body.length}` } });
+  }
   // AI translation: off (503, so the browser's translator is used) unless a check sets TRANSLATE_AI.
   if (url.pathname === "/functions/v1/translate") {
     const body = request.postDataJSON() ?? {};
@@ -607,11 +634,15 @@ try {
       const aside = page.locator(".guide-side");
       check(await aside.evaluate((el) => getComputedStyle(el).position) === "sticky", "desktop: the side column is sticky");
       await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(100);
+      const restingTop = (await aside.boundingBox()).y;
       await page.evaluate(() => window.scrollBy(0, 600));
       await page.waitForTimeout(200);
       const scrolled = await page.evaluate(() => window.scrollY);
       const asideTop = (await aside.boundingBox()).y;
-      check(scrolled === 0 || (asideTop >= 0 && asideTop <= 40),
+      // Scrolled less than the column's distance to its sticky top, it simply moves up with the page.
+      const expectedTop = Math.max(32, restingTop - scrolled);
+      check(scrolled === 0 || (asideTop >= 0 && asideTop <= 40) || Math.abs(asideTop - expectedTop) <= 2,
         `desktop: scrolled ${scrolled}px, the side column stays in view (top ${Math.round(asideTop)})`);
       await page.evaluate(() => window.scrollTo(0, 0));
 
@@ -1257,15 +1288,16 @@ try {
     const priceText = (await upgrade.locator(".upgrade-price").innerText()).replace(/\s+/g, " ").replace(/ \//g, "/").trim();
     check(priceText === "$4.99/mo or $49.99/yr" && (await upgrade.locator(".upgrade-trial").innerText()).trim() === "7-day free trial"
       && await upgrade.getByText("Coming Soon").count() === 0
-      && await upgrade.locator(".upgrade-benefits li").count() === 4 && await upgrade.getByRole("button").count() === 0
+      && await upgrade.locator(".upgrade-benefits li").count() === 5 && await upgrade.getByRole("button").count() === 0
       && order.below && order.centred && order.last,
-      `Upgrade to Pro on hover: four things Pro adds, then both prices and the trial centred at the bottom, no button (${priceText}, ${JSON.stringify(order)})`);
+      `Upgrade to Pro on hover: five things Pro adds, then both prices and the trial centred at the bottom, no button (${priceText}, ${JSON.stringify(order)})`);
     check(modalBox.y + modalBox.height <= buttonBox.y + 1, "Upgrade to Pro floats up above the button that opened it");
     const sideBox = await page.locator(".tabs").boundingBox();
     const lines = await upgrade.locator(".upgrade-benefits li").allInnerTexts();
     check(modalBox.x >= sideBox.x && modalBox.x + modalBox.width <= sideBox.x + sideBox.width
-      && await upgrade.locator(".upgrade-check").count() === 4 && await upgrade.getByText("Free:").count() === 0
-      && JSON.stringify(lines) === JSON.stringify(["Unlimited Study Guides", "Unlimited Guide Timeframes", "Unlimited “My Words”", "Custom Profile Photo"])
+      && await upgrade.locator(".upgrade-check").count() === 5 && await upgrade.getByText("Free:").count() === 0
+      && JSON.stringify(lines) === JSON.stringify(["Unlimited Study Guides", "Unlimited Guide Timeframes", "Unlimited “My Words”",
+        "Voice Summaries of Each Day", "Custom Profile Photo"])
       && await upgrade.locator(".pro-badge").count() === 0 && await upgrade.getByText("Korimal Pro").count() === 0,
       `Upgrade to Pro fits inside the sidebar: a ✓ and the feature per line, then the price, no badge or Korimal Pro title (${lines.join(" | ")})`);
     const unselectable = await page.evaluate(() => ["upgrade-modal", "tabs"].map((c) => getComputedStyle(document.querySelector(`.${c}`)).userSelect));
@@ -1356,7 +1388,7 @@ try {
     await features.waitFor();
     await page.waitForTimeout(350);
     const [side, card] = [await page.locator(".tabs").boundingBox(), await features.boundingBox()];
-    check(await features.locator(".upgrade-benefits li").count() === 4 && await features.locator(".upgrade-check").count() === 4
+    check(await features.locator(".upgrade-benefits li").count() === 5 && await features.locator(".upgrade-check").count() === 5
       && await features.locator(".upgrade-price-block, .upgrade-checkout, .upgrade-price").count() === 0
       && await features.getByRole("button").count() === 0 && await features.getByText("Free:").count() === 0
       && await features.locator(".pro-badge").count() === 0 && await features.getByText("Korimal Pro").count() === 0,
@@ -1436,7 +1468,7 @@ try {
     SUBSCRIPTION = { source: "stripe", status: "trialing", interval: "year", renews_at: "2026-12-04T12:00:00Z", trial_end: "2026-12-04T12:00:00Z",
       trial_available: false };
     await welcome.getByText("Your 7-day free trial has started. It ends Dec 4, then $49.99/year.").waitFor({ timeout: 8000 });
-    check(await welcome.locator(".upgrade-benefits li").count() === 4 && await welcome.getByText("Setting up Pro…").count() === 0,
+    check(await welcome.locator(".upgrade-benefits li").count() === 5 && await welcome.getByText("Setting up Pro…").count() === 0,
       "once the plan says Pro: the welcome gives the trial's end and the price, then what Pro adds");
     await page.screenshot({ path: "screenshots/checkout-welcome.png" });
     await welcome.getByRole("button", { name: "Done" }).click();
@@ -2230,6 +2262,85 @@ try {
     await context.close();
   }
 
+  // Voice summaries (Pro): a day with a summary shows the player. ▶ asks the voice-summary function for the audio and
+  // plays it; ⟳10 and ⟲10 move it; the lock screen gets the day's title. A day without one shows nothing. When the
+  // audio can't be had, it says so. Free accounts get a locked Listen button that opens Upgrade to Pro.
+  {
+    const day = db.guide_sessions[0];
+    day.voice_summary = "Today we learn 안녕하세요, which means hello. Say it out loud: hello. [pause] 안녕하세요.";
+    PLAN = "pro";
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    const cards = page.locator(".day-card");
+    await cards.first().waitFor({ timeout: 10000 });
+    const player = cards.first().locator(".voice-summary");
+    check(await player.isVisible() && await cards.nth(1).locator(".voice-summary, .voice-locked").count() === 0,
+      "Pro: a day with a voice summary shows the player; a day without one shows nothing");
+    check(await player.getByRole("button", { name: "Back 10 Seconds" }).isDisabled(), "the skip buttons wait for the audio");
+    const calls = voiceCalls.length;
+    await player.getByRole("button", { name: "Play" }).click();
+    await player.getByRole("button", { name: "Pause" }).waitFor({ timeout: 10000 });
+    await player.locator(".voice-time", { hasText: "/ 0:30" }).waitFor({ timeout: 10000 });
+    check(voiceCalls.length === calls + 1 && voiceCalls[calls]?.session_id === day.id,
+      `▶ asks the voice-summary function for that day's audio (${JSON.stringify(voiceCalls[calls])}) and plays it`);
+    const at = async () => { await page.waitForTimeout(250); return player.locator("audio").evaluate((a) => a.currentTime); };
+    const start = await at();
+    await player.getByRole("button", { name: "Forward 10 Seconds" }).click();
+    const ahead = await at();
+    await player.getByRole("button", { name: "Back 10 Seconds" }).click();
+    const back = await at();
+    check(ahead >= start + 9.5 && back <= ahead - 9.5, `⟳10 and ⟲10 move the audio (${start.toFixed(1)} → ${ahead.toFixed(1)} → ${back.toFixed(1)})`);
+    const title = await page.evaluate(() => navigator.mediaSession?.metadata?.title ?? null);
+    check(title === "Day 1 · Greetings", `the lock screen shows the day (${title})`);
+    await page.screenshot({ path: "screenshots/voice-summary.png", clip: (await player.boundingBox()) ?? undefined });
+    await player.getByRole("button", { name: "Pause" }).click();
+    await player.getByRole("button", { name: "Play" }).waitFor({ timeout: 5000 });
+    check(await player.locator("audio").evaluate((a) => a.paused), "❚❚ pauses it");
+    await context.close();
+
+    // The audio can't be had (no key yet, Google failing): it says so, and the next ▶ asks again.
+    VOICE_FAILS = true;
+    const failing = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await failing.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await failing.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const phone = await failing.newPage();
+    await phone.goto("http://localhost:4173/#guides");
+    await phone.getByRole("button", { name: /Travel Basics/ }).click();
+    const small = phone.locator(".day-card").first().locator(".voice-summary");
+    await small.getByRole("button", { name: "Play" }).click();
+    await small.getByText("Audio isn't ready yet. Try again in a moment.").waitFor({ timeout: 10000 });
+    const box = await small.boundingBox();
+    const seek = await small.locator(".voice-seek").boundingBox();
+    check(!!box && !!seek && seek.width >= 60 && seek.x + seek.width <= box.x + box.width + 1,
+      `phone: the player fits (seek bar ${Math.round(seek?.width ?? 0)}px wide), and a failed ▶ says the audio isn't ready`);
+    await phone.screenshot({ path: "screenshots/voice-summary-phone.png" });
+    VOICE_FAILS = false;
+    await failing.close();
+
+    // Free: a locked Listen with a Pro tag, which opens Upgrade to Pro.
+    PLAN = "free";
+    const free = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await free.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await free.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const freePage = await free.newPage();
+    await freePage.goto("http://localhost:4173/#guides");
+    await freePage.getByRole("button", { name: /Travel Basics/ }).click();
+    const locked = freePage.locator(".day-card").first().locator(".voice-locked");
+    await locked.waitFor({ timeout: 10000 });
+    check(await freePage.locator(".voice-summary").count() === 0 && (await locked.innerText()).includes("Pro"),
+      "free: no player, a locked Listen with a Pro tag instead");
+    await locked.click();
+    await freePage.getByRole("dialog", { name: "Upgrade to Pro" }).waitFor({ timeout: 5000 });
+    check((await freePage.getByRole("dialog", { name: "Upgrade to Pro" }).innerText()).includes("Voice Summaries of Each Day"),
+      "free: Listen opens Upgrade to Pro, which lists Voice Summaries of Each Day");
+    await free.close();
+    delete day.voice_summary;
+  }
+
   // The word pop-up in the notes: Translate asks the AI with the note line as context, and shows the AI label.
   {
     const day = db.guide_sessions[0];
@@ -2610,6 +2721,8 @@ try {
     // The editor shows formatting, not markers: a title, a bullet typed as "- ", Tab for a level, Enter on an empty
     // item to come back out, Backspace to end the list, and "1. " for a numbered list that Enter carries on.
     const box = newNote.getByRole("textbox", { name: "Note" });
+    // A new note puts the cursor in the editor; type once it has.
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Note", null, { timeout: 5000 });
     await page.keyboard.type("Particles");
     await newNote.getByRole("button", { name: "Title" }).click();
     check(await newNote.getByRole("button", { name: "Title" }).getAttribute("aria-pressed") === "true", "Title shows it's on");

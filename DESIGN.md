@@ -142,7 +142,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     Yearly segmented control at the bottom. An error shows in red under it;
   - the apps add Restore Purchases and the Terms and Privacy links at the very bottom (App Review asks for them), and
     show the App Store's price for the person's country;
-  - the Pro badge on hover: just what Pro adds.
+  - the Pro badge on hover: just what Pro adds;
+  - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
+    Voice Summaries of Each Day, Custom Profile Photo.
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
@@ -402,6 +404,18 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   to stop") and shows a small spinner while Whisper checks. If Whisper can't be used (signed out, offline, no key,
   the free limit), the device's own recogniser is used: on Android the speech prompt opens ("Say it once more"), and
   later answers go straight to it until the app is opened again. Translate's 🎤 never uses Whisper.
+- **Voice Summary (Pro, a guide day):** under the day's goals, above its tasks, a rounded box in a light purple wash
+  (accent at about 10%), "VOICE SUMMARY" with a headphones icon as its small label and the time on the right in muted
+  tabular figures ("1:12 / 4:30"). Under it, one row: ⟲10, a round purple ▶ (❚❚ while playing, a white spinner while
+  the audio is being made or fetched), ⟳10, then a thin seek bar taking the rest of the width. The skips and the seek
+  bar wait (dimmed) until the audio has come. If it can't be had (not made yet, offline), a muted line under the row:
+  "Audio isn't ready yet. Try again in a moment.", and the next ▶ asks again. One summary plays at a time; Listen
+  buttons, flashcard speech and the microphone pause it. It keeps playing with the screen locked on iPhone and Android
+  (lock screen and headphone controls: play/pause and ±10 s; a media notification on Android), and on the web it uses
+  the browser's media controls. A Pro day without a summary shows nothing. Free accounts see a compact glass
+  **Listen** button there instead (headphones icon, "Listen", and a small "Pro" pill in the Pro gradient), which opens
+  Upgrade to Pro. The summary is written by the AI when a Pro guide is made, and made into audio by Google Cloud
+  Text-to-Speech (the `voice-summary` function).
 - **Removing a task:** every task (a guide day's and Today's) has a trash at its end: shown on hover with a mouse
   (web), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
   this day on every device.", Remove in red), then deletes just that task for good; the day keeps its goals and other

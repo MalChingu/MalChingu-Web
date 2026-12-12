@@ -7,6 +7,7 @@ import { customToWord, guideDayWords } from "../core/wordBank";
 import { addDays, dayString } from "../core/wordOfDay";
 import { Icon } from "../components/Icon";
 import { CheckYourself, GuideNotes, GuideSection } from "../components/GuideNotes";
+import { VoiceSummary } from "../components/VoiceSummary";
 import { TranslateCard } from "../components/TranslateCard";
 import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, WordRow, useMediaQuery } from "../components/ui";
 import { overviewPoints } from "../core/guideOverview";
@@ -333,7 +334,6 @@ function DayCard({ guide, session, isToday, words, practice }: {
   const menu = useNoteMenu();
   const checks = session.self_check ?? [];
   const withTenses = words.filter((w) => w.tenses);
-  void guide;
   return (
     <Card className="day-card">
       {/* The day's title, goals and tasks share one right-click menu: Add Note to Goals & Tasks. */}
@@ -348,6 +348,7 @@ function DayCard({ guide, session, isToday, words, practice }: {
             <ul className="goals">{session.goals.map((g, i) => <li key={i}><KoreanText text={g} /></li>)}</ul>
           </div>
         )}
+        <VoiceSummary session={session} guideTitle={guide.title} />
         <TaskList tasks={store.data.tasks.filter((t) => t.session_id === session.id)} />
       </div>
       {session.grammar_notes && <GuideNotes text={session.grammar_notes} />}

@@ -5,6 +5,7 @@
 
 import { supabase } from "./supabase";
 import { SpeechGate } from "./speechGate";
+import { otherSoundStarting } from "./speech";
 
 interface RecognitionResultList { [index: number]: { length: number; [alt: number]: { transcript: string } }; length: number }
 interface Recognition {
@@ -179,6 +180,7 @@ async function transcribe(audio: Blob, expected: string[]): Promise<string[] | n
  *  `error` is set when the microphone wasn't allowed. `expected` is the answers it's likely to hear. With
  *  `whisper`, the answer is also recorded and sent to Whisper, whose text comes first. */
 export function listenOnce(lang: "ko-KR" | "en-US", expected: string[] = [], whisper = false): { heard: Promise<Heard>; stop: () => void } {
+  otherSoundStarting();
   if (!whisper || !canRecord()) return recognise(lang, expected);
   const browser = Recognizer() ? recognise(lang, expected) : null;
   let context: AudioContext | null = null;

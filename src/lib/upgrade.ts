@@ -3,7 +3,7 @@
 // account's badge shows the same modal, just what Pro adds, while the pointer is over it.
 
 /** What Pro adds: one line each, with a green ✓. */
-export const PRO_BENEFITS = ["Unlimited Study Guides", "Unlimited Guide Timeframes", "Unlimited “My Words”", "Custom Profile Photo"] as const;
+export const PRO_BENEFITS = ["Unlimited Study Guides", "Unlimited Guide Timeframes", "Unlimited “My Words”", "Voice Summaries of Each Day", "Custom Profile Photo"] as const;
 
 /** "upgrade": what Pro adds and the price (and, clicked open, checkout). "pro": a Pro account's own badge, just what Pro
  *  adds. */
