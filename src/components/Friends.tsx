@@ -603,7 +603,7 @@ function ChallengeSettingsSheet({ onClose }: { onClose: () => void }) {
         <div className="small muted">Cards per Duel</div>
         <Segmented label="Cards per Duel" value={String(rules.cards)} onChange={(v) => set({ cards: Number(v) })}
           options={CHALLENGE_OPTIONS.cards.map((n) => ({ value: String(n), label: String(n) }))} />
-        <SectionTitle>Challenge Settings</SectionTitle>
+        <SectionTitle>Endurance Settings</SectionTitle>
         <div className="small muted">Challenge Length</div>
         <Segmented label="Challenge Length" value={String(rules.days)} onChange={(v) => set({ days: Number(v) })}
           options={CHALLENGE_OPTIONS.days.map((n) => ({ value: String(n), label: `${n} Days` }))} />

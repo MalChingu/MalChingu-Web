@@ -59,5 +59,5 @@ export function duelRulesLine(s: Pick<ChallengeSettings, "cards" | "seconds" | "
   return [`${s.cards} cards`, ...(s.seconds ? [`${s.seconds} s a card`] : []), ...(s.hints ? ["hints"] : [])].join(" · ");
 }
 
-/** "3-Day Challenge", "7-Day Challenge" or "14-Day Challenge". */
-export const challengeTitle = (days: number) => `${days}-Day Challenge`;
+/** "3-Day Endurance Challenge", "7-Day Endurance Challenge" or "14-Day Endurance Challenge". */
+export const challengeTitle = (days: number) => `${days}-Day Endurance Challenge`;
