@@ -226,6 +226,14 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **The keyboard:** on phones and tablets (Android, iPhone, iPad, the web on a touch screen) nothing focuses an answer
   box on its own, so the on-screen keyboard only comes up when the box is tapped. With a mouse and keyboard (the web on
   a computer) a flashcard's box is ready to type in.
+- **A flashcard round is a deck:** up to two blank card backs peek out under the card in front, each 10 lower and a
+  little narrower (95%, then 90%, anchored at the bottom), fewer as the round runs out (none on the last card).
+  Moving on (→, Next, Enter, or a swipe once the answer shows), the card swipes off to that side, tilting, and drops
+  behind the deck as it fades, while the next card rises from the first back into place (about 0.4s). With reduced
+  motion, the next card just appears. Submitting or "I don't know" turns the card over in place.
+- **Round Complete's streak badges** show what the round did: a green flame and the new number when the round raised
+  a word's streak, a red flame when it lowered it ("Streak up to 3" / "Streak down to 0"). A streak that didn't move
+  (0 stays 0, or a duel, which doesn't touch streaks) shows the badge as everywhere else.
 - **Flashcard shortcuts (web)** work while typing in the answer box. Alt+H (⌥H on a Mac keyboard) shows the hint;
   Alt+L (⌥L) also listens to its sentence; Ctrl+L (⌃L) listens to the card and Ctrl+D (⌃D) is "I don't know". The
   round's ? button lists them. Android with a keyboard has Enter, Alt+H and Alt+L.

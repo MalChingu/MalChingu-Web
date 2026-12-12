@@ -175,6 +175,18 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
   const [duelError, setDuelError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
 
+  /** Each word's streak when the round started, to show on Round Complete whether the round raised or lowered it. */
+  const startStreaks = useRef<Map<string, number> | null>(null);
+  if (!startStreaks.current) startStreaks.current = new Map(words.map((w) => [w.id, store.progressFor(w.id)?.streak ?? 0]));
+  const streakChange = (id: string): "up" | "down" | undefined => {
+    const before = startStreaks.current?.get(id) ?? 0;
+    const now = store.progressFor(id)?.streak ?? 0;
+    return now > before ? "up" : now < before ? "down" : undefined;
+  };
+  /** The card in front, and an empty holder for the copy of it that flies to the back of the deck when moving on. */
+  const cardRef = useRef<HTMLDivElement>(null);
+  const ghosts = useRef<HTMLDivElement>(null);
+
   const word = words[index] as Word | undefined;
   const answering = phase.kind === "answering";
   const last = index === words.length - 1;
@@ -204,7 +216,22 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
     setNudge(null);
   };
 
-  const advance = () => {
+  /** Next card. The one in front swipes off to `side`, then tucks in behind the deck (a copy of it does, while the next
+   *  card rises from the deck into its place). Not with reduced motion, or on the last card (Round Complete follows). */
+  const advance = (side: "left" | "right" = "right") => {
+    const card = cardRef.current;
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (card && ghosts.current && !reduce && !last) {
+      const ghost = card.cloneNode(true) as HTMLElement;
+      ghost.classList.add("leaving", side);
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.setAttribute("inert", "");
+      ghost.style.setProperty("--from", card.style.transform || "none");
+      const done = () => ghost.remove();
+      ghost.addEventListener("animationend", done);
+      window.setTimeout(done, 900);
+      ghosts.current.appendChild(ghost);
+    }
     setIndex((i) => i + 1);
     setPhase({ kind: "answering" });
     setAnswer("");
@@ -241,7 +268,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
 
   const swipeLeft = () => {
     if (!word) return;
-    if (!answering) { advance(); return; }
+    if (!answering) { advance("left"); return; }
     inputRef.current?.blur();
     finish(false, true);
     setPhase({ kind: "revealed", correct: false, given: null, spoken: false });
@@ -350,7 +377,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
                 <div key={i} className="row">
                   <Icon name={r.correct ? "checkCircle" : r.dontKnow ? "question" : "x"} size={20}
                     className={r.correct ? "good" : r.dontKnow ? "unknown-text" : "bad"} />
-                  <WordRow word={r.word} progress={store.progressFor(r.word.id)} onClick={() => store.openWord(r.word)} />
+                  <WordRow word={r.word} progress={store.progressFor(r.word.id)} change={streakChange(r.word.id)}
+                    onClick={() => store.openWord(r.word)} />
                   <SpeakButton text={r.word.hangul} size={18} />
                 </div>
               ))}
@@ -381,7 +409,13 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
           </div>
         )}
         <div className="round-center">
-          <div className="glass flashcard" style={{ transform: `translateX(${dragX}px) rotate(${dragX / 22}deg)` }}
+          {/* A deck: up to two card backs under the card in front, one fewer as the round runs out. */}
+          <div className="deck">
+          {Array.from({ length: Math.min(2, words.length - index - 1) }, (_, i) => (
+            <div key={i} className={`glass deck-back back-${i + 1}`} aria-hidden="true" />
+          ))}
+          <div ref={cardRef} key={index} className={`glass flashcard ${index > 0 ? "arriving" : ""}`}
+            style={{ transform: `translateX(${dragX}px) rotate(${dragX / 22}deg)` }}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
             {badge && <span className={`swipe-badge ${badge[1]}`} style={{ opacity: Math.min(Math.abs(dragX) / 100, 1) }}>{badge[0]}</span>}
             <div className="flashcard-top">
@@ -456,6 +490,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
               )}
             </div>
           </div>
+          <div ref={ghosts} className="deck-ghosts" />
+          </div>
           <p className="small muted center">
             {nudge ?? (answering ? "Swipe right to submit · left if you don't know"
               : last ? "Swipe right to finish the round" : "Swipe right for the next card")}
@@ -470,7 +506,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
               <>
                 <span />
                 <RoundButton icon={last ? "flag" : "arrowRight"} tint="accent" label={last ? "Finish round" : "Next card"}
-                  onClick={advance} size={56} />
+                  onClick={() => advance()} size={56} />
               </>
             )}
           </div>
