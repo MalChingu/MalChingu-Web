@@ -103,6 +103,7 @@ function Privacy() {
           <li>When you tap the microphone, what you say is turned into text by your device's or browser's speech recogniser (from Apple, Google or your browser's maker), which may process the audio on their servers under their own policies.</li>
           <li>When you answer a Check Yourself question or a Past Form card by speaking, your answer (a few seconds of audio) is also recorded and sent through Korimal's server to Groq, which turns it into text with the Whisper speech model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. On Android, the app asks for the microphone the first time.</li>
           <li>Korimal receives only the text and does not store or log recordings or what you said.</li>
+          <li>Voice summaries (Korimal Pro): the spoken summary that Claude or ChatGPT writes for each day of a guide is sent through Korimal's server to Google Cloud Text-to-Speech, which reads it aloud under the <External href="https://cloud.google.com/terms/cloud-privacy-notice">Google Cloud Privacy Notice</External>. The audio is stored with your account, so it plays again without being made again, and is deleted with the guide or your account.</li>
         </ul>
       </Section>
       <Section title="How We Use Information">
@@ -123,6 +124,7 @@ function Privacy() {
           <li>Apple processes Korimal Pro bought in the iPhone and iPad app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
           <li>Apple and Google provide sign-in, and on their devices the voice, translation and speech features described above. Apple Push Notification service and Google's Firebase Cloud Messaging deliver notifications to your device; they receive the device token and the notification's text.</li>
           <li>Groq turns spoken answers into text and translates text that isn't in your words (see Speech, Voice and Translation); it receives only the recording or the text, not your account details.</li>
+          <li>Google Cloud Text-to-Speech reads Pro voice summaries aloud (see Speech, Voice and Translation); it receives only the summary's text, not your account details.</li>
           <li>Anthropic provides Claude, and OpenAI provides ChatGPT, only if you connect them.</li>
           <li>Vercel hosts this website and the web app and counts anonymous page views with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
           <li>Google Fonts provides the website's font, so your browser contacts Google when the web app loads, which shares your IP address with Google.</li>

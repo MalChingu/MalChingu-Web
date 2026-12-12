@@ -22,10 +22,17 @@ export function bestKoreanVoice(): SpeechSynthesisVoice | null {
   return koreanVoices().sort((a, b) => rank(b) - rank(a))[0] ?? null;
 }
 
+/** Other sound is about to play (a Listen button, the mic): a voice summary that's playing pauses. */
+export const OTHER_SOUND = "korimal-other-sound";
+export function otherSoundStarting() {
+  window.dispatchEvent(new Event(OTHER_SOUND));
+}
+
 export function speak(text: string) {
   const voice = bestKoreanVoice();
   const trimmed = text.trim();
   if (!voice || !trimmed) return;
+  otherSoundStarting();
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(trimmed);
   utterance.voice = voice;

@@ -65,6 +65,8 @@ export interface GuideSessionRow {
   self_check?: CheckItem[];
   /** The day's words by spelling, looked up in the built-in words and My Words. */
   vocabulary?: string[];
+  /** Pro: the script of the day's voice summary (its audio comes from the voice-summary function). */
+  voice_summary?: string | null;
   updated_at: string;
 }
 

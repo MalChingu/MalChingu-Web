@@ -770,6 +770,28 @@ button.achievement { cursor: pointer; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .loading-spinner span { animation-duration: 2s; } }
 
+/* Voice Summary (Pro): a guide day as a spoken lesson. ▶ in the accent, ⟲10 and ⟳10 beside it, then the position. */
+.voice-summary { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 16px;
+  background: var(--accent-soft); }
+.voice-head { display: flex; align-items: center; gap: 8px; }
+.voice-head .section-title { display: inline-flex; align-items: center; gap: 6px; flex: 1; }
+.voice-time { font-variant-numeric: tabular-nums; }
+.voice-controls { display: flex; align-items: center; gap: 10px; }
+.voice-play { width: 44px; height: 44px; }
+.voice-play.busy { opacity: 0.8; }
+.voice-play .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--on-fill) 35%, transparent);
+  border-top-color: var(--on-fill); animation: spin 0.8s linear infinite; }
+.voice-skip { position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: var(--accent); }
+.voice-skip span { position: absolute; font-size: 0.58rem; font-weight: 800; padding-top: 2px; }
+.voice-skip:disabled { color: var(--text-3); }
+.voice-skip:focus-visible, .voice-locked:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.voice-seek { flex: 1; min-width: 60px; accent-color: var(--accent); height: 24px; }
+.voice-locked { align-self: flex-start; gap: 6px; }
+.voice-pro { padding: 1px 7px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; background: var(--brand-gradient);
+  color: var(--on-fill); }
+@media (prefers-reduced-motion: reduce) { .voice-play .spinner { animation-duration: 2s; } }
+
 /* Goals: plain lines under a small label. */
 .goals-block { display: flex; flex-direction: column; gap: 6px; }
 
