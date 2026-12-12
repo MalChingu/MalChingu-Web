@@ -879,6 +879,12 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .friends-row { display: flex; align-items: flex-start; gap: 12px; }
 .friends-scroll { flex: 1; min-width: 0; display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px; min-height: 56px; }
 .friends-scroll::-webkit-scrollbar { display: none; }
+.friends-actions { display: flex; gap: 12px; flex: none; }
+/* Phones and tablets (no sidebar): ⚡, 👥 and + on their own centred line above the friends. */
+@media (max-width: 899px) {
+  .friends-row { flex-direction: column; align-items: stretch; }
+  .friends-actions { justify-content: center; order: -1; }
+}
 .friend { flex: none; width: 68px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none;
   padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .friend.sent { opacity: 0.55; }
@@ -935,6 +941,17 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .challenge-list > * + * { border-top: 1px solid var(--divider); }
 /* A friend's page: the row of friends at the top, this one outlined. */
 .friend-switcher { padding: 4px 2px 8px; }
+/* A friend's page: the friends row across the top; with room beside the centred column (a wide window), a column on the
+   left that scrolls on its own, so the page itself fits without scrolling. */
+.friend-layout { container-type: inline-size; }
+@container (min-width: 800px) {
+  .friend-grid.with-switcher { display: grid; grid-template-columns: 88px minmax(0, 560px) 88px; justify-content: center;
+    gap: 0 24px; align-items: start; }
+  .friend-grid.with-switcher > .page-content { grid-column: 2; grid-row: 1; }
+  .friend-grid.with-switcher > .friend-switcher { grid-column: 1; grid-row: 1; flex-direction: column; align-items: center;
+    overflow-x: hidden; overflow-y: auto; position: sticky; top: 16px; max-height: calc(100dvh / var(--zoom, 1) - 160px);
+    padding: 4px 2px; }
+}
 .friend.current .friend-picture { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 .friend.current .friend-caption { color: var(--accent); font-weight: 700; }
 .challenge-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }

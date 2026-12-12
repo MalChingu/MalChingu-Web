@@ -243,7 +243,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (purple, 2.5) marks the friend whose page is showing, or a picked friend, whose caption turns purple and bold;
   a picked one also has a small purple ✓ at its bottom right.
 - **Profile's Friends row:** friends' pictures (scrolling sideways), then three round accent-tinted buttons:
-  ⚡ Challenge Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. ⚡ opens
+  ⚡ Challenge Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. On
+  phones (iPhone, Android under 600dp, the web without the sidebar) the three buttons sit on their own centred line
+  above the friends, who get the full width; elsewhere they end the friends' line. ⚡ opens
   "Challenge Friends" (a page on iPhone, iPad and Android, a sheet on the web): a friends row to pick from (tap a
   picture to pick it, again to unpick; up to 5, then the rest fade), then the same two choices and Start as Challenge
   Friend on a friend's page. No explanatory line. The choices fade with "Pick at least one friend." until someone is
@@ -251,7 +253,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Each choice keeps the height of its longest text (its other texts sit hidden underneath), so picking or unpicking
   friends never resizes the sheet or the friend page.
 - **A friend's page:** a page of its own (pushed, with Back), never a sheet, opened from a friend's bubble or a row in
-  Friend Requests. On a friend's page, a row of your friends' pictures and first names runs across the top (scrolling
+  Friend Requests. On a friend's page, a row of your friends' pictures and first names runs across the top (on a wide web window,
+  with room beside the centred column, it's a column on the left instead, sticky and scrolling on its own, so the page
+  fits without scrolling) (scrolling
   sideways), as on Profile; the friend shown is outlined in purple, and tapping another shows theirs on the same page (Back still
   goes back to where you came from). Top right, a round ⋯ ("Jin Options") opens a menu: Remove Friend, Block and Report, all red text
   with no icons, each asking first as before. A request has only Block (incoming) or nothing (sent; Cancel Request stays a red-outlined
