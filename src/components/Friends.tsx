@@ -595,6 +595,7 @@ function ChallengeSettingsSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="Challenge Settings" onClose={onClose} trailing={<RoundButton icon="check" tint="green" label="Done" onClick={onClose} size={36} />}>
       <div className="stack">
+        <SectionTitle>Duel Settings</SectionTitle>
         <Toggle label="Hints: One per Card" checked={rules.hints} onChange={(on) => set({ hints: on })} />
         <div className="small muted">Time per Card</div>
         <Segmented label="Time per Card" value={String(rules.seconds)} onChange={(v) => set({ seconds: Number(v) })}
@@ -602,6 +603,7 @@ function ChallengeSettingsSheet({ onClose }: { onClose: () => void }) {
         <div className="small muted">Cards per Duel</div>
         <Segmented label="Cards per Duel" value={String(rules.cards)} onChange={(v) => set({ cards: Number(v) })}
           options={CHALLENGE_OPTIONS.cards.map((n) => ({ value: String(n), label: String(n) }))} />
+        <SectionTitle>Challenge Settings</SectionTitle>
         <div className="small muted">Challenge Length</div>
         <Segmented label="Challenge Length" value={String(rules.days)} onChange={(v) => set({ days: Number(v) })}
           options={CHALLENGE_OPTIONS.days.map((n) => ({ value: String(n), label: `${n} Days` }))} />

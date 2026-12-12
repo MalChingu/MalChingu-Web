@@ -1943,7 +1943,10 @@ try {
     check(!!sheetBox && !!doneBox && doneBox.x + doneBox.width <= sheetBox.x + sheetBox.width - 8,
       "Challenge Settings' Done sits fully inside the sheet");
     check(!(await sheet.textContent()).includes("played by these") && await sheet.getByText("Flashcard Duel", { exact: true }).count() === 0
-      && await sheet.getByText("Day Challenge", { exact: true }).count() === 0, "Challenge Settings has no explanation or section headings");
+      && await sheet.getByText("Day Challenge", { exact: true }).count() === 0, "Challenge Settings has no explanation or old headings");
+    check(await sheet.getByText("Duel Settings", { exact: true }).isVisible()
+      && await sheet.locator(".section-title", { hasText: "Challenge Settings" }).isVisible(),
+      "Challenge Settings has two titles: Duel Settings and Challenge Settings");
     await sheet.getByRole("switch", { name: /Hints/ }).check();
     await sheet.getByRole("radiogroup", { name: "Time per Card" }).getByRole("radio", { name: "20 s" }).click();
     await sheet.getByRole("radiogroup", { name: "Cards per Duel" }).getByRole("radio", { name: "5", exact: true }).click();
