@@ -1932,6 +1932,10 @@ try {
     check(await longCaption.textContent() === "LightSpeedKR"
       && await longCaption.evaluate((el) => el.scrollWidth <= el.clientWidth + 0.5),
       "a 12-character name fits its caption, whole, with smaller text");
+    const phoneSwitch = await page.locator(".friend-switcher").boundingBox();
+    const phonePicture = await page.locator(".friend-page").boundingBox();
+    check(!!phoneSwitch && !!phonePicture && phoneSwitch.width > phoneSwitch.height && phoneSwitch.y + phoneSwitch.height <= phonePicture.y + 1,
+      "phone: the friends stay a row across the top of a friend's page");
     const withRow = friendPage.getByRole("group", { name: "With" });
     const withTops = await withRow.locator(".section-title, .with-person, .round-button").evaluateAll((els) =>
       els.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
@@ -2005,11 +2009,36 @@ try {
     await page.goto("http://localhost:4173/#profile");
     await page.reload();
     await page.getByRole("button", { name: "Challenge Friends" }).waitFor();
-    const row = page.locator(".friends-row > .friend");
+    const row = page.locator(".friends-actions > .friend");
     const rowLabels = await row.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
     check(rowLabels[0] === "Challenge Friends" && /^Friend Requests/.test(rowLabels[1] ?? "") && rowLabels[2] === "Add Friend",
-      "⚡ Challenge Friends sits in the Friends row before Friend Requests and +");
+      "⚡ Challenge Friends sits before Friend Requests and +");
+    const actionsBox = await page.locator(".friends-actions").boundingBox();
+    const friendsBox = await page.locator(".friends-row > .friends-scroll").boundingBox();
+    const cardBox = await page.locator(".friends-row").boundingBox();
+    check(!!actionsBox && !!friendsBox && !!cardBox && actionsBox.y + actionsBox.height <= friendsBox.y + 1
+      && Math.abs((actionsBox.x + actionsBox.width / 2) - (cardBox.x + cardBox.width / 2)) < 2
+      && Math.abs(friendsBox.width - cardBox.width) < 2,
+      "phone: ⚡, 👥 and + sit on their own centred line above the friends, which get the full width");
     await page.screenshot({ path: "screenshots/friends-row-phone.png" });
+    // A 14" laptop: on a friend's page the friends become a column on the left, so the page fits without scrolling.
+    await page.setViewportSize({ width: 1512, height: 982 });
+    await page.locator('.friends-scroll .friend[aria-label^="Minji"]').click();
+    const wideSwitcher = page.locator(".friend-switcher");
+    await wideSwitcher.waitFor();
+    const switchBox = await wideSwitcher.boundingBox();
+    const bigPicture = await page.locator(".friend-page").boundingBox();
+    check(!!switchBox && !!bigPicture && switchBox.x + switchBox.width <= bigPicture.x && switchBox.height > switchBox.width
+      && await wideSwitcher.evaluate((el) => getComputedStyle(el).overflowY === "auto"),
+      "laptop: the friends are a column on the left of the friend's page, scrolling on its own");
+    await page.getByRole("button", { name: "Challenge Friend" }).click();
+    const wideStart = await page.getByRole("group", { name: "Challenge Friend" }).getByRole("button", { name: "Start", exact: true }).boundingBox();
+    check(!!wideStart && wideStart.y + wideStart.height <= 982, `laptop: Challenge Friend's Start is on screen without scrolling (${Math.round(wideStart?.y ?? 0)})`);
+    await page.screenshot({ path: "screenshots/friend-page-laptop.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("http://localhost:4173/#profile");
+    await page.reload();
+    await page.getByRole("button", { name: "Challenge Friends" }).waitFor();
     await page.getByRole("button", { name: "Challenge Friends" }).click();
     const pickSheet = page.getByRole("dialog", { name: "Challenge Friends" });
     const pickBox = await pickSheet.boundingBox();

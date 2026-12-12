@@ -80,6 +80,7 @@ export function FriendsCard({ openFriend }: { openFriend: (id: string) => void }
             <FriendAvatar key={f.id} friend={f} waiting={isWaiting(f, store.challenges)} onClick={() => setOpenID(f.id)} />
           ))}
         </div>
+        <div className="friends-actions">
         {friends.length > 0 && (
           <button type="button" className="friend" aria-label="Challenge Friends" title="Challenge Friends"
             onClick={() => setChallenging(true)}>
@@ -97,6 +98,7 @@ export function FriendsCard({ openFriend }: { openFriend: (id: string) => void }
           onClick={() => setAdding(true)}>
           <span className="friend-picture friend-add"><Icon name="plus" size={24} strokeWidth={2.4} /></span>
         </button>
+        </div>
       </div>
       {store.friendsError && <p className="error small" role="alert">{store.friendsError}</p>}
 
@@ -275,9 +277,11 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
     <Page title={incoming ? "Incoming Friend Request" : sent ? "Sent Friend Request" : label}
       back={{ label: "Back to Profile", onClick: onBack }}
       actions={menu.length > 0 ? <ActionMenu label={`${first} Options`} actions={menu} /> : undefined}>
-      <div className="page-content narrow">
-      {/* Your friends, to switch between their pages; this one outlined. */}
+      {/* Your friends, to switch between their pages (this one outlined): a row across the top, or a column on the
+          left when the page is wide enough (it then scrolls on its own). */}
+      <div className="friend-layout"><div className={`friend-grid ${accepted && onSwitch ? "with-switcher" : ""}`}>
       {accepted && onSwitch && <FriendSwitcher current={friend.id} onSwitch={onSwitch} />}
+      <div className="page-content narrow">
       <div className="center stack friend-page">
         <PersonPicture avatar={friend.avatar} name={friend.name || friend.username || ""} size={96} />
         {friend.name && <div className="friend-page-name">{friend.name}</div>}
@@ -377,6 +381,7 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
           onCancel={() => setReporting(false)} onReported={() => { setReporting(false); setThanked(first); }} />
       )}
       </div>
+      </div></div>
     </Page>
   );
 }
