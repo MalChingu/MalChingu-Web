@@ -23,8 +23,8 @@
     { "settings": { "hints": false, "seconds": 10, "cards": 15 }, "line": "15 cards · 10 s a card" }
   ],
   "title": [
-    { "days": 3, "title": "3-Day Challenge" },
-    { "days": 7, "title": "7-Day Challenge" },
-    { "days": 14, "title": "14-Day Challenge" }
+    { "days": 3, "title": "3-Day Endurance Challenge" },
+    { "days": 7, "title": "7-Day Endurance Challenge" },
+    { "days": 14, "title": "14-Day Endurance Challenge" }
   ]
 }

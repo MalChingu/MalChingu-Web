@@ -71,7 +71,7 @@ function Privacy() {
           <li>Anyone signed in to Korimal can search for your username and see it with your profile picture and level. They cannot see your name or email address this way.</li>
           <li>Your friends, and people you send a friend request to, also see your display name.</li>
           <li>Nobody is shown your email address. Friends are added by username only.</li>
-          <li>In a Flashcard Duel, everyone in it sees each other's score and answers once all have played. In a Day Challenge (3, 7 or 14 days), everyone in it sees how many answers the others got right, and how many they answered, during those days. A duel or challenge can include up to 5 friends of the person who starts it; everyone in it sees the others' name, username and picture, even if they aren't friends with each other. Friends do not see your words, notes, guides or other study data.</li>
+          <li>In a Flashcard Duel, everyone in it sees each other's score and answers once all have played. In an Endurance Challenge (3, 7 or 14 days), everyone in it sees how many answers the others got right, and how many they answered, during those days. A duel or challenge can include up to 5 friends of the person who starts it; everyone in it sees the others' name, username and picture, even if they aren't friends with each other. Friends do not see your words, notes, guides or other study data.</li>
         </ul>
         <ul>
           <li>Your username is set once and can't be changed. Names and usernames that use offensive words can't be saved.</li>

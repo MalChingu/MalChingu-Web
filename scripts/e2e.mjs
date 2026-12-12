@@ -1945,8 +1945,8 @@ try {
     check(!(await sheet.textContent()).includes("played by these") && await sheet.getByText("Flashcard Duel", { exact: true }).count() === 0
       && await sheet.getByText("Day Challenge", { exact: true }).count() === 0, "Challenge Settings has no explanation or old headings");
     check(await sheet.getByText("Duel Settings", { exact: true }).isVisible()
-      && await sheet.locator(".section-title", { hasText: "Challenge Settings" }).isVisible(),
-      "Challenge Settings has two titles: Duel Settings and Challenge Settings");
+      && await sheet.locator(".section-title", { hasText: "Endurance Settings" }).isVisible(),
+      "Challenge Settings has two titles: Duel Settings and Endurance Settings");
     await sheet.getByRole("switch", { name: /Hints/ }).check();
     await sheet.getByRole("radiogroup", { name: "Time per Card" }).getByRole("radio", { name: "20 s" }).click();
     await sheet.getByRole("radiogroup", { name: "Cards per Duel" }).getByRole("radio", { name: "5", exact: true }).click();
@@ -1968,7 +1968,7 @@ try {
       "Challenge Settings are remembered after a reload");
     await sheet.getByRole("button", { name: "Done" }).click();
     check(await friendPage.getByText(/^5 words, the same for both of you.*20 seconds a card, hints on\./).isVisible()
-      && await friendPage.getByText("3-Day Challenge").isVisible(), "the options follow the settings: 5 words, 20 s, hints, a 3-Day Challenge");
+      && await friendPage.getByText("3-Day Endurance Challenge").isVisible(), "the options follow the settings: 5 words, 20 s, hints, a 3-Day Endurance Challenge");
     await withRow.getByRole("button", { name: "Add Friends" }).click();
     const picker = page.getByRole("dialog", { name: "Add Friends" });
     check(await picker.getByRole("checkbox").count() === 0 && await picker.locator(".friend-pick-row .friend").count() === 2,
@@ -2009,7 +2009,7 @@ try {
     await page.getByRole("button", { name: "Challenge Friends" }).click();
     const pickSheet = page.getByRole("dialog", { name: "Challenge Friends" });
     const duelChoice = pickSheet.getByRole("button", { name: /^Flashcard Duel/ });
-    check(await duelChoice.isDisabled() && await pickSheet.getByRole("button", { name: /^3-Day Challenge/ }).isDisabled(),
+    check(await duelChoice.isDisabled() && await pickSheet.getByRole("button", { name: /^3-Day Endurance Challenge/ }).isDisabled(),
       "the choices stay faded until a friend is picked");
     check(await pickSheet.getByText(/Pick up to/).count() === 0 && await pickSheet.getByRole("checkbox").count() === 0,
       "Challenge Friends has a picture row, no checklist and no 'Pick up to' line");

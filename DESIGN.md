@@ -264,7 +264,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - every duel and challenge this friend is in (1-on-1 or a group), newest first, as a plain list from edge to edge (no
     card), a thin divider between rows, like Mail's (a native list on iPhone and iPad). One of each kind per group of
     players: starting a new one deletes the last one of that kind for that group. A row: the icon, the title
-    (Flashcard Duel, or "3-Day", "7-Day" or "14-Day Challenge"), for a group "With Ana and Ben", then the status in
+    (Flashcard Duel, or "3-Day", "7-Day" or "14-Day Endurance Challenge"), for a group "With Ana and Ben", then the status in
     grey ("Ana 9 · You 7 · Ben 5 · Ana wins"; a group lists the best first), and ›. On iPhone, iPad and Android a row
     keeps only ⚡ Play (purple, round, a duel you haven't played) and Accept (a challenge invite) on its right; tapping
     the row opens its page. The web keeps its row buttons: a round glass leave icon (a door and an arrow; Cancel Duel, Cancel Challenge) and ⚡,
@@ -281,7 +281,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     it closes when something starts, on switching friend, on leaving the page, or with Esc. From the top: **With**, on one line: the small-caps
     label, each player's picture (36; this friend always, the others with a small ✕ and a tap takes them out), then a
     round glass + (Add Friends) while there's room, which opens a sheet, "Add Friends" (✕ at the top left, a ✓ for Done at the top right, never the word), with a friends row to pick from
-    (up to 5 friends in all); the two choices (Flashcard Duel, and the Day Challenge named by its length),
+    (up to 5 friends in all); the two choices (Flashcard Duel, and the Endurance Challenge named by its length, e.g. "7-Day Endurance Challenge"),
     white glass cards with a soft shadow, never grey, whose text follows your challenge settings ("5 words, the same
     for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the same group)
     keeps the same card and only its text fades and can't be picked. **Pick, then Start:** tapping a choice picks it
@@ -290,12 +290,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     left of Start, on the same row.
 - **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, a ✓ (Done) at the top right, never the word, with no explanation
   text. Two small-caps titles: DUEL SETTINGS over Hints: One per Card (switch), Time per Card (Off, 10 s, 20 s, 30 s)
-  and Cards per Duel (5, 10, 15, 20); CHALLENGE SETTINGS over Challenge Length (3, 7, 14 Days). Each segmented control
+  and Cards per Duel (5, 10, 15, 20); ENDURANCE SETTINGS over Challenge Length (3, 7, 14 Days). Each segmented control
   has its name over it in grey. Saved with the account, separate from Flashcards' own settings; the defaults are no hints, no timer, 10
   cards and 7 days. A duel or challenge keeps the rules of whoever started it.
 - **Examples (Usage and Tenses, a word's sheet):** Listen sits on the right of the example, in line with it and
   centred against its lines; never on a line of its own, never left-aligned.
-- **A duel's or challenge's page** (iPhone, iPad, Android; tapping a row): titled Flashcard Duel or N-Day Challenge,
+- **A duel's or challenge's page** (iPhone, iPad, Android; tapping a row): titled Flashcard Duel or N-Day Endurance Challenge,
   with the row's swipe action (Cancel Duel, Cancel Challenge, Decline, Leave or Delete) as a red icon at the top right, never text: the leave icon (a door and an arrow), or a trash for Delete;
   after it runs, the page goes back. A duel you haven't played or a challenge shows its players, status and ⚡ Play
   Duel or Decline / Accept in a card. A duel you've played shows its review, below.
@@ -454,7 +454,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 |---|---|---|
 | A friend request to you | Friend Request | LightSpeed (@lightspeed) wants to be friends. |
 | A duel from a friend | Flashcard Duel | LightSpeed challenged you to a Flashcard Duel. / LightSpeed challenged you and 2 others to a Flashcard Duel. |
-| A Day Challenge from a friend | 7-Day Challenge (its length) | LightSpeed challenged you to a 7-Day Challenge. |
+| An Endurance Challenge from a friend | 7-Day Endurance Challenge (its length) | LightSpeed challenged you to a 7-Day Endurance Challenge. |
 | Your friend finishes your duel (only to the one who finished first) | Duel Results | LightSpeed finished your duel: you 8, LightSpeed 6. You win! / LightSpeed wins. / It's a tie. |
 | The last player finishes a group duel (to everyone else) | Duel Results | Duel results: Ana 9, you 7, Ben 5. |
 | A player cancels a duel (to the others) | Flashcard Duel | LightSpeed cancelled your Flashcard Duel. |
