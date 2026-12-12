@@ -109,6 +109,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   press (a popover on iPhone, a tooltip on Android). A tip sits over its button's right edge so it stays inside the
   card. On narrow cards (under 400; phones), or whenever they don't fit beside the label (measured by the buttons'
   real width), the buttons go on their own line, left-aligned under the label.
+- **Today's guide card:** the guide and day, the day's title, its tasks, then Open Guide (glass), centred in the card.
 - **Card:** glass, radius 26px (web, Apple) / 28dp (Android `GlassCard`), padding 18–20, 12 between rows, full
   width. A section label goes at the top when the card has a heading. White things in a card (glass buttons, fields)
   must stand out from it; if a card looks solid white, it's too opaque.
@@ -266,7 +267,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     (Flashcard Duel, or "3-Day", "7-Day" or "14-Day Challenge"), for a group "With Ana and Ben", then the status in
     grey ("Ana 9 · You 7 · Ben 5 · Ana wins"; a group lists the best first), and ›. On iPhone, iPad and Android a row
     keeps only ⚡ Play (purple, round, a duel you haven't played) and Accept (a challenge invite) on its right; tapping
-    the row opens its page. The web keeps its row buttons: round ✕ in glass (Cancel Duel, Cancel Challenge) and ⚡,
+    the row opens its page. The web keeps its row buttons: a round glass leave icon (a door and an arrow; Cancel Duel, Cancel Challenge) and ⚡,
     each named for screen readers and with a tooltip; Decline, Accept and Leave stay text;
   - **Swipe left (iPhone, iPad, Android)**, as in Mail and Gmail: one red action, by state. Unfinished duel: Cancel
     Duel. A challenge you started that hasn't begun: Cancel Challenge. An invite: Decline. A running challenge you're
@@ -275,7 +276,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - **Cancel Duel** on any duel not everyone has played, for every player. It asks first ("Cancel the
     Duel?", "It's deleted for both of you / everyone and doesn't count in your record", Cancel Duel / Keep);
   - a duel set up by a newer app than yours says "Update Korimal to play this duel." and has no Play Duel;
-  - Challenge Friend (purple). On iPhone, iPad and Android it opens a page of its own: ✕ at the top left closes it
+  - Challenge Friend (purple). On iPhone, iPad and Android it opens a page of its own: Back at the top left leaves it
     without starting anything, ⚙ (Challenge Settings) at the top right. On the web it opens on the friend's page, with no ✕:
     it closes when something starts, on switching friend, on leaving the page, or with Esc. From the top: **With**, on one line: the small-caps
     label, each player's picture (36; this friend always, the others with a small ✕ and a tap takes them out), then a
@@ -287,14 +288,14 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     (a purple ring and a ✓ in its circle; tap again to unpick), and a purple **Start** at the bottom, faded until a
     choice is picked, starts it: a duel opens its round straight away, a challenge is sent. On the web ⚙ sits on the
     left of Start, on the same row.
-- **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, Done at the top right, with no explanation
+- **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, a ✓ (Done) at the top right, never the word, with no explanation
   text or section headings: Hints: One per Card (switch), Time per Card (Off, 10 s, 20 s, 30 s), Cards per Duel (5, 10,
   15, 20), Challenge Length (3, 7, 14 Days), each a segmented control. Saved with the account, separate from Flashcards' own settings; the defaults are no hints, no timer, 10
   cards and 7 days. A duel or challenge keeps the rules of whoever started it.
 - **Examples (Usage and Tenses, a word's sheet):** Listen sits on the right of the example, in line with it and
   centred against its lines; never on a line of its own, never left-aligned.
 - **A duel's or challenge's page** (iPhone, iPad, Android; tapping a row): titled Flashcard Duel or N-Day Challenge,
-  with the row's swipe action (Cancel Duel, Cancel Challenge, Decline, Leave or Delete) as red text at the top right;
+  with the row's swipe action (Cancel Duel, Cancel Challenge, Decline, Leave or Delete) as a red icon at the top right, never text: the leave icon (a door and an arrow), or a trash for Delete;
   after it runs, the page goes back. A duel you haven't played or a challenge shows its players, status and ⚡ Play
   Duel or Decline / Accept in a card. A duel you've played shows its review, below.
 - **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or

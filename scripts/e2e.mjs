@@ -389,6 +389,9 @@ try {
       await page.locator(".today-guides .card").first().boundingBox()];
     check(Math.abs(wotd.width - content.width) < 2 && Math.abs(guideCard.width - content.width) < 2,
       `${label}: the word of the day and today's guide run full width`);
+    const openGuide = await page.locator(".today-guides .card").first().getByRole("button", { name: "Open Guide" }).boundingBox();
+    check(!!openGuide && Math.abs((openGuide.x + openGuide.width / 2) - (guideCard.x + guideCard.width / 2)) < 2,
+      `${label}: Open Guide is centred in today's guide card`);
 
     if (label === "phone") {
       // Word of the day quiz: a wrong guess opens hint 1, X reveals the answer.

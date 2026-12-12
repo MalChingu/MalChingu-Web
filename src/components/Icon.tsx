@@ -9,6 +9,8 @@ const PATHS: Record<string, string> = {
   x: "M18 6 6 18M6 6l12 12",
   block: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8",
   check: "M20 6 9 17l-5-5",
+  // A door and an arrow out: leaving or cancelling a duel or challenge.
+  leave: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
   arrowRight: "M5 12h14M13 6l6 6-6 6",
   flag: "M5 21V4M5 4h11l-2 4 2 4H5",
   bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z",
