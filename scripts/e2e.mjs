@@ -1918,12 +1918,14 @@ try {
     check(!challengeCalls.some((c) => c.fn === "start_challenge"), "Esc closes Challenge Friend without starting anything");
     await friendPage.getByRole("button", { name: "Challenge Friend" }).click();
     const gear = friendPage.getByRole("button", { name: "Challenge Settings" });
-    const startButton = friendPage.locator(".challenge-bottom").getByRole("button", { name: "Start", exact: true });
-    const cancelBox = await startButton.boundingBox();
+    const startButton = friendPage.getByRole("group", { name: "Challenge Friend" }).getByRole("button", { name: "Start", exact: true });
+    const panelBox = await friendPage.getByRole("group", { name: "Challenge Friend" }).boundingBox();
     const gearBox = await gear.boundingBox();
-    check(!!gearBox && !!cancelBox && gearBox.x < cancelBox.x && Math.abs((gearBox.y + gearBox.height / 2) - (cancelBox.y + cancelBox.height / 2)) < 2
-      && await friendPage.locator(".challenge-bottom").getByRole("button", { name: "Cancel" }).count() === 0,
-      "⚙ sits on the left of Start, on the same row, and there's no Cancel");
+    const startBox = await startButton.boundingBox();
+    check(!!gearBox && !!panelBox && !!startBox && gearBox.x + gearBox.width >= panelBox.x + panelBox.width - 2 && gearBox.y < startBox.y
+      && Math.abs(startBox.width - panelBox.width) < 2
+      && await friendPage.getByRole("group", { name: "Challenge Friend" }).getByRole("button", { name: "Cancel" }).count() === 0,
+      "⚙ sits at the top right of Challenge Friend; Start fills the bottom, with no Cancel");
     check(await startButton.isDisabled(), "Start is faded until a kind is picked");
     // A 12-character name fits its caption whole (smaller text), in the friends row at the top.
     const longCaption = page.locator('.friend-switcher .friend[aria-label^="LightSpeedKR"] .friend-caption');
@@ -1933,15 +1935,17 @@ try {
     const withRow = friendPage.getByRole("group", { name: "With" });
     const withTops = await withRow.locator(".section-title, .with-person, .round-button").evaluateAll((els) =>
       els.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
-    check(withTops.length === 3 && Math.max(...withTops) - Math.min(...withTops) < 3
+    check(withTops.length === 4 && Math.max(...withTops) - Math.min(...withTops) < 3
       && await withRow.getByRole("img", { name: "Minji" }).count() === 1,
-      "With is one line: the label, Minji's picture and +");
+      "With is one line: the label, Minji's picture, + and ⚙ at the right");
     await gear.click();
     const sheet = page.getByRole("dialog", { name: "Challenge Settings" });
     const sheetBox = await sheet.boundingBox();
     const doneBox = await sheet.getByRole("button", { name: "Done" }).boundingBox();
     check(!!sheetBox && !!doneBox && doneBox.x + doneBox.width <= sheetBox.x + sheetBox.width - 8,
       "Challenge Settings' Done sits fully inside the sheet");
+    check(await sheet.getByRole("button", { name: "Done" }).evaluate((el) => el.classList.contains("accent")),
+      "Challenge Settings' ✓ is purple (accent)");
     check(!(await sheet.textContent()).includes("played by these") && await sheet.getByText("Flashcard Duel", { exact: true }).count() === 0
       && await sheet.getByText("Day Challenge", { exact: true }).count() === 0, "Challenge Settings has no explanation or old headings");
     check(await sheet.getByText("Duel Settings", { exact: true }).isVisible()
@@ -2008,6 +2012,11 @@ try {
     await page.screenshot({ path: "screenshots/friends-row-phone.png" });
     await page.getByRole("button", { name: "Challenge Friends" }).click();
     const pickSheet = page.getByRole("dialog", { name: "Challenge Friends" });
+    const pickBox = await pickSheet.boundingBox();
+    const pickGear = await pickSheet.getByRole("button", { name: "Challenge Settings" }).boundingBox();
+    const pickClose = await pickSheet.getByRole("button", { name: "Close" }).first().boundingBox();
+    check(!!pickBox && !!pickGear && !!pickClose && pickGear.x > pickBox.x + pickBox.width / 2 && Math.abs(pickGear.y - pickClose.y) < 4,
+      "Challenge Friends: ⚙ at the top right, across from ✕");
     const duelChoice = pickSheet.getByRole("button", { name: /^Flashcard Duel/ });
     check(await duelChoice.isDisabled() && await pickSheet.getByRole("button", { name: /^3-Day Endurance Challenge/ }).isDisabled(),
       "the choices stay faded until a friend is picked");

@@ -341,6 +341,8 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
                 {others.length > 0 && group.length < MAX_INVITEES && (
                   <RoundButton icon="plus" tint="glass" size={36} label="Add Friends" onClick={() => setPicking(true)} />
                 )}
+                {/* ⚙ at the top right of Challenge Friend. */}
+                <span className="challenge-gear"><ChallengeSettingsButton /></span>
               </div>
               <ChallengeChoices group={group} choosable={[friend, ...others]} busy={busy} run={run}
                 onStarted={() => { setChoosing(false); setExtra([]); }} />
@@ -474,7 +476,6 @@ function ChallengeChoices({ group, choosable = group, busy, run, onStarted }: {
   onStarted: () => void;
 }) {
   const store = useStore();
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [selected, setSelected] = useState<"duel" | "week" | null>(null);
   const none = group.length === 0;
   const many = group.length > 1;
@@ -519,13 +520,8 @@ function ChallengeChoices({ group, choosable = group, busy, run, onStarted }: {
     <>
       {option("duel", "bolt", "Flashcard Duel", duelText(none ? "none" : openDuel ? "open" : "ready", many, first), reserve(duelText), duelOff)}
       {option("week", "calendar", challengeTitle(rules.days), weekText(none ? "none" : openWeek ? "open" : "ready", many, first), reserve(weekText), weekOff)}
-      {/* ⚙ on the left, on the same row as Start. */}
-      <div className="challenge-bottom">
-        <RoundButton icon="gear" tint="glass" label="Challenge Settings" onClick={() => setSettingsOpen(true)} />
-        <Button kind="prominent" full disabled={busy || !shown}
-          onClick={() => { if (shown) run(() => store.challengeFriend(group, shown)).then((ok) => ok && onStarted()); }}>Start</Button>
-      </div>
-      {settingsOpen && <ChallengeSettingsSheet onClose={() => setSettingsOpen(false)} />}
+      <Button kind="prominent" full disabled={busy || !shown}
+        onClick={() => { if (shown) run(() => store.challengeFriend(group, shown)).then((ok) => ok && onStarted()); }}>Start</Button>
     </>
   );
 }
@@ -576,13 +572,24 @@ function ChallengeFriendsSheet({ friends, onClose }: { friends: FriendRow[]; onC
     return !failed;
   };
   return (
-    <Sheet title="Challenge Friends" onClose={onClose}>
+    <Sheet title="Challenge Friends" onClose={onClose} trailing={<ChallengeSettingsButton />}>
       <div className="stack challenge-options" role="group" aria-label="Challenge Friends">
         <FriendPickRow friends={friends} ids={ids} max={MAX_INVITEES} onChange={setIDs} />
         <ChallengeChoices group={group} choosable={friends} busy={busy} run={run} onStarted={onClose} />
         {error && <p className="error small center" role="alert">{error}</p>}
       </div>
     </Sheet>
+  );
+}
+
+/** ⚙ (Challenge Settings) at the top right of Challenge Friend and Challenge Friends; opens the settings sheet. */
+function ChallengeSettingsButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <RoundButton icon="gear" tint="glass" size={36} label="Challenge Settings" onClick={() => setOpen(true)} />
+      {open && <ChallengeSettingsSheet onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
@@ -593,7 +600,7 @@ function ChallengeSettingsSheet({ onClose }: { onClose: () => void }) {
   const rules = store.settings.challenge;
   const set = (change: Partial<typeof rules>) => store.updateSettings({ challenge: { ...rules, ...change } });
   return (
-    <Sheet title="Challenge Settings" onClose={onClose} trailing={<RoundButton icon="check" tint="green" label="Done" onClick={onClose} size={36} />}>
+    <Sheet title="Challenge Settings" onClose={onClose} trailing={<RoundButton icon="check" tint="accent" label="Done" onClick={onClose} size={36} />}>
       <div className="stack">
         <SectionTitle>Duel Settings</SectionTitle>
         <Toggle label="Hints: One per Card" checked={rules.hints} onChange={(on) => set({ hints: on })} />
@@ -618,7 +625,7 @@ function FriendPickerSheet({ friends, chosen, max, onDone, onClose }: {
 }) {
   const [ids, setIDs] = useState(chosen);
   return (
-    <Sheet title="Add Friends" onClose={onClose} trailing={<RoundButton icon="check" tint="green" label="Done" onClick={() => onDone(ids)} size={36} />}>
+    <Sheet title="Add Friends" onClose={onClose} trailing={<RoundButton icon="check" tint="accent" label="Done" onClick={() => onDone(ids)} size={36} />}>
       <FriendPickRow friends={friends} ids={ids} max={max} onChange={setIDs} />
     </Sheet>
   );
