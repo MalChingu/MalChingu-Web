@@ -1,4 +1,5 @@
 import { ContinueIn } from "../components/ContinueIn";
+import { openConnectorSettings } from "./Profile";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { guideRequest } from "../core/guideRequest";
 import type { GuideSessionRow, StudyGuideRow, Word } from "../core/models";
@@ -7,7 +8,7 @@ import { addDays, dayString } from "../core/wordOfDay";
 import { Icon } from "../components/Icon";
 import { CheckYourself, GuideNotes, GuideSection } from "../components/GuideNotes";
 import { TranslateCard } from "../components/TranslateCard";
-import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, WordRow, copyText, useMediaQuery } from "../components/ui";
+import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, WordRow, useMediaQuery } from "../components/ui";
 import { overviewPoints } from "../core/guideOverview";
 import { useStore } from "../lib/store";
 import { maxGuideDays, planLimit } from "../core/plan";
@@ -397,8 +398,7 @@ function CreateGuide({ onClose }: { onClose: () => void }) {
               <strong><Icon name="link" size={16} /> Connect AI First</strong>
               <Button compact onClick={() => {
                 onClose();
-                window.location.hash = "profile";
-                setTimeout(() => document.getElementById("connector")?.scrollIntoView({ block: "center" }), 150);
+                openConnectorSettings();
               }}>Set Up</Button>
             </div>
             <p className="muted small">Guides are written by Claude or ChatGPT and saved to Korimal through a connector.</p>
@@ -429,10 +429,7 @@ function CreateGuide({ onClose }: { onClose: () => void }) {
       <Card>
         <SectionTitle>Request</SectionTitle>
         <p>{request}</p>
-        <ContinueIn request={request} onCopied={() => setCopied(true)} />
-        <Button icon={copied ? "check" : "copy"} full large onClick={() => { copyText(request); setCopied(true); }}>
-          {copied ? "Request Copied" : "Copy Request"}
-        </Button>
+        <ContinueIn request={request} copied={copied} onCopied={() => setCopied(true)} />
         <p className="small muted">Continue in Claude or ChatGPT, or paste it into a chat yourself. Attach your PDFs, screenshots or notes if you have any, then send. Claude sets the level from your stats. When it says the guide is saved, come back here.</p>
       </Card>
     </Sheet>

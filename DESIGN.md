@@ -101,16 +101,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
 | Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | `SignInWithAppleButton`, Google capsule |
 
-- **Continue with** (Create Guide's Request, How to Add Words' Example Request): one centred row: "Continue with" in
-  grey, then two glass logo buttons of the same width (64), no text: Claude's orange mark, and the ChatGPT mark in the
-  text colour. Each copies the request and opens a new chat with it. ChatGPT's has a grey * on its top-right corner,
-  over the edge so it takes no width; its tip "Only with Plus Plans" shows on hover (web, iPad) or when the * is tapped
-  (a popover on iPhone, a tooltip on Android and on a touch screen). Copy Request sits under the row, full width.
-
-Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, with an 8px gap before the label.
-
-## 5. Cards, sheets and popups
-
+- **Continue with** (Create Guide's Request, How to Add Words' Example Request): "Continue with" in grey on the left;
+  on the right two glass logo buttons of the same width (64), no text (Claude's orange mark, and the ChatGPT mark in
+  the text colour), then "or" in grey and a glass Copy Request (copy icon; "Copied" with a ✓ after). Each logo copies
+  the request and opens a new chat with it. ChatGPT's tip "Only with Plus Plans" shows on hover (web, iPad) or a long
+  press (a popover on iPhone, a tooltip on Android); there is no *. Where one line doesn't fit (phones), "or" gets its
+  own line, centred, and Copy Request goes full width under it.
 - **Card:** glass, radius 26px (web, Apple) / 28dp (Android `GlassCard`), padding 18–20, 12 between rows, full
   width. A section label goes at the top when the card has a heading. White things in a card (glass buttons, fields)
   must stand out from it; if a card looks solid white, it's too opaque.
@@ -407,7 +403,7 @@ Heights: default 44px/dp, large 52, compact 36. Icons in buttons are 18px/dp, wi
   Korean but no romanization in brackets gets one under it, small and muted, made by the app's romanizer. The connector asks for the romanization after every Korean sentence or
   phrase.
 - **Create Guide without a connector:** a card at the top: "Connect AI First" (link icon) with a glass Set Up button on
-  the same line, which closes the sheet and opens Profile (on the web, scrolled to Connector), then "Guides are written
+  the same line, which closes the sheet and opens Profile on its Settings part, scrolled to Connector, then "Guides are written
   by Claude or ChatGPT and saved to Korimal through a connector."
 - **Study days and rest days:** Claude or ChatGPT picks a guide's study days within its timeframe from how the learner
   studies on each weekday (the connector's `study_by_weekday`). A day with no lesson is a rest day: the guide's status
