@@ -194,9 +194,8 @@ export function Profile() {
           <p className="small muted">Lets Claude or ChatGPT write study guides and add words to your Korimal. Add the link once, in either or both:</p>
           <ul className="small muted connector-steps">
             <li><strong>Claude:</strong> Settings → Connectors → Add custom connector. Name it Korimal and paste the link.</li>
-            <li><strong>ChatGPT</strong> (paid plans, on the website): Settings → Apps &amp; Connectors → Advanced settings, turn on Developer mode. Then Create, name it Korimal, paste the link as the server URL and choose No authentication. In a chat, pick Korimal from + → Developer mode.</li>
+            <li><strong>ChatGPT</strong> (Plus plans): Settings → Apps &amp; Connectors → Advanced, turn on Developer mode. Create, name it Korimal, paste the link, and choose No authentication. Pick it from + in a chat.</li>
           </ul>
-          <p className="small muted">Then share your notes, PDFs or screenshots in a chat and ask for a study guide or to add words. Treat the link like a password: anyone who has it can add to your Korimal.</p>
         </Card>
 
         <Card>
@@ -209,7 +208,6 @@ export function Profile() {
           </button>
           <SubscriptionSettings />
           <button type="button" className="button delete-account full" onClick={() => setSheet("delete")}>Delete Account</button>
-          <p className="small muted">Removes your account and all of your Korimal data from our servers.</p>
         </Card>
         </>
       )}

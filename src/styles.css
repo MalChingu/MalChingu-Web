@@ -910,15 +910,19 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .friend-page .level-tag { margin-top: 4px; }
 .friend-page-name { font-size: 1.4rem; font-weight: 700; margin-top: 6px; }
 .button-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-/* Continue in Claude / ChatGPT: side by side; where too narrow for the full labels, logo + "Continue". */
-.continue-in { container-type: inline-size; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-.continue-in .button { justify-content: center; gap: 8px; white-space: nowrap; min-width: 0; }
+/* "Continue with" and two same-width logo buttons, centred; ChatGPT's * sits on its corner and takes no width. */
+.continue-in { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; }
+.continue-with { color: var(--text-2); white-space: nowrap; }
+.continue-slot { position: relative; display: inline-flex; }
+.continue-in .continue-logo { width: 64px; min-width: 64px; padding: 0; justify-content: center; }
 .continue-in .assistant-logo { flex: none; }
-.continue-in .continue-short { display: none; }
-@container (max-width: 400px) {
-  .continue-in .continue-long { display: none; }
-  .continue-in .continue-short { display: inline; }
-}
+.plus-star { position: absolute; top: -7px; right: -9px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--text-2); font-size: 1rem; font-weight: 700; line-height: 20px; cursor: help; }
+.plus-tip { position: absolute; bottom: calc(100% + 4px); right: -6px; white-space: nowrap; padding: 6px 10px; border-radius: 8px;
+  background: var(--text); color: var(--base); font-size: 0.8rem; font-weight: 500; pointer-events: none; opacity: 0;
+  transition: opacity 0.12s; z-index: 5; }
+.plus-star:hover .plus-tip, .plus-star:focus-visible .plus-tip, .plus-tip.on,
+.continue-slot:hover .plus-tip { opacity: 1; }
 .stack.tiny-gap { gap: 2px; }
 /* The latest duel and challenge: a plain list (no card), a line between rows, like a mail app's. */
 .challenge-list { border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
