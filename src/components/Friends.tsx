@@ -616,7 +616,7 @@ function FriendPickerSheet({ friends, chosen, max, onDone, onClose }: {
 }) {
   const [ids, setIDs] = useState(chosen);
   return (
-    <Sheet title="Add Friends" onClose={onClose} trailing={<Button compact kind="prominent" onClick={() => onDone(ids)}>Done</Button>}>
+    <Sheet title="Add Friends" onClose={onClose} trailing={<RoundButton icon="check" tint="green" label="Done" onClick={() => onDone(ids)} size={36} />}>
       <FriendPickRow friends={friends} ids={ids} max={max} onChange={setIDs} />
     </Sheet>
   );

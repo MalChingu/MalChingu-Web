@@ -280,8 +280,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     without starting anything, ⚙ (Challenge Settings) at the top right. On the web it opens on the friend's page, with no ✕:
     it closes when something starts, on switching friend, on leaving the page, or with Esc. From the top: **With**, on one line: the small-caps
     label, each player's picture (36; this friend always, the others with a small ✕ and a tap takes them out), then a
-    round glass + (Add Friends) while there's room, which opens a sheet, "Add Friends", with a friends row to pick from
-    (up to 5 friends in all) and Done; the two choices (Flashcard Duel, and the Day Challenge named by its length),
+    round glass + (Add Friends) while there's room, which opens a sheet, "Add Friends" (✕ at the top left, a ✓ for Done at the top right, never the word), with a friends row to pick from
+    (up to 5 friends in all); the two choices (Flashcard Duel, and the Day Challenge named by its length),
     white glass cards with a soft shadow, never grey, whose text follows your challenge settings ("5 words, the same
     for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the same group)
     keeps the same card and only its text fades and can't be picked. **Pick, then Start:** tapping a choice picks it
