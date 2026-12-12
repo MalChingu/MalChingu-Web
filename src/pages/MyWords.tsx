@@ -2,7 +2,7 @@ import { ContinueIn } from "../components/ContinueIn";
 import { useState } from "react";
 import { customToWord, matchesSearch } from "../core/wordBank";
 import { Icon } from "../components/Icon";
-import { Button, Card, ConfirmDialog, Page, RoundButton, Sheet, Steps, WordRow, copyText } from "../components/ui";
+import { Card, ConfirmDialog, Page, RoundButton, Sheet, Steps, WordRow } from "../components/ui";
 import type { CustomWordRow } from "../core/models";
 import { useStore } from "../lib/store";
 import { wordLimit } from "../core/plan";
@@ -135,10 +135,7 @@ function AddWordsHelp({ onClose }: { onClose: () => void }) {
       <Card>
         <div className="section-title">Example Request</div>
         <p lang="ko">{REQUEST}</p>
-        <ContinueIn request={REQUEST} onCopied={() => setCopied(true)} />
-        <Button icon={copied ? "check" : "copy"} full large onClick={() => { copyText(REQUEST); setCopied(true); }}>
-          {copied ? "Request Copied" : "Copy Request"}
-        </Button>
+        <ContinueIn request={REQUEST} copied={copied} onCopied={() => setCopied(true)} />
         <p className="small muted">Swap in your own words. The list can be in any form: separated by commas, in brackets, one per line, or a photo of your notes.</p>
       </Card>
     </Sheet>

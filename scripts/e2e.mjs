@@ -859,39 +859,65 @@ try {
       const claude = page.getByRole("button", { name: "Continue in Claude" });
       const gpt = page.getByRole("button", { name: /^Continue in ChatGPT/ });
       const row = page.locator(".continue-in").first();
+      const copy = row.getByRole("button", { name: "Copy Request" });
       const shape = async () => {
-        const [cb, gb, rb, card] = [await claude.boundingBox(), await gpt.boundingBox(), await row.boundingBox(),
-          await row.evaluate((el) => el.parentElement.getBoundingClientRect().toJSON())];
-        const kids = await row.evaluate((el) => { const r = [...el.children].map((c) => c.getBoundingClientRect());
-          return { left: Math.min(...r.map((x) => x.left)), right: Math.max(...r.map((x) => x.right)) }; });
-        return { same: Math.abs(cb.width - gb.width) <= 1, line: Math.abs(cb.y - gb.y) < 1 && gb.x > cb.x,
-          centred: Math.abs((kids.left - card.left) - (card.right - kids.right)) <= 2,
-          inside: kids.left >= card.left - 1 && kids.right <= card.right + 1 && rb.width > 0 };
+        const box = async (l) => (await l.boundingBox());
+        const [cb, gb, card, label, or, cp] = [await box(claude), await box(gpt),
+          await row.evaluate((el) => el.closest(".card").getBoundingClientRect().toJSON()),
+          await box(row.getByText("Continue with", { exact: true })), await box(row.getByText("or", { exact: true })), await box(copy)];
+        const pad = 18;
+        return {
+          same: Math.abs(cb.width - gb.width) <= 1, logosLine: Math.abs(cb.y - gb.y) < 1 && gb.x > cb.x,
+          labelLeft: Math.abs(label.x - (card.left + pad)) <= 2,
+          copyRight: Math.abs(cp.x + cp.width - (card.right - pad)) <= 2, orBetween: or.x > gb.x + gb.width - 1 && or.x < cp.x,
+          oneLine: Math.abs((cp.y + cp.height / 2) - (gb.y + gb.height / 2)) < 4,
+          inside: label.x >= card.left && cp.x + cp.width <= card.right + 1,
+        };
       };
-      check(await row.getByText("Continue with", { exact: true }).isVisible(), `${scheme}: the row starts with "Continue with"`);
       check(await claude.locator("svg.assistant-logo").count() === 1 && await gpt.locator("svg.assistant-logo").count() === 1
         && !(await claude.textContent()).trim() && !(await gpt.textContent()).trim(), `${scheme}: the buttons are the app logos, without text`);
+      check(!(await row.textContent()).includes("*") && await page.getByRole("button", { name: "Request Copied" }).count() === 0
+        && await page.getByRole("dialog", { name: "Create Guide" }).getByRole("button", { name: /Copy Request/ }).count() === 1,
+        `${scheme}: no *, and Copy Request only in the row`);
       let sh = await shape();
-      check(sh.same && sh.line && sh.centred && sh.inside, `${scheme}: the two logo buttons are the same width, on one line, centred (${JSON.stringify(sh)})`);
-      const star = row.getByRole("button", { name: "Only with Plus Plans", exact: true });
-      check(await star.isVisible(), `${scheme}: ChatGPT has its *`);
+      check(sh.same && sh.logosLine && sh.labelLeft && sh.copyRight && sh.orBetween && sh.inside,
+        `${scheme}: "Continue with" on the left; logos, "or" and Copy Request on the right (${JSON.stringify(sh)})`);
       if ((page.viewportSize()?.width ?? 0) > 600) {
-        await star.hover();
+        check(sh.oneLine, `${scheme}: on a wide screen it's all one line`);
+        await gpt.hover();
         await page.waitForTimeout(200);
         const tip = row.getByRole("tooltip");
         check(await tip.textContent() === "Only with Plus Plans" && await tip.evaluate((el) => getComputedStyle(el).opacity === "1"),
-          `${scheme}: hovering the * shows "Only with Plus Plans"`);
+          `${scheme}: hovering ChatGPT shows "Only with Plus Plans"`);
         await page.mouse.move(0, 0);
       }
       if (process.env.SHOTS) await row.screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-wide.png` });
       const before = page.viewportSize();
       await page.setViewportSize({ width: 360, height: 780 });
       sh = await shape();
-      check(sh.same && sh.line && sh.centred && sh.inside, `${scheme}: on a small phone it still fits, centred (${JSON.stringify(sh)})`);
-      if (process.env.SHOTS) await page.locator(".continue-in").screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-narrow.png` });
+      {
+        const [gb, or, cp, card] = [await gpt.boundingBox(), await row.getByText("or", { exact: true }).boundingBox(), await copy.boundingBox(),
+          await row.evaluate((el) => el.closest(".card").getBoundingClientRect().toJSON())];
+        const mid = (card.left + card.right) / 2;
+        check(sh.same && sh.logosLine && sh.labelLeft && or.y >= gb.y + gb.height - 1 && cp.y >= or.y + or.height - 1
+          && Math.abs(or.x + or.width / 2 - mid) <= 2 && Math.abs(cp.x - (card.left + 18)) <= 2 && Math.abs(cp.x + cp.width - (card.right - 18)) <= 2,
+          `${scheme}: on a small phone "or" has its own line, then Copy Request full width (${JSON.stringify(sh)})`);
+      }
+      if (process.env.SHOTS) await row.screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-narrow.png` });
       if (before) await page.setViewportSize(before);
+      await copy.click();
+      check(await row.getByRole("button", { name: "Copied" }).isVisible(), `${scheme}: Copy Request copies and reads "Copied"`);
     }
     check(await page.locator("textarea[aria-label='Focus']").getAttribute("rows") === "3", `${scheme}: focus box is three lines`);
+    if (await page.getByText("Connect AI First").count()) {
+      await page.getByRole("dialog", { name: "Create Guide" }).getByRole("button", { name: "Set Up" }).click();
+      await page.waitForTimeout(400);
+      const connector = page.locator("#connector");
+      check(await page.getByRole("radio", { name: "Settings" }).getAttribute("aria-checked") === "true" && await connector.isVisible()
+        && await connector.evaluate((el) => { const r = el.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }),
+        `${scheme}: Set Up opens Profile on Settings, at Connector`);
+      await tab("Guides");
+    }
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /Travel Basics/ }).click();
     await audit("Guide detail", "guide"); await width("Guide detail");

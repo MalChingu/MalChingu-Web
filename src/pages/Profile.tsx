@@ -1,5 +1,5 @@
 import { isPhotoAvatar, pickAvatarPreset } from "../core/avatars";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { displayLabel, type DisplayMode } from "../core/models";
 import { ACHIEVEMENTS, shownTitle } from "../core/achievements";
 import { levelLabel } from "../core/progress";
@@ -23,6 +23,13 @@ const LINKS = {
   rezpoint: "https://rezpoint.xyz/",
 };
 
+/** Set when Create Guide's Set Up sends the user here: Profile then opens on Settings, at Connector. */
+let connectorRequested = false;
+export function openConnectorSettings() {
+  connectorRequested = true;
+  window.location.hash = "profile";
+}
+
 export function Profile() {
   const store = useStore();
   const { settings } = store;
@@ -32,7 +39,12 @@ export function Profile() {
   const [working, setWorking] = useState(false);
   const [confirming, setConfirming] = useState<"turnOff" | "signOut" | null>(null);
   // About (you, the app, Sign Out) or Settings (the app's and the account's settings).
-  const [part, setPart] = useState<"about" | "settings">("about");
+  const [part, setPart] = useState<"about" | "settings">(() => (connectorRequested ? "settings" : "about"));
+  useEffect(() => {
+    if (!connectorRequested) return;
+    connectorRequested = false;
+    setTimeout(() => document.getElementById("connector")?.scrollIntoView({ block: "center" }), 100);
+  }, []);
   const voice = useKoreanVoice();
   // A phone is too narrow for "Romanization" in a third of the card: Show Word In is a select there.
   const narrow = useMediaQuery("(max-width: 479px)");
