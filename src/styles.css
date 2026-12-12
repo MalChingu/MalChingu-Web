@@ -982,8 +982,7 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .with-remove { position: absolute; right: -4px; top: -4px; width: 16px; height: 16px; display: grid; place-items: center;
   border-radius: 50%; background: var(--text-2); color: var(--base); border: 2px solid var(--base); }
 .with-person.removable:hover .with-remove { background: var(--red-fill); }
-.challenge-bottom { display: flex; align-items: center; gap: 10px; }
-.challenge-bottom .round-button { flex: none; }
+.challenge-gear { margin-left: auto; display: flex; }
 .friend.picked .friend-picture { outline: 2.5px solid var(--accent); outline-offset: 2px; }
 .friend.picked .friend-caption { color: var(--accent); font-weight: 700; }
 .friend.faded { opacity: 0.45; cursor: default; }

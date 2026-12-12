@@ -280,15 +280,16 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     without starting anything, ⚙ (Challenge Settings) at the top right. On the web it opens on the friend's page, with no ✕:
     it closes when something starts, on switching friend, on leaving the page, or with Esc. From the top: **With**, on one line: the small-caps
     label, each player's picture (36; this friend always, the others with a small ✕ and a tap takes them out), then a
-    round glass + (Add Friends) while there's room, which opens a sheet, "Add Friends" (✕ at the top left, a ✓ for Done at the top right, never the word), with a friends row to pick from
+    round glass + (Add Friends) while there's room, which opens a sheet, "Add Friends" (✕ at the top left, a purple ✓ for Done at the top right, never the word), with a friends row to pick from
     (up to 5 friends in all); the two choices (Flashcard Duel, and the Endurance Challenge named by its length, e.g. "7-Day Endurance Challenge"),
     white glass cards with a soft shadow, never grey, whose text follows your challenge settings ("5 words, the same
     for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the same group)
     keeps the same card and only its text fades and can't be picked. **Pick, then Start:** tapping a choice picks it
     (a purple ring and a ✓ in its circle; tap again to unpick), and a purple **Start** at the bottom, faded until a
-    choice is picked, starts it: a duel opens its round straight away, a challenge is sent. On the web ⚙ sits on the
-    left of Start, on the same row.
-- **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, a ✓ (Done) at the top right, never the word, with no explanation
+    choice is picked, starts it: a duel opens its round straight away, a challenge is sent. Start fills the bottom on its own. On the web
+    ⚙ sits at the top right: at the right end of the With row on a friend's page, and in the header of the Challenge
+    Friends sheet (across from ✕).
+- **Challenge Settings** (the ⚙ in Challenge Friend): a sheet, a purple ✓ (Done) at the top right, never the word, with no explanation
   text. Two small-caps titles: DUEL SETTINGS over Hints: One per Card (switch), Time per Card (Off, 10 s, 20 s, 30 s)
   and Cards per Duel (5, 10, 15, 20); ENDURANCE SETTINGS over Challenge Length (3, 7, 14 Days). Each segmented control
   has its name over it in grey. Saved with the account, separate from Flashcards' own settings; the defaults are no hints, no timer, 10
