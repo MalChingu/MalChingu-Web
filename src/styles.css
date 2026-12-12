@@ -910,23 +910,21 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .friend-page .level-tag { margin-top: 4px; }
 .friend-page-name { font-size: 1.4rem; font-weight: 700; margin-top: 6px; }
 .button-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-/* "Continue with" on the left; the logos, "or" and Copy Request on the right. On a narrow card: "or" on its own line, then Copy Request full width. */
+/* "Continue with" on the left, centred with the logos, "or" and the copy button on the right. */
 .continue-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 4px; }
 .continue-with { color: var(--text-2); white-space: nowrap; margin-right: auto; }
-.continue-logos, .continue-copy { display: flex; align-items: center; gap: 10px; }
-.continue-copy { flex-basis: 100%; justify-content: flex-end; }
+.continue-actions { display: flex; align-items: center; gap: 10px; }
 .continue-or { color: var(--text-2); }
-.continue-copy .button { white-space: nowrap; }
-.continue-wrap { container-type: inline-size; }
-@container (max-width: 480px) {
-  .continue-copy { flex-direction: column; align-items: stretch; }
-  .continue-or { text-align: center; }
-  .continue-copy .button { width: 100%; justify-content: center; }
-}
 .continue-slot { position: relative; display: inline-flex; }
 .continue-in .continue-logo { width: 64px; min-width: 64px; padding: 0; justify-content: center; }
 .continue-in .assistant-logo { flex: none; }
-.plus-tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 6px 10px;
+/* Narrow cards: the buttons go on their own line, left-aligned under the label. */
+.continue-wrap { container-type: inline-size; }
+@container (max-width: 400px) {
+  .continue-in { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .continue-with { margin-right: 0; }
+}
+.plus-tip { position: absolute; bottom: calc(100% + 6px); right: 0; white-space: nowrap; padding: 6px 10px;
   border-radius: 8px; background: var(--text); color: var(--base); font-size: 0.8rem; font-weight: 500; pointer-events: none;
   opacity: 0; transition: opacity 0.12s; z-index: 5; }
 .continue-slot:hover .plus-tip, .continue-slot:focus-within .plus-tip { opacity: 1; }

@@ -90,7 +90,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Kind | Looks | Use | Web | Android | Apple |
 |---|---|---|---|---|---|
 | Prominent | Accent fill, white text | The one main action | `Button kind="prominent"` | `Button` (primary) | `.glassProminent` |
-| Glass (neutral) | White 82% glass, thin white edge, soft shadow, dark text | Everything else: Usage and Tenses, Decline, Cancel, Play Sample, the Continue with logo buttons, Copy Request, Open Guide, Practice All Vocabulary | `Button` (default `glass`) | `GlassButton` | `.glass` |
+| Glass (neutral) | White 82% glass, thin white edge, soft shadow, dark text | Everything else: Usage and Tenses, Decline, Cancel, Play Sample, the Continue with logo and copy buttons, Open Guide, Practice All Vocabulary | `Button` (default `glass`) | `GlassButton` | `.glass` |
 | Danger | Red text, red 1.5px outline, no fill | Delete Account, Cancel Request, Turn Off Connector | `kind="danger"`, `.delete-account` | `OutlinedRedButton` | red outlined capsule |
 | Destructive | Red fill, white text | Sign Out, confirming a delete | `kind="destructive"`, `.sign-out` | `Button` with `colors.redFill` | `.borderedProminent` + `.red` / `role: .destructive` |
 | Compact | 36px tall, 16px sides, no shadow | In a row next to text (Unblock, Play Duel) | `compact` | `GlassButton(compact = true)` | `.controlSize(.small)` |
@@ -101,12 +101,13 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
 | Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | `SignInWithAppleButton`, Google capsule |
 
-- **Continue with** (Create Guide's Request, How to Add Words' Example Request): "Continue with" in grey on the left;
-  on the right two glass logo buttons of the same width (64), no text (Claude's orange mark, and the ChatGPT mark in
-  the text colour). Under them, on one line and right-aligned, "or" in grey and a glass Copy Request (copy icon;
-  "Copied" with a ✓ after). Each logo copies the request and opens a new chat with it. ChatGPT's tip "Only with Plus
-  Plans" shows on hover (web, iPad) or a long press (a popover on iPhone, a tooltip on Android); there is no *. On
-  narrow cards (under 480; phones), "or" gets its own line, centred, and Copy Request goes full width under it.
+- **Continue with** (Create Guide's Request, How to Add Words' Example Request): "Continue with" in grey on the left,
+  centred with the buttons on the right: two glass logo buttons (Claude's orange mark, and the ChatGPT mark in the text
+  colour), "or" in grey, and a glass copy button (copy icon; a ✓ after copying), all the same width (64), no text. Each
+  logo copies the request and opens a new chat with it. Tips, our own only (no browser tooltip): ChatGPT's "Only with
+  Plus Plans" and the copy button's "Copy Request" ("Copied" after), on hover or keyboard focus (web, iPad) or a long
+  press (a popover on iPhone, a tooltip on Android). A tip sits over its button's right edge so it stays inside the
+  card. On narrow cards (under 400; phones) the buttons go on their own line, left-aligned under the label.
 - **Card:** glass, radius 26px (web, Apple) / 28dp (Android `GlassCard`), padding 18–20, 12 between rows, full
   width. A section label goes at the top when the card has a heading. White things in a card (glass buttons, fields)
   must stand out from it; if a card looks solid white, it's too opaque.
