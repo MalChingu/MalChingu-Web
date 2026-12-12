@@ -480,7 +480,9 @@ try {
       await page.screenshot({ path: `screenshots/flashcard-${label}.png` });
       const total = Number((await page.getByRole("heading", { name: /1 \/ \d+/ }).textContent()).split("/")[1]);
       const answerBox = page.getByLabel("Meaning of the dictionary form, in English");
+      const backs = [];
       for (let i = 0; i < total; i++) {
+        backs.push(await page.locator(".deck-back").count());
         if (i % 2 === 0) {
           await page.getByRole("button", { name: "I don't know" }).click();
         } else if (i === 1) {
@@ -494,10 +496,25 @@ try {
           await page.getByRole("button", { name: "Submit answer" }).click();
         }
         await page.getByRole("button", { name: i === total - 1 ? "Finish round" : "Next card" }).click();
+        if (i === 0) {
+          // Moving on: a copy of the card swipes off and tucks behind the deck, then it's gone.
+          check(await page.locator(".deck-ghosts .flashcard.leaving").count() === 1, `${label}: moving on sends the card to the back of the deck`);
+          await page.waitForTimeout(150);
+          await page.screenshot({ path: `screenshots/flashcard-moving-${label}.png` });
+          await page.locator(".deck-ghosts .flashcard").waitFor({ state: "detached", timeout: 3000 });
+          check(await page.locator(".flashcard.arriving").count() === 1, `${label}: the next card rises from the deck`);
+        }
       }
+      check(backs[0] === Math.min(2, total - 1) && backs.at(-1) === 0 && (total < 2 || backs.at(-2) === 1),
+        `${label}: the deck shows up to two cards underneath, one fewer as the round runs out (${backs})`);
       await page.getByRole("heading", { name: "Round Complete" }).waitFor();
       await page.waitForLoadState("networkidle");
       check(true, `flashcard round of ${total} completes`);
+      // Every answer was wrong: a streak that dropped shows a red flame; one that stayed at 0 keeps the grey badge.
+      const changes = await page.locator(".word-row-right > span[aria-label^=\"Streak\"]").evaluateAll((els) => els.map((el) =>
+        [el.classList.contains("streak-change") ? (el.classList.contains("good") ? "up" : "down") : "same", el.getAttribute("aria-label")]));
+      check(changes.length > 0 && changes.every(([c, l]) => c === "down" ? /^Streak down to 0$/.test(l) : c === "same" && l === "Streak 0"),
+        `${label}: Round Complete flames: red when the round lowered a streak, grey when it stayed at 0 (${JSON.stringify(changes)})`);
       await page.screenshot({ path: `screenshots/round-complete-${label}.png` });
     }
 

@@ -82,7 +82,11 @@ export function ExampleView({ example, showEnglish = true, glossed }: { example:
   );
 }
 
-export function WordRow({ word, progress, onClick }: { word: Word; progress?: WordProgress; onClick?: () => void }) {
+/** A word in a list, with its streak badge. `change` (Round Complete) shows what the round did to the streak: a green
+ *  flame when it went up, a red one when it went down; without it, the badge is grey, orange once known, or a seal. */
+export function WordRow({ word, progress, onClick, change }: {
+  word: Word; progress?: WordProgress; onClick?: () => void; change?: "up" | "down";
+}) {
   return (
     <button type="button" className="word-row" onClick={onClick}>
       <span className="word-row-left">
@@ -92,9 +96,16 @@ export function WordRow({ word, progress, onClick }: { word: Word; progress?: Wo
       <span className="word-row-right">
         <span className="word-row-meaning">{word.meanings[0]}</span>
         {progress && attempts(progress) > 0 && (
-          <span className={`small ${isMastered(progress) ? "good" : isKnown(progress) ? "orange" : "muted"}`} aria-label={`Streak ${progress.streak}`}>
-            <Icon name={isMastered(progress) ? "seal" : "flame"} size={13} /> {progress.streak}
-          </span>
+          change ? (
+            <span className={`small streak-change ${change === "up" ? "good" : "bad"}`}
+              aria-label={`Streak ${change === "up" ? "up" : "down"} to ${progress.streak}`}>
+              <Icon name="flame" size={13} /> {progress.streak}
+            </span>
+          ) : (
+            <span className={`small ${isMastered(progress) ? "good" : isKnown(progress) ? "orange" : "muted"}`} aria-label={`Streak ${progress.streak}`}>
+              <Icon name={isMastered(progress) ? "seal" : "flame"} size={13} /> {progress.streak}
+            </span>
+          )
         )}
       </span>
     </button>

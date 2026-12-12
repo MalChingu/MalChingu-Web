@@ -420,6 +420,29 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
   user-select: none; cursor: grab; transition: transform 0.05s;
 }
 .flashcard:active { cursor: grabbing; }
+/* The deck: the card in front over up to two card backs, which peek out below it, a little narrower each. */
+.deck { position: relative; display: flex; flex-direction: column; margin-bottom: 20px; isolation: isolate; }
+.deck > .flashcard { z-index: 2; }
+.deck-back { position: absolute; inset: 0; border-radius: 32px; pointer-events: none; transform-origin: 50% 100%; }
+.deck-back.back-1 { transform: translateY(10px) scale(0.95); opacity: 0.85; z-index: 1; }
+.deck-back.back-2 { transform: translateY(20px) scale(0.9); opacity: 0.6; z-index: 0; }
+.deck-ghosts { position: absolute; inset: 0; pointer-events: none; }
+.deck-ghosts .flashcard { position: absolute; inset: 0; margin: 0; }
+/* Moving on: the card swipes off to the side, then drops behind the deck while the next one rises into place. */
+.flashcard.leaving { animation: card-to-back 0.45s ease-in forwards; --side: 1; }
+.flashcard.leaving.left { --side: -1; }
+.flashcard.arriving { animation: card-rise 0.4s ease-out; }
+@keyframes card-to-back {
+  0% { transform: var(--from, none); opacity: 1; z-index: 3; }
+  45% { transform: translateX(calc(var(--side) * 115%)) rotate(calc(var(--side) * 12deg)); opacity: 1; z-index: 3; }
+  55% { z-index: -1; }
+  100% { transform: translateY(30px) scale(0.85); opacity: 0; z-index: -1; }
+}
+@keyframes card-rise {
+  from { transform: translateY(10px) scale(0.95); transform-origin: 50% 100%; opacity: 0.85; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .flashcard.arriving, .flashcard.leaving { animation: none; } }
 .flashcard-top { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px; min-width: 0; }
 @media (max-width: 420px) { .flashcard-top, .flashcard-bottom { padding: 16px; } }
 .flashcard-bottom { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; border-top: 1px solid var(--divider); }
