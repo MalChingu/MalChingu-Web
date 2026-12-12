@@ -593,7 +593,7 @@ function ChallengeSettingsSheet({ onClose }: { onClose: () => void }) {
   const rules = store.settings.challenge;
   const set = (change: Partial<typeof rules>) => store.updateSettings({ challenge: { ...rules, ...change } });
   return (
-    <Sheet title="Challenge Settings" onClose={onClose} trailing={<Button compact onClick={onClose}>Done</Button>}>
+    <Sheet title="Challenge Settings" onClose={onClose} trailing={<RoundButton icon="check" tint="green" label="Done" onClick={onClose} size={36} />}>
       <div className="stack">
         <Toggle label="Hints: One per Card" checked={rules.hints} onChange={(on) => set({ hints: on })} />
         <div className="small muted">Time per Card</div>
@@ -699,7 +699,7 @@ function ChallengeLine({ challenge: c, busy, run, onOpen }: {
     </button>
   );
   /** Until everyone has played, anyone in a duel can cancel it: it's gone for everyone and isn't counted. An icon (✕). */
-  const cancel = <RoundButton icon="x" tint="glass" size={36} label="Cancel Duel" disabled={busy} onClick={() => setConfirmCancel(true)} />;
+  const cancel = <RoundButton icon="leave" tint="glass" size={36} label="Cancel Duel" disabled={busy} onClick={() => setConfirmCancel(true)} />;
   let status: string;
   let actions: ReactNode = null;
   if (c.kind === "duel") {
@@ -727,7 +727,7 @@ function ChallengeLine({ challenge: c, busy, run, onOpen }: {
     const waiting = namesLine(others.filter((p) => !p.accepted).map(playerName));
     if (iHost) {
       status = `Waiting for ${waiting} to accept.`;
-      actions = <RoundButton icon="x" tint="glass" size={36} label="Cancel Challenge" disabled={busy}
+      actions = <RoundButton icon="leave" tint="glass" size={36} label="Cancel Challenge" disabled={busy}
         onClick={() => run(() => store.removeChallenge(c.id))} />;
     } else if (me?.accepted) {
       status = `You're in. Waiting for ${waiting} to accept.`;

@@ -57,7 +57,7 @@ export function Today({ openGuide }: { openGuide: (id: string) => void }) {
                 <SectionTitle>{guide.title} · Day {session.day_number} of {guide.total_days}</SectionTitle>
                 <h3>{session.title}</h3>
                 <TaskList tasks={store.data.tasks.filter((t) => t.session_id === session.id)} />
-                <Button icon="book" onClick={() => openGuide(guide.id)}>Open Guide</Button>
+                <div className="row center-row"><Button icon="book" onClick={() => openGuide(guide.id)}>Open Guide</Button></div>
               </Card>
             ))}
           </div>
