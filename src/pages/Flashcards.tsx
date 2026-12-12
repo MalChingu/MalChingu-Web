@@ -87,11 +87,6 @@ function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWord
                 onClick={() => toggleForm(f)}>{FORM_LABEL[f]}</button>
             ))}
           </div>
-          <p className="small muted">
-            {forms.length === 1 && forms[0] === "dictionary"
-              ? "Cards show the dictionary form (가다). Type what it means."
-              : "Cards show the word in a chosen form (가다, 갔어요 or 가요). Type what that form means: to go, went, goes. Past and Present use verbs and adjectives."}
-          </p>
           <div className="small muted">Timer</div>
           <Segmented label="Timer" value={String(seconds)} onChange={(v) => store.updateSettings({ flashcardSeconds: Number(v) })}
             options={[{ value: "0", label: "Off" }, { value: "10", label: "10 s" }, { value: "20", label: "20 s" }, { value: "30", label: "30 s" }]} />
