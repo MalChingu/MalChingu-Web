@@ -144,7 +144,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     show the App Store's price for the person's country;
   - the Pro badge on hover: just what Pro adds;
   - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
-    Voice Summaries of Each Day, Custom Profile Photo.
+    Custom Profile Photo. (Voice Summaries of Each Day goes before Custom Profile Photo once voice summaries are on.)
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
@@ -404,8 +404,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   to stop") and shows a small spinner while Whisper checks. If Whisper can't be used (signed out, offline, no key,
   the free limit), the device's own recogniser is used: on Android the speech prompt opens ("Say it once more"), and
   later answers go straight to it until the app is opened again. Translate's 🎤 never uses Whisper.
-- **Voice Summary (Pro, a guide day):** under the day's goals, above its tasks, a rounded box in a light purple wash
-  (accent at about 10%), "VOICE SUMMARY" with a headphones icon as its small label and the time on the right in muted
+- **Voice Summary (Pro, a guide day):** **off for now**: hidden in all three apps, left out of what Pro adds, and
+  not written by the connector until pricing is decided (the switch is `VOICE_SUMMARIES` in the web's
+  `src/lib/features.ts`). The design below is kept for when it's turned back on. Under the day's goals, above its
+  tasks, a rounded box in a light purple wash (accent at about 10%), "VOICE SUMMARY" with a headphones icon as its small label and the time on the right in muted
   tabular figures ("1:12 / 4:30"). Under it, one row: ⟲10, a round purple ▶ (❚❚ while playing, a white spinner while
   the audio is being made or fetched), ⟳10, then a thin seek bar taking the rest of the width. The skips and the seek
   bar wait (dimmed) until the audio has come. If it can't be had (not made yet, offline), a muted line under the row:

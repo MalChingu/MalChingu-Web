@@ -5,6 +5,7 @@ import { useStore } from "../lib/store";
 import { upgradeToPro } from "../lib/upgrade";
 import { SILENCE, voiceSummaryURL } from "../lib/voiceSummary";
 import { Icon } from "./Icon";
+import { VOICE_SUMMARIES } from "../lib/features";
 
 // Pro voice summaries: a guide day as a spoken lesson (an English and a Korean voice), to study by listening and
 // answering out loud on a walk or a drive. Claude writes the script when it saves a Pro guide; the voice-summary
@@ -21,6 +22,7 @@ export function clock(seconds: number): string {
 /** The voice summary row on a guide day: the player on Pro (when the day has one), Listen with a Pro tag on free. */
 export function VoiceSummary({ session, guideTitle }: { session: GuideSessionRow; guideTitle: string }) {
   const store = useStore();
+  if (!VOICE_SUMMARIES) return null;
   if (store.plan === "free") {
     return (
       <button type="button" className="button compact voice-locked" aria-label="Listen: a voice summary of this day, with Pro"
