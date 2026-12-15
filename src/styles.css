@@ -347,10 +347,23 @@ ul.note-list.level-3 { list-style-type: square; }
   color: var(--text); background: var(--glass-strong); border: 1px solid var(--divider); border-radius: 14px; padding: 10px 14px; cursor: pointer;
   user-select: text; -webkit-user-select: text; }
 .check-text { flex: 1; min-width: 0; }
-.check-said { padding-left: 32px; font-size: 0.85rem; }
-.check-type { display: flex; gap: 8px; align-items: center; padding-left: 32px; cursor: default; }
-.check-type .text-input { flex: 1; min-width: 0; height: 40px; font-size: 1rem; }
 .check-row.open { border-color: var(--accent); }
+/* Multiple choice: the two answers under the question, each a white field; once one is picked the right one turns
+   green (✓, with 🔊 at its right), a wrong pick red (✗), and the other fades. */
+.check-row.choosing { cursor: default; gap: 8px; }
+.check-choices { display: flex; flex-direction: column; gap: 6px; padding-left: 32px; }
+.check-choice { display: flex; align-items: center; gap: 4px; border: 1px solid var(--divider); border-radius: 12px;
+  background: var(--field); transition: border-color 0.15s, background 0.15s, opacity 0.15s; }
+.check-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0;
+  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+.check-pick:disabled { cursor: default; color: inherit; opacity: 1; }
+.check-choice:not(.right):not(.wrong):not(.faded):hover { border-color: var(--accent); }
+.check-choice.right { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--field)); color: var(--green); font-weight: 700; }
+.check-choice.wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--field)); color: var(--red); }
+.check-choice.faded { opacity: 0.55; }
+.check-choice .speak-button, .check-choice > button:last-child:not(.check-pick) { margin-right: 6px; }
+.check-mark { flex: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .check-q { display: flex; gap: 10px; align-items: center; }
 .check-n { flex: none; min-width: 22px; height: 22px; border-radius: 999px; display: inline-grid; place-items: center;
   background: var(--accent-soft); color: var(--accent); font-size: 0.75rem; font-weight: 700; }

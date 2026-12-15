@@ -386,20 +386,21 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   the same dictionary form, note and "AI translation" label; the device's translator is used when the AI can't answer.
 - **The guide's side column (web, wide screens):** Days and Translate always stay beside the page while it scrolls.
   When the column is taller than the window, the list of days scrolls inside it, so Translate stays in view.
-- **Check Yourself answers:** a spoken answer is checked against the Korean answer only, without the explanation after
-  it ("어제. 오늘, 내일, 어제 and 올해 never take 에." accepts 어제). For a fill-in-the-blank question, the word that goes in
-  the blank is right on its own too ("내일" for 내일__ 서울에 갈 거예요), as well as the whole sentence.
-- **Answering by voice or by typing (Check Yourself, Past Form):** answers are checked by how they sound, so a
-  spelling the microphone writes differently counts (가써요 for 갔어요), and an answer can be typed in Korean or in English
-  letters (gasseoyo). A long answer (8 syllables or more, no blank) may have one small slip in 15 letters of its sound;
-  a short one must sound exactly right (샀어요 isn't 갔어요). The microphone is told which answers to expect and to hear
-  Korean only. Each Check Yourself question has 🎤 and ⌨ at its end: ⌨ opens a one-line white answer box ("In Korean
-  or English letters") with a purple Check button under the question. A wrong answer shows how it sounded:
-  You said “샀어요” (sasseoyo) · not quite. Tap to see the answer. The Past Form box says "In Korean or English letters".
-- **Spoken answers through Whisper (Check Yourself, Past Form):** the answer is also recorded and sent to Whisper
+- **Check Yourself (multiple choice):** each question shows two choices under it, its answer and one wrong answer,
+  each a white rounded field (12pt corners, a thin divider border) indented under the question; the order stays the
+  same each time (`checkChoices`, shared). The wrong answer is the one Claude writes with the question (`wrong`, a
+  near miss: the wrong particle, tense or ending); guides from before it use another answer from the same day, and a
+  day with a single such question keeps "Tap to Show Answer". Tapping a choice marks the right one green (✓, bold) with
+  🔊 at its right end, a wrong pick red (✗), and fades the other; the choices can't be changed after that. Nothing is
+  saved. Show All reveals every right answer; Hide All starts over. No microphone or typing in Check Yourself.
+- **Answering a Past Form card by voice or by typing:** answers are checked by how they sound, so a spelling the
+  microphone writes differently counts (가써요 for 갔어요), and an answer can be typed in Korean or in English letters
+  (gasseoyo). The microphone is told which answer to expect and to hear Korean only. The box says "In Korean or
+  English letters".
+- **Spoken answers through Whisper (Past Form):** the answer is also recorded and sent to Whisper
   (the `transcribe` function, on Groq), whose text is checked first, then the device's own guesses. Recording ends
   1.2 s after speech stops (10 s at most; 5 s with no speech, and then nothing is sent). Web and iPhone/iPad record
-  alongside the browser's or Apple's recogniser; a browser without one (Firefox) still shows 🎤 for answers. Android
+  alongside the browser's or Apple's recogniser; a browser without one (Firefox) still shows 🎤 on Past Form cards. Android
   records in the app (asking for the microphone the first time): the mic turns red while recording ("Listening… tap
   to stop") and shows a small spinner while Whisper checks. If Whisper can't be used (signed out, offline, no key,
   the free limit), the device's own recogniser is used: on Android the speech prompt opens ("Say it once more"), and

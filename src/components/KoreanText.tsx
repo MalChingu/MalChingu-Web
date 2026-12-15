@@ -30,7 +30,7 @@ export function MicButton({ lang, label, onHeard, size = 20, expected = [], whis
   lang: "ko-KR" | "en-US"; label: string; onHeard: (heard: Heard) => void; size?: number;
   /** The answers it's likely to hear, to help the recogniser. */
   expected?: string[];
-  /** An answer (Check Yourself, Past Form): also recorded and sent to Whisper, which hears Korean better. */
+  /** An answer (a Past Form card): also recorded and sent to Whisper, which hears Korean better. */
   whisper?: boolean;
 }) {
   const [listening, setListening] = useState<{ stop: () => void } | null>(null);
