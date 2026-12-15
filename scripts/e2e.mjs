@@ -2346,14 +2346,16 @@ try {
     await context.close();
   }
 
-  // Check Yourself is multiple choice: each question shows its answer and one wrong answer (Claude's `wrong`, else
-  // another answer of the day), in an order that stays put. Picking one marks the right one green with 🔊, a wrong pick
-  // red, and the choices are then fixed. No microphone or typing.
+  // Check Yourself is multiple choice: each question shows its answer and its own wrong answer (Claude's `wrong`), just
+  // the answer (no explanation or romanization), in an order that stays put. Picking one marks the right one green
+  // with 🔊, a wrong pick red, and the choices are then fixed. A question without a wrong answer keeps Tap to Show
+  // Answer (another question's answer isn't borrowed). No microphone or typing.
   {
     const day = db.guide_sessions[0];
     day.self_check = [
       { question: "지금 집__ 있어요.", answer: "에: 집에 있어요.", wrong: "에서: 집에서 있어요." },
-      { question: "식당__ 저녁 먹었어요.", answer: "에서" },
+      { question: "식당__ 저녁 먹었어요.", answer: "에서: eating happens right there.", wrong: "에" },
+      { question: "만나다 → past (polite)", answer: "만났어요 (mannasseoyo)" },
     ];
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
@@ -2369,12 +2371,13 @@ try {
     const page = await context.newPage();
     await page.goto("http://localhost:4173/#guides");
     await page.getByRole("button", { name: /Travel Basics/ }).click();
-    await page.getByRole("button", { name: "Check Yourself · 2" }).click();
+    await page.getByRole("button", { name: "Check Yourself · 3" }).click();
     const rows = page.locator(".check-row");
     await rows.first().waitFor({ timeout: 5000 });
     const texts = await rows.evaluateAll((rs) => rs.map((r) => [...r.querySelectorAll(".check-pick")].map((b) => b.textContent.trim())));
-    check(JSON.stringify(texts) === JSON.stringify([["에서: 집에서 있어요.", "에: 집에 있어요."], ["에서", "에: 집에 있어요."]]),
-      `Check Yourself: two choices each, Claude's wrong answer or another of the day's, in a fixed order (${JSON.stringify(texts)})`);
+    check(JSON.stringify(texts) === JSON.stringify([["에서: 집에서 있어요.", "에: 집에 있어요."], ["에서", "에"], []])
+      && await rows.nth(2).locator(".check-hint").count() === 1,
+      `Check Yourself: Claude's wrong answer and the answer, trimmed to just the answer, in a fixed order; none borrowed (${JSON.stringify(texts)})`);
     check(await page.getByRole("button", { name: "Say Your Answer" }).count() === 0 && await page.getByRole("button", { name: "Type Your Answer" }).count() === 0
       && await page.locator(".check-row [aria-label='Listen']").count() === 0,
       "Check Yourself: no microphone or typing, and no Listen before a pick");
@@ -2394,12 +2397,15 @@ try {
     const second = await rows.nth(1).evaluate((r) => [...r.querySelectorAll(".check-choice")].map((c) => c.className.replace("check-choice", "").trim()));
     check(JSON.stringify(second) === JSON.stringify(["right", "faded"]), `a right pick turns green and the other fades (${second})`);
     await rows.first().screenshot({ path: "screenshots/check-yourself-choices.png" });
-    // Hide All starts over; Show All reveals the right answers without a pick.
+    // Show All reveals the rest (a question without choices opens); Hide All starts over.
+    await page.getByRole("button", { name: "Show All" }).click();
+    check(await page.locator(".check-choice.right").count() === 2 && (await rows.nth(2).locator(".check-a").innerText()).includes("만났어요"),
+      "Show All marks every right answer and opens a question without choices");
     await page.getByRole("button", { name: "Hide All" }).click();
-    check(await page.locator(".check-choice.right, .check-choice.wrong").count() === 0, "Hide All starts Check Yourself over");
+    check(await page.locator(".check-choice.right, .check-choice.wrong, .check-a").count() === 0, "Hide All starts Check Yourself over");
     await page.getByRole("button", { name: "Show All" }).click();
     check(await page.locator(".check-choice.right").count() === 2 && await page.locator(".check-choice.wrong").count() === 0,
-      "Show All marks every right answer, without a wrong pick");
+      "Show All after Hide All marks the right answers, without a wrong pick");
     delete day.self_check;
     await context.close();
   }

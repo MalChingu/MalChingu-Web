@@ -389,8 +389,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Check Yourself (multiple choice):** each question shows two choices under it, its answer and one wrong answer,
   each a white rounded field (12pt corners, a thin divider border) indented under the question; the order stays the
   same each time (`checkChoices`, shared). The wrong answer is the one Claude writes with the question (`wrong`, a
-  near miss: the wrong particle, tense or ending); guides from before it use another answer from the same day, and a
-  day with a single such question keeps "Tap to Show Answer". Tapping a choice marks the right one green (✓, bold) with
+  near miss: the wrong particle, tense, verb form or a similar word, or one such slip in a whole sentence); a question
+  without one keeps "Tap to Show Answer" (another question's answer is never borrowed). A choice shows just the answer
+  (`checkChoiceText`, shared): no explanation, English or romanization, except that a "Translate…" question's
+  sentences keep their romanization. Tapping a choice marks the right one green (✓, bold) with
   🔊 at its right end, a wrong pick red (✗), and fades the other; the choices can't be changed after that. Nothing is
   saved. Show All reveals every right answer; Hide All starts over. No microphone or typing in Check Yourself.
 - **Answering a Past Form card by voice or by typing:** answers are checked by how they sound, so a spelling the

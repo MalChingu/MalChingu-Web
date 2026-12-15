@@ -454,10 +454,13 @@ describe("challenge settings (same cases as the iPhone and Android apps)", () =>
   });
 });
 
-import { checkChoices } from "../checkChoices";
+import { checkChoices, checkChoiceText } from "../checkChoices";
 import checkChoicesCases from "./checkChoices.cases.json";
 
 describe("Check Yourself choices (shared cases)", () => {
+  it.each(checkChoicesCases.text)("$answer", (c) => {
+    expect(checkChoiceText(c.question, c.answer)).toBe(c.expect);
+  });
   it.each(checkChoicesCases.cases)("$name", (c) => {
     expect(checkChoices(c.items, c.index)).toEqual(c.expect);
   });
