@@ -2316,6 +2316,36 @@ try {
     await context.close();
   }
 
+  // The word pop-up on a whole example sentence shows the English its line already gives ("From the notes"), with no
+  // Translate and nothing sent to the AI; one word of a sentence still offers Translate.
+  {
+    const day = db.guide_sessions[0];
+    const notes = day.grammar_notes;
+    day.grammar_notes = "- **아무것도 안 했어요.** — I didn't do anything.\n- 저는 **주차장에서** 우유를 꺼냈어요. — I took out the milk in the parking lot.";
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    await page.locator(".section-toggle", { hasText: "Notes" }).first().click();
+    const before = translateCalls.length;
+    await page.locator(".note-key", { hasText: "아무것도" }).first().hover();
+    await page.locator("#gloss-tip").waitFor({ timeout: 5000 });
+    await page.locator(".note-key", { hasText: "아무것도" }).first().click();
+    const tipText = await page.locator("#gloss-tip").innerText();
+    check(tipText.includes("I didn't do anything.") && tipText.includes("From the notes")
+      && await page.locator("#gloss-tip .gloss-translate").count() === 0 && translateCalls.length === before,
+      `word pop-up: a whole example sentence shows its line's English, from the notes, without Translate (${tipText.replace(/\s+/g, " ")})`);
+    await page.screenshot({ path: "screenshots/gloss-tip-from-notes.png", clip: (await page.locator("#gloss-tip").boundingBox()) ?? undefined });
+    await page.keyboard.press("Escape");
+    await page.locator(".note-key", { hasText: "주차장에서" }).first().hover();
+    await page.locator("#gloss-tip .gloss-translate").waitFor({ timeout: 5000 });
+    check(!(await page.locator("#gloss-tip").innerText()).includes("From the notes"), "word pop-up: one word of a sentence still offers Translate");
+    day.grammar_notes = notes;
+    await context.close();
+  }
+
   // The word pop-up in the notes: Translate asks the AI with the note line as context, and shows the AI label.
   {
     const day = db.guide_sessions[0];

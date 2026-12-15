@@ -412,10 +412,13 @@ describe("note romanization (shared cases)", () => {
   });
 });
 
-import { noteLineParts } from "../noteMarkup";
+import { noteLineParts, noteMeaning } from "../noteMarkup";
 import noteLinesCases from "./noteLines.cases.json";
 
 describe("note lines (shared cases)", () => {
+  it.each(noteLinesCases.noteMeaning)("$form on $line", (c) => {
+    expect(noteMeaning(c.form, noteBlocks(c.line)[0], romanizeKorean)).toBe(c.expect);
+  });
   const joined = (spans: { text: string }[] | null) => (spans ? spans.map((s) => s.text).join("") : null);
   it.each(noteLinesCases.cases)("$line", (c) => {
     const parts = noteLineParts(noteBlocks(c.line)[0], romanizeKorean);
