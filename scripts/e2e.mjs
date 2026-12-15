@@ -2346,11 +2346,70 @@ try {
     await context.close();
   }
 
-  // Chrome's online recogniser refuses expected answers ("phrases-not-supported", ending at once): the microphone
-  // listens again without them, and later taps don't send them.
+  // Check Yourself is multiple choice: each question shows its answer and one wrong answer (Claude's `wrong`, else
+  // another answer of the day), in an order that stays put. Picking one marks the right one green with 🔊, a wrong pick
+  // red, and the choices are then fixed. No microphone or typing.
   {
     const day = db.guide_sessions[0];
-    day.self_check = [{ question: "지금 집__ 있어요.", answer: "에: 집에 있어요." }];
+    day.self_check = [
+      { question: "지금 집__ 있어요.", answer: "에: 집에 있어요.", wrong: "에서: 집에서 있어요." },
+      { question: "식당__ 저녁 먹었어요.", answer: "에서" },
+    ];
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    // A Korean voice (the test browser has none), so Listen shows.
+    await context.addInitScript(() => {
+      const voice = { lang: "ko-KR", name: "Test Korean", localService: true, default: false, voiceURI: "test-ko" };
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      Object.defineProperty(window, "speechSynthesis", { value: {
+        getVoices: () => [voice], cancel() {}, speak() {}, addEventListener() {}, removeEventListener() {},
+      } });
+    });
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    await page.getByRole("button", { name: "Check Yourself · 2" }).click();
+    const rows = page.locator(".check-row");
+    await rows.first().waitFor({ timeout: 5000 });
+    const texts = await rows.evaluateAll((rs) => rs.map((r) => [...r.querySelectorAll(".check-pick")].map((b) => b.textContent.trim())));
+    check(JSON.stringify(texts) === JSON.stringify([["에서: 집에서 있어요.", "에: 집에 있어요."], ["에서", "에: 집에 있어요."]]),
+      `Check Yourself: two choices each, Claude's wrong answer or another of the day's, in a fixed order (${JSON.stringify(texts)})`);
+    check(await page.getByRole("button", { name: "Say Your Answer" }).count() === 0 && await page.getByRole("button", { name: "Type Your Answer" }).count() === 0
+      && await page.locator(".check-row [aria-label='Listen']").count() === 0,
+      "Check Yourself: no microphone or typing, and no Listen before a pick");
+    // A wrong pick: red ✗ on it, the right one green with Listen at its right, both fixed.
+    await rows.nth(0).locator(".check-pick").nth(0).click();
+    const first = await rows.nth(0).evaluate((r) => ({
+      states: [...r.querySelectorAll(".check-choice")].map((c) => c.className.replace("check-choice", "").trim()),
+      listen: [...r.querySelectorAll(".check-choice")].map((c) => c.querySelectorAll("button").length - 1),
+      disabled: [...r.querySelectorAll(".check-pick")].every((b) => b.disabled),
+      listenRight: (() => { const c = r.querySelector(".check-choice.right"); const b = c.lastElementChild; return Math.round(c.getBoundingClientRect().right - b.getBoundingClientRect().right); })(),
+    }));
+    check(JSON.stringify(first.states) === JSON.stringify(["wrong", "right"]) && JSON.stringify(first.listen) === JSON.stringify([0, 1])
+      && first.disabled && first.listenRight < 16,
+      `a wrong pick turns red, the right answer green with Listen at its right end, and the choices are fixed (${JSON.stringify(first)})`);
+    // A right pick: green, the other faded.
+    await rows.nth(1).locator(".check-pick").nth(0).click();
+    const second = await rows.nth(1).evaluate((r) => [...r.querySelectorAll(".check-choice")].map((c) => c.className.replace("check-choice", "").trim()));
+    check(JSON.stringify(second) === JSON.stringify(["right", "faded"]), `a right pick turns green and the other fades (${second})`);
+    await rows.first().screenshot({ path: "screenshots/check-yourself-choices.png" });
+    // Hide All starts over; Show All reveals the right answers without a pick.
+    await page.getByRole("button", { name: "Hide All" }).click();
+    check(await page.locator(".check-choice.right, .check-choice.wrong").count() === 0, "Hide All starts Check Yourself over");
+    await page.getByRole("button", { name: "Show All" }).click();
+    check(await page.locator(".check-choice.right").count() === 2 && await page.locator(".check-choice.wrong").count() === 0,
+      "Show All marks every right answer, without a wrong pick");
+    delete day.self_check;
+    await context.close();
+  }
+
+  // Past Form cards by voice: the microphone is told the answer to expect; a recogniser that refuses that ("phrases-not-
+  // supported", ending at once) listens again without it, and later taps don't send it.
+  {
+    const day = db.guide_sessions[0];
+    const vocabulary = day.vocabulary;
+    day.vocabulary = ["가다"];
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
     await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
@@ -2378,22 +2437,29 @@ try {
     const page = await context.newPage();
     await page.goto("http://localhost:4173/#guides");
     await page.getByRole("button", { name: /Travel Basics/ }).click();
-    await page.getByRole("button", { name: "Check Yourself · 1" }).click();
-    await page.evaluate(() => { window.__say = "집에 있어요"; });
-    await page.getByRole("button", { name: "Say Your Answer" }).click();
-    await page.locator(".check-said.good").waitFor({ timeout: 5000 });
-    await page.getByRole("button", { name: "Say Your Answer" }).click();
+    await page.getByRole("button", { name: "Past Form", exact: true }).click();
+    const box = page.locator(".flashcard-input");
+    await box.waitFor({ timeout: 10000 });
+    await page.evaluate(() => { window.__say = "갔어요"; });
+    await page.getByRole("button", { name: "Say the Past Form" }).click();
+    await page.waitForFunction(() => document.querySelector(".flashcard-input")?.value === "갔어요", null, { timeout: 5000 });
+    await box.fill("");
+    await page.getByRole("button", { name: "Say the Past Form" }).click();
     await page.waitForFunction(() => window.__starts.length === 3);
     const starts = await page.evaluate(() => window.__starts);
     check(JSON.stringify(starts) === JSON.stringify(["phrases", "plain", "plain"]),
       `a recogniser that refuses expected answers listens again without them, and isn't sent them again (${starts})`);
     await context.close();
+    day.vocabulary = vocabulary;
   }
 
-  // Check Yourself: saying the answer to a fill-in-the-blank question with a labelled answer ("에: 집에 있어요.").
+  // Past Form cards and Whisper: the answer is recorded too (a fake microphone: a tone, then quiet) and sent to the
+  // transcribe function with the answer to expect; its text is checked first, ahead of the browser's guess. When
+  // Whisper can't be used, the browser's guess is used, and a browser without a recogniser still gets a microphone.
   {
     const day = db.guide_sessions[0];
-    day.self_check = [{ question: "지금 집__ 있어요.", answer: "에: 집에 있어요. Existing or staying at a place." }];
+    const vocabulary = day.vocabulary;
+    day.vocabulary = ["가다"];
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
     await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
@@ -2404,40 +2470,6 @@ try {
       }
       window.SpeechRecognition = FakeRecognition;
       window.webkitSpeechRecognition = FakeRecognition;
-    });
-    const page = await context.newPage();
-    await page.goto("http://localhost:4173/#guides");
-    await page.getByRole("button", { name: /Travel Basics/ }).click();
-    await page.getByRole("button", { name: "Check Yourself · 1" }).click();
-    const said = page.locator(".check-said");
-    await page.evaluate(() => { window.__say = "집에 있어요"; });
-    await page.getByRole("button", { name: "Say Your Answer" }).click();
-    await said.waitFor({ timeout: 5000 });
-    check(await said.innerText() === "✓ You said “집에 있어요”", `saying 집에 있어요 for 지금 집__ 있어요. (에: 집에 있어요.) is right (${await said.innerText()})`);
-    await page.evaluate(() => { window.__say = "집이 있어요"; });
-    await page.getByRole("button", { name: "Say Your Answer" }).click();
-    await page.locator(".check-said.bad").waitFor({ timeout: 5000 });
-    check((await said.innerText()).includes("not quite"), "saying 집이 있어요 is not quite right (the blank must be 에)");
-    check((await said.innerText()).includes("“집이 있어요” (jibi isseoyo)"), `a wrong answer shows how it sounded (${await said.innerText()})`);
-    await page.evaluate(() => { window.__say = "지베 이써요"; });
-    await page.getByRole("button", { name: "Say Your Answer" }).click();
-    await page.locator(".check-said.good").waitFor({ timeout: 5000 });
-    check(true, "saying it as it sounds (지베 이써요 for 집에 있어요) is right");
-    await page.getByRole("button", { name: "Type Your Answer" }).click();
-    const box = page.getByRole("textbox", { name: "Answer to question 1" });
-    await box.fill("jibe isseoyo");
-    await box.press("Enter");
-    await page.waitForFunction(() => document.querySelector(".check-said")?.textContent?.includes("jibe isseoyo"));
-    check(await said.innerText() === "✓ “jibe isseoyo”" && !(await page.locator(".check-row.open").count()),
-      `typing the answer in English letters is right, and the answer stays hidden (${await said.innerText()})`);
-    await box.fill("jibi isseoyo");
-    await page.getByRole("button", { name: "Check", exact: true }).click();
-    await page.locator(".check-said.bad").waitFor({ timeout: 5000 });
-    check(true, "typing jibi isseoyo is not quite right");
-
-    // Whisper: the answer is recorded too (a fake microphone: a tone, then quiet) and sent to the transcribe function;
-    // its text is checked first, ahead of the browser's guess.
-    await page.evaluate(() => {
       navigator.mediaDevices.getUserMedia = async () => {
         const audio = new AudioContext();
         const tone = audio.createOscillator();
@@ -2451,25 +2483,32 @@ try {
       };
     });
     let sent = null;
-    let whisperSays = ["지금 집에 있어요"];
+    let whisperSays = ["갔어요"];
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/functions/v1/transcribe", async (route) => {
       sent = route.request().postDataJSON();
       if (whisperSays === null) return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "unavailable" }) });
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ said: whisperSays }) });
     });
-    await page.evaluate(() => { window.__say = "지금 지비 있어요"; });
-    await page.getByRole("button", { name: "Say Your Answer" }).click();
-    await page.waitForFunction(() => document.querySelector(".check-said")?.textContent?.includes("지금 집에 있어요"), null, { timeout: 15000 });
-    check(await said.innerText() === "✓ You said “지금 집에 있어요”", `Whisper's text is checked first (${await said.innerText()})`);
-    check(sent && sent.audio.length > 100 && /^audio\//.test(sent.mime) && sent.expected.includes("지금 집에 있어요."),
-      `the recording goes to Whisper with the answers to expect (${sent && sent.mime}, ${sent && JSON.stringify(sent.expected)})`);
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    await page.getByRole("button", { name: "Past Form", exact: true }).click();
+    const box = page.locator(".flashcard-input");
+    await box.waitFor({ timeout: 10000 });
+    // The browser hears 가요 (wrong); Whisper hears 갔어요, which goes in the box.
+    await page.evaluate(() => { window.__say = "가요"; });
+    await page.getByRole("button", { name: "Say the Past Form" }).click();
+    await page.waitForFunction(() => document.querySelector(".flashcard-input")?.value === "갔어요", null, { timeout: 15000 });
+    check(sent && sent.audio.length > 100 && /^audio\//.test(sent.mime) && sent.expected.includes("갔어요"),
+      `Past Form: the recording goes to Whisper with the answer to expect, and its text is used first (${sent && sent.mime}, ${sent && JSON.stringify(sent.expected)})`);
     whisperSays = null;
-    await page.evaluate(() => { window.__say = "집에 있어요"; });
-    await page.getByRole("button", { name: "Say Your Answer" }).click();
-    await page.waitForFunction(() => document.querySelector(".check-said")?.textContent === "✓ You said “집에 있어요”", null, { timeout: 15000 });
-    check(true, "when Whisper can't be used, the browser's own guess is used");
+    await box.fill("");
+    await page.evaluate(() => { window.__say = "갔어요"; });
+    await page.getByRole("button", { name: "Say the Past Form" }).click();
+    await page.waitForFunction(() => document.querySelector(".flashcard-input")?.value === "갔어요", null, { timeout: 15000 });
+    check(true, "Past Form: when Whisper can't be used, the browser's own guess is used");
     {
-      // A browser without a speech recogniser (Firefox): answers still get a microphone, through Whisper.
+      // A browser without a speech recogniser (Firefox): Past Form cards still get a microphone, through Whisper.
       const plain = await browser.newContext({ viewport: { width: 1280, height: 860 } });
       await plain.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
       await plain.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
@@ -2477,11 +2516,12 @@ try {
       const p2 = await plain.newPage();
       await p2.goto("http://localhost:4173/#guides");
       await p2.getByRole("button", { name: /Travel Basics/ }).click();
-      await p2.getByRole("button", { name: "Check Yourself · 1" }).click();
-      check(await p2.getByRole("button", { name: "Say Your Answer" }).isVisible(), "without a speech recogniser, answers still have a microphone (Whisper)");
+      await p2.getByRole("button", { name: "Past Form", exact: true }).click();
+      await p2.locator(".flashcard-input").waitFor({ timeout: 10000 });
+      check(await p2.getByRole("button", { name: "Say the Past Form" }).isVisible(), "without a speech recogniser, Past Form cards still have a microphone (Whisper)");
       await plain.close();
     }
-    delete day.self_check;
+    day.vocabulary = vocabulary;
     await context.close();
   }
 

@@ -1,0 +1,27 @@
+{
+  "_about": "checkChoices(items, index): Check Yourself's two choices for question `index`, in order, or null. The wrong one is the item's own `wrong`, else the next different answer of the day; it comes first when the sum of the question's UTF-16 code units is odd. The same file is in the iPhone/iPad app and Android (check-choices-cases.json).",
+  "cases": [
+    { "name": "its own wrong answer, wrong first (odd question)",
+      "items": [{ "question": "지금 집__ 있어요.", "answer": "에: 집에 있어요.", "wrong": "에서: 집에서 있어요." }], "index": 0,
+      "expect": [{ "text": "에서: 집에서 있어요.", "right": false }, { "text": "에: 집에 있어요.", "right": true }] },
+    { "name": "its own wrong answer, right first (even question)",
+      "items": [{ "question": "식당__ 저녁 먹었어요.", "answer": "에서", "wrong": "에" }], "index": 0,
+      "expect": [{ "text": "에서", "right": true }, { "text": "에", "right": false }] },
+    { "name": "no wrong answer: the next question's answer",
+      "items": [{ "question": "식당__ 저녁 먹었어요.", "answer": "에서" }, { "question": "지금 집__ 있어요.", "answer": "에" }], "index": 0,
+      "expect": [{ "text": "에서", "right": true }, { "text": "에", "right": false }] },
+    { "name": "the last question wraps round to the first",
+      "items": [{ "question": "식당__ 저녁 먹었어요.", "answer": "에서" }, { "question": "지금 집__ 있어요.", "answer": "에" }], "index": 1,
+      "expect": [{ "text": "에서", "right": false }, { "text": "에", "right": true }] },
+    { "name": "skips answers that are the same as its own",
+      "items": [{ "question": "가다 → past (polite)", "answer": "갔어요" }, { "question": "Hello?", "answer": " 갔어요 " }, { "question": "친구__ 카페에 갔어요.", "answer": "랑" }], "index": 0,
+      "expect": [{ "text": "갔어요", "right": true }, { "text": "랑", "right": false }] },
+    { "name": "a wrong answer that's the same as the answer is ignored",
+      "items": [{ "question": "식당__ 저녁 먹었어요.", "answer": "에서", "wrong": " 에서" }, { "question": "Hello?", "answer": "안녕하세요" }], "index": 0,
+      "expect": [{ "text": "에서", "right": true }, { "text": "안녕하세요", "right": false }] },
+    { "name": "one question and no wrong answer: no choices",
+      "items": [{ "question": "Hello?", "answer": "안녕하세요" }], "index": 0, "expect": null },
+    { "name": "a blank wrong answer counts as none",
+      "items": [{ "question": "Hello?", "answer": "안녕하세요", "wrong": "  " }], "index": 0, "expect": null }
+  ]
+}

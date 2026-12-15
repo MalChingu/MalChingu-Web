@@ -2,10 +2,9 @@ import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { cleanForm, gloss } from "../core/gloss";
 import type { CheckItem, NoteSection, Word } from "../core/models";
-import { expectedSpeech, saidRight } from "../core/koreanWords";
+import { checkChoices } from "../core/checkChoices";
 import { selectingIn } from "../pages/Today";
-import { KoreanText, koreanToSay, MicButton, heardNothing } from "./KoreanText";
-import type { Heard } from "../lib/listen";
+import { KoreanText, koreanToSay } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
 import { noteBlocks, noteLineParts, noteRomanization, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
 import { romanize } from "../core/romanizer";
@@ -311,87 +310,86 @@ export function GuideNotes({ text }: { text: string }) {
   );
 }
 
-/** Quick questions on the notes; each answer stays hidden until its row is tapped, or until it's said right. */
+/** Quick questions on the notes, as multiple choice: each offers its answer and one wrong answer (see
+ *  core/checkChoices). Nothing is saved; Show All reveals every answer and Hide All starts over. */
 export function CheckYourself({ items }: { items: CheckItem[] }) {
-  const [shown, setShown] = useState<ReadonlySet<number>>(new Set());
-  const all = shown.size === items.length;
-  const set = (i: number, open: boolean) => {
-    const next = new Set(shown);
-    if (open) next.add(i); else next.delete(i);
-    setShown(next);
+  // Each question's pick: the index of the choice picked, or "shown" (revealed without a pick).
+  const [picks, setPicks] = useState<ReadonlyMap<number, number | "shown">>(new Map());
+  const all = picks.size === items.length;
+  const set = (i: number, pick: number | "shown" | undefined) => {
+    const next = new Map(picks);
+    if (pick === undefined) next.delete(i); else next.set(i, pick);
+    setPicks(next);
   };
   return (
     <GuideSection icon="question" title={`Check Yourself · ${items.length}`} section="check" actions={(open) => open && (
-      <button type="button" className="link small" onClick={() => setShown(all ? new Set() : new Set(items.map((_, i) => i)))}>
+      <button type="button" className="link small"
+        onClick={() => setPicks(all ? new Map() : new Map(items.map((_, i) => [i, picks.get(i) ?? "shown"])))}>
         {all ? "Hide All" : "Show All"}
       </button>
     )}>
       <div className="check-list">
-        {items.map((item, i) => (
-          <CheckRow key={i} n={i + 1} item={item} open={shown.has(i)} setOpen={(open) => set(i, open)} />
+        {items.map((_, i) => (
+          <CheckRow key={i} items={items} index={i} pick={picks.get(i)} setPick={(pick) => set(i, pick)} />
         ))}
       </div>
     </GuideSection>
   );
 }
 
-/** How a wrong answer sounded, after it: “샀어요” (sasseoyo). Nothing for one typed in English letters. */
-const heardSound = (text: string) => (/[가-힣]/.test(text) ? ` (${romanize(text).toLowerCase()})` : "");
-
-type Said = { text: string; right: boolean; typed: boolean } | { problem: string };
-
-/** One question. Clicking the row shows or hides the answer (dragging selects the text instead); 🎤 checks a
- *  spoken answer without opening it (an answer can have two parts), ⌨ checks a typed one (in Hangul or English
- *  letters), and 🔊 reads the answer aloud. A wrong answer shows how it sounded, to see why it didn't count. */
-function CheckRow({ n, item, open, setOpen }: { n: number; item: CheckItem; open: boolean; setOpen: (open: boolean) => void }) {
-  const [said, setSaid] = useState<Said | null>(null);
-  const [typing, setTyping] = useState(false);
-  const [typed, setTyped] = useState("");
-  const expected = useMemo(() => expectedSpeech(item.question, item.answer), [item.question, item.answer]);
-  const onHeard = (heard: Heard) => {
-    const right = heard.said.find((s) => saidRight(s, item.answer, item.question));
-    if (right) setSaid({ text: right, right: true, typed: false });
-    else if (heard.said[0]) setSaid({ text: heard.said[0], right: false, typed: false });
-    else setSaid({ problem: heardNothing(heard) });
-  };
-  const checkTyped = () => {
-    if (!typed.trim()) return;
-    setSaid({ text: typed.trim(), right: saidRight(typed, item.answer, item.question), typed: true });
-  };
-  return (
-    <div className={`check-row ${open ? "open" : ""}`} onClick={(e) => { if (!selectingIn(e.currentTarget)) setOpen(!open); }}>
-      <div className="check-q">
-        <span className="check-n">{n}</span>
-        <span className="check-text"><KoreanText text={item.question} /></span>
-        <MicButton lang="ko-KR" label="Say Your Answer" size={18} onHeard={onHeard} expected={expected} whisper />
-        <button type="button" className="icon-button" aria-label="Type Your Answer" title="Type Your Answer"
-          aria-pressed={typing} onClick={(e) => { e.stopPropagation(); setTyping(!typing); }}>
-          <Icon name="keyboard" size={18} />
-        </button>
+/** One question and its two choices. Picking one marks the right answer green with 🔊 at its right, and a wrong pick
+ *  red; the choices then stay as they are. A question with nothing wrong to offer (a day with one question from
+ *  before guides had wrong answers) keeps Tap to Show Answer. */
+function CheckRow({ items, index, pick, setPick }: {
+  items: CheckItem[]; index: number; pick: number | "shown" | undefined; setPick: (pick: number | "shown" | undefined) => void;
+}) {
+  const item = items[index];
+  const n = index + 1;
+  const choices = useMemo(() => checkChoices(items, index), [items, index]);
+  const done = pick !== undefined;
+  const question = (
+    <div className="check-q">
+      <span className="check-n">{n}</span>
+      <span className="check-text"><KoreanText text={item.question} /></span>
+    </div>
+  );
+  if (!choices) {
+    return (
+      <div className={`check-row ${done ? "open" : ""}`} onClick={(e) => { if (!selectingIn(e.currentTarget)) setPick(done ? undefined : "shown"); }}>
+        {question}
+        {done ? (
+          <div className="check-a">
+            <span className="grow"><KoreanText text={item.answer} /></span>
+            <span onClick={(e) => e.stopPropagation()}><SpeakButton text={koreanToSay(item.answer)} size={18} /></span>
+          </div>
+        ) : (
+          <button type="button" className="check-hint" aria-expanded={false} onClick={(e) => { e.stopPropagation(); setPick("shown"); }}>
+            Tap to Show Answer
+          </button>
+        )}
       </div>
-      {typing && (
-        <form className="check-type" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); checkTyped(); }}>
-          <input className="text-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus placeholder="In Korean or English letters"
-            aria-label={`Answer to question ${n}`} autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="done" />
-          <button type="submit" className="button compact prominent" disabled={!typed.trim()}>Check</button>
-        </form>
-      )}
-      {said && ("problem" in said
-        ? <span className="check-said muted">{said.problem}</span>
-        : <span className={`check-said ${said.right ? "good" : "bad"}`}>
-            {said.right ? (said.typed ? "✓ " : "✓ You said ") : (said.typed ? "" : "You said ")}<span lang="ko">“{said.text}”</span>
-            {said.right ? "" : <>{heardSound(said.text)} · not quite. Tap to see the answer.</>}
-          </span>)}
-      {open ? (
-        <div className="check-a">
-          <span className="grow"><KoreanText text={item.answer} /></span>
-          <span onClick={(e) => e.stopPropagation()}><SpeakButton text={koreanToSay(item.answer)} size={18} /></span>
-        </div>
-      ) : (
-        <button type="button" className="check-hint" aria-expanded={false} onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
-          Tap to Show Answer
-        </button>
-      )}
+    );
+  }
+  return (
+    <div className={`check-row choosing ${done ? "open" : ""}`}>
+      {question}
+      <div className="check-choices" role="group" aria-label={`Choices for question ${n}`}>
+        {choices.map((c, i) => {
+          const state = !done ? "" : c.right ? "right" : pick === i ? "wrong" : "faded";
+          return (
+            <div key={i} className={`check-choice ${state}`}>
+              <button type="button" className="check-pick" disabled={done} aria-pressed={pick === i} onClick={() => setPick(i)}>
+                {state === "right" && <Icon name="checkCircle" size={18} className="check-mark" />}
+                {state === "wrong" && <Icon name="xCircle" size={18} className="check-mark" />}
+                <span className="grow"><KoreanText text={c.text} /></span>
+                {state === "right" && <span className="sr-only">, the right answer</span>}
+                {state === "wrong" && <span className="sr-only">, not right</span>}
+              </button>
+              {state === "right" && <SpeakButton text={koreanToSay(c.text)} size={18} />}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

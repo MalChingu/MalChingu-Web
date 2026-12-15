@@ -25,7 +25,7 @@ const HEADING: Record<LegalKind, string> = {
 /** Signing in from the Delete Account page comes back to it (see main.tsx, if sign-in lands on the home page). */
 export const AFTER_SIGN_IN_KEY = "korimal.afterSignIn";
 const DELETE_PHRASE = "delete my account";
-const UPDATED = "Dec 13, 2026";
+const UPDATED = "Dec 15, 2026";
 const CONTACT = "atinderpaulk@rezpoint.xyz";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -102,7 +102,7 @@ function Privacy() {
           <li>When you translate something that isn't in your words (in Translate, or a word in the notes), the text, and for a word in the notes the line it's in, is sent through Korimal's server to Groq, which translates it with an AI model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. Korimal keeps the translation in a shared cache, without who asked, so the same text isn't sent again; it is never stored with your account unless you save it.</li>
           <li>When that can't be used, translators that run on your device are used instead: Apple Translation, Google ML Kit on Android, or your browser's built-in translator. ML Kit may download its Korean language model once.</li>
           <li>When you tap the microphone, what you say is turned into text by your device's or browser's speech recogniser (from Apple, Google or your browser's maker), which may process the audio on their servers under their own policies.</li>
-          <li>When you answer a Check Yourself question or a Past Form card by speaking, your answer (a few seconds of audio) is also recorded and sent through Korimal's server to Groq, which turns it into text with the Whisper speech model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. On Android, the app asks for the microphone the first time.</li>
+          <li>When you answer a Past Form card by speaking, your answer (a few seconds of audio) is also recorded and sent through Korimal's server to Groq, which turns it into text with the Whisper speech model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. On Android, the app asks for the microphone the first time.</li>
           <li>Korimal receives only the text and does not store or log recordings or what you said.</li>
           {VOICE_SUMMARIES && <li>Voice summaries (Korimal Pro): the spoken summary that Claude or ChatGPT writes for each day of a guide is sent through Korimal's server to Google Cloud Text-to-Speech, which reads it aloud under the <External href="https://cloud.google.com/terms/cloud-privacy-notice">Google Cloud Privacy Notice</External>. The audio is stored with your account, so it plays again without being made again, and is deleted with the guide or your account.</li>}
         </ul>

@@ -98,6 +98,8 @@ export interface SavedTranslationRow {
 export interface CheckItem {
   question: string;
   answer: string;
+  /** A believable wrong answer for the multiple choice (written by Claude; older guides have none). */
+  wrong?: string;
 }
 
 export interface GuideTaskRow {
