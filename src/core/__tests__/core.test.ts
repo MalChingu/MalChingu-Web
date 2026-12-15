@@ -419,7 +419,8 @@ describe("note lines (shared cases)", () => {
   const joined = (spans: { text: string }[] | null) => (spans ? spans.map((s) => s.text).join("") : null);
   it.each(noteLinesCases.cases)("$line", (c) => {
     const parts = noteLineParts(noteBlocks(c.line)[0], romanizeKorean);
-    expect(parts && { korean: joined(parts.korean), romanization: parts.romanization, english: joined(parts.english) }).toEqual(c.expect);
+    expect(parts && { ...(parts.lead ? { lead: joined(parts.lead) } : {}), korean: joined(parts.korean),
+      romanization: parts.romanization, english: joined(parts.english) }).toEqual(c.expect);
   });
 });
 

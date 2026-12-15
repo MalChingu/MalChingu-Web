@@ -1,5 +1,5 @@
 {
-  "_about": "noteLineParts(block, romanize): a note line teaching a Korean sentence split into its Korean, romanization and English, each shown on its own line; null when the line isn't that shape. `korean` and `english` are the parts' text. Each input is one note line, parsed with noteBlocks. The same file is in the iPhone/iPad/Mac app and Android (note-lines-cases.json).",
+  "_about": "noteLineParts(block, romanize): a note line teaching a Korean sentence split into its Korean, romanization and English, each shown on its own line, with any lead-in before it (`lead`, the text up to its colon, only in cases that have one); null when the line isn't that shape. `korean` and `english` are the parts' text. Each input is one note line, parsed with noteBlocks. The same file is in the iPhone/iPad/Mac app and Android (note-lines-cases.json).",
   "cases": [
     { "line": "- 저는 커피**는** 좋아하고 차**는** 안 좋아해요. (jeoneun keopineun joahago chaneun an joahaeyo.) — I like coffee, but not tea.",
       "expect": { "korean": "저는 커피는 좋아하고 차는 안 좋아해요.", "romanization": "jeoneun keopineun joahago chaneun an joahaeyo.", "english": "I like coffee, but not tea." } },
@@ -16,6 +16,16 @@
     { "line": "- 저는 학생이에요 (존댓말)", "expect": null },
     { "line": "- Last stem vowel ㅏ or ㅗ → **-았어요**: 좋다 → 좋았어요", "expect": null },
     { "line": "## 은/는 for contrast", "expect": null },
-    { "line": "- 네 — yes", "expect": null }
+    { "line": "- 네 — yes", "expect": null },
+    { "line": "- **하고** works after any noun: 동생**하고** 식당에 갔어요. (dongsaenghago sikdange gasseoyo.) — I went to a restaurant with my younger sibling.",
+      "expect": { "lead": "하고 works after any noun:", "korean": "동생하고 식당에 갔어요.", "romanization": "dongsaenghago sikdange gasseoyo.", "english": "I went to a restaurant with my younger sibling." } },
+    { "line": "- **이랑** after a batchim: 동생**이랑** 피자 먹었어요. (dongsaengirang pija meogeosseoyo.) — I ate pizza with my sibling.",
+      "expect": { "lead": "이랑 after a batchim:", "korean": "동생이랑 피자 먹었어요.", "romanization": "dongsaengirang pija meogeosseoyo.", "english": "I ate pizza with my sibling." } },
+    { "line": "- Example: 친구**랑** 카페에 갔어요. — I went to a café with my friend.",
+      "expect": { "lead": "Example:", "korean": "친구랑 카페에 갔어요.", "romanization": "chingurang kapee gasseoyo.", "english": "I went to a café with my friend." } },
+    { "line": "- 저는 집**에서** 게임(을) 했어요. — I played games at home.",
+      "expect": { "korean": "저는 집에서 게임(을) 했어요.", "romanization": "jeoneun jibeseo geim(eul) haesseoyo.", "english": "I played games at home." } },
+    { "line": "-고 links two actions: 가**고** (go and…), 만나**고** (meet and…).", "expect": null },
+    { "line": "- 랑/이랑 sounds more casual; 하고 is neutral.", "expect": null }
   ]
 }

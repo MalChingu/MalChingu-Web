@@ -447,7 +447,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     out, and the whole note opens it (its purple Korean isn't tappable in the list). A one-line preview drops the
     markers.
 - **Romanization in a guide's notes:** a line teaching a Korean sentence ("한국어 (romanization) — English") shows the
-  Korean, then its romanization (small and muted), then the English, each on a line of its own. A note line with
+  Korean, then its romanization (small and muted), then the English, each on a line of its own. A lead-in before the
+  sentence ("하고 works after any noun: 동생하고 식당에 갔어요. — …") goes on its own line above them, and a particle in
+  brackets right after a word (게임(을)) counts as part of the Korean. A note line with
   Korean but no romanization in brackets gets one under it, small and muted, made by the app's romanizer. The connector asks for the romanization after every Korean sentence or
   phrase.
 - **Create Guide without a connector:** a card at the top: "Connect AI First" (link icon) with a glass Set Up button on

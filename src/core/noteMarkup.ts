@@ -90,13 +90,26 @@ export function noteSpans(text: string): NoteSpan[] {
  *  ("강아지랑 고양이는 춤을 춰요. — The dog and the cat dance.") and nothing in it is romanized in brackets, the
  *  romanization of that Korean (up to the English: a dash, a bracket or a word in Latin letters). Null for headings,
  *  lines that start in English (grammar rules) or are already romanized, and Korean shorter than two syllables. */
+/** Where a note line's Korean ends: at a dash or "=" before the English, a bracket, or a word in Latin letters. A
+ *  bracket right after a syllable holding one or two syllables, like 게임(을), is an optional particle and part of the
+ *  Korean. -1 when the Korean runs to the end. */
+const KOREAN_ENDS = /\s[—–-]\s|\s=\s|[(（]|[A-Za-z]{2,}/g;
+function koreanStop(text: string): number {
+  for (const m of text.matchAll(KOREAN_ENDS)) {
+    const i = m.index ?? 0;
+    if ((m[0] === "(" || m[0] === "（") && i > 0 && /[가-힣]/.test(text[i - 1]) && /^[(（][가-힣]{1,2}[)）]/.test(text.slice(i))) continue;
+    return i;
+  }
+  return -1;
+}
+
 export function noteRomanization(block: NoteBlock, romanize: (korean: string) => string): string | null {
   if (block.kind === "heading") return null;
   const text = block.spans.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim();
   if (!/^[가-힣]/.test(text)) return null;
   // Already romanized: "(jeoneun keopineun joahago)".
   if (/\([^()가-힣]*[a-z]{2,}[^()가-힣]*\)/.test(text)) return null;
-  const end = text.search(/\s[—–-]\s|\s=\s|[(（]|[A-Za-z]{2,}/);
+  const end = koreanStop(text);
   const korean = (end < 0 ? text : text.slice(0, end)).replace(/[\s→:,;]+$/, "").trim();
   if ((korean.match(/[가-힣]/g)?.length ?? 0) < 2) return null;
   return romanize(korean).trim();
@@ -104,16 +117,31 @@ export function noteRomanization(block: NoteBlock, romanize: (korean: string) =>
 
 /** A note line that teaches a Korean sentence, in its three parts: the Korean (its spans, so bold forms stay), its
  *  romanization (the one written in brackets after it, else made by `romanize`) and the English after a dash or "="
- *  (null when there's none). The apps show each on its own line. Null when the line isn't that shape: a heading, a line
- *  that starts in English, Korean shorter than two syllables, or something else after the Korean ("씻었어요 [씨서써요]
- *  means washed"); those show as they are, with `noteRomanization` under them. */
-export interface NoteLineParts { korean: NoteSpan[]; romanization: string; english: NoteSpan[] | null }
+ *  (null when there's none). The apps show each on its own line. A lead-in before the sentence ("하고 works after any
+ *  noun: 동생하고 식당에 갔어요. — …") is `lead`, shown on a line above it; then the English is required. Null when
+ *  the line isn't that shape: a heading, a line that starts in English with no such lead-in, Korean shorter than two
+ *  syllables, or something else after the Korean ("씻었어요 [씨서써요] means washed"); those show as they are, with
+ *  `noteRomanization` under them. */
+export interface NoteLineParts { lead: NoteSpan[] | null; korean: NoteSpan[]; romanization: string; english: NoteSpan[] | null }
 
 export function noteLineParts(block: NoteBlock, romanize: (korean: string) => string): NoteLineParts | null {
   if (block.kind === "heading") return null;
+  const whole = exampleParts(block.spans, romanize);
+  if (whole) return whole;
+  // A lead-in: everything up to ": " before the Korean example.
   const text = block.spans.map((s) => s.text).join("");
+  const colon = text.search(/:\s+[가-힣]/);
+  if (colon < 0) return null;
+  const start = colon + 1 + (text.slice(colon + 1).match(/^\s+/)?.[0].length ?? 0);
+  const rest = exampleParts(sliceSpans(block.spans, start, text.length), romanize);
+  if (!rest || !rest.english) return null;
+  return { ...rest, lead: sliceSpans(block.spans, 0, colon + 1) };
+}
+
+function exampleParts(spans: NoteSpan[], romanize: (korean: string) => string): NoteLineParts | null {
+  const text = spans.map((s) => s.text).join("");
   if (!/^[가-힣]/.test(text)) return null;
-  const found = text.search(/\s[—–-]\s|\s=\s|[(（]|[A-Za-z]{2,}/);
+  const found = koreanStop(text);
   let at = found < 0 ? text.length : found;
   const koreanEnd = text.slice(0, at).replace(/\s+$/, "").length;
   let roman: string | null = null;
@@ -123,14 +151,14 @@ export function noteLineParts(block: NoteBlock, romanize: (korean: string) => st
   const dash = text.slice(at).match(/^\s*(?:[—–-]|=)\s+/);
   if (dash) {
     const start = at + dash[0].length;
-    english = start < text.length ? sliceSpans(block.spans, start, text.length) : null;
+    english = start < text.length ? sliceSpans(spans, start, text.length) : null;
   } else if (text.slice(at).trim()) {
     return null;
   }
-  const korean = sliceSpans(block.spans, 0, koreanEnd);
+  const korean = sliceSpans(spans, 0, koreanEnd);
   const spoken = korean.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim();
   if ((spoken.match(/[가-힣]/g)?.length ?? 0) < 2) return null;
-  return { korean, romanization: roman ?? romanize(spoken).trim(), english };
+  return { lead: null, korean, romanization: roman ?? romanize(spoken).trim(), english };
 }
 
 /** The spans covering characters `from` to `to` of their joined text. */

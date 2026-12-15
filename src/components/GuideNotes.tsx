@@ -177,12 +177,14 @@ function GlossTips({ children }: { children: ReactNode }) {
 }
 
 /** A line's own text. In guide notes, a line teaching a Korean sentence shows the Korean, its romanization and its
- *  English each on a line of their own; other Korean that came without a romanization gets one under it. */
+ *  English each on a line of their own, under any lead-in ("하고 works after any noun:"); other Korean that came
+ *  without a romanization gets one under it. */
 function Line({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
   const parts = romanized ? noteLineParts(block, romanize) : null;
   if (parts) {
     return (
       <>
+        {parts.lead && <span className="note-lead"><Spans spans={parts.lead} /></span>}
         <span className="note-korean"><Spans spans={parts.korean} /></span>
         <span className="note-roman">{parts.romanization}</span>
         {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}

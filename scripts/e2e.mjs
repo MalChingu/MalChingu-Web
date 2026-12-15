@@ -2287,6 +2287,35 @@ try {
     delete day.voice_summary;
   }
 
+  // A note example after a lead-in ("하고 works after any noun: …") and one with a particle in brackets (게임(을)) split
+  // like any other: the lead-in on its own line, then the Korean, its romanization and the English.
+  {
+    const day = db.guide_sessions[0];
+    const notes = day.grammar_notes;
+    day.grammar_notes = "- **하고** works after any noun: 동생**하고** 식당에 갔어요. (dongsaenghago sikdange gasseoyo.) — I went to a restaurant with my younger sibling.\n- 저는 집**에서** 게임(을) 했어요. — I played games at home.";
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    await page.locator(".section-toggle", { hasText: "Notes" }).first().click();
+    const items = page.locator(".day-card").first().locator("li").filter({ has: page.locator(".note-korean") });
+    await items.first().waitFor({ timeout: 5000 });
+    const parts = await items.evaluateAll((lis) => lis.map((li) => [".note-lead", ".note-korean", ".note-roman", ".note-english"]
+      .map((c) => li.querySelector(c)?.textContent?.trim() ?? null)));
+    const tops = await items.first().evaluate((li) => [".note-lead", ".note-korean", ".note-roman", ".note-english"]
+      .map((c) => li.querySelector(c).getBoundingClientRect().top));
+    check(JSON.stringify(parts) === JSON.stringify([
+      ["하고 works after any noun:", "동생하고 식당에 갔어요.", "dongsaenghago sikdange gasseoyo.", "I went to a restaurant with my younger sibling."],
+      [null, "저는 집에서 게임(을) 했어요.", "jeoneun jibeseo geim(eul) haesseoyo.", "I played games at home."]])
+      && tops.every((t, i) => i === 0 || t > tops[i - 1]),
+      `notes: a lead-in sits on its own line above the Korean, romanization and English, and 게임(을) splits too (${JSON.stringify(parts)})`);
+    await items.first().screenshot({ path: "screenshots/note-lead-line.png" });
+    day.grammar_notes = notes;
+    await context.close();
+  }
+
   // The word pop-up in the notes: Translate asks the AI with the note line as context, and shows the AI label.
   {
     const day = db.guide_sessions[0];
