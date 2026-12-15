@@ -381,7 +381,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     to go" and a one-line note on what the ending or particle adds, then a small muted "AI translation" label
     (0.75rem, Text 2), so learners know it can now and then be wrong.
   - When neither can translate: "Couldn't translate this right now."
-- **Word pop-up in the notes (all apps):** a purple form not in your words shows Not in your words and Translate.
+- **Word pop-up in the notes (all apps):** a purple form that is a line's whole example sentence shows the English the
+  line already gives, with a small muted "From the notes" under it, and no Translate (`noteMeaning`, shared). Any
+  other purple form not in your words shows Not in your words and Translate.
   Translate asks the AI with the form's line as context (only the Korean of a bullet), then shows its translation with
   the same dictionary form, note and "AI translation" label; the device's translator is used when the AI can't answer.
 - **The guide's side column (web, wide screens):** Days and Translate always stay beside the page while it scrolls.

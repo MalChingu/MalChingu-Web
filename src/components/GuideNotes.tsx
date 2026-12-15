@@ -6,7 +6,7 @@ import { checkChoices } from "../core/checkChoices";
 import { selectingIn } from "../pages/Today";
 import { KoreanText, koreanToSay } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
-import { noteBlocks, noteLineParts, noteRomanization, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
+import { noteBlocks, noteLineParts, noteMeaning, noteRomanization, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
 import { romanize } from "../core/romanizer";
 import { activeCustomWords, BUILT_IN } from "../core/wordBank";
 import { useStore } from "../lib/store";
@@ -24,12 +24,19 @@ export function useKnownWords(): Word[] {
 }
 
 /** `line` is the note line the form is in, so the AI translates it as used there. */
-interface Tip { form: string; rect: DOMRect; pinned: boolean; line: string }
-interface TipControls { hover: (form: string, el: HTMLElement) => void; leave: () => void; toggle: (form: string, el: HTMLElement) => void }
+/** `block` is the note line too, parsed, so a whole example sentence can show the English the line already gives. */
+interface Tip { form: string; rect: DOMRect; pinned: boolean; line: string; block: NoteBlock | null }
+interface TipControls {
+  hover: (form: string, el: HTMLElement, block: NoteBlock | null) => void; leave: () => void;
+  toggle: (form: string, el: HTMLElement, block: NoteBlock | null) => void;
+}
 const TipContext = createContext<TipControls | null>(null);
+/** The note line being drawn, for its purple forms' pop-ups. */
+const BlockContext = createContext<NoteBlock | null>(null);
 
 function Spans({ spans }: { spans: NoteSpan[] }) {
   const tips = useContext(TipContext);
+  const block = useContext(BlockContext);
   return (
     <>
       {spans.map((s, i) => {
@@ -41,10 +48,10 @@ function Spans({ spans }: { spans: NoteSpan[] }) {
           return (
             // An inline span acting as a button, so the text around it wraps naturally.
             <strong key={i} role="button" tabIndex={0} lang="ko" className={`note-key ${wrap}`} aria-describedby="gloss-tip"
-              onMouseEnter={(e) => tips.hover(s.text, e.currentTarget)} onMouseLeave={tips.leave}
-              onFocus={(e) => tips.hover(s.text, e.currentTarget)} onBlur={tips.leave}
-              onClick={(e) => tips.toggle(s.text, e.currentTarget)}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tips.toggle(s.text, e.currentTarget); } }}>
+              onMouseEnter={(e) => tips.hover(s.text, e.currentTarget, block)} onMouseLeave={tips.leave}
+              onFocus={(e) => tips.hover(s.text, e.currentTarget, block)} onBlur={tips.leave}
+              onClick={(e) => tips.toggle(s.text, e.currentTarget, block)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tips.toggle(s.text, e.currentTarget, block); } }}>
               <KoreanText text={s.text} />
             </strong>
           );
@@ -82,9 +89,11 @@ function lineOf(el: HTMLElement): string {
   return text.replace(/\s+/g, " ").trim().slice(0, 400);
 }
 
-/** What a purple form means: from the learner's words first, else the AI translation, else the browser's translator. */
+/** What a purple form means: from the learner's words first, then the English its note line already gives (when the
+ *  form is the line's whole example), else the AI translation, else the browser's translator. */
 function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: () => void; leave: () => void }) {
   const known = useMemo(() => gloss(tip.form, words), [tip.form, words]);
+  const noted = useMemo(() => (!known && tip.block ? noteMeaning(tip.form, tip.block, romanize) : null), [known, tip.form, tip.block]);
   const [translation, setTranslation] = useState<string | null>(null);
   const [ai, setAI] = useState<AITranslation | null>(null);
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
@@ -115,9 +124,10 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
       </div>
       <span className="small muted">{known?.romanization ?? romanize(spoken)}</span>
       {known && <span className="gloss-meaning">{known.meaning}</span>}
-      {!known && translation && <span className="gloss-meaning">{translation}</span>}
-      {!known && translation && ai && <AIExtras ai={ai} />}
-      {!known && !translation && (
+      {noted && <><span className="gloss-meaning">{noted}</span><span className="small muted">From the notes</span></>}
+      {!known && !noted && translation && <span className="gloss-meaning">{translation}</span>}
+      {!known && !noted && translation && ai && <AIExtras ai={ai} />}
+      {!known && !noted && !translation && (
         <>
           <span className="small muted">Not in your words.</span>
           {state === "idle" && <button type="button" className="link small gloss-translate" onClick={run}>Translate</button>}
@@ -142,9 +152,9 @@ function GlossTips({ children }: { children: ReactNode }) {
     timer.current = window.setTimeout(() => setTip((t) => (t?.pinned ? t : null)), 180);
   };
   const controls = useMemo<TipControls>(() => ({
-    hover: (form, el) => { window.clearTimeout(timer.current); setTip((t) => (t?.pinned ? t : { form, rect: el.getBoundingClientRect(), pinned: false, line: lineOf(el) })); },
+    hover: (form, el, block) => { window.clearTimeout(timer.current); setTip((t) => (t?.pinned ? t : { form, rect: el.getBoundingClientRect(), pinned: false, line: lineOf(el), block })); },
     leave,
-    toggle: (form, el) => setTip((t) => (t?.pinned && t.form === form ? null : { form, rect: el.getBoundingClientRect(), pinned: true, line: lineOf(el) })),
+    toggle: (form, el, block) => setTip((t) => (t?.pinned && t.form === form ? null : { form, rect: el.getBoundingClientRect(), pinned: true, line: lineOf(el), block })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
   useEffect(() => {
@@ -179,6 +189,10 @@ function GlossTips({ children }: { children: ReactNode }) {
  *  English each on a line of their own, under any lead-in ("하고 works after any noun:"); other Korean that came
  *  without a romanization gets one under it. */
 function Line({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
+  return <BlockContext.Provider value={block}><LineText block={block} romanized={romanized} /></BlockContext.Provider>;
+}
+
+function LineText({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
   const parts = romanized ? noteLineParts(block, romanize) : null;
   if (parts) {
     return (

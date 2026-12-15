@@ -1,5 +1,5 @@
 {
-  "_about": "noteLineParts(block, romanize): a note line teaching a Korean sentence split into its Korean, romanization and English, each shown on its own line, with any lead-in before it (`lead`, the text up to its colon, only in cases that have one); null when the line isn't that shape. `korean` and `english` are the parts' text. Each input is one note line, parsed with noteBlocks. The same file is in the iPhone/iPad/Mac app and Android (note-lines-cases.json).",
+  "_about": "noteMeaning(form, block, romanize) (the `noteMeaning` list): the English a note line gives for a tapped form that is its whole Korean example, else null. noteLineParts(block, romanize): a note line teaching a Korean sentence split into its Korean, romanization and English, each shown on its own line, with any lead-in before it (`lead`, the text up to its colon, only in cases that have one); null when the line isn't that shape. `korean` and `english` are the parts' text. Each input is one note line, parsed with noteBlocks. The same file is in the iPhone/iPad/Mac app and Android (note-lines-cases.json).",
   "cases": [
     { "line": "- 저는 커피**는** 좋아하고 차**는** 안 좋아해요. (jeoneun keopineun joahago chaneun an joahaeyo.) — I like coffee, but not tea.",
       "expect": { "korean": "저는 커피는 좋아하고 차는 안 좋아해요.", "romanization": "jeoneun keopineun joahago chaneun an joahaeyo.", "english": "I like coffee, but not tea." } },
@@ -27,5 +27,13 @@
       "expect": { "korean": "저는 집에서 게임(을) 했어요.", "romanization": "jeoneun jibeseo geim(eul) haesseoyo.", "english": "I played games at home." } },
     { "line": "-고 links two actions: 가**고** (go and…), 만나**고** (meet and…).", "expect": null },
     { "line": "- 랑/이랑 sounds more casual; 하고 is neutral.", "expect": null }
+  ],
+  "noteMeaning": [
+    { "form": "아무것도 안 했어요.", "line": "- **아무것도 안 했어요.** — I didn't do anything.", "expect": "I didn't do anything." },
+    { "form": "아무것도 안 했어요", "line": "- 아무것도 안 했어요. (amugeotdo an haesseoyo.) — I didn't do anything.", "expect": "I didn't do anything." },
+    { "form": "했어요", "line": "- **아무것도 안 했어요.** — I didn't do anything.", "expect": null },
+    { "form": "동생하고", "line": "- **하고** works after any noun: 동생**하고** 식당에 갔어요. (dongsaenghago sikdange gasseoyo.) — I went to a restaurant with my younger sibling.", "expect": null },
+    { "form": "동생하고 식당에 갔어요.", "line": "- **하고** works after any noun: 동생**하고** 식당에 갔어요. (dongsaenghago sikdange gasseoyo.) — I went to a restaurant with my younger sibling.", "expect": "I went to a restaurant with my younger sibling." },
+    { "form": "어제 바빴어요", "line": "1. 어제 바빴어요", "expect": null }
   ]
 }

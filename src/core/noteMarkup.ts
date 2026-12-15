@@ -172,3 +172,18 @@ function sliceSpans(spans: NoteSpan[], from: number, to: number): NoteSpan[] {
   }
   return out;
 }
+
+/** Only the Hangul syllables, for comparing a tapped form with a line's Korean. */
+const syllables = (text: string) => Array.from(text).filter((c) => /[가-힣]/.test(c)).join("");
+
+/** The English a note line already gives for a tapped form: when the form is the line's whole Korean example
+ *  (spaces, dots and punctuation aside), the line's English; else null, and the word pop-up looks the form up as
+ *  usual. "아무것도 안 했어요" on "- **아무것도 안 했어요.** — I didn't do anything." → "I didn't do anything." */
+export function noteMeaning(form: string, block: NoteBlock, romanize: (korean: string) => string): string | null {
+  const parts = noteLineParts(block, romanize);
+  if (!parts?.english) return null;
+  const tapped = syllables(form);
+  if (!tapped || tapped !== syllables(parts.korean.map((s) => s.text).join(""))) return null;
+  const english = parts.english.map((s) => s.text).join("").trim();
+  return english || null;
+}
