@@ -9,6 +9,7 @@
     { "line": "## 은/는 for contrast", "expect": null },
     { "line": "1. 어제 바빴어요", "expect": "eoje bappasseoyo" },
     { "line": "씻었어요 [씨서써요] means washed", "expect": "ssiseosseoyo" },
-    { "line": "- 네", "expect": null }
+    { "line": "- 네", "expect": null },
+    { "line": "- 저는 집**에서** 게임(을) 했어요. — I played games at home.", "expect": "jeoneun jibeseo geim(eul) haesseoyo." }
   ]
 }
