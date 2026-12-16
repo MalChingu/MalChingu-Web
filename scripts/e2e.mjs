@@ -2353,7 +2353,7 @@ try {
   }
 
   // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass) sits at
-  // the bottom left. The floating buttons stay 56 screen pixels at any Text Size and sit in the middle of the space
+  // the bottom left. The floating buttons are the size of the page's back button (40px, zoomed) and sit in the middle of the space
   // between the content and the window's edge. Notes and Translate open and close their panels, a click elsewhere
   // closes them (not a note with unsaved text), and Saved Translations opens the Notes panel on Translations.
   {
@@ -2373,18 +2373,19 @@ try {
      *  less its 28px padding, zoomed). */
     const placed = async (zoom) => {
       const app = await page.locator(".app").boundingBox();
+      const back = await page.getByRole("button", { name: "Back to Study Guides" }).first().boundingBox();
       const [z, t, n] = [await zoomFab.boundingBox(), await translateFab.boundingBox(), await notesFab.boundingBox()];
       const right = (app.x + app.width - 28 * zoom + 1512) / 2;
       const left = (app.x + 28 * zoom) / 2;
       const middle = (b) => Math.round(b.x + b.width / 2);
       return {
-        sized: [z, t, n].every((b) => Math.abs(b.width - 56) < 1 && Math.abs(b.height - 56) < 1),
+        sized: [z, t, n].every((b) => Math.abs(b.width - back.width) < 1 && Math.abs(b.height - back.height) < 1 && Math.abs(b.width - 40 * zoom) < 1),
         centred: Math.abs(middle(t) - right) <= 2 && Math.abs(middle(n) - right) <= 2 && Math.abs(middle(z) - left) <= 2,
         at: { right: Math.round(right), left: Math.round(left), translate: middle(t), notes: middle(n), zoom: middle(z), size: Math.round(n.width) },
       };
     };
     let at = await placed(1.5);
-    check(at.sized && at.centred, `zoomed laptop at 150%: the buttons are 56×56 and centred in the space beside the content (${JSON.stringify(at.at)})`);
+    check(at.sized && at.centred, `zoomed laptop at 150%: the buttons match the back button (60×60) and are centred in the space beside the content (${JSON.stringify(at.at)})`);
     const glass = await zoomFab.evaluate((b) => {
       const r = b.getBoundingClientRect(), i = b.querySelector("svg")?.getBoundingClientRect();
       return { text: b.innerText.trim(), off: i ? Math.max(Math.abs(i.x + i.width / 2 - r.x - r.width / 2), Math.abs(i.y + i.height / 2 - r.y - r.height / 2)) : 99 };
@@ -2434,7 +2435,7 @@ try {
     await page.waitForFunction(() => document.documentElement.style.zoom === "2");
     at = await placed(2);
     check(at.sized && at.centred && (await zoomFab.getAttribute("aria-label")).includes("200%"),
-      `at 200%: still 56×56 and centred beside the content (${JSON.stringify(at.at)})`);
+      `at 200%: 80×80 like the back button, and centred beside the content (${JSON.stringify(at.at)})`);
     await page.screenshot({ path: "screenshots/zoomed-laptop-fabs-200.png" });
     await zoomFab.click();
     await page.waitForFunction(() => !document.documentElement.style.zoom);
