@@ -125,9 +125,11 @@ const tidy = (draft: NoteDraft): NoteDraft => ({
  *  all of them), newest first, on two tabs (swipe between them on a phone), with + in the header for a new note. A note opens in the same panel, with ← back to the list; ✓ or Ctrl/⌘ + Enter saves it.
  *  On a desktop it floats above the button so the guide stays readable and scrollable; on a phone it's a sheet.
  *  `draft` is the note being written (null for the list). */
-export function NotesPanel({ guideID, dayNumber, draft, setDraft, onClose, openAll, single }: {
+export function NotesPanel({ guideID, dayNumber, draft, setDraft, onClose, openAll, single, startTab = "notes" }: {
   guideID: string | null; dayNumber: number | null; draft: NoteDraft | null;
   setDraft: (draft: NoteDraft | null) => void; onClose: () => void; openAll?: () => void;
+  /** The tab to open on: Translations from Translate's Saved Translations. */
+  startTab?: "notes" | "translations";
   /** Opened from My Notes for one note: a modal with no ← (My Notes already lists them), closed by a click outside
    *  or Esc, and closed once saved. */
   single?: boolean;
@@ -140,7 +142,7 @@ export function NotesPanel({ guideID, dayNumber, draft, setDraft, onClose, openA
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const translations = store.data.savedTranslations.filter((t) => (!guideID || t.guide_id === guideID))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const [tab, setTab] = useState<"notes" | "translations">("notes");
+  const [tab, setTab] = useState<"notes" | "translations">(startTab);
   /** The note or translation waiting for Delete to be confirmed. */
   const [deleting, setDeleting] = useState<{ kind: "note" | "translation"; id: string } | null>(null);
   const swipe = useSwipe(() => setTab("notes"), () => setTab("translations"));
@@ -159,7 +161,7 @@ export function NotesPanel({ guideID, dayNumber, draft, setDraft, onClose, openA
 
   if (draft) {
     return (
-      <Frame title={draft.id ? "Edit Note" : "New Note"} onClose={onClose}
+      <Frame title={draft.id ? "Edit Note" : "New Note"} onClose={onClose} onOutside={changed ? undefined : onClose}
         leading={single ? undefined : <RoundButton icon="chevronLeft" tint="glass" label="Back to Notes" onClick={() => setDraft(null)} size={36} />}
         trailing={<RoundButton icon="check" tint="green" label="Save Note" onClick={save} disabled={!canSave} size={36} />}>
         <NoteFields draft={draft} onChange={setDraft} onSave={save} />
@@ -172,7 +174,7 @@ export function NotesPanel({ guideID, dayNumber, draft, setDraft, onClose, openA
   const tag = (guide: string | null, day: number | null, section: NoteSection | null, created: string) =>
     [noteTags(guideID ? null : guide ? titles.get(guide) ?? "Deleted guide" : null, day, section), formatWhen(created)].filter(Boolean).join(" · ");
   return (
-    <Frame title="Notes" onClose={onClose} trailing={tab === "notes"
+    <Frame title="Notes" onClose={onClose} onOutside={onClose} trailing={tab === "notes"
       ? <RoundButton icon="plus" tint="accent" label="Add Note" onClick={addNote} size={36} /> : undefined}>
       <Segmented label="Show" value={tab} onChange={setTab}
         options={[{ value: "notes", label: "Notes" }, { value: "translations", label: "Translations" }]} />

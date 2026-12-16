@@ -25,7 +25,7 @@ const HEADING: Record<LegalKind, string> = {
 /** Signing in from the Delete Account page comes back to it (see main.tsx, if sign-in lands on the home page). */
 export const AFTER_SIGN_IN_KEY = "korimal.afterSignIn";
 const DELETE_PHRASE = "delete my account";
-const UPDATED = "Dec 15, 2026";
+const UPDATED = "Dec 16, 2026";
 const CONTACT = "atinderpaulk@rezpoint.xyz";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -238,7 +238,7 @@ function Terms() {
       </Section>
       <Section title="Korimal Pro">
         <ul>
-          <li>Korimal Pro costs $4.99 a month or $49.99 a year (US dollars) on korimal.com and in the Android app, where Stripe handles the payment. In the iPhone and iPad app you can buy it through the App Store instead, at the price the App Store shows for your country. Either way, it works in every Korimal app you sign in to.</li>
+          <li>Korimal Pro costs $5.99 a month or $59.99 a year (US dollars) on korimal.com and in the Android app, where Stripe handles the payment. In the iPhone and iPad app you can buy it through the App Store instead, at the price the App Store shows for your country. Either way, it works in every Korimal app you sign in to.</li>
           <li>Each account can have one 7-day free trial on korimal.com, and the App Store gives each Apple Account one free trial. You give a payment method when it starts, and you are charged when it ends unless you cancel before then.</li>
           <li>Pro renews automatically every month or year until you cancel. Cancel anytime in Profile → Settings → Cancel Subscription. Bought in the App Store, it's cancelled in your Apple Account's subscription settings, which Cancel Subscription in the iPhone or iPad app opens. Either way, you keep Pro until the end of the period you have paid for, and a free trial ends without a charge.</li>
           <li>If the price changes, we will tell you before your next renewal, and you can cancel before it applies.</li>

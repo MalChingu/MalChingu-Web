@@ -49,16 +49,15 @@ function FeedbackTab() {
   );
 }
 
-/** Zoomed in on a window too small for the sidebar (the compact layout): Text Size as a round button at the bottom
- *  left, beside the page, so the size can change without opening ☰. */
+/** Zoomed in on a window too small for the sidebar (the compact layout): Text Size as a round button with a magnifying
+ *  glass at the bottom left, beside the page, so the size can change without opening ☰. */
 function ZoomFab() {
   const [zoom, setZoom] = useZoom();
   const next = nextZoom(zoom);
   return (
     <button type="button" className="fab fab-zoom" onClick={() => setZoom(next)}
       aria-label={`Text Size ${zoom * 100}%. Change to ${next * 100}%`} title={`Text Size: change to ${next * 100}%`}>
-      <Icon name="textSize" size={20} />
-      <span className="fab-zoom-value">{zoom * 100}%</span>
+      <Icon name="search" size={24} strokeWidth={2.2} />
     </button>
   );
 }

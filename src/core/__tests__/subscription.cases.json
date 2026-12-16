@@ -45,6 +45,7 @@
   ],
   "saving": [
     { "monthly": 4.99, "yearly": 49.99, "expect": "2 months free" },
+    { "monthly": 5.99, "yearly": 59.99, "expect": "2 months free" },
     { "monthly": 6500, "yearly": 65000, "expect": "2 months free" },
     { "monthly": 4.99, "yearly": 54.99, "expect": "1 month free" },
     { "monthly": 4.99, "yearly": 59.88, "expect": null },

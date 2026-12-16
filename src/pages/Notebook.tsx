@@ -80,11 +80,12 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
       ) : notes.map((n) => (
         <Card key={n.id} className="notebook-item">
           <div className="note-body"><NoteText text={n.body} /></div>
-          <div className="row">
+          <div className="row notebook-foot">
             <span className="small muted grow">
               {[noteTags(n.guide_id ? titles.get(n.guide_id) ?? "Deleted guide" : null, n.day_number, n.section), formatWhen(n.created_at)]
                 .filter(Boolean).join(" · ")}
             </span>
+            <span className="notebook-actions">
             <button type="button" className="icon-button" aria-label="Copy Note" title="Copy" onClick={() => copyText(n.body)}><Icon name="copy" size={18} /></button>
             <button type="button" className="icon-button" aria-label="Edit Note" title="Edit"
               onClick={() => addNote({ id: n.id, body: n.body, guide_id: n.guide_id, day_number: n.day_number, section: n.section })}>
@@ -93,6 +94,7 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
             <button type="button" className="icon-button danger" aria-label="Delete Note" title="Delete" onClick={() => setDeleting({ kind: "notes", id: n.id })}>
               <Icon name="trash" size={18} />
             </button>
+            </span>
           </div>
         </Card>
       )))}
@@ -108,16 +110,18 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
               <span lang={t.source_lang === "ko" ? "en" : "ko"} className="saved-translation"><KoreanText text={t.translation} /></span>
               <span className="small muted">{romanize(korean)}</span>
             </div>
-            <div className="row">
+            <div className="row notebook-foot">
               <span className="small muted grow">
                 {[noteTags(t.guide_id ? titles.get(t.guide_id) ?? "Deleted guide" : null, t.day_number, null), formatWhen(t.created_at)]
                   .filter(Boolean).join(" · ")}
               </span>
+              <span className="notebook-actions">
               <SpeakButton text={korean} size={18} />
               <button type="button" className="icon-button" aria-label="Copy Translation" title="Copy"
                 onClick={() => copyText(`${t.source}\n${t.translation}`)}><Icon name="copy" size={18} /></button>
               <button type="button" className="icon-button danger" aria-label="Delete Translation" title="Delete"
                 onClick={() => setDeleting({ kind: "translations", id: t.id })}><Icon name="trash" size={18} /></button>
+              </span>
             </div>
           </Card>
         );

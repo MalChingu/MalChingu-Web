@@ -1286,7 +1286,7 @@ try {
       return { below: box.top >= list.bottom, centred: Math.abs((box.left + box.right) / 2 - (card.left + card.right) / 2) < 2, last: el.lastElementChild === price };
     });
     const priceText = (await upgrade.locator(".upgrade-price").innerText()).replace(/\s+/g, " ").replace(/ \//g, "/").trim();
-    check(priceText === "$4.99/mo or $49.99/yr" && (await upgrade.locator(".upgrade-trial").innerText()).trim() === "7-day free trial"
+    check(priceText === "$5.99/mo or $59.99/yr" && (await upgrade.locator(".upgrade-trial").innerText()).trim() === "7-day free trial"
       && await upgrade.getByText("Coming Soon").count() === 0
       && await upgrade.locator(".upgrade-benefits li").count() === 4 && await upgrade.getByRole("button").count() === 0
       && order.below && order.centred && order.last,
@@ -1338,16 +1338,16 @@ try {
     check(cardOrder.every((top, i) => top >= 0 && (i === 0 || top > cardOrder[i - 1])),
       `clicked open: features, Free for 7 days, the price, the saving, Cancel anytime, Start Free Trial, then the tabs (${cardOrder.map(Math.round)})`);
     const monthlyHeight = (await modal.boundingBox()).height;
-    check(await billing.getByRole("radio", { name: "Monthly" }).getAttribute("aria-checked") === "true" && await priceNow() === "$4.99/month"
+    check(await billing.getByRole("radio", { name: "Monthly" }).getAttribute("aria-checked") === "true" && await priceNow() === "$5.99/month"
       && await modal.locator(".upgrade-lead").innerText() === "Free for 7 days, then" && await terms() === "Cancel anytime."
       && !(await saving.isVisible()),
-      `clicked open: Monthly first, "Free for 7 days, then" $4.99/month "Cancel anytime.", no saving (${await priceNow()})`);
+      `clicked open: Monthly first, "Free for 7 days, then" $5.99/month "Cancel anytime.", no saving (${await priceNow()})`);
     await billing.getByRole("radio", { name: "Yearly" }).click();
     const yearlyHeight = (await modal.boundingBox()).height;
     const [priceBox, savingBox] = [await modal.locator(".upgrade-price").boundingBox(), await saving.boundingBox()];
-    check(await priceNow() === "$49.99/year" && await saving.isVisible() && await saving.innerText() === "2 months free"
+    check(await priceNow() === "$59.99/year" && await saving.isVisible() && await saving.innerText() === "2 months free"
       && savingBox.y >= priceBox.y + priceBox.height - 1 && Math.abs(savingBox.x + savingBox.width / 2 - (priceBox.x + priceBox.width / 2)) < 2,
-      `Yearly: $49.99/year, with 2 months free centred on the line under it (${await priceNow()})`);
+      `Yearly: $59.99/year, with 2 months free centred on the line under it (${await priceNow()})`);
     check(Math.abs(yearlyHeight - monthlyHeight) < 1, `switching Monthly/Yearly keeps the card's height (${monthlyHeight} / ${yearlyHeight})`);
     await page.screenshot({ path: "screenshots/upgrade-yearly.png" });
     await billing.getByRole("radio", { name: "Monthly" }).click();
@@ -1467,7 +1467,7 @@ try {
     PLAN = "pro";
     SUBSCRIPTION = { source: "stripe", status: "trialing", interval: "year", renews_at: "2026-12-04T12:00:00Z", trial_end: "2026-12-04T12:00:00Z",
       trial_available: false };
-    await welcome.getByText("Your 7-day free trial has started. It ends Dec 4, then $49.99/year.").waitFor({ timeout: 8000 });
+    await welcome.getByText("Your 7-day free trial has started. It ends Dec 4, then $59.99/year.").waitFor({ timeout: 8000 });
     check(await welcome.locator(".upgrade-benefits li").count() === 4 && await welcome.getByText("Setting up Pro…").count() === 0,
       "once the plan says Pro: the welcome gives the trial's end and the price, then what Pro adds");
     await page.screenshot({ path: "screenshots/checkout-welcome.png" });
@@ -1486,7 +1486,7 @@ try {
     const subLine = settings.locator(".subscription-line");
     const [blockedBox, subBox, deleteBox] = [await page.getByRole("button", { name: /Blocked/ }).boundingBox(), await settings.boundingBox(),
       await page.getByRole("button", { name: "Delete Account" }).boundingBox()];
-    check(blockedBox.y < subBox.y && subBox.y + subBox.height <= deleteBox.y && await subLine.innerText() === "Free trial until Dec 4, then $49.99/year.",
+    check(blockedBox.y < subBox.y && subBox.y + subBox.height <= deleteBox.y && await subLine.innerText() === "Free trial until Dec 4, then $59.99/year.",
       `Settings → Account: the subscription sits between Blocked and Delete Account, with where it stands (${await subLine.innerText()})`);
     // The renewing icon, the title with its line lined up under the title's text, and Manage and Cancel on the right.
     const subLayout = await settings.evaluate((el) => {
@@ -1523,7 +1523,7 @@ try {
       `cancelled: billing/cancel, then the line says it won't renew and Resume shows (${await subLine.innerText()})`);
     await settings.getByRole("button", { name: "Resume" }).click();
     await settings.getByRole("button", { name: "Cancel", exact: true }).waitFor({ timeout: 8000 });
-    check(billingCalls.at(-1).route === "resume" && await subLine.innerText() === "Free trial until Dec 4, then $49.99/year.",
+    check(billingCalls.at(-1).route === "resume" && await subLine.innerText() === "Free trial until Dec 4, then $59.99/year.",
       "Resume: billing/resume, and it renews again");
     // Delete Account says a website subscription goes with the account.
     await page.getByRole("button", { name: "Delete Account" }).click();
@@ -1587,7 +1587,7 @@ try {
     await page.reload();
     await card.waitFor({ timeout: 15000 });
     const line = card.locator(".plan-card-text .small").first();
-    check(await line.innerText() === "$4.99/month, renews Dec 27.", `phone, pro through Stripe: the renewal line (${await line.innerText()})`);
+    check(await line.innerText() === "$5.99/month, renews Dec 27.", `phone, pro through Stripe: the renewal line (${await line.innerText()})`);
     await card.scrollIntoViewIfNeeded();
     await page.screenshot({ path: "screenshots/profile-subscription-phone.png" });
     await page.getByRole("radio", { name: "Settings", exact: true }).click();
@@ -2316,8 +2316,10 @@ try {
     await context.close();
   }
 
-  // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button sits at the bottom left, and
-  // the guide's Translate and Notes buttons sit in the margin to the right of the content, not over it.
+  // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass) sits at
+  // the bottom left. The floating buttons stay 56 screen pixels at any Text Size and sit in the middle of the space
+  // between the content and the window's edge. Notes and Translate open and close their panels, a click elsewhere
+  // closes them (not a note with unsaved text), and Saved Translations opens the Notes panel on Translations.
   {
     const context = await browser.newContext({ viewport: { width: 1512, height: 982 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
@@ -2326,20 +2328,78 @@ try {
     const page = await context.newPage();
     await page.goto("http://localhost:4173/#guides");
     await page.getByRole("button", { name: /Travel Basics/ }).click();
-    const card = page.locator(".day-card").first();
-    await card.waitFor({ timeout: 10000 });
+    await page.locator(".day-card").first().waitFor({ timeout: 10000 });
     const zoomFab = page.locator(".fab-zoom");
-    const [cardBox, zoomBox, translateBox, notesBox] = [await card.boundingBox(), await zoomFab.boundingBox(),
-      await page.locator(".fab-translate").boundingBox(), await page.locator(".fab:not(.fab-translate):not(.fab-zoom)").first().boundingBox()];
-    check(zoomBox && zoomBox.x + zoomBox.width <= cardBox.x && zoomBox.y + zoomBox.height > 982 - 120
-      && (await zoomFab.innerText()).includes("150%"),
-      `zoomed laptop: a Text Size button (150%) at the bottom left, in the margin (${JSON.stringify(zoomBox)}, card at ${Math.round(cardBox.x)})`);
-    check(translateBox.x >= cardBox.x + cardBox.width && notesBox.x >= cardBox.x + cardBox.width,
-      `zoomed laptop: Translate and Notes sit in the right margin, not over the content (card ends ${Math.round(cardBox.x + cardBox.width)}, buttons at ${Math.round(translateBox.x)} and ${Math.round(notesBox.x)})`);
+    const notesFab = page.getByRole("button", { name: "Open Notes" });
+    const translateFab = page.getByRole("button", { name: "Open Translate" });
+    const gone = (locator) => locator.waitFor({ state: "detached", timeout: 3000 }).then(() => true, () => false);
+    /** The buttons' sizes, and their centres against the middle of the space beside the content (the column's box
+     *  less its 28px padding, zoomed). */
+    const placed = async (zoom) => {
+      const app = await page.locator(".app").boundingBox();
+      const [z, t, n] = [await zoomFab.boundingBox(), await translateFab.boundingBox(), await notesFab.boundingBox()];
+      const right = (app.x + app.width - 28 * zoom + 1512) / 2;
+      const left = (app.x + 28 * zoom) / 2;
+      const middle = (b) => Math.round(b.x + b.width / 2);
+      return {
+        sized: [z, t, n].every((b) => Math.abs(b.width - 56) < 1 && Math.abs(b.height - 56) < 1),
+        centred: Math.abs(middle(t) - right) <= 2 && Math.abs(middle(n) - right) <= 2 && Math.abs(middle(z) - left) <= 2,
+        at: { right: Math.round(right), left: Math.round(left), translate: middle(t), notes: middle(n), zoom: middle(z), size: Math.round(n.width) },
+      };
+    };
+    let at = await placed(1.5);
+    check(at.sized && at.centred, `zoomed laptop at 150%: the buttons are 56×56 and centred in the space beside the content (${JSON.stringify(at.at)})`);
+    const glass = await zoomFab.evaluate((b) => {
+      const r = b.getBoundingClientRect(), i = b.querySelector("svg")?.getBoundingClientRect();
+      return { text: b.innerText.trim(), off: i ? Math.max(Math.abs(i.x + i.width / 2 - r.x - r.width / 2), Math.abs(i.y + i.height / 2 - r.y - r.height / 2)) : 99 };
+    });
+    check(glass.text === "" && glass.off < 1 && (await zoomFab.getAttribute("aria-label")).includes("150%"),
+      `the Text Size button shows only its magnifying glass, centred (${JSON.stringify(glass)})`);
     await page.screenshot({ path: "screenshots/zoomed-laptop-fabs.png" });
+
+    const notes = page.getByRole("dialog", { name: "Notes" });
+    const translate = page.getByRole("dialog", { name: "Translate" });
+    const heading = page.getByRole("heading", { name: "Greetings", exact: true });
+    await notesFab.click();
+    await notes.waitFor({ timeout: 5000 });
+    await notesFab.click();
+    check(await gone(notes), "the Notes button closes its open panel");
+    await notesFab.click();
+    await notes.waitFor();
+    await heading.click();
+    check(await gone(notes), "a click on the page closes the Notes panel");
+    await notesFab.click();
+    await notes.getByRole("button", { name: "Add Note" }).click();
+    const newNote = page.getByRole("dialog", { name: "New Note" });
+    await newNote.waitFor();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Note", null, { timeout: 5000 });
+    await page.keyboard.type("Half a thought");
+    await heading.click();
+    check(!(await gone(newNote)), "a click on the page leaves a new note with unsaved text open");
+    await notesFab.click();
+    check(await gone(newNote), "the Notes button still closes it");
+    await translateFab.click();
+    await translate.waitFor();
+    await translateFab.click();
+    check(await gone(translate), "the Translate button closes its open panel");
+    await translateFab.click();
+    await translate.waitFor();
+    await heading.click();
+    check(await gone(translate), "a click on the page closes Translate");
+    await translateFab.click();
+    await translate.getByRole("button", { name: "Saved Translations" }).click();
+    await notes.waitFor({ timeout: 5000 });
+    check(await gone(translate) && await notes.getByRole("radio", { name: "Translations" }).getAttribute("aria-checked") === "true",
+      "Saved Translations closes Translate and opens the Notes panel on Translations");
+    await notesFab.click();
+    await gone(notes);
+
     await zoomFab.click();
     await page.waitForFunction(() => document.documentElement.style.zoom === "2");
-    check((await zoomFab.innerText()).includes("200%"), "zoomed laptop: the button moves to 200%");
+    at = await placed(2);
+    check(at.sized && at.centred && (await zoomFab.getAttribute("aria-label")).includes("200%"),
+      `at 200%: still 56×56 and centred beside the content (${JSON.stringify(at.at)})`);
+    await page.screenshot({ path: "screenshots/zoomed-laptop-fabs-200.png" });
     await zoomFab.click();
     await page.waitForFunction(() => !document.documentElement.style.zoom);
     check(await page.locator(".fab-zoom").count() === 0 && await page.locator(".tab.text-size").isVisible()
@@ -2779,6 +2839,48 @@ try {
       "the Translate button opens the full Translate card in a sheet");
     await page.screenshot({ path: "screenshots/translate-phone.png" });
     await context.close();
+  }
+
+  // My Notes on a phone: a note's buttons (copy, edit, delete) and a translation's (listen, copy, delete) sit on
+  // their own centred line under the date, as round 40px buttons.
+  {
+    db.user_notes = [{ id: "99999999-9999-4999-8999-999999999991", user_id: USER, guide_id: GUIDE, day_number: 1, section: null,
+      body: "에서 marks where something happens.", created_at: stamp, updated_at: stamp }];
+    db.saved_translations = [{ id: "99999999-9999-4999-8999-999999999992", user_id: USER, source: "station", source_lang: "en",
+      translation: "역", guide_id: GUIDE, day_number: 2, created_at: stamp, updated_at: stamp }];
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /My Notes/ }).click({ timeout: 15000 });
+    const line = async (what) => {
+      const item = page.locator(".notebook-item").first();
+      await item.waitFor({ timeout: 5000 });
+      return item.evaluate((card) => {
+        const date = card.querySelector(".notebook-foot .grow").getBoundingClientRect();
+        const box = card.getBoundingClientRect();
+        const buttons = [...card.querySelectorAll(".notebook-actions button")].map((b) => b.getBoundingClientRect());
+        const [first, last] = [buttons[0], buttons[buttons.length - 1]];
+        return { below: first.top >= date.bottom, off: Math.round(Math.abs((first.left + last.right) / 2 - (box.left + box.width / 2))),
+          sizes: buttons.map((b) => `${Math.round(b.width)}×${Math.round(b.height)}`), count: buttons.length };
+      }).then((r) => ({ what, ...r }));
+    };
+    const note = await line("note");
+    check(note.below && note.off <= 2 && note.count === 3 && note.sizes.every((s) => s === "40×40"),
+      `a phone: a note's copy, edit and delete sit on their own centred line (${JSON.stringify(note)})`);
+    await page.screenshot({ path: "screenshots/notes-phone.png" });
+    await page.getByRole("radio", { name: "Translations" }).click();
+    await page.getByText("station", { exact: true }).waitFor({ timeout: 5000 });
+    const translation = await line("translation");
+    // Listen shows only with a Korean voice, which the test browser doesn't have: copy and delete here.
+    const voice = await page.evaluate(() => speechSynthesis.getVoices().some((v) => v.lang.startsWith("ko")));
+    check(translation.below && translation.off <= 2 && translation.count === (voice ? 3 : 2) && translation.sizes.every((s) => s === "40×40"),
+      `a phone: a translation's listen, copy and delete sit on their own centred line (${JSON.stringify(translation)})`);
+    await page.screenshot({ path: "screenshots/translations-phone.png" });
+    await context.close();
+    db.user_notes = [];
+    db.saved_translations = [];
   }
 
   // Alt+N: a new note from anywhere (inside a guide, for that guide). My Notes never turns the notes panel into a

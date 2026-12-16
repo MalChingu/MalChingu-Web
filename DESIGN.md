@@ -126,9 +126,15 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   screens it opens from Feedback at the bottom of the sidebar (a tab-like row just above Text Size); on iPhone, iPad,
   Android and the web without the sidebar, from a round feedback icon at the top right of Profile.
 - **Text Size on a zoomed laptop (web):** at 150% or 200% on a window too small for the sidebar (☰ opens it), a
-  round accent button at the bottom left shows the Text Size icon and the size ("150%") and moves to the next size. The
-  page's column leaves room on both sides for the floating buttons, which sit in the middle of that room: Text Size on
-  the left, a guide's Translate and Notes on the right, never over the content.
+  round accent button at the bottom left shows only a magnifying glass (`search`), centred, and moves to the next size
+  (its label says the size). The page's column leaves room on both sides for the floating buttons, which sit in the
+  middle of the space between the content and the window's edge: Text Size on the left, a guide's Translate and Notes
+  on the right, never over the content.
+- **Floating buttons (web):** always 56 px on screen, whatever the Text Size (they aren't zoomed). Notes and Translate
+  open their panel and close it when pressed again; a click anywhere else on the page closes it too, except a new or
+  edited note with unsaved text, which only ✕, the Notes button, Esc or ✓ closes. Translate's Saved Translations
+  closes Translate and opens the Notes panel on Translations (iPhone and iPad: the guide's Notes sheet on
+  Translations).
   On iPhone, iPad and Android, Profile → Settings → Blocked is a page of its own too (back, the title, the list in a
   card; its empty state in a card); the web shows it as a sheet.
   Its background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system
@@ -136,7 +142,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Upgrade to Pro popup (web):** Pro is sold through Stripe on the website and in the Android app, and through
   the App Store in the iPhone and iPad app.
   - what Pro adds (outlined green ✓ per line) first, then the price at the bottom, centred;
-  - on hover (the sidebar's Upgrade to Pro), the price is both plans ("$4.99/mo or $49.99/yr") and "7-day free trial"
+  - on hover (the sidebar's Upgrade to Pro), the price is both plans ("$5.99/mo or $59.99/yr") and "7-day free trial"
     under it, with no button, because it closes when the pointer leaves;
   - clicked open (the Upgrade to Pro button, a locked Create Guide length, the Pro photo tile), top to bottom: the
     terms split around the price in small muted text, "Free for 7 days, then" (nothing once the trial is used), the
@@ -162,7 +168,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Pro in Profile → About:** iPhone, iPad and Android have no Pro card, only the Pro badge beside the level; the
   web on wide screens has the badge in the sidebar, so About has nothing. The subscription is in
   Settings → Account. The web on phones (no sidebar) keeps a Pro card: the badge, then a small muted line on the
-  subscription ("Free trial until Dec 4, then $49.99/year.", "$4.99/month, renews Dec 27.", "Ends Dec 27. It won't
+  subscription ("Free trial until Dec 4, then $59.99/year.", "$5.99/month, renews Dec 27.", "Ends Dec 27. It won't
   renew."; a failed payment says where to update the card), "Subscribed through the App Store. Manage it on your
   iPhone or iPad." for an App Store one, or "No limit on study guides." for Pro given by hand. No buttons. App
   Store lines have no price on the web (the App Store charges each country its own).
@@ -261,7 +267,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   letters count as two). The shared rule is `friendCaption` (friends cases, "captions"). A ring outside the picture
   (purple, 2.5) marks the friend whose page is showing, or a picked friend, whose caption turns purple and bold;
   a picked one also has a small purple ✓ at its bottom right.
-- **Profile's Friends row:** friends' pictures (scrolling sideways), then three round accent-tinted buttons:
+- **Profile's Friends row:** friends' pictures (scrolling sideways), then three round 52 buttons in each platform's
+  own style (iPhone and iPad liquid glass tinted purple, Android Material filled tonal, the web accent-tinted):
   ⚡ Challenge Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. On
   phones (iPhone, Android under 600dp, the web without the sidebar) the three buttons sit on their own centred line
   above the friends, who get the full width; elsewhere they end the friends' line. ⚡ opens
@@ -431,6 +438,11 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (web), faint on a touch screen (web, iPhone, iPad, Android). It asks "Remove This Task?" ("“…” is removed from
   this day on every device.", Remove in red), then deletes just that task for good; the day keeps its goals and other
   tasks.
+- **My Notes rows:** a note ends with its guide, day and date, then Copy, Edit and Delete (red); a saved translation
+  with Listen, Copy and Delete. On phones (iPhone, Android under 600dp, the web under 700 px) the buttons sit on their
+  own centred line under the date, as round 40 buttons, a little smaller than the Friends row's: liquid glass on
+  iPhone, Material filled tonal on Android (Delete on the error container), glass on the web. Wider screens keep them
+  as plain icons at the end of the date's line.
 - **My notes' text:** the editor shows formatting as it's written, like a word processor, never the markers. Above
   the text box, a row of icon buttons (40 × 36, the current line's style tinted purple): **Title** (web `heading`,
   Apple `textformat.size`, Android `Title`), a small gap, **Bold** (`bold`, `FormatBold`) and **Underline**
