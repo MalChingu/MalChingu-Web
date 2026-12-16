@@ -185,6 +185,8 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
  *  it covers the window even when opened from inside a card (a glass card's blur would otherwise hold it). */
 export function Sheet({ title, onClose, children, trailing, leading }: {
   title: string; onClose: () => void; children: ReactNode; trailing?: ReactNode; leading?: ReactNode;
+  /** Unused: a sheet's own backdrop closes it (here so a sheet and a FloatingPanel take the same props). */
+  onOutside?: () => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -255,9 +257,24 @@ export const useWide = (): boolean => useMediaQuery("(min-width: 900px)");
 
 /** A small window floating above the bottom-right button, with the same header as a sheet. It doesn't block the
  *  page: you can still scroll, click and select behind it. Escape closes it while you're in it. */
-export function FloatingPanel({ title, onClose, children, trailing, leading }: {
+export function FloatingPanel({ title, onClose, children, trailing, leading, onOutside }: {
   title: string; onClose: () => void; children: ReactNode; trailing?: ReactNode; leading?: ReactNode;
+  /** A click anywhere else on the page: not in this panel, a floating button (which opens or closes it itself), a
+   *  dialog or sheet above it, the word pop-up or the right-click menu. */
+  onOutside?: () => void;
 }) {
+  const latest = useRef(onOutside);
+  latest.current = onOutside;
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0 || !latest.current) return;
+      const target = e.target as Element | null;
+      if (target?.closest('.floating-panel, .fab, [role="dialog"], [role="alertdialog"], .note-menu, #gloss-tip, .toast')) return;
+      latest.current();
+    };
+    document.addEventListener("pointerdown", down);
+    return () => document.removeEventListener("pointerdown", down);
+  }, []);
   return (
     <div className="floating-panel glass" role="dialog" aria-label={title}
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>

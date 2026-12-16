@@ -8,11 +8,11 @@ export * from "../core/subscription";
 
 /** The same as the Stripe prices (lookup keys korimal_pro_monthly and korimal_pro_yearly). */
 export const PRICES: Record<Interval, { amount: string; value: number; per: string; short: string }> = {
-  month: { amount: "$4.99", value: 4.99, per: "month", short: "mo" },
-  year: { amount: "$49.99", value: 49.99, per: "year", short: "yr" },
+  month: { amount: "$5.99", value: 5.99, per: "month", short: "mo" },
+  year: { amount: "$59.99", value: 59.99, per: "year", short: "yr" },
 };
 
-/** "$4.99/month". */
+/** "$5.99/month". */
 export const priceText = (interval: Interval) => `${PRICES[interval].amount}/${PRICES[interval].per}`;
 
 /** Paying yearly: "2 months free". */

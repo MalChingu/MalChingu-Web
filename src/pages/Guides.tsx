@@ -31,7 +31,10 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   const [creating, setCreating] = useState(false);
   const [notebook, setNotebook] = useState<"notes" | "translations" | null>(null);
   // The Notes panel: its list (this guide's notes inside a guide) or the note being written.
-  const [notesPanel, setNotesPanel] = useState<{ guideID: string | null; day: number | null; draft: NoteDraft | null } | null>(null);
+  // `tab` is the list's tab to open on, and `opened` counts openings, so Saved Translations opens it afresh on
+  // Translations even while it's open.
+  const [notesPanel, setNotesPanel] = useState<{ guideID: string | null; day: number | null; draft: NoteDraft | null;
+    tab?: "notes" | "translations"; opened?: number } | null>(null);
   // Zoomed in on a laptop: Translate opens from its own button instead of the side column, one panel at a time. The
   // same on a phone or tablet, where the side column would be at the bottom of the page.
   const compact = useCompact();
@@ -50,9 +53,14 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   const open = guides.find((g) => g.id === openGuideID);
   const noteCount = store.data.notes.length + store.data.savedTranslations.length;
   const blank: NoteDraft = { body: "", guide_id: null, day_number: null, section: null };
-  /** The Notes button: opens the list (or keeps what's open). */
-  const openNotes = (guideID: string | null, day: number | null) =>
-    setNotesPanel((p) => (p ? { ...p, guideID, day } : { guideID, day, draft: null }));
+  /** The Notes button: opens the list, or closes the panel when it's open. */
+  const toggleNotes = (guideID: string | null, day: number | null) =>
+    setNotesPanel((p) => (p ? null : { guideID, day, draft: null }));
+  /** Translate's Saved Translations: Translate closes and the Notes panel opens on Translations. */
+  const openSavedTranslations = (guideID: string | null, day: number | null) => {
+    setTranslatePanel(null);
+    setNotesPanel((p) => ({ guideID, day, draft: null, tab: "translations", opened: (p?.opened ?? 0) + 1 }));
+  };
   /** A new note (Add Note Here, or + on My Notes) or one to edit. A new note already being written keeps its text and
    *  takes the new place. */
   const addNote = (draft: NoteDraft) => setNotesPanel((p) => ({
@@ -74,7 +82,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   /** My Notes, from anywhere: an open notes panel closes, since My Notes lists the same notes. */
   const goNotebook = (tab: "notes" | "translations") => { setNotesPanel(null); setNotebook(tab); };
   const panel = (inNotebook: boolean) => notesPanel && (
-    <NotesPanel guideID={notesPanel.guideID} dayNumber={notesPanel.day} draft={notesPanel.draft}
+    <NotesPanel key={notesPanel.opened ?? 0} startTab={notesPanel.tab} guideID={notesPanel.guideID} dayNumber={notesPanel.day} draft={notesPanel.draft}
       setDraft={(draft) => setNotesPanel((p) => p && { ...p, draft })} onClose={() => setNotesPanel(null)}
       openAll={inNotebook ? undefined : () => goNotebook("notes")} single={inNotebook} />
   );
@@ -91,8 +99,9 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
     return (
       <>
         <GuideDetail guide={open} onBack={() => setOpenGuideID(null)} practice={practice} addNote={addNote}
-          openNotes={(day) => openNotes(open.id, day)} openNotebook={goNotebook} compact={compact}
-          openTranslate={() => { setNotesPanel(null); setTranslatePanel((p) => p ?? {}); }}
+          openNotes={(day) => toggleNotes(open.id, day)} compact={compact}
+          openSaved={(day) => openSavedTranslations(open.id, day)}
+          openTranslate={() => { setNotesPanel(null); setTranslatePanel((p) => (p ? null : {})); }}
           translatePanel={translatePanel} closeTranslate={() => setTranslatePanel(null)} />
         {panel(false)}
       </>
@@ -166,9 +175,11 @@ function useFloatingTranslate(compact: boolean) {
   return useMediaQuery("(max-width: 1179px)") || compact;
 }
 
-function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook, compact, openTranslate, translatePanel, closeTranslate }: {
+function GuideDetail({ guide, onBack, practice, addNote, openNotes, openSaved, compact, openTranslate, translatePanel, closeTranslate }: {
   guide: StudyGuideRow; onBack: () => void; practice: Practice;
-  addNote: (draft: NoteDraft) => void; openNotes: (day: number | null) => void; openNotebook: (tab: "notes" | "translations") => void;
+  addNote: (draft: NoteDraft) => void; openNotes: (day: number | null) => void;
+  /** Translate's Saved Translations: the Notes panel on Translations. */
+  openSaved: (day: number | null) => void;
   /** Zoomed in on a laptop: no side column; Translate is a button above Notes that opens a floating panel (as it is on
    *  a phone or tablet, where the side column has only the days). */
   compact: boolean; openTranslate: () => void; translatePanel: { initial?: string } | null; closeTranslate: () => void;
@@ -271,7 +282,7 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook
             );
           })}
         </nav>
-        {!floating && <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} openSaved={() => openNotebook("translations")} />}
+        {!floating && <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} openSaved={() => openSaved(session?.day_number ?? null)} />}
         </aside>}
       </div>
       </NoteMenuProvider>
@@ -283,10 +294,10 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openNotebook
       )}
       {floating && translatePanel && (() => {
         const card = <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} initial={translatePanel.initial} inPanel
-          openSaved={() => { closeTranslate(); openNotebook("translations"); }} />;
+          openSaved={() => openSaved(session?.day_number ?? null)} />;
         // A sheet on a phone, a panel beside the page on anything wider.
         return phone ? <Sheet title="Translate" onClose={closeTranslate}>{card}</Sheet>
-          : <FloatingPanel title="Translate" onClose={closeTranslate}>{card}</FloatingPanel>;
+          : <FloatingPanel title="Translate" onClose={closeTranslate} onOutside={closeTranslate}>{card}</FloatingPanel>;
       })()}
       <NoteFab onClick={() => openNotes(session?.day_number ?? null)} />
       {confirmingDelete && (

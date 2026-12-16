@@ -171,7 +171,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .round-button.accent { background: var(--accent-fill); }
 .round-button.glass { background: var(--glass-strong); color: var(--text); border: 1px solid var(--glass-border); }
 .icon-button { border: 0; background: none; color: var(--accent); padding: 6px; border-radius: 50%; display: inline-flex; }
-.icon-button.bad { color: var(--red); }
+.icon-button.bad, .icon-button.danger { color: var(--red); }
 .link { border: 0; background: none; color: var(--accent); padding: 0; }
 .onboarding-switch { font-weight: 600; padding: 8px; align-self: center; }
 
@@ -832,10 +832,13 @@ button.achievement { cursor: pointer; }
   border-radius: 50%; border: 0; display: grid; place-items: center; color: var(--on-fill); background: var(--accent-fill);
   box-shadow: 0 10px 28px rgba(60, 40, 180, 0.35); cursor: pointer; }
 .fab:hover { filter: brightness(1.08); }
+/* The floating buttons keep their size whatever the Text Size: drawn at the window's own scale, so their 56px and
+   their offsets are screen pixels. */
+.fab { zoom: calc(1 / var(--zoom, 1)); }
 @media (min-width: 900px) { .fab { right: 40px; bottom: 40px; } }
 /* Desktop: a note floats just above the Note button, beside the guide, without blocking it. */
 .floating-panel {
-  position: fixed; z-index: 35; right: 40px; bottom: 112px; width: min(400px, calc(100vw / var(--zoom, 1) - 80px));
+  position: fixed; z-index: 35; right: calc(40px / var(--zoom, 1)); bottom: calc(112px / var(--zoom, 1)); width: min(400px, calc(100vw / var(--zoom, 1) - 80px));
   max-height: calc(100dvh / var(--zoom, 1) - 150px); overflow-y: auto; border-radius: 24px;
   background: var(--wash), var(--base); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28); animation: rise 0.2s ease-out;
 }
@@ -940,6 +943,16 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .friends-scroll { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px; min-height: 56px; }
 .friends-scroll::-webkit-scrollbar { display: none; }
 .friends-actions { display: flex; gap: 12px; flex: none; }
+/* A note's or translation's buttons on My Notes: at the right of the date; on a phone, a centred line of their own
+   under it, round glass buttons a little smaller than the Friends row's. */
+.notebook-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+@media (max-width: 699px) {
+  .notebook-foot { flex-wrap: wrap; }
+  .notebook-foot > .grow { flex-basis: 100%; }
+  .notebook-actions { width: 100%; justify-content: center; gap: 12px; }
+  .notebook-actions .icon-button { width: 40px; height: 40px; padding: 0; align-items: center; justify-content: center;
+    background: var(--glass-strong); border: 1px solid var(--glass-border); }
+}
 /* Phones and tablets (no sidebar): ⚡, 👥 and + on their own centred line above the friends. */
 @media (max-width: 899px) {
   .friends-row { flex-direction: column; align-items: stretch; }
@@ -1098,21 +1111,23 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .drawer-backdrop { position: fixed; inset: 0; z-index: 45; background: rgba(10, 8, 30, 0.35); animation: fade 0.18s ease-out; }
 :root[data-compact] .page-header { padding: 20px 0 24px; }
 :root[data-compact] .guide-layout { display: flex; }
-:root[data-compact] .fab-translate { bottom: 112px; }
-/* The compact column leaves room on each side for the floating buttons (56px wide, 16px from the edge and from the
-   content), and they sit in the middle of that room rather than over the content: Translate and Notes on the right,
-   Text Size on the left. */
+/* The compact column leaves room on each side for the floating buttons, and they sit in the middle of the space
+   between the content (inside the column's 28px padding) and the window's edge: Translate and Notes on the right,
+   Text Size on the left. --fab-side is in screen pixels (the buttons aren't zoomed); the panels above the buttons,
+   which are, divide it by the zoom. */
+:root[data-compact] {
+  --fab-side: max(16px, calc((100vw - (min(900px, 100vw / var(--zoom, 1) - 176px) - 56px) * var(--zoom, 1)) / 4 - 28px));
+}
 :root[data-compact] .app { max-width: min(900px, calc(100vw / var(--zoom, 1) - 176px)); }
-:root[data-compact] .fab { right: max(16px, calc((100vw / var(--zoom, 1) - min(900px, calc(100vw / var(--zoom, 1) - 176px))) / 4 - 28px)); bottom: 40px; }
+:root[data-compact] .fab { right: var(--fab-side); bottom: 40px; }
 :root[data-compact] .fab-translate { bottom: 112px; }
-:root[data-compact] .fab.fab-zoom { right: auto; left: max(16px, calc((100vw / var(--zoom, 1) - min(900px, calc(100vw / var(--zoom, 1) - 176px))) / 4 - 28px)); }
-.fab-zoom { display: flex; flex-direction: column; gap: 0; font-size: 0.62rem; font-weight: 700; line-height: 1; }
-.fab-zoom-value { font-variant-numeric: tabular-nums; }
+:root[data-compact] .fab.fab-zoom { right: auto; left: var(--fab-side); }
 .fab-translate { bottom: calc(172px + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) { .fab-translate { bottom: 112px; } }
 @media (prefers-reduced-motion: reduce) { :root[data-compact] .tabs { transition: none; } }
 /* Both floating panels sit above both buttons when zoomed in on a laptop. */
-:root[data-compact] .floating-panel { bottom: 184px; max-height: calc(100dvh / var(--zoom, 1) - 220px); }
+:root[data-compact] .floating-panel { right: calc(var(--fab-side) / var(--zoom, 1)); bottom: calc(184px / var(--zoom, 1));
+  max-height: calc((100dvh - 200px) / var(--zoom, 1)); }
 .translate-card.in-panel { padding: 16px; }
 /* A note in the Notes panel: tap it to edit, the bin deletes it (after asking). */
 .note-row { flex-direction: row !important; align-items: flex-start; gap: 8px; }
