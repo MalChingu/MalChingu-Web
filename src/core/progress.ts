@@ -1,5 +1,5 @@
 import { addDays, dayString } from "./wordOfDay";
-import type { Word } from "./models";
+import type { Level, Word } from "./models";
 
 // Practice history and stats. Port of Shared/Progress.swift.
 
@@ -139,7 +139,7 @@ export function computeStats(progress: WordProgress[], days: StudyDay[], today: 
   };
 }
 
-export type Level = "beginner" | "upperBeginner" | "intermediate" | "advanced";
+export type { Level };
 export const levelLabel: Record<Level, string> = {
   beginner: "Beginner", upperBeginner: "Upper Beginner", intermediate: "Intermediate", advanced: "Advanced",
 };

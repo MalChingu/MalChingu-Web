@@ -1,0 +1,147 @@
+{
+  "_about": "Word levels and the word of the day by level. Every built-in word has a level; a level's pool is its own words, plus the level directly below when it has fewer than 365 (Beginner never borrows); a quiz saved for the same day keeps its built-in word.",
+  "levels": [
+    "beginner",
+    "upperBeginner",
+    "intermediate",
+    "advanced"
+  ],
+  "poolMin": 365,
+  "counts": {
+    "beginner": 421,
+    "upperBeginner": 279,
+    "intermediate": 37,
+    "advanced": 4
+  },
+  "pools": {
+    "beginner": 421,
+    "upperBeginner": 700,
+    "intermediate": 316,
+    "advanced": 41
+  },
+  "days": [
+    {
+      "day": "2026-12-14",
+      "beginner": "b-피자",
+      "upperBeginner": "b-시작하다",
+      "intermediate": "b-뜻",
+      "advanced": "b-꿈꾸다"
+    },
+    {
+      "day": "2027-01-01",
+      "beginner": "b-잘 자요",
+      "upperBeginner": "b-들어가다",
+      "intermediate": "b-창문",
+      "advanced": "b-얕다"
+    },
+    {
+      "day": "2027-02-05",
+      "beginner": "b-서다",
+      "upperBeginner": "b-약하다",
+      "intermediate": "b-헬스장",
+      "advanced": "b-발음하다"
+    },
+    {
+      "day": "2027-03-29",
+      "beginner": "b-감사합니다",
+      "upperBeginner": "b-다리",
+      "intermediate": "b-반",
+      "advanced": "b-수고하셨습니다"
+    },
+    {
+      "day": "2027-06-06",
+      "beginner": "b-맵다",
+      "upperBeginner": "b-나무",
+      "intermediate": "b-배고프다",
+      "advanced": "b-수고하셨습니다"
+    },
+    {
+      "day": "2027-08-31",
+      "beginner": "b-피곤하다",
+      "upperBeginner": "b-편의점",
+      "intermediate": "b-전혀",
+      "advanced": "b-개발자"
+    },
+    {
+      "day": "2027-12-12",
+      "beginner": "b-수박",
+      "upperBeginner": "b-지나가다",
+      "intermediate": "b-똑똑하다",
+      "advanced": "b-쓰다듬다"
+    },
+    {
+      "day": "2028-04-10",
+      "beginner": "b-고맙다",
+      "upperBeginner": "b-오랜만이에요",
+      "intermediate": "b-소식",
+      "advanced": "b-얕다"
+    },
+    {
+      "day": "2028-08-25",
+      "beginner": "b-피아노",
+      "upperBeginner": "b-위험하다",
+      "intermediate": "b-꿈꾸다",
+      "advanced": "b-잘 부탁드립니다"
+    },
+    {
+      "day": "2029-01-26",
+      "beginner": "b-웃다",
+      "upperBeginner": "b-섬",
+      "intermediate": "b-새롭다",
+      "advanced": "b-검색하다"
+    },
+    {
+      "day": "2029-07-16",
+      "beginner": "b-미안해요",
+      "upperBeginner": "b-저녁",
+      "intermediate": "b-절대",
+      "advanced": "b-덜"
+    },
+    {
+      "day": "2030-01-20",
+      "beginner": "b-밖",
+      "upperBeginner": "b-바다",
+      "intermediate": "b-실수",
+      "advanced": "b-맛보다"
+    }
+  ],
+  "pinned": [
+    {
+      "note": "a quiz saved today keeps its built-in word, whatever the level",
+      "day": "2026-12-16",
+      "level": "advanced",
+      "saved": {
+        "day": "2026-12-16",
+        "word_id": "b-가다"
+      },
+      "expect": "b-가다"
+    },
+    {
+      "note": "yesterday's quiz doesn't count",
+      "day": "2026-12-16",
+      "level": "advanced",
+      "saved": {
+        "day": "2026-12-15",
+        "word_id": "b-가다"
+      },
+      "expect": "b-유용하다"
+    },
+    {
+      "note": "a saved word that isn't built in doesn't count",
+      "day": "2026-12-16",
+      "level": "beginner",
+      "saved": {
+        "day": "2026-12-16",
+        "word_id": "1b4e28ba-2fa1-4d2e-883f-0016d3cca427"
+      },
+      "expect": "b-들어오다"
+    },
+    {
+      "note": "no saved quiz",
+      "day": "2026-12-16",
+      "level": "intermediate",
+      "saved": null,
+      "expect": "b-어땠어요"
+    }
+  ]
+}

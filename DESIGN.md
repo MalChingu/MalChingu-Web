@@ -238,6 +238,19 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **The keyboard:** on phones and tablets (Android, iPhone, iPad, the web on a touch screen) nothing focuses an answer
   box on its own, so the on-screen keyboard only comes up when the box is tapped. With a mouse and keyboard (the web on
   a computer) a flashcard's box is ready to type in.
+- **Word levels:** every word has one of the learner levels: Beginner, Upper Beginner, Intermediate, Advanced.
+  Built-in words take theirs from the National Institute of Korean Language's Basic Korean Dictionary grades (초급
+  split into Beginner and Upper Beginner, 중급 Intermediate, 고급 Advanced; phrases the dictionary doesn't grade are
+  judged on the same scale). Claude gives one to each word it adds to My Words; words added before levels have none.
+  Levels aren't shown on words; they choose the word of the day and filter flashcards.
+- **Word of the Day by level:** everyone at a level gets the same built-in word each day, from that level's words.
+  A level with fewer than 365 words also uses the level directly below it, never further (shared rule `levelPool`).
+  The learner's level is worked out from known words, as in Stats. A quiz already saved for today keeps its word, so
+  moving up a level mid-day doesn't change it. Reminders and widgets use the same word (a widget set to a word type
+  picks that type from the level's words).
+- **Flashcards' Word Level:** under Word Types, a "Word Level" label and chips (All, Beginner, Upper Beginner,
+  Intermediate, Advanced), multi-select like Word Types, All by default, saved with the account
+  (`profiles.flashcard_levels`). A picked level leaves out My Words without one.
 - **A flashcard round is a deck:** up to two blank card backs peek out under the card in front, each 10 lower and a
   little narrower (95%, then 90%, anchored at the bottom), fewer as the round runs out (none on the last card).
   Moving on (→, Next, Enter, or a swipe once the answer shows), the card swipes off to that side, tilting, and drops

@@ -3,6 +3,12 @@
 export type PartOfSpeech = "verb" | "adjective" | "noun" | "adverb" | "phrase";
 export const PARTS_OF_SPEECH: PartOfSpeech[] = ["verb", "adjective", "noun", "adverb", "phrase"];
 
+/** How hard a word is, and how far a learner has got: the same four steps. Built-in words take theirs from the
+ *  National Institute of Korean Language's Basic Korean Dictionary grades (초급 split into Beginner and Upper
+ *  Beginner, 중급 Intermediate, 고급 Advanced); Claude gives one for each word it adds to My Words. */
+export type Level = "beginner" | "upperBeginner" | "intermediate" | "advanced";
+export const LEVELS: Level[] = ["beginner", "upperBeginner", "intermediate", "advanced"];
+
 export const posLabel: Record<PartOfSpeech, string> = {
   verb: "Verb", adjective: "Adjective", noun: "Noun", adverb: "Adverb", phrase: "Phrase",
 };
@@ -24,6 +30,8 @@ export interface Word {
   pos: PartOfSpeech;
   examples: Example[];
   tenses?: Tenses | null;
+  /** How hard the word is. Every built-in word has one; My Words added before levels existed don't. */
+  level?: Level | null;
 }
 
 /** A row of `custom_words`. */
@@ -36,6 +44,7 @@ export interface CustomWordRow {
   pos: PartOfSpeech;
   examples: Example[];
   tenses: Tenses | null;
+  level?: Level | null;
   source: string;
   guide_id: string | null;
   day_number: number | null;
