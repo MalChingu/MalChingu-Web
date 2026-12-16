@@ -885,18 +885,26 @@ try {
     const meta = async () => about.evaluate((card) => {
       const [version, copyright] = [...card.querySelectorAll(".about-meta > span")].map((e) => e.getBoundingClientRect());
       const box = card.getBoundingClientRect();
+      const row = card.querySelector(".about-meta").getBoundingClientRect();
       const centre = (r) => Math.round(r.left + r.width / 2 - (box.left + box.width / 2));
       return { below: copyright.top >= version.bottom, sameLine: Math.abs(version.top - copyright.top) < 2,
-        offsets: [centre(version), centre(copyright)], left: Math.round(version.left - box.left), right: Math.round(box.right - copyright.right) };
+        offsets: [centre(version), centre(copyright)],
+        gaps: [version.left - row.left, copyright.left - version.right, row.right - copyright.right].map(Math.round) };
     });
+    // RezPoint Inc. is a link in the same muted text as the version, not the accent colour or bold.
+    const linkLook = await about.evaluate((card) => {
+      const [link, text] = [card.querySelector(".about-meta a"), card.querySelector(".about-meta > span")].map(getComputedStyle);
+      return { same: link.color === text.color && link.fontWeight === text.fontWeight, underline: link.textDecorationLine };
+    });
+    check(linkLook.same && linkLook.underline === "none", `RezPoint Inc. isn't highlighted (${JSON.stringify(linkLook)})`);
     const phone = await meta();
     check(phone.below && phone.offsets.every((o) => Math.abs(o) <= 2), `phone: the copyright sits under the version, both centred (${JSON.stringify(phone)})`);
     await about.screenshot({ path: "screenshots/about-phone.png" });
     await page.setViewportSize({ width: 1280, height: 860 });
     await page.waitForTimeout(300);
     const wide = await meta();
-    check(wide.sameLine && wide.left < 40 && wide.right < 40,
-      `wide: the version and copyright share a line, at the card's left and right (${JSON.stringify(wide)})`);
+    check(wide.sameLine && Math.max(...wide.gaps) - Math.min(...wide.gaps) <= 2 && wide.gaps[0] > 40,
+      `wide: the version and copyright share a line, spaced evenly (${JSON.stringify(wide)})`);
     await about.screenshot({ path: "screenshots/about-wide.png" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("radio", { name: "Settings", exact: true }).click({ timeout: 15000 });
