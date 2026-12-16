@@ -842,10 +842,13 @@ button.achievement { cursor: pointer; }
 .fab svg { width: calc(20px * var(--zoom, 1)); height: calc(20px * var(--zoom, 1)); }
 /* Drawn at the window's own scale, so their size (--fab) and offsets are screen pixels. */
 .fab { zoom: calc(1 / var(--zoom, 1)); }
-@media (min-width: 900px) { .fab { right: 40px; bottom: 40px; } }
+/* Wide screens: the buttons line up under the page's ⋯ button, at the right edge of the centred content (the
+   column is at most 1440px, with 40px padding; both zoomed). */
+:root { --fab-right: calc(max(0px, (100vw - 1440px * var(--zoom, 1)) / 2) + 40px * var(--zoom, 1)); }
+@media (min-width: 900px) { .fab { right: var(--fab-right); bottom: 40px; } }
 /* Desktop: a note floats just above the Note button, beside the guide, without blocking it. */
 .floating-panel {
-  position: fixed; z-index: 35; right: calc(40px / var(--zoom, 1)); bottom: calc((56px + var(--fab)) / var(--zoom, 1)); width: min(400px, calc(100vw / var(--zoom, 1) - 80px));
+  position: fixed; z-index: 35; right: calc(var(--fab-right) / var(--zoom, 1)); bottom: calc((56px + var(--fab)) / var(--zoom, 1)); width: min(400px, calc(100vw / var(--zoom, 1) - 80px));
   max-height: calc(100dvh / var(--zoom, 1) - 150px); overflow-y: auto; border-radius: 24px;
   background: var(--wash), var(--base); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28); animation: rise 0.2s ease-out;
 }
