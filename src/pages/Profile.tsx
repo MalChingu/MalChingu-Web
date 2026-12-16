@@ -130,7 +130,6 @@ export function Profile() {
           <div className="about-app">
             <Logo size={80} blink="hover" className="about-logo" />
             <div className="about-name">Korimal</div>
-            {/* One line, spaced evenly, on wider screens; stacked on a phone. */}
             <div className="about-meta small muted">
               <span>Version {__APP_VERSION__}</span>
               <span>© {new Date().getFullYear()}{" "}

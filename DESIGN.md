@@ -247,9 +247,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   `Tools/words/*.txt` in the iPhone repo by `wordgen`, one line per word ending in its level, and copied unchanged to
   the web and Android. Every word in their example sentences has hint English (`hintWords.json`).
 - **Profile's About the App:** the logo, Korimal, then the version and "© <current year> RezPoint Inc." (RezPoint Inc.
-  a link to its site in the same muted text, not highlighted; underlined on hover on the web). On the web from 700 px
-  they share one line, spaced evenly (`space-evenly`: the same gap at each end as between them); on a phone (the web
-  under 700 px, iPhone, Android) each has its own centred line, version first. No word counts, and no Credits card.
+  a link to its site in the same muted text, not highlighted; underlined on hover on the web), each on its own centred
+  line, version first, on every screen. No word counts, and no Credits card.
 - **Word of the Day by level:** everyone at a level gets the same built-in word each day, from that level's words.
   A level with fewer than 365 words also uses the level directly below it, never further (shared rule `levelPool`):
   Beginner 421, Upper Beginner 700, Intermediate 446, Advanced 300.

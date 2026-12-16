@@ -903,8 +903,8 @@ try {
     await page.setViewportSize({ width: 1280, height: 860 });
     await page.waitForTimeout(300);
     const wide = await meta();
-    check(wide.sameLine && Math.max(...wide.gaps) - Math.min(...wide.gaps) <= 2 && wide.gaps[0] > 40,
-      `wide: the version and copyright share a line, spaced evenly (${JSON.stringify(wide)})`);
+    check(wide.below && wide.offsets.every((o) => Math.abs(o) <= 2),
+      `wide: the copyright is on its own line under the version too, both centred (${JSON.stringify(wide)})`);
     await about.screenshot({ path: "screenshots/about-wide.png" });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("radio", { name: "Settings", exact: true }).click({ timeout: 15000 });
