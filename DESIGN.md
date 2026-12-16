@@ -125,6 +125,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   written; after sending, "Thanks for your feedback!" and Done. It's saved to the feedback table. On the web's wide
   screens it opens from Feedback at the bottom of the sidebar (a tab-like row just above Text Size); on iPhone, iPad,
   Android and the web without the sidebar, from a round feedback icon at the top right of Profile.
+- **Text Size on a zoomed laptop (web):** at 150% or 200% on a window too small for the sidebar (☰ opens it), a
+  round accent button at the bottom left shows the Text Size icon and the size ("150%") and moves to the next size. The
+  page's column leaves room on both sides for the floating buttons, which sit in the middle of that room: Text Size on
+  the left, a guide's Translate and Notes on the right, never over the content.
   On iPhone, iPad and Android, Profile → Settings → Blocked is a page of its own too (back, the title, the list in a
   card; its empty state in a card); the web shows it as a sheet.
   Its background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system

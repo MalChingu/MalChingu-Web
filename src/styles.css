@@ -1099,6 +1099,15 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 :root[data-compact] .page-header { padding: 20px 0 24px; }
 :root[data-compact] .guide-layout { display: flex; }
 :root[data-compact] .fab-translate { bottom: 112px; }
+/* The compact column leaves room on each side for the floating buttons (56px wide, 16px from the edge and from the
+   content), and they sit in the middle of that room rather than over the content: Translate and Notes on the right,
+   Text Size on the left. */
+:root[data-compact] .app { max-width: min(900px, calc(100vw / var(--zoom, 1) - 176px)); }
+:root[data-compact] .fab { right: max(16px, calc((100vw / var(--zoom, 1) - min(900px, calc(100vw / var(--zoom, 1) - 176px))) / 4 - 28px)); bottom: 40px; }
+:root[data-compact] .fab-translate { bottom: 112px; }
+:root[data-compact] .fab.fab-zoom { right: auto; left: max(16px, calc((100vw / var(--zoom, 1) - min(900px, calc(100vw / var(--zoom, 1) - 176px))) / 4 - 28px)); }
+.fab-zoom { display: flex; flex-direction: column; gap: 0; font-size: 0.62rem; font-weight: 700; line-height: 1; }
+.fab-zoom-value { font-variant-numeric: tabular-nums; }
 .fab-translate { bottom: calc(172px + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) { .fab-translate { bottom: 112px; } }
 @media (prefers-reduced-motion: reduce) { :root[data-compact] .tabs { transition: none; } }

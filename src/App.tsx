@@ -49,6 +49,20 @@ function FeedbackTab() {
   );
 }
 
+/** Zoomed in on a window too small for the sidebar (the compact layout): Text Size as a round button at the bottom
+ *  left, beside the page, so the size can change without opening ☰. */
+function ZoomFab() {
+  const [zoom, setZoom] = useZoom();
+  const next = nextZoom(zoom);
+  return (
+    <button type="button" className="fab fab-zoom" onClick={() => setZoom(next)}
+      aria-label={`Text Size ${zoom * 100}%. Change to ${next * 100}%`} title={`Text Size: change to ${next * 100}%`}>
+      <Icon name="textSize" size={20} />
+      <span className="fab-zoom-value">{zoom * 100}%</span>
+    </button>
+  );
+}
+
 function TextSize() {
   const [zoom, setZoom] = useZoom();
   const next = nextZoom(zoom);
@@ -142,6 +156,7 @@ export function App() {
           <Logo size={30} blink="hover" className="brand-logo" /> <span className="compact-brand">Korimal</span>
         </div>
       )}
+      {compact && <ZoomFab />}
       {drawer && <div className="drawer-backdrop" onMouseDown={() => setDrawer(false)} />}
       <nav className={`tabs glass ${drawer ? "open" : ""}`} aria-label="Sections" aria-hidden={compact && !drawer ? true : undefined}
         inert={compact && !drawer ? true : undefined}>

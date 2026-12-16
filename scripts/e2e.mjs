@@ -2316,6 +2316,38 @@ try {
     await context.close();
   }
 
+  // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button sits at the bottom left, and
+  // the guide's Translate and Notes buttons sit in the margin to the right of the content, not over it.
+  {
+    const context = await browser.newContext({ viewport: { width: 1512, height: 982 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    await context.addInitScript(() => localStorage.setItem("malchingu.zoom", "1.5"));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    const card = page.locator(".day-card").first();
+    await card.waitFor({ timeout: 10000 });
+    const zoomFab = page.locator(".fab-zoom");
+    const [cardBox, zoomBox, translateBox, notesBox] = [await card.boundingBox(), await zoomFab.boundingBox(),
+      await page.locator(".fab-translate").boundingBox(), await page.locator(".fab:not(.fab-translate):not(.fab-zoom)").first().boundingBox()];
+    check(zoomBox && zoomBox.x + zoomBox.width <= cardBox.x && zoomBox.y + zoomBox.height > 982 - 120
+      && (await zoomFab.innerText()).includes("150%"),
+      `zoomed laptop: a Text Size button (150%) at the bottom left, in the margin (${JSON.stringify(zoomBox)}, card at ${Math.round(cardBox.x)})`);
+    check(translateBox.x >= cardBox.x + cardBox.width && notesBox.x >= cardBox.x + cardBox.width,
+      `zoomed laptop: Translate and Notes sit in the right margin, not over the content (card ends ${Math.round(cardBox.x + cardBox.width)}, buttons at ${Math.round(translateBox.x)} and ${Math.round(notesBox.x)})`);
+    await page.screenshot({ path: "screenshots/zoomed-laptop-fabs.png" });
+    await zoomFab.click();
+    await page.waitForFunction(() => document.documentElement.style.zoom === "2");
+    check((await zoomFab.innerText()).includes("200%"), "zoomed laptop: the button moves to 200%");
+    await zoomFab.click();
+    await page.waitForFunction(() => !document.documentElement.style.zoom);
+    check(await page.locator(".fab-zoom").count() === 0 && await page.locator(".tab.text-size").isVisible()
+      && (await page.locator(".tab.text-size").innerText()).includes("100%"),
+      "back at 100%: the sidebar returns with Text Size at 100%, and the button goes");
+    await context.close();
+  }
+
   // The word pop-up on a whole example sentence shows the English its line already gives ("From the notes"), with no
   // Translate and nothing sent to the AI; one word of a sentence still offers Translate.
   {

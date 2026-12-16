@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 // Text size for big, sharp screens: the whole page at 100%, 150% or 200%. Remembered in this browser only, and
 // only used on screens wide enough for the sidebar (where its button is); phones always show the page at 100%.
@@ -71,8 +71,17 @@ export function useCompact(): boolean {
   );
 }
 
+const ZOOM_EVENT = "korimal:zoom";
+
+/** The chosen size and a way to change it. Every user (the sidebar's Text Size, the compact layout's button) follows
+ *  a change made by any of them. */
 export function useZoom(): [Zoom, (next: Zoom) => void] {
   const [zoom, setZoom] = useState<Zoom>(read);
+  useEffect(() => {
+    const changed = () => setZoom(read());
+    window.addEventListener(ZOOM_EVENT, changed);
+    return () => window.removeEventListener(ZOOM_EVENT, changed);
+  }, []);
   const update = (next: Zoom) => {
     try {
       if (next === 1) localStorage.removeItem(KEY);
@@ -82,6 +91,7 @@ export function useZoom(): [Zoom, (next: Zoom) => void] {
     }
     applyZoom(next);
     setZoom(next);
+    window.dispatchEvent(new Event(ZOOM_EVENT));
   };
   return [zoom, update];
 }
