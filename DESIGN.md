@@ -243,8 +243,13 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   split into Beginner and Upper Beginner, 중급 Intermediate, 고급 Advanced; phrases the dictionary doesn't grade are
   judged on the same scale). Claude gives one to each word it adds to My Words; words added before levels have none.
   Levels aren't shown on words; they choose the word of the day and filter flashcards.
+- **Built-in words:** 1,000 (421 Beginner, 279 Upper Beginner, 167 Intermediate, 133 Advanced), built from
+  `Tools/words/*.txt` in the iPhone repo by `wordgen`, one line per word ending in its level, and copied unchanged to
+  the web and Android. Every word in their example sentences has hint English (`hintWords.json`). Profile's About the
+  App shows no word counts.
 - **Word of the Day by level:** everyone at a level gets the same built-in word each day, from that level's words.
-  A level with fewer than 365 words also uses the level directly below it, never further (shared rule `levelPool`).
+  A level with fewer than 365 words also uses the level directly below it, never further (shared rule `levelPool`):
+  Beginner 421, Upper Beginner 700, Intermediate 446, Advanced 300.
   The learner's level is worked out from known words, as in Stats. A quiz already saved for today keeps its word, so
   moving up a level mid-day doesn't change it. Reminders and widgets use the same word (a widget set to a word type
   picks that type from the level's words).

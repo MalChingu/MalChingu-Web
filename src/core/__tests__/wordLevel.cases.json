@@ -10,99 +10,99 @@
   "counts": {
     "beginner": 421,
     "upperBeginner": 279,
-    "intermediate": 37,
-    "advanced": 4
+    "intermediate": 167,
+    "advanced": 133
   },
   "pools": {
     "beginner": 421,
     "upperBeginner": 700,
-    "intermediate": 316,
-    "advanced": 41
+    "intermediate": 446,
+    "advanced": 300
   },
   "days": [
     {
       "day": "2026-12-14",
       "beginner": "b-피자",
       "upperBeginner": "b-시작하다",
-      "intermediate": "b-뜻",
-      "advanced": "b-꿈꾸다"
+      "intermediate": "b-제대로",
+      "advanced": "b-엄하다"
     },
     {
       "day": "2027-01-01",
       "beginner": "b-잘 자요",
       "upperBeginner": "b-들어가다",
-      "intermediate": "b-창문",
-      "advanced": "b-얕다"
+      "intermediate": "b-이해하다",
+      "advanced": "b-책임"
     },
     {
       "day": "2027-02-05",
       "beginner": "b-서다",
       "upperBeginner": "b-약하다",
-      "intermediate": "b-헬스장",
-      "advanced": "b-발음하다"
+      "intermediate": "b-힘내세요",
+      "advanced": "b-지구"
     },
     {
       "day": "2027-03-29",
       "beginner": "b-감사합니다",
       "upperBeginner": "b-다리",
-      "intermediate": "b-반",
-      "advanced": "b-수고하셨습니다"
+      "intermediate": "b-잡다",
+      "advanced": "b-솔직히"
     },
     {
       "day": "2027-06-06",
       "beginner": "b-맵다",
       "upperBeginner": "b-나무",
-      "intermediate": "b-배고프다",
-      "advanced": "b-수고하셨습니다"
+      "intermediate": "b-나서다",
+      "advanced": "b-겨누다"
     },
     {
       "day": "2027-08-31",
       "beginner": "b-피곤하다",
       "upperBeginner": "b-편의점",
-      "intermediate": "b-전혀",
-      "advanced": "b-개발자"
+      "intermediate": "b-공기",
+      "advanced": "b-홀로"
     },
     {
       "day": "2027-12-12",
       "beginner": "b-수박",
       "upperBeginner": "b-지나가다",
-      "intermediate": "b-똑똑하다",
-      "advanced": "b-쓰다듬다"
+      "intermediate": "b-한국어",
+      "advanced": "b-단번에"
     },
     {
       "day": "2028-04-10",
       "beginner": "b-고맙다",
       "upperBeginner": "b-오랜만이에요",
-      "intermediate": "b-소식",
-      "advanced": "b-얕다"
+      "intermediate": "b-랑 / 이랑",
+      "advanced": "b-다스리다"
     },
     {
       "day": "2028-08-25",
       "beginner": "b-피아노",
       "upperBeginner": "b-위험하다",
-      "intermediate": "b-꿈꾸다",
-      "advanced": "b-잘 부탁드립니다"
+      "intermediate": "b-공연",
+      "advanced": "b-엄청"
     },
     {
       "day": "2029-01-26",
       "beginner": "b-웃다",
       "upperBeginner": "b-섬",
-      "intermediate": "b-새롭다",
-      "advanced": "b-검색하다"
+      "intermediate": "b-이메일",
+      "advanced": "b-공간"
     },
     {
       "day": "2029-07-16",
       "beginner": "b-미안해요",
       "upperBeginner": "b-저녁",
-      "intermediate": "b-절대",
-      "advanced": "b-덜"
+      "intermediate": "b-망하다",
+      "advanced": "b-코트"
     },
     {
       "day": "2030-01-20",
       "beginner": "b-밖",
       "upperBeginner": "b-바다",
-      "intermediate": "b-실수",
-      "advanced": "b-맛보다"
+      "intermediate": "b-이사하다",
+      "advanced": "b-진실"
     }
   ],
   "pinned": [
@@ -124,7 +124,7 @@
         "day": "2026-12-15",
         "word_id": "b-가다"
       },
-      "expect": "b-유용하다"
+      "expect": "b-멍청하다"
     },
     {
       "note": "a saved word that isn't built in doesn't count",
@@ -141,7 +141,7 @@
       "day": "2026-12-16",
       "level": "intermediate",
       "saved": null,
-      "expect": "b-어땠어요"
+      "expect": "b-꽤"
     }
   ]
 }

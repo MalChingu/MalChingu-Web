@@ -10,9 +10,9 @@ export interface EnglishForms { past: string[]; present: string[] }
 
 /** Irregular past tenses (and the common alternatives). */
 const IRREGULAR: Record<string, string[]> = {
-  be: ["was", "were"], become: ["became"], begin: ["began"], bend: ["bent"], bite: ["bit"], blow: ["blew"],
+  be: ["was", "were"], bear: ["bore"], become: ["became"], begin: ["began"], bend: ["bent"], bite: ["bit"], blow: ["blew"],
   break: ["broke"], bring: ["brought"], build: ["built"], buy: ["bought"], catch: ["caught"], choose: ["chose"],
-  come: ["came"], cost: ["cost"], cut: ["cut"], dig: ["dug"], do: ["did"], draw: ["drew"], drink: ["drank"],
+  come: ["came"], control: ["controlled"], cost: ["cost"], cut: ["cut"], dig: ["dug"], do: ["did"], draw: ["drew"], drink: ["drank"],
   drive: ["drove"], eat: ["ate"], fall: ["fell"], feed: ["fed"], feel: ["felt"], fight: ["fought"], find: ["found"],
   fly: ["flew"], forget: ["forgot"], forgive: ["forgave"], freeze: ["froze"], get: ["got"], give: ["gave"], go: ["went"],
   grow: ["grew"], hang: ["hung", "hanged"], have: ["had"], hear: ["heard"], hide: ["hid"], hit: ["hit"], hold: ["held"],
@@ -22,7 +22,7 @@ const IRREGULAR: Record<string, string[]> = {
   ride: ["rode"], ring: ["rang"], rise: ["rose"], run: ["ran"], say: ["said"], see: ["saw"], sell: ["sold"],
   send: ["sent"], set: ["set"], shake: ["shook"], shoot: ["shot"], show: ["showed"], shut: ["shut"], sing: ["sang"],
   sit: ["sat"], sleep: ["slept"], speak: ["spoke"], spend: ["spent"], stand: ["stood"], steal: ["stole"],
-  stick: ["stuck"], swim: ["swam"], take: ["took"], teach: ["taught"], tear: ["tore"], tell: ["told"],
+  stick: ["stuck"], sweep: ["swept"], swim: ["swam"], swing: ["swung"], take: ["took"], teach: ["taught"], tear: ["tore"], tell: ["told"],
   think: ["thought"], throw: ["threw"], understand: ["understood"], wake: ["woke"], wear: ["wore"], win: ["won"],
   write: ["wrote"],
 };
