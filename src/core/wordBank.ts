@@ -1,14 +1,14 @@
 import type { CustomWordRow, Word } from "./models";
 import raw from "./words.json";
 
-/** The 741 built-in words, identical to the Swift app's words.json. */
+/** The 741 built-in words (each with its level), identical to the Swift and Android apps' words.json. */
 export const BUILT_IN: Word[] = raw as Word[];
 const byID = new Map(BUILT_IN.map((w) => [w.id, w]));
 export const builtInWord = (id: string) => byID.get(id) ?? null;
 
 export const customToWord = (row: CustomWordRow): Word => ({
   id: row.id.toLowerCase(), hangul: row.hangul, romanization: row.romanization, meanings: row.meanings,
-  pos: row.pos, examples: row.examples ?? [], tenses: row.tenses,
+  pos: row.pos, examples: row.examples ?? [], tenses: row.tenses, level: row.level ?? null,
 });
 
 /** The learner's own words, oldest first. */

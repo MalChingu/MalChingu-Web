@@ -1,7 +1,7 @@
 import { DEFAULT_AVATAR, isAvatarPreset, isPhotoAvatar } from "../core/avatars";
 import type { CardForm } from "../core/englishForms";
 import { readChallengeSettings, writeChallengeSettings, type ChallengeSettings } from "../core/challengeSettings";
-import type { DisplayMode, PartOfSpeech } from "../core/models";
+import { LEVELS, type DisplayMode, type Level, type PartOfSpeech } from "../core/models";
 
 /** Your row of `profiles`: every setting is its own column (typed and checked by the database), shared with the
  *  iPhone/iPad and Android apps, which also use the notification and widget columns. */
@@ -14,6 +14,7 @@ export interface ProfileRow {
   deck_size?: number;
   flashcard_source?: string;
   flashcard_types?: string[];
+  flashcard_levels?: string[];
   flashcard_forms?: string[];
   flashcard_seconds?: number;
   flashcard_hints?: boolean;
@@ -46,6 +47,8 @@ export interface Settings {
   flashcardSource: FlashcardSource;
   /** Parts of speech for flashcards; empty means all. */
   flashcardTypes: PartOfSpeech[];
+  /** Word levels for flashcards; empty means all (My Words without a level only show then). */
+  flashcardLevels: Level[];
   /** The forms cards show: at least one. */
   flashcardForms: CardForm[];
   /** Seconds per card; 0 is no timer. */
@@ -70,6 +73,7 @@ export function readSettings(row: ProfileRow): Settings {
     deckSize: typeof row.deck_size === "number" ? row.deck_size : 10,
     flashcardSource: (["builtIn", "mine", "mix"] as const).find((s) => s === row.flashcard_source) ?? "builtIn",
     flashcardTypes: POS.filter((p) => (row.flashcard_types ?? []).includes(p)),
+    flashcardLevels: LEVELS.filter((l) => (row.flashcard_levels ?? []).includes(l)),
     flashcardForms: forms.length ? forms : ["dictionary"],
     flashcardSeconds: [10, 20, 30].includes(row.flashcard_seconds as number) ? (row.flashcard_seconds as number) : 0,
     flashcardHints: row.flashcard_hints !== false,
@@ -86,6 +90,7 @@ export function settingsPatch(change: Partial<Settings>): ProfileRow {
   if (change.deckSize !== undefined) patch.deck_size = change.deckSize;
   if (change.flashcardSource !== undefined) patch.flashcard_source = change.flashcardSource;
   if (change.flashcardTypes !== undefined) patch.flashcard_types = change.flashcardTypes;
+  if (change.flashcardLevels !== undefined) patch.flashcard_levels = change.flashcardLevels;
   if (change.flashcardForms !== undefined) patch.flashcard_forms = change.flashcardForms;
   if (change.flashcardSeconds !== undefined) patch.flashcard_seconds = change.flashcardSeconds;
   if (change.flashcardHints !== undefined) patch.flashcard_hints = change.flashcardHints;

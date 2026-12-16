@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { displayMeanings, isCorrectAnswer } from "../core/answerChecker";
-import { PARTS_OF_SPEECH, posPlural, type PartOfSpeech, type Word } from "../core/models";
+import { LEVELS, PARTS_OF_SPEECH, posPlural, type Level, type PartOfSpeech, type Word } from "../core/models";
+import { levelLabel } from "../core/progress";
 import { buildDeck } from "../core/progress";
 import { BUILT_IN } from "../core/wordBank";
 import { Icon } from "../components/Icon";
@@ -44,14 +45,21 @@ const FORM_LABEL: Record<CardForm, string> = { dictionary: "Dictionary", past: "
 /** The round setup. Every choice is saved with the account, so the next round (and the iPhone/iPad app) starts the same way. */
 function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWords: () => void }) {
   const store = useStore();
-  const { flashcardSource: source, flashcardTypes: types, flashcardForms: forms, flashcardSeconds: seconds, deckSize } = store.settings;
+  const { flashcardSource: source, flashcardTypes: types, flashcardLevels: levels, flashcardForms: forms, flashcardSeconds: seconds, deckSize } = store.settings;
   const mine = store.allWords.slice(BUILT_IN.length);
   const words = source === "builtIn" ? BUILT_IN : source === "mine" ? mine : store.allWords;
   // Past and Present only use verbs and adjectives with their tenses.
-  const pool = (types.length ? words.filter((w) => types.includes(w.pos)) : words).filter((w) => formsFor(w, forms).length > 0);
+  // A picked level leaves out My Words that have none.
+  const pool = (types.length ? words.filter((w) => types.includes(w.pos)) : words)
+    .filter((w) => !levels.length || (w.level != null && levels.includes(w.level)))
+    .filter((w) => formsFor(w, forms).length > 0);
 
   const toggle = (pos: PartOfSpeech) =>
     store.updateSettings({ flashcardTypes: types.includes(pos) ? types.filter((p) => p !== pos) : [...types, pos] });
+  const toggleLevel = (level: Level) => {
+    const next = levels.includes(level) ? levels.filter((l) => l !== level) : [...levels, level];
+    store.updateSettings({ flashcardLevels: LEVELS.filter((l) => next.includes(l)) });
+  };
   // At least one form stays on.
   const toggleForm = (form: CardForm) => {
     const next = forms.includes(form) ? forms.filter((f) => f !== form) : [...forms, form];
@@ -80,6 +88,15 @@ function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWord
                 onClick={() => toggle(pos)}>{posPlural(pos)}</button>
             ))}
           </div>
+          <div className="small muted">Word Level</div>
+          <div className="chips" role="group" aria-label="Word Level">
+            <button type="button" className={`chip ${levels.length === 0 ? "on" : ""}`} aria-pressed={levels.length === 0}
+              onClick={() => store.updateSettings({ flashcardLevels: [] })}>All</button>
+            {LEVELS.map((level) => (
+              <button key={level} type="button" className={`chip ${levels.includes(level) ? "on" : ""}`} aria-pressed={levels.includes(level)}
+                onClick={() => toggleLevel(level)}>{levelLabel[level]}</button>
+            ))}
+          </div>
           <div className="small muted">Forms</div>
           <div className="chips" role="group" aria-label="Forms">
             {(["dictionary", "past", "present"] as CardForm[]).map((f) => (
@@ -98,7 +115,7 @@ function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWord
               onMinus={() => store.updateSettings({ deckSize: deckSize - 5 })} onPlus={() => store.updateSettings({ deckSize: deckSize + 5 })} />
           </div>
           {pool.length === 0 && (
-            <p className="small muted">{source === "mine"
+            <p className="small muted">{source === "mine" && mine.length === 0
               ? "You haven't added any words yet. Ask Claude to add them; My Words explains how."
               : "No words match these filters."}</p>
           )}

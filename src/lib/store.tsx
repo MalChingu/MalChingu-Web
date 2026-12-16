@@ -9,7 +9,7 @@ import { activeCustomWords, BUILT_IN, builtInWord } from "../core/wordBank";
 import { challengeNeedsMe, challengePlayers, friendLabel, isValidUsername, looksLikeEmail, namesLine, normalizeUsername, pickDuelWords,
   shortLabel,
   type BlockRow, type ChallengeRow, type DuelAnswer, type FriendStatsRow, type FriendRow, type ReportReason, type UserSearchRow } from "../core/friends";
-import { dayString, wordOfDay } from "../core/wordOfDay";
+import { dayString, wordOfTheDay as pickWordOfTheDay } from "../core/wordOfDay";
 import { readPlan, type Plan } from "../core/plan";
 import { readChallengeSettings } from "../core/challengeSettings";
 import { readSubscription, type Interval, type Subscription } from "./subscription";
@@ -409,8 +409,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const stats = useMemo(() => computeStats(data.progress, data.studyDays, today), [data.progress, data.studyDays, today]);
   const level = useMemo(() => estimateLevel(data.progress), [data.progress]);
 
-  // The same built-in word for everyone each day.
-  const wordOfTheDay = useMemo(() => wordOfDay(today, BUILT_IN), [today]);
+  // The same built-in word each day for everyone at your level. A quiz already saved today keeps its word, so moving
+  // up a level mid-day doesn't change it.
+  const wordOfTheDay = useMemo(() => pickWordOfTheDay(today, BUILT_IN, level, data.dailyQuiz), [today, level, data.dailyQuiz]);
 
   // Today's quiz comes from the shared daily_quiz row, so it matches the app.
   const quiz = useMemo<QuizSession | null>(() => {
