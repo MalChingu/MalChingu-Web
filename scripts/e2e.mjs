@@ -523,11 +523,15 @@ try {
           await page.getByRole("button", { name: "Submit answer" }).click();
         }
         await page.getByRole("button", { name: i === total - 1 ? "Finish round" : "Next card" }).click();
-        if (i === 0) {
-          // Moving on: a copy of the card swipes off and tucks behind the deck, then it's gone.
-          check(await page.locator(".deck-ghosts .flashcard.leaving").count() === 1, `${label}: moving on sends the card to the back of the deck`);
+        if (i < 2 && i < total - 1) {
+          // Moving on: a copy of the card swipes off and tucks behind the deck, then it's gone. Every card, not just the
+          // first (later ones have risen into place, and their copy must not rise again).
+          const ghost = page.locator(".deck-ghosts .flashcard.leaving");
+          const animation = await ghost.evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
+          check(animation.length === 1 && animation[0] === "card-to-back",
+            `${label}: card ${i + 1} goes to the back of the deck (${animation})`);
           await page.waitForTimeout(150);
-          await page.screenshot({ path: `screenshots/flashcard-moving-${label}.png` });
+          if (i === 0) await page.screenshot({ path: `screenshots/flashcard-moving-${label}.png` });
           await page.locator(".deck-ghosts .flashcard").waitFor({ state: "detached", timeout: 3000 });
           check(await page.locator(".flashcard.arriving").count() === 1, `${label}: the next card rises from the deck`);
         }

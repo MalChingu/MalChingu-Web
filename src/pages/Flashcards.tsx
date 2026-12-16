@@ -240,6 +240,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
     const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (card && ghosts.current && !reduce && !last) {
       const ghost = card.cloneNode(true) as HTMLElement;
+      // The card in front rose into place ("arriving"): without that, its copy would rise again instead of leaving.
+      ghost.classList.remove("arriving");
       ghost.classList.add("leaving", side);
       ghost.setAttribute("aria-hidden", "true");
       ghost.setAttribute("inert", "");
