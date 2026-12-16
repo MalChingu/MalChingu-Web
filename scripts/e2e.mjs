@@ -2352,7 +2352,7 @@ try {
     await context.close();
   }
 
-  // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass) sits at
+  // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass with Tt) sits at
   // the bottom left. The floating buttons are the size of the page's back button (40px, zoomed) and sit in the middle of the space
   // between the content and the window's edge. Notes and Translate open and close their panels, a click elsewhere
   // closes them (not a note with unsaved text), and Saved Translations opens the Notes panel on Translations.
@@ -2391,7 +2391,7 @@ try {
       return { text: b.innerText.trim(), off: i ? Math.max(Math.abs(i.x + i.width / 2 - r.x - r.width / 2), Math.abs(i.y + i.height / 2 - r.y - r.height / 2)) : 99 };
     });
     check(glass.text === "" && glass.off < 1 && (await zoomFab.getAttribute("aria-label")).includes("150%"),
-      `the Text Size button shows only its magnifying glass, centred (${JSON.stringify(glass)})`);
+      `the Text Size button shows only its magnifying glass with Tt, centred (${JSON.stringify(glass)})`);
     await page.screenshot({ path: "screenshots/zoomed-laptop-fabs.png" });
 
     const notes = page.getByRole("dialog", { name: "Notes" });
