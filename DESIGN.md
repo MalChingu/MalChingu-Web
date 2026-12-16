@@ -245,8 +245,11 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Levels aren't shown on words; they choose the word of the day and filter flashcards.
 - **Built-in words:** 1,000 (421 Beginner, 279 Upper Beginner, 167 Intermediate, 133 Advanced), built from
   `Tools/words/*.txt` in the iPhone repo by `wordgen`, one line per word ending in its level, and copied unchanged to
-  the web and Android. Every word in their example sentences has hint English (`hintWords.json`). Profile's About the
-  App shows no word counts.
+  the web and Android. Every word in their example sentences has hint English (`hintWords.json`).
+- **Profile's About the App:** the logo, Korimal, then the version and "© <current year> RezPoint Inc." (RezPoint Inc.
+  an accent link to its site). On the web from 700 px they share one line, the version at the left and the copyright
+  at the right; on a phone (the web under 700 px, iPhone, Android) each has its own centred line, version first. No
+  word counts, and no Credits card.
 - **Word of the Day by level:** everyone at a level gets the same built-in word each day, from that level's words.
   A level with fewer than 365 words also uses the level directly below it, never further (shared rule `levelPool`):
   Beginner 421, Upper Beginner 700, Intermediate 446, Advanced 300.

@@ -130,15 +130,12 @@ export function Profile() {
           <div className="about-app">
             <Logo size={80} blink="hover" className="about-logo" />
             <div className="about-name">Korimal</div>
-            <div className="small muted">Version {__APP_VERSION__}</div>
-          </div>
-        </Card>
-
-        <Card>
-          <SectionTitle>Credits</SectionTitle>
-          <div className="row toggle-row">
-            <span>Design &amp; Development</span>
-            <a className="accent strong" href={LINKS.rezpoint} target="_blank" rel="noopener noreferrer">RezPoint Inc.</a>
+            {/* One line, spread apart, on wider screens; stacked on a phone. */}
+            <div className="about-meta small muted">
+              <span>Version {__APP_VERSION__}</span>
+              <span>© {new Date().getFullYear()}{" "}
+                <a className="accent strong" href={LINKS.rezpoint} target="_blank" rel="noopener noreferrer">RezPoint Inc.</a></span>
+            </div>
           </div>
         </Card>
 
