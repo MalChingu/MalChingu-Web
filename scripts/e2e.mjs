@@ -2364,14 +2364,14 @@ try {
     const [menu, fab] = [await page.getByRole("button", { name: "Guide Options" }).boundingBox(),
       await page.getByRole("button", { name: "Open Notes" }).boundingBox()];
     const mid = (b) => Math.round(b.x + b.width / 2);
-    check(Math.abs(mid(menu) - mid(fab)) <= 1 && Math.abs(menu.width - fab.width) < 1,
-      `2K screen: the Notes button is the ⋯ button's size, right under it (⋯ ${mid(menu)}, Notes ${mid(fab)})`);
+    check(Math.abs(mid(menu) - mid(fab)) <= 1 && Math.abs(fab.width - 48) < 1,
+      `2K screen: the Notes button (48px) sits right under the ⋯ button (⋯ ${mid(menu)}, Notes ${mid(fab)})`);
     await page.screenshot({ path: "screenshots/wide-2k-fab.png" });
     await context.close();
   }
 
   // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass with +) sits at
-  // the bottom left. The floating buttons are the size of the page's back button (40px, zoomed) and sit in the middle of the space
+  // the bottom left. The floating buttons are a little bigger than the page's back button (48px against 40px, zoomed) and sit in the middle of the space
   // between the content and the window's edge. Notes and Translate open and close their panels, a click elsewhere
   // closes them (not a note with unsaved text), and Saved Translations opens the Notes panel on Translations.
   {
@@ -2397,13 +2397,13 @@ try {
       const left = (app.x + 28 * zoom) / 2;
       const middle = (b) => Math.round(b.x + b.width / 2);
       return {
-        sized: [z, t, n].every((b) => Math.abs(b.width - back.width) < 1 && Math.abs(b.height - back.height) < 1 && Math.abs(b.width - 40 * zoom) < 1),
+        sized: [z, t, n].every((b) => Math.abs(b.width - back.width * 1.2) < 1 && Math.abs(b.height - 48 * zoom) < 1 && Math.abs(b.width - 48 * zoom) < 1),
         centred: Math.abs(middle(t) - right) <= 2 && Math.abs(middle(n) - right) <= 2 && Math.abs(middle(z) - left) <= 2,
         at: { right: Math.round(right), left: Math.round(left), translate: middle(t), notes: middle(n), zoom: middle(z), size: Math.round(n.width) },
       };
     };
     let at = await placed(1.5);
-    check(at.sized && at.centred, `zoomed laptop at 150%: the buttons match the back button (60×60) and are centred in the space beside the content (${JSON.stringify(at.at)})`);
+    check(at.sized && at.centred, `zoomed laptop at 150%: the buttons are 72×72 (the back button is 60) and centred in the space beside the content (${JSON.stringify(at.at)})`);
     const glass = await zoomFab.evaluate((b) => {
       const r = b.getBoundingClientRect(), i = b.querySelector("svg")?.getBoundingClientRect();
       return { text: b.innerText.trim(), off: i ? Math.max(Math.abs(i.x + i.width / 2 - r.x - r.width / 2), Math.abs(i.y + i.height / 2 - r.y - r.height / 2)) : 99 };
@@ -2453,7 +2453,7 @@ try {
     await page.waitForFunction(() => document.documentElement.style.zoom === "2");
     at = await placed(2);
     check(at.sized && at.centred && (await zoomFab.getAttribute("aria-label")).includes("200%"),
-      `at 200%: 80×80 like the back button, and centred beside the content (${JSON.stringify(at.at)})`);
+      `at 200%: 96×96 (the back button is 80), and centred beside the content (${JSON.stringify(at.at)})`);
     await page.screenshot({ path: "screenshots/zoomed-laptop-fabs-200.png" });
     await zoomFab.click();
     await page.waitForFunction(() => !document.documentElement.style.zoom);
