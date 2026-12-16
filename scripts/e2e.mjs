@@ -2352,6 +2352,24 @@ try {
     await context.close();
   }
 
+  // A 2K screen (2560 wide): the Notes button lines up under the guide's ⋯ button, at the content's right edge.
+  {
+    const context = await browser.newContext({ viewport: { width: 2560, height: 1440 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    await page.locator(".day-card").first().waitFor({ timeout: 10000 });
+    const [menu, fab] = [await page.getByRole("button", { name: "Guide Options" }).boundingBox(),
+      await page.getByRole("button", { name: "Open Notes" }).boundingBox()];
+    const mid = (b) => Math.round(b.x + b.width / 2);
+    check(Math.abs(mid(menu) - mid(fab)) <= 1 && Math.abs(menu.width - fab.width) < 1,
+      `2K screen: the Notes button is the ⋯ button's size, right under it (⋯ ${mid(menu)}, Notes ${mid(fab)})`);
+    await page.screenshot({ path: "screenshots/wide-2k-fab.png" });
+    await context.close();
+  }
+
   // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass with +) sits at
   // the bottom left. The floating buttons are the size of the page's back button (40px, zoomed) and sit in the middle of the space
   // between the content and the window's edge. Notes and Translate open and close their panels, a click elsewhere

@@ -131,7 +131,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   middle of the space between the content and the window's edge: Text Size on the left, a guide's Translate and Notes
   on the right, never over the content.
 - **Floating buttons (web):** the size of a page's back and ⋯ buttons (40 px, with a 20 px icon), growing with the
-  Text Size like them. Notes and Translate
+  Text Size like them. On wide screens with the sidebar they sit under the page's ⋯ button, lined up with the
+  content's right edge. Notes and Translate
   open their panel and close it when pressed again; a click anywhere else on the page closes it too, except a new or
   edited note with unsaved text, which only ✕, the Notes button, Esc or ✓ closes. Translate's Saved Translations
   closes Translate and opens the Notes panel on Translations (iPhone and iPad: the guide's Notes sheet on
