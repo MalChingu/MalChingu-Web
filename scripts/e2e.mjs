@@ -876,6 +876,29 @@ try {
     const aboutText = await about.innerText();
     check(aboutText.includes("Korimal") && !aboutText.includes("Built-In Words") && !aboutText.includes("My Words"),
       `About the App shows no word counts (${JSON.stringify(aboutText)})`);
+    // The version and "© year RezPoint Inc." (a link to RezPoint's site) end the card; there's no Credits card.
+    const year = new Date().getFullYear();
+    const rezpoint = about.getByRole("link", { name: "RezPoint Inc." });
+    check(aboutText.includes(`© ${year} RezPoint Inc.`) && await rezpoint.getAttribute("href") === "https://rezpoint.xyz/"
+      && await page.getByText("Credits", { exact: true }).count() === 0 && await page.getByText("Design & Development").count() === 0,
+      `About the App ends with © ${year} RezPoint Inc., linked, and there's no Credits card`);
+    const meta = async () => about.evaluate((card) => {
+      const [version, copyright] = [...card.querySelectorAll(".about-meta > span")].map((e) => e.getBoundingClientRect());
+      const box = card.getBoundingClientRect();
+      const centre = (r) => Math.round(r.left + r.width / 2 - (box.left + box.width / 2));
+      return { below: copyright.top >= version.bottom, sameLine: Math.abs(version.top - copyright.top) < 2,
+        offsets: [centre(version), centre(copyright)], left: Math.round(version.left - box.left), right: Math.round(box.right - copyright.right) };
+    });
+    const phone = await meta();
+    check(phone.below && phone.offsets.every((o) => Math.abs(o) <= 2), `phone: the copyright sits under the version, both centred (${JSON.stringify(phone)})`);
+    await about.screenshot({ path: "screenshots/about-phone.png" });
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.waitForTimeout(300);
+    const wide = await meta();
+    check(wide.sameLine && wide.left < 40 && wide.right < 40,
+      `wide: the version and copyright share a line, at the card's left and right (${JSON.stringify(wide)})`);
+    await about.screenshot({ path: "screenshots/about-wide.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("radio", { name: "Settings", exact: true }).click({ timeout: 15000 });
     await page.getByText("Word of the Day", { exact: true }).waitFor();
     check(await page.getByText("Appearance", { exact: true }).count() === 0, "Profile → Settings has no Appearance setting");
