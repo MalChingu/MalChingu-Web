@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { displayLabel, type DisplayMode } from "../core/models";
 import { ACHIEVEMENTS, shownTitle } from "../core/achievements";
 import { levelLabel } from "../core/progress";
-import { BUILT_IN } from "../core/wordBank";
 import { Icon } from "../components/Icon";
 import { BlockedSheet, FriendPage, FriendsCard } from "../components/Friends";
 import { AvatarImage, AvatarPicker } from "../components/Avatar";
@@ -133,8 +132,6 @@ export function Profile() {
             <div className="about-name">Korimal</div>
             <div className="small muted">Version {__APP_VERSION__}</div>
           </div>
-          <div className="row toggle-row"><span>Built-In Words</span><span className="muted">{BUILT_IN.length}</span></div>
-          <div className="row toggle-row"><span>My Words</span><span className="muted">{store.myWords.length}</span></div>
         </Card>
 
         <Card>

@@ -871,6 +871,11 @@ try {
       `a dark device still gets the light look (${JSON.stringify(today)})`);
     await page.screenshot({ path: "screenshots/today-on-dark-device.png" });
     await page.goto("http://localhost:4173/#profile");
+    const about = page.locator(".card", { has: page.getByText("About the App", { exact: true }) });
+    await about.waitFor({ timeout: 15000 });
+    const aboutText = await about.innerText();
+    check(aboutText.includes("Korimal") && !aboutText.includes("Built-In Words") && !aboutText.includes("My Words"),
+      `About the App shows no word counts (${JSON.stringify(aboutText)})`);
     await page.getByRole("radio", { name: "Settings", exact: true }).click({ timeout: 15000 });
     await page.getByText("Word of the Day", { exact: true }).waitFor();
     check(await page.getByText("Appearance", { exact: true }).count() === 0, "Profile → Settings has no Appearance setting");

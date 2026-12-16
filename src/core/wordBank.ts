@@ -1,7 +1,7 @@
 import type { CustomWordRow, Word } from "./models";
 import raw from "./words.json";
 
-/** The 741 built-in words (each with its level), identical to the Swift and Android apps' words.json. */
+/** The 1,000 built-in words (each with its level), identical to the Swift and Android apps' words.json. */
 export const BUILT_IN: Word[] = raw as Word[];
 const byID = new Map(BUILT_IN.map((w) => [w.id, w]));
 export const builtInWord = (id: string) => byID.get(id) ?? null;
