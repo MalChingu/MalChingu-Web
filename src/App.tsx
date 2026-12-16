@@ -57,7 +57,7 @@ function ZoomFab() {
   return (
     <button type="button" className="fab fab-zoom" onClick={() => setZoom(next)}
       aria-label={`Text Size ${zoom * 100}%. Change to ${next * 100}%`} title={`Text Size: change to ${next * 100}%`}>
-      <Icon name="zoomText" size={24} strokeWidth={1.8} />
+      <Icon name="zoomIn" size={24} strokeWidth={2.2} />
     </button>
   );
 }
