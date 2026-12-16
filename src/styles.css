@@ -750,10 +750,9 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .about-app { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0 12px; }
 .about-logo { width: 80px; height: 80px; border-radius: 18px; margin-bottom: 4px; }
 .about-name { font-size: 1.35rem; font-weight: 700; }
-/* The version and "© year RezPoint Inc.": stacked and centred on a phone, one line spaced evenly on wider screens (the
-   same gap at each end as between them). RezPoint Inc. links to its site in the same muted text, underlined on hover. */
+/* The version, then "© year RezPoint Inc." on its own line, centred. RezPoint Inc. links to its site in the same muted
+   text, underlined on hover. */
 .about-meta { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-@media (min-width: 700px) { .about-meta { flex-direction: row; justify-content: space-evenly; align-self: stretch; gap: 0; } }
 .about-meta a { color: inherit; font-weight: inherit; text-decoration: none; }
 .about-meta a:hover, .about-meta a:focus-visible { text-decoration: underline; }
 .doc-link { color: inherit; text-decoration: none; }
