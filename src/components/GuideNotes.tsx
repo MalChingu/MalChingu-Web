@@ -526,7 +526,7 @@ function CheckRow({ items, index, pick, setPick }: {
           const state = !done ? "" : c.right ? "right" : pick === i ? "wrong" : "faded";
           return (
             <div key={i} className={`check-choice ${state}`}>
-              <button type="button" className="check-pick" disabled={done} aria-pressed={pick === i} onClick={() => setPick(i)}>
+              <button type="button" className="check-pick" disabled={done} aria-pressed={pick === i} data-menu-text={c.text} onClick={() => setPick(i)}>
                 {state === "right" && <Icon name="checkCircle" size={18} className="check-mark" />}
                 {state === "wrong" && <Icon name="xCircle" size={18} className="check-mark" />}
                 <span className="grow"><KoreanText text={c.text} /></span>

@@ -2477,6 +2477,67 @@ try {
         check(await score(0) === "1 / 10 correct", `Part 1's score counts the right pick (${await score(0)})`);
         db.practice_attempts = db.practice_attempts.filter((x) => x.item_key !== "1.3");
 
+        // Right-click, as in the day's other sections: Copy and Translate what's selected, or the whole chip under the
+        // pointer (a button's text can't be selected), answered or not. The writing box keeps the browser's own menu.
+        const menu = page.locator(".note-menu");
+        const menuItem = (name) => menu.getByRole("menuitem", { name });
+        const words = row(0, 4).locator(".check-text");
+        // Waits first: scrolling to it, or a sheet still closing, would close the menu.
+        // Translate opens, then its box is filled in a moment later.
+        const filled = async (box, text) => {
+          await box.waitFor({ timeout: 5000 });
+          for (let i = 0; i < 40 && await box.inputValue() !== text; i++) await page.waitForTimeout(50);
+          return await box.inputValue() === text;
+        };
+        const rightClick = async (target, options = {}) => {
+          await target.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(250);
+          await target.click({ button: "right", force: true, ...options });
+        };
+        await rightClick(words);
+        check(await menuItem("Add Note to Practice").count() === 1 && await menuItem("Translate").isDisabled(),
+          "right-click in Practice opens the menu; with nothing selected, Translate waits");
+        await page.keyboard.press("Escape");
+        await words.dblclick({ position: { x: 8, y: 8 } });
+        const picked = await page.evaluate(() => window.getSelection().toString().trim());
+        await rightClick(words, { position: { x: 8, y: 8 } });
+        check(picked.length > 0 && await menuItem("Translate").isEnabled(), `a prompt's words can be selected and translated (${picked})`);
+        await page.keyboard.press("Escape");
+        await page.evaluate(() => window.getSelection().removeAllRanges());
+        for (const [name, target] of [["an unanswered chip", row(0, 4).locator(".practice-chip").first()],
+          ["an answered chip", row(0, 1).locator(".practice-chip.right")], ["a tile", row(2, 0).locator(".practice-chip").first()]]) {
+          const text = await target.innerText();
+          await rightClick(target);
+          await menuItem("Translate").click({ timeout: 3000 });
+          const box = page.locator(".translate-card textarea");
+          check(await filled(box, text), `right-click → Translate on ${name} translates it (${await box.inputValue()})`);
+          await page.keyboard.press("Escape");
+          await box.waitFor({ state: "detached" });
+        }
+        check(!attempt("1.5") && !attempt("3.1"), "right-clicking a chip doesn't answer the item");
+        check(await page.evaluate(() => {
+          const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+          document.querySelector(".practice-free").dispatchEvent(e);
+          return !e.defaultPrevented;
+        }) && await menu.count() === 0, "the writing box keeps the browser's own menu (Paste, spelling)");
+        // Add Note to Practice: a new note tagged with the day and Practice.
+        await rightClick(words);
+        await menuItem("Add Note to Practice").click();
+        const note = page.getByRole("dialog", { name: "New Note" });
+        await note.waitFor({ timeout: 5000 });
+        await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Note", null, { timeout: 5000 });
+        await page.keyboard.type("봐서 comes from 보다");
+        await note.getByRole("button", { name: "Save Note" }).click();
+        const list = page.getByRole("dialog", { name: "Notes" });
+        await list.locator(".note-row").waitFor({ timeout: 5000 });
+        const tagged = await list.locator(".note-row").innerText();
+        await page.waitForTimeout(300);
+        check(db.user_notes.at(-1)?.section === "practice" && db.user_notes.at(-1)?.day_number === 1 && tagged.includes("Day 1 · Practice"),
+          `Add Note to Practice saves a note for the day's Practice (${JSON.stringify(tagged)})`);
+        await page.keyboard.press("Escape");
+        await list.waitFor({ state: "detached" });
+        db.user_notes = [];
+
         // Tiles: ✓ is faded until a tile is placed; tapping a placed tile puts it back; the right order is right even
         // with the trap left over.
         const tiles = (p, i, words) => words.reduce((done, w) => done.then(() => chip(p, i, w).click()), Promise.resolve());
@@ -2542,8 +2603,9 @@ try {
         check(await row(5, 0).locator("textarea").inputValue() === "네, 요리가 재미있어서 자주 해요.", "free: the microphone fills the box");
         await row(5, 0).getByRole("button", { name: "Check in Translate" }).click();
         const sheet = page.locator(".translate-card textarea");
-        await sheet.waitFor({ timeout: 5000 });
-        check(await sheet.inputValue() === "네, 요리가 재미있어서 자주 해요." && await row(5, 0).locator(".practice-checked").count() === 1
+        const opened = await filled(sheet, "네, 요리가 재미있어서 자주 해요.");
+        for (let i = 0; i < 40 && !attempt("6.1"); i++) await page.waitForTimeout(50);   // until it's saved
+        check(opened && await row(5, 0).locator(".practice-checked").count() === 1
           && attempt("6.1")?.correct === null,
           "Check in Translate opens Translate with the answer, marks it Checked and saves it unscored");
         await page.keyboard.press("Escape");
