@@ -118,7 +118,7 @@ export interface UserNoteRow {
   updated_at: string;
 }
 
-export type NoteSection = "notes" | "check" | "vocabulary" | "tasks";
+export type NoteSection = "notes" | "practice" | "check" | "vocabulary" | "tasks";
 
 /** A row of `saved_translations`: a translation kept from the Translate card. */
 export interface SavedTranslationRow {

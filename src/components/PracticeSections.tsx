@@ -32,7 +32,7 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
   const record = (key: string, answer: string, correct: boolean | null) =>
     void store.recordPractice(session.id, key, answer, correct);
   return (
-    <GuideSection icon="target" title={`Practice · ${items}`}
+    <GuideSection icon="target" title={`Practice · ${items}`} section="practice"
       actions={() => total > 0 && <span className={`practice-score ${right === total ? "done" : ""}`}>{right} / {total}</span>}>
       <div className="practice">
         {sections.map((section, s) => (
@@ -118,7 +118,7 @@ function ChoiceAnswer({ item, attempt, record, seed }: AnswerProps) {
           const right = checkChoice(item, option);
           const state = picked === null ? "" : option === picked ? (right ? "right" : "wrong") : right ? "answer" : "faded";
           return (
-            <button key={option} type="button" className={`practice-chip ${state}`} disabled={picked !== null}
+            <button key={option} type="button" className={`practice-chip ${state}`} disabled={picked !== null} data-menu-text={option}
               aria-pressed={picked === option} onClick={() => record(option, right)}>
               {state === "right" && <Icon name="checkCircle" size={16} />}
               {state === "wrong" && <Icon name="xCircle" size={16} />}
@@ -168,7 +168,7 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
         {state === "wrong" && <Icon name="xCircle" size={18} className="check-mark" />}
         <span className="practice-line-tiles">
           {placed.map((i) => (
-            <button key={i} type="button" className="practice-chip placed" disabled={checked} lang="ko"
+            <button key={i} type="button" className="practice-chip placed" disabled={checked} lang="ko" data-menu-text={tiles[i]}
               aria-label={`Remove ${tiles[i]}`} onClick={() => setPlaced(placed.filter((j) => j !== i))}>{tiles[i]}</button>
           ))}
         </span>
@@ -178,7 +178,7 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
       {!checked && (
         <div className="practice-chips" role="group" aria-label="Tiles">
           {tiles.map((tile, i) => !placed.includes(i) && (
-            <button key={i} type="button" className="practice-chip" lang="ko" onClick={() => setPlaced([...placed, i])}>{tile}</button>
+            <button key={i} type="button" className="practice-chip" lang="ko" data-menu-text={tile} onClick={() => setPlaced([...placed, i])}>{tile}</button>
           ))}
         </div>
       )}

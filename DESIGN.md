@@ -436,6 +436,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   12pt corners. A cell is at most about 13em (190pt) wide and wraps; a cell's "(romanization)" after its Korean shows
   as a muted second line (`cellParts`, shared). A table too wide for the card scrolls sideways inside its own box; the
   page never scrolls sideways. A pipe line with no `|---|` row under it stays an ordinary line.
+- **Right-click in a guide day (web):** Goals & Tasks, Notes, Practice, Check Yourself and Vocabulary share one small
+  menu: Add Note to that section, and Copy and Translate for what's selected. On an answer chip, tile or choice, whose
+  text can't be selected, they take all of it. A text box keeps the browser's own menu, and so does Shift + right-click.
 - **Practice (guide days with exercises):** a "Practice · N" section between Notes and Check Yourself, closed at
   first like the others, with the day's overall "right / total" at its right (green once all are right). Each part
   shows its title, "X / Y correct" at the right (green once complete), its instructions muted, then its items, each a

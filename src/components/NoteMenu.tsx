@@ -11,7 +11,7 @@ import { Card, ConfirmDialog, FloatingPanel, RoundButton, SectionTitle, Segmente
 import { romanize } from "../core/romanizer";
 
 export const SECTION_LABEL: Record<NoteSection, string> = {
-  notes: "Notes", check: "Check Yourself", vocabulary: "Vocabulary", tasks: "Goals & Tasks",
+  notes: "Notes", practice: "Practice", check: "Check Yourself", vocabulary: "Vocabulary", tasks: "Goals & Tasks",
 };
 
 /** What a new or edited note says and where it belongs. */
@@ -39,19 +39,29 @@ export const useNoteMenu = () => useContext(NoteMenuContext);
 
 type Menu = { x: number; y: number; section: NoteSection; selection: string };
 
-/** Right-click inside a guide day's section: Add Note Here, and Copy or Translate what's selected.
- *  Shift + right-click keeps the browser's own menu. */
+/** What Copy and Translate act on: the selected text, or the whole of an answer chip or tile (`data-menu-text`), as text
+ *  inside a button can't be selected. */
+function menuText(target: Element): string {
+  const selection = window.getSelection();
+  const chip = target.closest<HTMLElement>("[data-menu-text]");
+  if (chip && !selection?.containsNode(chip)) return chip.dataset.menuText ?? "";
+  return selection?.toString().trim() ?? "";
+}
+
+/** Right-click inside a guide day's section: Add Note Here, and Copy or Translate what's selected (or the answer chip
+ *  under the pointer). Shift + right-click keeps the browser's own menu, and so does a text box, for Paste and spelling. */
 export function NoteMenuProvider({ onAddNote, children }: { onAddNote: (section: NoteSection) => void; children: ReactNode }) {
   const [menu, setMenu] = useState<Menu | null>(null);
   const add = useRef(onAddNote);
   add.current = onAddNote;
   const controls = useMemo<NoteMenuControls>(() => ({
     open: (e, section) => {
-      if (e.shiftKey) return;
+      const target = e.target as Element;
+      if (e.shiftKey || target.closest("textarea, input")) return;
       e.preventDefault();
       // Screen positions are in zoomed pixels; the menu is placed in page pixels.
       const z = pageZoom();
-      setMenu({ x: e.clientX / z, y: e.clientY / z, section, selection: window.getSelection()?.toString().trim() ?? "" });
+      setMenu({ x: e.clientX / z, y: e.clientY / z, section, selection: menuText(target) });
     },
   }), []);
   useEffect(() => {
