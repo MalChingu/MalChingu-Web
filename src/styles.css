@@ -789,10 +789,13 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
      as the page scrolls: useWindowHighColumn), never scrolling itself: Translate at the top, then Days filling the
      rest, its list scrolling inside the card. A long translation scrolls inside Translate, so Days keeps room. */
   .guide-side { position: sticky; top: 32px; height: calc(100dvh / var(--zoom, 1) - 64px); overflow: hidden; }
-  .guide-side .translate-card { flex: 0 1 auto; min-height: 0; max-height: 60%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  /* The last days can scroll clear of the floating Notes button over the card's corner. */
-  .guide-side .day-list { flex: 1 1 0; min-height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  .guide-side .translate-card { flex: 0 1 auto; min-height: 0; max-height: 60%; overflow-y: auto; overscroll-behavior: contain; }
+  /* The last days can scroll clear of the floating Notes button over the card's corner. With room beside the content
+     the button sits there instead (data-beside), and the list only scrolls when its days don't fit. No scrollbar, like
+     everywhere else. */
+  .guide-side .day-list { flex: 1 1 0; min-height: 168px; overflow-y: auto; overscroll-behavior: contain;
     padding-bottom: calc((var(--fab, 48px) + 24px) / var(--zoom, 1)); }
+  :root[data-beside] .guide-side .day-list { padding-bottom: 14px; }
 }
 
 /* Confirmation dialog. */
@@ -926,6 +929,13 @@ button.achievement { cursor: pointer; }
    they're 8px wider. */
 :root { --fab-right: calc(max(0px, (100vw - 1440px * var(--zoom, 1)) / 2) + 36px * var(--zoom, 1)); }
 @media (min-width: 900px) { .fab { right: var(--fab-right); bottom: 40px; } }
+/* A window with room beside the content (set by zoom.ts: 1536 px and up at 100%): the buttons sit just beside the
+   content, 20px from its right edge (the gap between a guide's day and its side column), level with the bottom of the
+   sidebar and the side column (32px up), never over the content. */
+:root[data-beside] { --fab-right: calc((100vw - 1440px * var(--zoom, 1)) / 2 + 20px * var(--zoom, 1) - var(--fab)); }
+:root[data-beside] .fab { bottom: calc(32px * var(--zoom, 1)); }
+:root[data-beside] .fab-translate { bottom: calc(32px * var(--zoom, 1) + 16px + var(--fab)); }
+:root[data-beside] .floating-panel { bottom: calc((32px * var(--zoom, 1) + 16px + var(--fab)) / var(--zoom, 1)); }
 /* Desktop: a note floats just above the Note button, beside the guide, without blocking it. */
 .floating-panel {
   position: fixed; z-index: 35; right: calc(var(--fab-right) / var(--zoom, 1)); bottom: calc((56px + var(--fab)) / var(--zoom, 1)); width: min(400px, calc(100vw / var(--zoom, 1) - 80px));

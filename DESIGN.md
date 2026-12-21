@@ -132,7 +132,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   on the right, never over the content.
 - **Floating buttons (web):** 48 px with a 22 px icon, a little bigger than a page's back and ⋯ buttons (40 px), and
   growing with the Text Size like them. On wide screens with the sidebar they sit under the page's ⋯ button, lined up with the
-  content's right edge. Notes and Translate
+  content's right edge. A window with room beside the content (1536 px and up at 100%) puts them just beside it
+  instead, 20 px from its right edge and level with the bottom of the sidebar and a guide's side column, never over
+  the content. Notes and Translate
   open their panel and close it when pressed again; a click anywhere else on the page closes it too, except a new or
   edited note with unsaved text, which only ✕, the Notes button, Esc or ✓ closes. Translate's Saved Translations
   closes Translate and opens the Notes panel on Translations (iPhone and iPad: the guide's Notes sheet on
@@ -422,7 +424,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **The guide's side column (web, wide screens):** Translate on top, then Days, always beside the page while it
   scrolls. The column always reaches down to 32 px above the window's bottom (under the title at first, the window's
   height less 64 px once it sticks) and never scrolls itself: Days fills the rest and its list scrolls inside the card;
-  a long translation scrolls inside Translate.
+  a long translation scrolls inside Translate. Neither shows a scrollbar, like every other scrolling area. When the
+  Notes button sits over the Days card's corner, the list keeps room at its end so the last day can scroll clear of
+  it; with the button beside the content, it keeps none and only scrolls when its days don't fit.
 - **Tables in guide notes (all apps):** a pipe table (a header row, then a `|---|` row) is drawn as a table of at
   most 5 columns: the header row tinted with the accent at 16% and bold, the other cells white, thin divider lines,
   12pt corners. A cell is at most about 13em (190pt) wide and wraps; a cell's "(romanization)" after its Korean shows
