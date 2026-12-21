@@ -128,7 +128,7 @@ interface Store {
   deleteGuide: (guide: StudyGuideRow) => Promise<void>;
   /** Edit Guide: a new title and/or start date (YYYY-MM-DD), saving only what changed. The guide keeps its length; its
    *  days move with the start. */
-  editGuide: (guide: StudyGuideRow, change: { title: string; start: string }) => Promise<void>;
+  editGuide: (guide: StudyGuideRow, change: { title: string; start: string; romanization?: boolean }) => Promise<void>;
   connectorURL: string | null;
   createConnectorLink: () => Promise<void>;
   revokeConnectorLink: () => Promise<void>;
@@ -647,11 +647,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await refresh();
   }, [refresh]);
 
-  const editGuide = useCallback(async (guide: StudyGuideRow, change: { title: string; start: string }) => {
-    const patch: Partial<Pick<StudyGuideRow, "title" | "start_date">> = {};
+  const editGuide = useCallback(async (guide: StudyGuideRow, change: { title: string; start: string; romanization?: boolean }) => {
+    const patch: Partial<Pick<StudyGuideRow, "title" | "start_date" | "show_romanization">> = {};
     const title = change.title.trim().slice(0, 300);
     if (title && title !== guide.title) patch.title = title;
     if (/^\d{4}-\d{2}-\d{2}$/.test(change.start) && change.start !== guide.start_date) patch.start_date = change.start;
+    if (change.romanization !== undefined && change.romanization !== (guide.show_romanization ?? true)) {
+      patch.show_romanization = change.romanization;
+    }
     if (!Object.keys(patch).length) return;
     const stamp = now();
     edit("guides");

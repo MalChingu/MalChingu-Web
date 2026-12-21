@@ -6,7 +6,10 @@ import { checkChoices } from "../core/checkChoices";
 import { selectingIn } from "../pages/Today";
 import { KoreanText, koreanToSay } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
-import { cellParts, noteBlocks, noteLineParts, noteMeaning, noteRomanization, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
+import {
+  cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount,
+  withoutRomanization, type CalloutTone, type NoteBlock, type NoteLineParts, type NoteSpan,
+} from "../core/noteMarkup";
 import { romanize } from "../core/romanizer";
 import { activeCustomWords, BUILT_IN } from "../core/wordBank";
 import { useStore } from "../lib/store";
@@ -33,6 +36,9 @@ interface TipControls {
 const TipContext = createContext<TipControls | null>(null);
 /** The note line being drawn, for its purple forms' pop-ups. */
 const BlockContext = createContext<NoteBlock | null>(null);
+/** How a guide day's notes are shown. `newer`: a day the connector saved from 1.15 on (notes_format 2), whose example
+ *  lines get Listen and are split one sentence at a time. `romanization`: the guide's Romanization switch in Edit Guide. */
+const NoteOptions = createContext<{ newer: boolean; romanization: boolean }>({ newer: false, romanization: true });
 
 function Spans({ spans }: { spans: NoteSpan[] }) {
   const tips = useContext(TipContext);
@@ -83,7 +89,7 @@ export function AIExtras({ ai }: { ai: AITranslation }) {
 
 /** The text of the note line (bullet or paragraph) an element is in. */
 function lineOf(el: HTMLElement): string {
-  const line = el.closest("li, p, td");
+  const line = el.closest(".note-example, li, p, td");
   // A bullet shows its Korean, romanization and English on separate lines: only the Korean is the sentence.
   const text = line?.querySelector(".note-korean")?.textContent ?? line?.textContent ?? "";
   return text.replace(/\s+/g, " ").trim().slice(0, 400);
@@ -193,19 +199,37 @@ function Line({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
 }
 
 function LineText({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
-  const parts = romanized ? noteLineParts(block, romanize) : null;
+  const { newer, romanization } = useContext(NoteOptions);
+  // Newer days: one example per sentence, each with Listen.
+  const examples = romanized && newer ? noteExamples(block, romanize) : null;
+  if (examples) return <>{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} />)}</>;
+  const parts = romanized && !newer ? noteLineParts(block, romanize) : null;
   if (parts) {
     return (
       <>
         {parts.lead && <span className="note-lead"><Spans spans={parts.lead} /></span>}
         <span className="note-korean"><Spans spans={parts.korean} /></span>
-        <span className="note-roman">{parts.romanization}</span>
+        {romanization && <span className="note-roman">{parts.romanization}</span>}
         {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}
       </>
     );
   }
-  const roman = romanized ? noteRomanization(block, romanize) : null;
-  return <><Spans spans={block.spans} />{roman && <span className="note-roman">{roman}</span>}</>;
+  const roman = romanized && romanization ? noteRomanization(block, romanize) : null;
+  return <><Spans spans={romanization ? block.spans : withoutRomanization(block.spans)} />{roman && <span className="note-roman">{roman}</span>}</>;
+}
+
+/** One example on a newer day: its lead-in, the Korean with Listen at its end, the romanization (unless the guide hides
+ *  it) and the English, each on a line of its own. */
+function Example({ parts, romanization }: { parts: NoteLineParts; romanization: boolean }) {
+  const spoken = koreanToSay(parts.korean.filter((s) => s.kind !== "pron").map((s) => s.text).join(""));
+  return (
+    <span className="note-example">
+      {parts.lead && <span className="note-lead"><Spans spans={parts.lead} /></span>}
+      <span className="note-korean"><Spans spans={parts.korean} />{spoken && <> <SpeakButton text={spoken} size={16} /></>}</span>
+      {romanization && <span className="note-roman">{parts.romanization}</span>}
+      {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}
+    </span>
+  );
 }
 
 /** The glyph a bullet shows at each level, as in a word processor. */
@@ -240,14 +264,15 @@ function listTree(run: NoteBlock[], romanized: boolean): ReactNode[] {
 /** A table in the notes: the header row bold on a tint, each cell's romanization (written in brackets after its
  *  Korean) small and muted under it. A wide table scrolls sideways inside its own box, never the page. */
 function NoteTable({ block }: { block: NoteBlock }) {
+  const { romanization } = useContext(NoteOptions);
   const [head = [], ...rows] = block.rows ?? [];
   const cell = (spans: NoteSpan[]) => {
     const parts = cellParts(spans);
     return (
       <BlockContext.Provider value={{ kind: "paragraph", spans }}>
         <span className="note-cell">
-          <Spans spans={parts.korean} />
-          {parts.romanization && <span className="note-roman">{parts.romanization}</span>}
+          <Spans spans={romanization ? parts.korean : withoutRomanization(parts.korean)} />
+          {romanization && parts.romanization && <span className="note-roman">{parts.romanization}</span>}
         </span>
       </BlockContext.Provider>
     );
@@ -274,12 +299,79 @@ function renderBlocks(blocks: NoteBlock[], romanized: boolean): ReactNode[] {
       continue;
     }
     out.push(block.kind === "table" ? <NoteTable key={out.length} block={block} />
+      : block.kind === "dialogue" ? <NoteDialogue key={out.length} block={block} />
+      : block.kind === "callout" ? <NoteCallout key={out.length} block={block} romanized={romanized} />
       : block.kind === "heading"
       ? <h4 key={out.length} className="note-heading"><Spans spans={block.spans} /></h4>
       : <p key={out.length} className="note-p"><Line block={block} romanized={romanized} /></p>);
     i++;
   }
   return out;
+}
+
+/** A dialogue as chat bubbles: the first speaker on the left, the next on the right, and so on by speaker; a line
+ *  naming nobody stays on the side of the one before it. Each bubble shows its speaker above it, then its Korean with
+ *  Listen, romanization and English. */
+function NoteDialogue({ block }: { block: NoteBlock }) {
+  const options = useContext(NoteOptions);
+  const speakers: string[] = [];
+  let side: "left" | "right" = "left";
+  return (
+    <NoteOptions.Provider value={{ ...options, newer: true }}>
+      <div className="note-dialogue" role="group" aria-label="Dialogue">
+        {(block.lines ?? []).map((turn, i) => {
+          if (turn.speaker) {
+            if (!speakers.includes(turn.speaker)) speakers.push(turn.speaker);
+            side = speakers.indexOf(turn.speaker) % 2 ? "right" : "left";
+          }
+          return (
+            <div key={i} className={`note-turn ${side}`}>
+              {turn.speaker && <span className="note-speaker">{turn.speaker}</span>}
+              <div className="note-bubble"><Line block={{ kind: "paragraph", spans: turn.spans }} romanized /></div>
+            </div>
+          );
+        })}
+      </div>
+    </NoteOptions.Provider>
+  );
+}
+
+const CALLOUTS: Record<CalloutTone, { icon: IconName; title: string }> = {
+  tip: { icon: "bulb", title: "Tip" },
+  mistake: { icon: "xCircle", title: "Common Mistake" },
+  irregular: { icon: "flame", title: "Irregular" },
+};
+
+/** A tip, a common mistake or an irregular form, in a box tinted its colour (accent, red, orange) with its icon and
+ *  title; what's inside is notes like the rest. */
+function NoteCallout({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
+  const tone = block.tone ?? "tip";
+  const { icon, title } = CALLOUTS[tone];
+  return (
+    <aside className={`note-callout ${tone}`} aria-label={block.spans.length ? undefined : title}>
+      <div className="note-callout-title">
+        <Icon name={icon} size={18} />
+        <strong>{block.spans.length ? <Spans spans={block.spans} /> : title}</strong>
+      </div>
+      {(block.children?.length ?? 0) > 0 && <div className="note-callout-body">{renderBlocks(block.children!, romanized)}</div>}
+    </aside>
+  );
+}
+
+/** One section of long notes on a newer day: its heading as a button that opens and closes what's under it. */
+function NoteFold({ heading, blocks }: { heading: NoteBlock; blocks: NoteBlock[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`note-fold ${open ? "open" : ""}`}>
+      <h4 className="note-heading note-fold-head">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="grow"><Spans spans={heading.spans} /></span>
+          <Icon name="chevron" size={16} className={`chev ${open ? "open" : ""}`} />
+        </button>
+      </h4>
+      {open && <div className="note-fold-body">{renderBlocks(blocks, true)}</div>}
+    </div>
+  );
 }
 
 /** Text in the notes' simple Markdown (titles, bullets, plain lines), formatted: a guide day's notes, or the
@@ -342,12 +434,26 @@ export function GuideSection({ icon, title, actions, below, section, children }:
   );
 }
 
-/** The day's notes from Claude, formatted from their simple Markdown. */
-export function GuideNotes({ text }: { text: string }) {
+/** The day's notes from Claude, formatted from their simple Markdown. On a newer day (`newer`), notes longer than
+ *  NOTE_FOLD_WORDS words fold into their sections; what comes before the first heading stays open. `romanization`:
+ *  the guide's switch in Edit Guide. */
+export function GuideNotes({ text, newer = false, romanization = true }: { text: string; newer?: boolean; romanization?: boolean }) {
   const blocks = useMemo(() => noteBlocks(text), [text]);
+  const fold = newer && noteWordCount(text) > NOTE_FOLD_WORDS;
+  const options = useMemo(() => ({ newer, romanization }), [newer, romanization]);
   return (
     <GuideSection icon="book" title="Notes" section="notes">
-      <GlossTips><div className="notes-panel">{renderBlocks(blocks, true)}</div></GlossTips>
+      <NoteOptions.Provider value={options}>
+        <GlossTips>
+          <div className="notes-panel">
+            {fold
+              ? noteSections(blocks).map((g, i) => g.heading
+                ? <NoteFold key={i} heading={g.heading} blocks={g.blocks} />
+                : <Fragment key={i}>{renderBlocks(g.blocks, true)}</Fragment>)
+              : renderBlocks(blocks, true)}
+          </div>
+        </GlossTips>
+      </NoteOptions.Provider>
     </GuideSection>
   );
 }

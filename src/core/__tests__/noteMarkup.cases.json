@@ -1001,5 +1001,350 @@
     ]
    }
   ]
+ },
+ {
+  "input": ":::dialogue\nA: 어제 뭐 했어요? (eoje mwo haesseoyo?) — What did you do yesterday?\n지호: **영화**를 봤어요. (yeonghwareul bwasseoyo.) — I watched a movie.\n:::\n- After the dialogue",
+  "blocks": [
+   {
+    "kind": "dialogue",
+    "spans": [],
+    "lines": [
+     {
+      "speaker": "A",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "어제 뭐 했어요? (eoje mwo haesseoyo?) — What did you do yesterday?"
+       }
+      ]
+     },
+     {
+      "speaker": "지호",
+      "spans": [
+       {
+        "kind": "bold",
+        "text": "영화"
+       },
+       {
+        "kind": "text",
+        "text": "를 봤어요. (yeonghwareul bwasseoyo.) — I watched a movie."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "bullet",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "After the dialogue"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "Before\n:::dialogue\n민수: 안녕하세요!\nNo speaker here\n\nB: 네, 안녕하세요.",
+  "blocks": [
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "Before"
+     }
+    ]
+   },
+   {
+    "kind": "dialogue",
+    "spans": [],
+    "lines": [
+     {
+      "speaker": "민수",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "안녕하세요!"
+       }
+      ]
+     },
+     {
+      "spans": [
+       {
+        "kind": "text",
+        "text": "No speaker here"
+       }
+      ]
+     },
+     {
+      "speaker": "B",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "네, 안녕하세요."
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "> [!tip] Remember the stem\n> - Drop **다**: 가다 → 가\n>   - Then add 요\n> Plain line\nAfter the callout",
+  "blocks": [
+   {
+    "kind": "callout",
+    "tone": "tip",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "Remember the stem"
+     }
+    ],
+    "children": [
+     {
+      "kind": "bullet",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "Drop "
+       },
+       {
+        "kind": "bold",
+        "text": "다"
+       },
+       {
+        "kind": "text",
+        "text": ": 가다 → 가"
+       }
+      ]
+     },
+     {
+      "kind": "bullet",
+      "level": 2,
+      "spans": [
+       {
+        "kind": "text",
+        "text": "Then add 요"
+       }
+      ]
+     },
+     {
+      "kind": "paragraph",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "Plain line"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "After the callout"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "> [!MISTAKE]\n> ~~에서 가요~~ is wrong: use **에** with 가다.",
+  "blocks": [
+   {
+    "kind": "callout",
+    "tone": "mistake",
+    "spans": [],
+    "children": [
+     {
+      "kind": "paragraph",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "~~에서 가요~~ is wrong: use "
+       },
+       {
+        "kind": "bold",
+        "text": "에"
+       },
+       {
+        "kind": "text",
+        "text": " with 가다."
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "> [!irregular] ㅂ verbs\n> | Verb | -어요 |\n> |---|---|\n> | 덥다 | 더워요 |",
+  "blocks": [
+   {
+    "kind": "callout",
+    "tone": "irregular",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "ㅂ verbs"
+     }
+    ],
+    "children": [
+     {
+      "kind": "table",
+      "spans": [],
+      "rows": [
+       [
+        [
+         {
+          "kind": "text",
+          "text": "Verb"
+         }
+        ],
+        [
+         {
+          "kind": "text",
+          "text": "-어요"
+         }
+        ]
+       ],
+       [
+        [
+         {
+          "kind": "text",
+          "text": "덥다"
+         }
+        ],
+        [
+         {
+          "kind": "text",
+          "text": "더워요"
+         }
+        ]
+       ]
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "> [!note] Unknown kind\n> stays as written\n> A plain quote",
+  "blocks": [
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "> [!note] Unknown kind"
+     }
+    ]
+   },
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "> stays as written"
+     }
+    ]
+   },
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "> A plain quote"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": ":::Dialogue\nTime: 10:30 is fine\n:::",
+  "blocks": [
+   {
+    "kind": "dialogue",
+    "spans": [],
+    "lines": [
+     {
+      "speaker": "Time",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "10:30 is fine"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "> [!tip] One\n> - 가요 (gayo) — I go.\n> [!mistake]\n> 카페에서 가요 is wrong.\n> [!irregular] Three\n> 더워요",
+  "blocks": [
+   {
+    "kind": "callout",
+    "tone": "tip",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "One"
+     }
+    ],
+    "children": [
+     {
+      "kind": "bullet",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "가요 (gayo) — I go."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "callout",
+    "tone": "mistake",
+    "spans": [],
+    "children": [
+     {
+      "kind": "paragraph",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "카페에서 가요 is wrong."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "kind": "callout",
+    "tone": "irregular",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "Three"
+     }
+    ],
+    "children": [
+     {
+      "kind": "paragraph",
+      "spans": [
+       {
+        "kind": "text",
+        "text": "더워요"
+       }
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]

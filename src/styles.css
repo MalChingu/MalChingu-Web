@@ -285,6 +285,15 @@ button:disabled { cursor: default; opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) { .mic.listening { animation: none; } }
 .goals { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); }
 .today-badge { font-size: 0.65rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--accent-fill); color: var(--on-fill); }
+/* A homework, lesson or review day's tag, beside TODAY and in the Days list. */
+.day-tag { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.03em; padding: 3px 8px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent); white-space: nowrap; align-self: center; }
+.day-tag.homework { background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--orange); }
+.day-tag.review { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
+.day-item-text .day-tag { align-self: flex-start; margin-top: 3px; }
+.day-minutes { font-size: 0.8em; font-weight: 500; color: var(--text-2); white-space: nowrap; }
+/* A lesson day: who the lesson is with, at the top of the day. */
+.lesson-card { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); }
 /* A guide day's sections: Notes, Check Yourself, Vocabulary. */
 /* Korean wraps between words, not inside them. */
 .day-card { word-break: keep-all; overflow-wrap: break-word; }
@@ -316,6 +325,35 @@ button:disabled { cursor: default; opacity: 0.45; }
 /* A taught sentence: the Korean, its romanization, then the English, each on its own line. */
 .note-lead, .note-korean, .note-english { display: block; }
 .note-text { display: flex; flex-direction: column; gap: 6px; }
+/* Newer guide days: one example per sentence (Korean with Listen, romanization, English), a little apart. */
+.note-example { display: block; }
+.note-example + .note-example { margin-top: 6px; }
+.note-korean .icon-button { width: 28px; height: 28px; margin: -6px 0 -6px -2px; vertical-align: middle; color: var(--accent); }
+/* A dialogue: chat bubbles, the first speaker on the left and the next on the right, at most 80% wide. */
+.note-dialogue { display: flex; flex-direction: column; gap: 8px; margin: 2px 0; }
+.note-turn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.note-turn.right { align-items: flex-end; }
+.note-speaker { font-size: 0.75rem; font-weight: 700; color: var(--text-2); padding: 0 10px; }
+.note-bubble { max-width: 80%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: var(--field);
+  border: 1px solid var(--divider); line-height: 1.5; }
+.note-turn.right .note-bubble { border-radius: 16px 16px 4px 16px; background: var(--accent-soft); border-color: transparent; }
+/* Callouts: a tip (accent), a common mistake (red) or an irregular form (orange), in a box tinted its colour. */
+.note-callout { --tone: var(--accent); border-radius: 12px; padding: 10px 14px; margin: 2px 0; display: flex; flex-direction: column;
+  gap: 6px; background: color-mix(in srgb, var(--tone) 10%, var(--field)); border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent); }
+.note-callout.mistake { --tone: var(--red); }
+.note-callout.irregular { --tone: var(--orange); }
+.note-callout-title { display: flex; align-items: center; gap: 8px; color: var(--tone); }
+.note-callout-title strong { color: var(--text); }
+.note-callout-body { display: flex; flex-direction: column; gap: 6px; }
+/* Long notes on a newer day fold into their sections: each heading opens and closes what's under it. */
+.note-fold { border-top: 1px solid var(--divider); padding-top: 4px; }
+.note-fold:first-child { border-top: 0; padding-top: 0; }
+.note-fold-head { margin: 0; }
+.note-fold-head button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%;
+  min-height: 40px; cursor: pointer; font: inherit; color: inherit; }
+.note-fold-head button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.note-fold-head .chev { color: var(--text-2); flex: none; }
+.note-fold-body { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
 /* A table in the notes: a white box with a thin border; a wide one scrolls sideways inside it, never the page. */
 .note-table-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--divider);
   border-radius: 12px; background: var(--field); margin: 2px 0; scrollbar-width: thin; }

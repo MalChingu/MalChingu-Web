@@ -444,6 +444,32 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     Free items aren't scored.
   - Every attempt is saved and synced (`practice_attempts`), so the day shows each item's latest answer and mark on
     every device. A section's score counts typed and reveal items whose latest attempt was right.
+- **Newer guide days (`notes_format` 2, saved by connector 1.15 or later; older days look as they did):**
+  - **Examples:** a line teaching sentences shows each sentence as its own example, one under another 6 px apart:
+    the Korean with Listen (accent, 16 px) at the end of its line, the romanization muted under it, then the English.
+    A line with two sentences gives two examples (`noteExamples`, shared).
+  - **Long notes fold:** notes over 400 words (`noteWordCount`, shared, the connector's own count) fold into their
+    `## ` sections. Each heading is a full-width row with a chevron at the right and a thin divider above it; a tap
+    opens or closes what's under it. Sections start closed; whatever comes before the first heading stays open.
+- **Dialogues in notes (all apps):** a `:::dialogue` block is drawn as chat bubbles. The first speaker is on the
+  left, in a white bubble with a thin border; the next is on the right, tinted with the accent. A third speaker goes
+  left again, and a line with no speaker stays on the side of the one before it. Bubbles have 16 px corners, with
+  4 px at the speaker's bottom corner, and leave at least about 20% of the width free. The speaker's name is small,
+  bold and muted above the bubble. Inside, each sentence is an example with Listen, as on newer days.
+- **Callouts in notes (all apps):** `> [!tip]`, `> [!mistake]` and `> [!irregular]` are boxes with 12 px corners,
+  tinted 10% with their colour and a 30% border of it: a tip in the accent colour (bulb icon), a common mistake in
+  red (✕ in a circle) and an irregular form in orange (flame). The title is bold beside the icon: the one written
+  after the marker, else "Tip", "Common Mistake" or "Irregular". Inside are notes like the rest.
+- **Show Romanization (per guide, in Edit Guide):** on by default. When off, the "(romanization)" after Korean is
+  hidden in that guide's notes, tables, dialogues, callouts and Practice prompts and hints, and the romanization
+  lines under examples go too (`withoutRomanization`, shared).
+- **Day types and minutes:** a homework, lesson or review day has a small tag beside TODAY: capitals, extra bold,
+  a pill tinted 14% with its colour (homework orange, lesson accent, review green). A day with `minutes` shows
+  " · 60 min" after its title, smaller, medium weight and muted. The web's Days list shows the minutes after the
+  date and the tag under it; the apps' day chips stay as they are (VoiceOver and TalkBack read the tag).
+- **Lesson days:** a card at the top of the day, tinted with the accent at 12% with 12 px corners: a people icon in
+  the accent, then "Lesson with Jihoo" (the guide's tutor) in semibold, or "Lesson" when the guide names no tutor,
+  then " · 60 min" muted.
 - **Check Yourself (multiple choice):** each question shows two choices under it, its answer and one wrong answer,
   each a white rounded field (12pt corners, a thin divider border) indented under the question; the order stays the
   same each time (`checkChoices`, shared). The wrong answer is the one Claude writes with the question (`wrong`, a
@@ -525,11 +551,11 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   studies on each weekday (the connector's `study_by_weekday`). A day with no lesson is a rest day: the guide's status
   reads "Rest Day · Day 3 of 14", the Days list skips it, and opening the guide shows the nearest study day (the later
   one on a tie).
-- **A guide's ⋯ menu (Guide Options):** Edit Guide, Delete Guide (red). Edit Guide is one sheet with the Title and
-  the Start date, and Save (✓ on Android), with no explanation text. Start is any day within a year either side of
-  today; the guide's length can't change, and its days move with the start. Web: a sheet with the title field and the
-  date row; Android: the title field and a Start row that opens the date picker; Apple: the title field and the
-  compact date picker.
+- **A guide's ⋯ menu (Guide Options):** Edit Guide, Delete Guide (red). Edit Guide is one sheet with the Title, the
+  Start date and a Show Romanization switch, and Save (✓ on Android), with no explanation text. Start is any day
+  within a year either side of today; the guide's length can't change, and its days move with the start. Web: a sheet
+  with the title field, the date row and the switch in a card; Android: the title field, a Start row that opens the
+  date picker, and a switch row; Apple: the title field, the compact date picker and a toggle, each in a glass card.
 
 ## 10. Splash (iPhone, iPad, Android)
 
