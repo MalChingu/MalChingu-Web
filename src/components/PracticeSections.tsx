@@ -7,7 +7,7 @@ import { GuideSection } from "./GuideNotes";
 import { Icon } from "./Icon";
 import { KoreanText, koreanToSay } from "./KoreanText";
 import { sendToTranslate } from "./NoteMenu";
-import { Button, SpeakButton } from "./ui";
+import { Button, RoundButton, SpeakButton } from "./ui";
 
 /** A guide day's Practice: its parts, each with a title, "X / Y correct" and its items. Typed answers are checked
  *  against the answer key; a revealed answer is marked Got it or Missed; open writing goes to Translate. Every attempt
@@ -87,15 +87,16 @@ function PracticeRow({ n, item, attempt, record }: {
 
 const answerText = (item: PracticeItem) => item.answers.join(" · ");
 
-/** A typed answer: Check marks it green (✓) or red (✗, with the answer). Typing again clears the mark. */
+/** A typed answer: the round green ✓ (Check) marks it green (✓) or red (✗, with the answer). Typing again clears the
+ *  mark. */
 function TypedAnswer({ item, attempt, record }: {
   item: PracticeItem; attempt: PracticeAttemptRow | undefined; record: (answer: string, correct: boolean | null) => void;
 }) {
   const [text, setText] = useState(attempt?.answer ?? "");
   const [edited, setEdited] = useState(false);
   const result = !edited && attempt && attempt.answer === text ? attempt.correct : null;
-  const check = (e: FormEvent) => {
-    e.preventDefault();
+  const check = (e?: FormEvent) => {
+    e?.preventDefault();
     const correct = checkPractice(item, text);
     if (correct === null) return;
     const answer = text.trim();
@@ -113,7 +114,7 @@ function TypedAnswer({ item, attempt, record }: {
           autoCapitalize="off" spellCheck={false} aria-invalid={state === "wrong" || undefined}
           onChange={(e) => { setText(e.target.value); setEdited(true); }} />
         {state === "right" ? <SpeakButton text={koreanToSay(text)} size={18} />
-          : <Button compact type="submit" disabled={!text.trim()}>Check</Button>}
+          : <RoundButton icon="check" tint="green" label="Check" size={36} onClick={() => check()} disabled={!text.trim()} />}
       </form>
       {state === "wrong" && (
         <div className="check-a">
