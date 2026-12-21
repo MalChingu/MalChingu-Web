@@ -1,33 +1,88 @@
 {
-  "_about": "A guide day's Practice. normalizeAnswer(text): NFC, \"(romanization)\" dropped, lower case, spaces collapsed and trimmed, trailing punctuation dropped. checkPractice(item, given): true or false for a typed item's answer, null for reveal and free items or an empty answer. An item with no mode is typed; an unknown mode is shown as reveal. sectionScore(section, index, attempts): {correct, total} over the type and reveal items; attempts are keyed by practiceKey(section, item), counted from 1. The same file is in the iPhone/iPad/Mac app and Android (practice-cases.json).",
+  "_about": "A guide day's Practice, with nothing to type. practiceMode(item): choice, tiles, speak, reveal or free; an older \"type\" item or one with no mode is speak, an unknown mode is reveal. normalizeAnswer(text): NFC, \"(romanization)\" dropped, lower case, every punctuation mark (Unicode P, plus ~ and ～) and every space removed. checkSpoken(item, heard): true when any guess matches any accepted answer (answers, or answer) once normalized; null when nothing was heard. checkChoice(item, picked): picked is the answer. answerTiles(item): tiles, or answer split on spaces with each piece's trailing . ? ! , ~ … removed. checkTiles(item, placed): placed is exactly answerTiles. practiceShuffle(list, seed): FNV-1a 32-bit of the seed's UTF-8 bytes seeds mulberry32, which drives Fisher–Yates from the end (j = next % (i + 1)); a result still in the original order, with two different values or more, has its first value moved to the end. promptBlank(prompt): the text before and after the first run of two or more underscores, or null. itemAnswerText(item): speak and free join answers with \" · \"; the others show answer. sectionScore(section, index, attempts): {correct, total} over every item but free ones; attempts are keyed by practiceKey(section, item), counted from 1. The same file is in the iPhone/iPad/Mac app and Android (practice-cases.json).",
+  "mode": [
+    { "item": { "prompt": "a", "mode": "choice" }, "expect": "choice" },
+    { "item": { "prompt": "a", "mode": "tiles" }, "expect": "tiles" },
+    { "item": { "prompt": "a", "mode": "speak" }, "expect": "speak" },
+    { "item": { "prompt": "a", "mode": "reveal" }, "expect": "reveal" },
+    { "item": { "prompt": "a", "mode": "free" }, "expect": "free" },
+    { "item": { "prompt": "An older typed item", "mode": "type" }, "expect": "speak" },
+    { "item": { "prompt": "No mode" }, "expect": "speak" },
+    { "item": { "prompt": "A newer mode", "mode": "match" }, "expect": "reveal" }
+  ],
   "normalize": [
     { "input": "  봐서  ", "expect": "봐서" },
-    { "input": "친구가   와서 같이\t 만들었어요.", "expect": "친구가 와서 같이 만들었어요" },
-    { "input": "뭐 했어요?!", "expect": "뭐 했어요" },
+    { "input": "친구가   와서 같이\t 만들었어요.", "expect": "친구가와서같이만들었어요" },
+    { "input": "친구가와서", "expect": "친구가와서" },
+    { "input": "뭐 했어요?!", "expect": "뭐했어요" },
     { "input": "좋아요~", "expect": "좋아요" },
     { "input": "그래서…", "expect": "그래서" },
-    { "input": "네, 먹었어요.", "expect": "네, 먹었어요" },
+    { "input": "네, 먹었어요.", "expect": "네먹었어요" },
     { "input": "봐서 (bwaseo)", "expect": "봐서" },
     { "input": "마셔요（masyeoyo）。", "expect": "마셔요" },
-    { "input": "게임(을) 해요", "expect": "게임(을) 해요" },
-    { "input": "I Was Tired.", "expect": "i was tired" },
-    { "input": "봐서", "expect": "봐서" },
+    { "input": "\"좋아요\", 그렇죠?", "expect": "좋아요그렇죠" },
+    { "input": "I Was Tired.", "expect": "iwastired" },
     { "input": "?!.", "expect": "" },
     { "input": "", "expect": "" }
   ],
   "nfd": { "_about": "봐서 written as separate jamo (NFD) still matches 봐서.", "input": "봐서", "expect": "봐서" },
-  "check": [
-    { "item": { "prompt": "보다 (boda)", "answers": ["봐서", "보아서"], "mode": "type" }, "given": "봐서", "expect": true },
-    { "item": { "prompt": "보다 (boda)", "answers": ["봐서", "보아서"], "mode": "type" }, "given": " 보아서. ", "expect": true },
-    { "item": { "prompt": "보다 (boda)", "answers": ["봐서", "보아서"], "mode": "type" }, "given": "보서", "expect": false },
-    { "item": { "prompt": "보다 (boda)", "answers": ["봐서", "보아서"], "mode": "type" }, "given": "   ", "expect": null },
-    { "item": { "prompt": "덥다 (deopda)", "answers": ["더워서 (deowoseo)"], "mode": "type" }, "given": "더워서", "expect": true },
-    { "item": { "prompt": "친구가 왔다 + 같이 만들었어요", "answers": ["친구가 와서 같이 만들었어요."], "mode": "type" }, "given": "친구가  와서 같이 만들었어요", "expect": true },
-    { "item": { "prompt": "친구가 왔다 + 같이 만들었어요", "answers": ["친구가 와서 같이 만들었어요."], "mode": "type" }, "given": "친구가와서 같이 만들었어요", "expect": false },
-    { "item": { "prompt": "Why 마셔요?", "answers": ["ㅣ + 어 = ㅕ"], "mode": "reveal" }, "given": "ㅣ + 어 = ㅕ", "expect": null },
-    { "item": { "prompt": "어제 뭐 했어요?", "answers": [], "mode": "free" }, "given": "공부했어요", "expect": null },
-    { "item": { "prompt": "No mode: typed", "answers": ["가요"] }, "given": "가요", "expect": true },
-    { "item": { "prompt": "An unknown mode: shown as reveal", "answers": ["가요"], "mode": "speak" }, "given": "가요", "expect": null }
+  "spoken": [
+    { "item": { "prompt": "Say: I came because my friend came", "mode": "speak", "answers": ["친구가 와서 같이 만들었어요."] }, "heard": ["친구가와서 같이 만들었어요"], "expect": true },
+    { "item": { "prompt": "보다 → -서", "mode": "speak", "answers": ["봐서", "보아서"] }, "heard": ["봤어서", "보아서"], "expect": true },
+    { "item": { "prompt": "보다 → -서", "mode": "speak", "answers": ["봐서", "보아서"] }, "heard": ["봤어서"], "expect": false },
+    { "item": { "prompt": "보다 → -서", "mode": "speak", "answers": ["봐서"] }, "heard": [], "expect": null },
+    { "item": { "prompt": "보다 → -서", "mode": "speak", "answers": ["봐서"] }, "heard": ["  ", "."], "expect": null },
+    { "item": { "prompt": "덥다", "mode": "speak", "answers": ["더워서 (deowoseo)"] }, "heard": ["더워서."], "expect": true },
+    { "item": { "prompt": "An older typed item", "mode": "type", "answers": ["가요"] }, "heard": ["가요"], "expect": true },
+    { "item": { "prompt": "One answer only", "mode": "speak", "answer": "네, 먹었어요." }, "heard": ["네 먹었어요"], "expect": true }
+  ],
+  "choice": [
+    { "item": { "prompt": "저는 집__ 있어요.", "mode": "choice", "options": ["에", "에서"], "answer": "에" }, "picked": "에", "expect": true },
+    { "item": { "prompt": "저는 집__ 있어요.", "mode": "choice", "options": ["에", "에서"], "answer": "에" }, "picked": "에서", "expect": false }
+  ],
+  "tiles": [
+    { "item": { "prompt": "비가 왔어요. 그래서 우산을 샀어요.", "mode": "tiles", "answer": "비가 와서 우산을 샀어요.", "distractors": ["왔어서"] },
+      "expect": ["비가", "와서", "우산을", "샀어요"] },
+    { "item": { "prompt": "Make one word", "mode": "tiles", "answer": "친구가 와서", "tiles": ["친구", "가", "와서"] },
+      "expect": ["친구", "가", "와서"] },
+    { "item": { "prompt": "Ask", "mode": "tiles", "answer": "  뭐 했어요?! " }, "expect": ["뭐", "했어요"] },
+    { "item": { "prompt": "Answer", "mode": "tiles", "answer": "네, 먹었어요." }, "expect": ["네", "먹었어요"] }
+  ],
+  "placed": [
+    { "item": { "prompt": "p", "mode": "tiles", "answer": "비가 와서 우산을 샀어요.", "distractors": ["왔어서"] }, "placed": ["비가", "와서", "우산을", "샀어요"], "expect": true },
+    { "item": { "prompt": "p", "mode": "tiles", "answer": "비가 와서 우산을 샀어요.", "distractors": ["왔어서"] }, "placed": ["비가", "왔어서", "우산을", "샀어요"], "expect": false },
+    { "item": { "prompt": "p", "mode": "tiles", "answer": "비가 와서 우산을 샀어요.", "distractors": ["왔어서"] }, "placed": ["와서", "비가", "우산을", "샀어요"], "expect": false },
+    { "item": { "prompt": "p", "mode": "tiles", "answer": "비가 와서 우산을 샀어요.", "distractors": ["왔어서"] }, "placed": ["비가", "와서", "우산을"], "expect": false },
+    { "item": { "prompt": "p", "mode": "tiles", "answer": "비가 와서 우산을 샀어요.", "distractors": ["왔어서"] }, "placed": ["비가", "와서", "우산을", "샀어요", "왔어서"], "expect": false },
+    { "item": { "prompt": "p", "mode": "tiles", "answer": "친구가 와서", "tiles": ["친구", "가", "와서"] }, "placed": ["친구", "가", "와서"], "expect": true }
+  ],
+  "shuffle": [
+    { "list": ["에", "에서"], "seed": "s1:1.1:options", "expect": ["에서", "에"] },
+    { "list": ["했어요", "핬어요", "해었어요", "하었어요"], "seed": "abc:6.1:options", "expect": ["핬어요", "했어요", "하었어요", "해었어요"] },
+    { "list": ["비가", "와서", "우산을", "샀어요", "왔어서"], "seed": "66666666-6666-4666-8666-666666666661:3.1:tiles", "expect": ["와서", "비가", "우산을", "왔어서", "샀어요"] },
+    { "list": ["친구가", "와서", "같이", "만들었어요", "왔어서", "에서"], "seed": "한국어:1.2:tiles", "expect": ["와서", "만들었어요", "왔어서", "친구가", "같이", "에서"] },
+    { "_about": "Fisher–Yates leaves this one in order, so the first moves to the end.", "list": ["A", "B", "C"], "seed": "r9", "expect": ["B", "C", "A"] },
+    { "list": ["가", "가", "나"], "seed": "seed", "expect": ["가", "나", "가"] },
+    { "_about": "All the same: nothing to move.", "list": ["같다", "같다"], "seed": "x", "expect": ["같다", "같다"] },
+    { "list": ["하나"], "seed": "x", "expect": ["하나"] },
+    { "list": [], "seed": "x", "expect": [] }
+  ],
+  "blank": [
+    { "prompt": "저는 집__ 있어요.", "expect": ["저는 집", " 있어요."] },
+    { "prompt": "____ 게임을 했어요.", "expect": ["", " 게임을 했어요."] },
+    { "prompt": "집__ 있어요. 학교__ 가요.", "expect": ["집", " 있어요. 학교__ 가요."] },
+    { "prompt": "a_b (one underscore is not a blank)", "expect": null },
+    { "prompt": "(제 / 우리) 엄마는 바나나를 좋아해요.", "expect": null }
+  ],
+  "answerText": [
+    { "item": { "prompt": "p", "mode": "choice", "options": ["에", "에서"], "answer": "에" }, "expect": "에" },
+    { "item": { "prompt": "p", "mode": "tiles", "answer": "비가 와서 우산을 샀어요." }, "expect": "비가 와서 우산을 샀어요." },
+    { "item": { "prompt": "p", "mode": "speak", "answers": ["봐서", "보아서"] }, "expect": "봐서 · 보아서" },
+    { "item": { "prompt": "p", "mode": "reveal", "answer": "ㅣ + 어 = ㅕ" }, "expect": "ㅣ + 어 = ㅕ" },
+    { "item": { "prompt": "An older reveal item", "mode": "reveal", "answers": ["가", "나"] }, "expect": "가 · 나" },
+    { "item": { "prompt": "p", "mode": "free", "answers": ["주말에 영화를 봤어요."] }, "expect": "주말에 영화를 봤어요." },
+    { "item": { "prompt": "p", "mode": "free" }, "expect": "" },
+    { "item": { "prompt": "An older typed item", "mode": "type", "answers": ["가요"] }, "expect": "가요" }
   ],
   "keys": [
     { "section": 0, "item": 0, "expect": "1.1" },
@@ -37,26 +92,27 @@
   "score": [
     {
       "section": { "title": "Part 1", "items": [
-        { "prompt": "a", "answers": ["가"], "mode": "type" },
-        { "prompt": "b", "answers": ["나"], "mode": "type" },
-        { "prompt": "c", "answers": ["다"], "mode": "reveal" },
-        { "prompt": "d", "answers": [], "mode": "free" }
+        { "prompt": "a", "mode": "choice", "options": ["가", "나"], "answer": "가" },
+        { "prompt": "b", "mode": "tiles", "answer": "나 다" },
+        { "prompt": "c", "mode": "reveal", "answer": "다" },
+        { "prompt": "d", "mode": "free" },
+        { "prompt": "e", "mode": "speak", "answers": ["라"] }
       ] },
       "index": 1,
-      "attempts": { "2.1": { "correct": true }, "2.2": { "correct": false }, "2.3": { "correct": true }, "2.4": { "correct": null }, "1.1": { "correct": true } },
-      "expect": { "correct": 2, "total": 3 }
+      "attempts": { "2.1": { "correct": true }, "2.2": { "correct": false }, "2.3": { "correct": true }, "2.4": { "correct": null }, "2.5": { "correct": true }, "1.1": { "correct": true } },
+      "expect": { "correct": 3, "total": 4 }
     },
     {
-      "section": { "title": "Writing", "items": [{ "prompt": "d", "answers": [], "mode": "free" }] },
+      "section": { "title": "Writing", "items": [{ "prompt": "d", "mode": "free" }] },
       "index": 0,
       "attempts": { "1.1": { "correct": null } },
       "expect": { "correct": 0, "total": 0 }
     },
     {
-      "section": { "title": "Untouched", "items": [{ "prompt": "a", "answers": ["가"], "mode": "type" }, { "prompt": "c", "answers": ["다"], "mode": "reveal" }] },
+      "section": { "title": "Older items", "items": [{ "prompt": "a", "mode": "type", "answers": ["가"] }, { "prompt": "c", "mode": "reveal", "answers": ["다"] }] },
       "index": 2,
-      "attempts": {},
-      "expect": { "correct": 0, "total": 2 }
+      "attempts": { "3.1": { "correct": true } },
+      "expect": { "correct": 1, "total": 2 }
     }
   ]
 }

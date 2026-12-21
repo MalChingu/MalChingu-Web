@@ -431,19 +431,51 @@ ul.note-list.level-3 { list-style-type: square; }
 .practice-row .check-n { margin-top: 1px; }
 .practice-hint-toggle { flex: none; font-size: var(--text-small); }
 .practice-hint { display: flex; align-items: center; gap: 6px; padding-left: 32px; color: var(--text-2); font-size: var(--text-small); }
-.practice-answer { display: flex; align-items: center; gap: 6px; margin-left: 32px; padding: 4px 4px 4px 12px; border: 1px solid var(--divider);
-  border-radius: 12px; background: var(--field); transition: border-color 0.15s, background 0.15s; }
-.practice-answer:focus-within { border-color: var(--accent); }
-.practice-answer input { flex: 1; min-width: 0; border: 0; background: none; padding: 6px 0; outline: none; }
-.practice-answer.right { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--field)); color: var(--green); font-weight: 700; }
-.practice-answer.wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--field)); color: var(--red); }
-.practice-answer .speak-button { margin-right: 2px; }
-.practice-marks { display: flex; gap: 8px; padding-left: 32px; flex-wrap: wrap; }
-.practice-mark { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--divider);
-  background: var(--field); font: inherit; font-size: var(--text-small); font-weight: 600; color: var(--text-2); cursor: pointer; }
-.practice-mark.right.on { border-color: var(--green); color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--field)); }
-.practice-mark.wrong.on { border-color: var(--red); color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--field)); }
-.practice-mark:not(.on):hover { border-color: var(--accent); color: var(--accent); }
+/* Choice and tile chips: pills with the Korean. A pick turns green (✓) or red (✗, the right one then outlined green, the
+   rest faded); a tile placed in the answer line is accent-tinted, and leaves a dashed gap where it was. */
+.practice-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 32px; }
+.practice-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid var(--divider); background: var(--field); color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, opacity 0.15s; }
+.practice-chip:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+.practice-chip:disabled { cursor: default; opacity: 1; }
+.practice-chip.right { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--field)); color: var(--green); font-weight: 700; }
+.practice-chip.wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--field)); color: var(--red); }
+.practice-chip.answer { border: 2px solid var(--green); padding: 5px 13px; color: var(--green); }
+.practice-chip.faded { opacity: 0.5; }
+.practice-chip.used { background: none; border-style: dashed; color: transparent; }
+.practice-chip.placed { min-height: 32px; padding: 4px 12px; border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+/* The blank in a choice prompt ("집__ 있어요"): an underlined gap that shows the pick. */
+.practice-blank { display: inline-block; min-width: 2.5em; margin: 0 2px; padding: 0 6px; border-bottom: 2px solid var(--accent);
+  color: var(--accent); font-weight: 700; text-align: center; }
+.practice-blank.right { color: var(--green); border-color: var(--green); }
+.practice-blank.wrong { color: var(--red); border-color: var(--red); }
+/* Tiles: the answer line (dashed while empty) with the round accent ✓ (Check) at its right. */
+.practice-line { display: flex; align-items: center; gap: 6px; margin-left: 32px; min-height: 48px; padding: 5px 5px 5px 10px;
+  border: 1px solid var(--divider); border-radius: 12px; background: var(--field); }
+.practice-line.empty { border-style: dashed; }
+.practice-line-tiles { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.practice-line-hint { color: var(--text-3); font-size: var(--text-small); }
+.practice-line.right { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--field)); color: var(--green); }
+.practice-line.wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--field)); color: var(--red); }
+.practice-line.right .practice-chip.placed { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
+.practice-line.wrong .practice-chip.placed { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); }
+.practice-again { align-self: flex-start; margin-left: 32px; }
+/* Say it: the round accent microphone, then "Say It" or what was heard with ✓ / ✗. */
+.practice-say { display: flex; align-items: center; gap: 10px; padding-left: 32px; }
+.practice-say-label { color: var(--text-2); font-weight: 600; }
+.practice-said { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.practice-say.right .practice-said { color: var(--green); font-weight: 700; }
+.practice-say.wrong .practice-said { color: var(--red); }
+.practice-mic.listening { animation: pulse 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .practice-mic.listening { animation: none; } }
+.practice-problem { margin: 0; padding-left: 32px; }
+/* Reveal: the answer with Listen, then the round ✓ (Got It) and ✗ (Missed) marks, faded until one is chosen. */
+.practice-reveal { display: flex; align-items: center; gap: 6px; padding-left: 32px; color: var(--accent); font-weight: 700; }
+.practice-reveal .check-a-text { min-width: 0; }
+.practice-marks { display: inline-flex; gap: 8px; margin-left: 4px; }
+.round-button.unpressed { opacity: 0.35; box-shadow: none; }
+.round-button.unpressed:hover { opacity: 0.7; }
 .practice-free { margin-left: 32px; width: calc(100% - 32px); min-height: 64px; resize: vertical; padding: 10px 12px; border: 1px solid var(--divider);
   border-radius: 12px; background: var(--field); font: inherit; color: var(--text); outline: none; }
 .practice-free:focus { border-color: var(--accent); }

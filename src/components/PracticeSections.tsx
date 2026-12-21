@@ -1,16 +1,24 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { GuideSessionRow, PracticeAttemptRow } from "../core/models";
-import { checkPractice, practiceKey, practiceMode, sectionScore, type PracticeItem } from "../core/practice";
+import {
+  answerTiles, checkChoice, checkSpoken, checkTiles, itemAnswerText, practiceKey, practiceMode, practiceShuffle, practiceTiles,
+  promptBlank, sectionScore, spokenAnswers, type PracticeItem,
+} from "../core/practice";
 import { withoutRomanizationText } from "../core/noteMarkup";
+import { canListen, listenOnce, type Heard } from "../lib/listen";
 import { useStore } from "../lib/store";
 import { GuideSection } from "./GuideNotes";
 import { Icon } from "./Icon";
-import { KoreanText, koreanToSay } from "./KoreanText";
+import { KoreanText, MicButton, heardNothing, koreanToSay } from "./KoreanText";
 import { sendToTranslate } from "./NoteMenu";
 import { Button, RoundButton, SpeakButton } from "./ui";
 
-/** A guide day's Practice: its parts, each with a title, "X / Y correct" and its items. Typed answers are checked
- *  against the answer key; a revealed answer is marked Got it or Missed; open writing goes to Translate. Every attempt
+type Recorder = (answer: string, correct: boolean | null) => void;
+type AnswerProps = { item: PracticeItem; attempt: PracticeAttemptRow | undefined; record: Recorder; seed: string };
+
+/** A guide day's Practice: its parts, each with a title, "X / Y correct" and its items. Nothing needs typing: an item
+ *  is answered by picking a chip (choice), tapping word tiles in order (tiles), saying it (speak), or showing the
+ *  answer and marking it ✓ or ✗ (reveal); open writing (free) can be said too, and goes to Translate. Every attempt
  *  is saved (and synced), so the day shows where the learner left off. */
 export function PracticeSections({ session, romanization = true }: { session: GuideSessionRow; romanization?: boolean }) {
   const store = useStore();
@@ -41,8 +49,8 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
             <div className="check-list">
               {section.items.map((item, i) => {
                 const key = practiceKey(s, i);
-                return <PracticeRow key={key} n={i + 1} item={romanization ? item : withoutRomanizationItem(item)} attempt={attempts[key]}
-                  record={(answer, correct) => record(key, answer, correct)} />;
+                return <PracticeRow key={key} n={i + 1} item={romanization ? item : withoutRomanizationItem(item)}
+                  attempt={attempts[key]} seed={`${session.id}:${key}`} record={(answer, correct) => record(key, answer, correct)} />;
               })}
             </div>
           </div>
@@ -57,114 +65,232 @@ function withoutRomanizationItem(item: PracticeItem): PracticeItem {
   return { ...item, prompt: withoutRomanizationText(item.prompt), ...(item.hint ? { hint: withoutRomanizationText(item.hint) } : {}) };
 }
 
-function PracticeRow({ n, item, attempt, record }: {
-  n: number; item: PracticeItem; attempt: PracticeAttemptRow | undefined;
-  record: (answer: string, correct: boolean | null) => void;
-}) {
+function PracticeRow({ n, item, attempt, record, seed }: AnswerProps & { n: number }) {
   const mode = practiceMode(item);
   const [hint, setHint] = useState(false);
-  const question = (
-    <div className="check-q">
-      <span className="check-n">{n}</span>
-      <span className="check-text"><KoreanText text={item.prompt} /></span>
-      {item.hint && (
-        <button type="button" className="link small practice-hint-toggle" aria-expanded={hint} onClick={() => setHint(!hint)}>
-          {hint ? "Hide Hint" : "Hint"}
-        </button>
-      )}
-    </div>
-  );
+  // A choice item with a blank ("집__ 있어요") shows the pick in the blank.
+  const blank = mode === "choice" ? promptBlank(item.prompt) : null;
+  const picked = mode === "choice" && attempt ? attempt.answer : "";
+  const prompt: ReactNode = blank
+    ? <><KoreanText text={blank[0]} /><span className={`practice-blank ${picked ? (attempt?.correct ? "right" : "wrong") : ""}`}
+      aria-label={picked ? undefined : "blank"}>{picked || "\u2003\u2003"}</span><KoreanText text={blank[1]} /></>
+    : <KoreanText text={item.prompt} />;
   return (
     <div className={`check-row practice-row ${mode}`}>
-      {question}
+      <div className="check-q">
+        <span className="check-n">{n}</span>
+        <span className="check-text">{prompt}</span>
+        {item.hint && (
+          <button type="button" className="link small practice-hint-toggle" aria-expanded={hint} onClick={() => setHint(!hint)}>
+            {hint ? "Hide Hint" : "Hint"}
+          </button>
+        )}
+      </div>
       {hint && item.hint && <div className="practice-hint"><Icon name="bulb" size={14} /> <KoreanText text={item.hint} /></div>}
-      {mode === "type" ? <TypedAnswer item={item} attempt={attempt} record={record} />
-        : mode === "reveal" ? <RevealedAnswer item={item} attempt={attempt} record={record} />
-        : <FreeAnswer item={item} attempt={attempt} record={record} />}
+      {mode === "choice" ? <ChoiceAnswer item={item} attempt={attempt} record={record} seed={seed} />
+        : mode === "tiles" ? <TilesAnswer item={item} attempt={attempt} record={record} seed={seed} />
+        : mode === "speak" ? <SpokenAnswer item={item} attempt={attempt} record={record} seed={seed} />
+        : mode === "reveal" ? <RevealedAnswer item={item} attempt={attempt} record={record} seed={seed} />
+        : <FreeAnswer item={item} attempt={attempt} record={record} seed={seed} />}
     </div>
   );
 }
 
-const answerText = (item: PracticeItem) => item.answers.join(" · ");
+/** The right answer on its own line, in the accent colour, with Listen: after a wrong try, or once shown. */
+function AnswerLine({ text, say, label = "Answer: " }: { text: string; say: string; label?: string }) {
+  return (
+    <div className="check-a">
+      <span className="grow">{label}<KoreanText text={text} /></span>
+      <SpeakButton text={koreanToSay(say)} size={18} />
+    </div>
+  );
+}
 
-/** A typed answer: the round accent ✓ (Check) marks it green (✓) or red (✗, with the answer). Typing again clears the
- *  mark. */
-function TypedAnswer({ item, attempt, record }: {
-  item: PracticeItem; attempt: PracticeAttemptRow | undefined; record: (answer: string, correct: boolean | null) => void;
-}) {
-  const [text, setText] = useState(attempt?.answer ?? "");
-  const [edited, setEdited] = useState(false);
-  const result = !edited && attempt && attempt.answer === text ? attempt.correct : null;
-  const check = (e?: FormEvent) => {
-    e?.preventDefault();
-    const correct = checkPractice(item, text);
-    if (correct === null) return;
-    const answer = text.trim();
-    setText(answer);
-    setEdited(false);
-    record(answer, correct);
-  };
-  const state = result === true ? "right" : result === false ? "wrong" : "";
+/** Multiple choice: the options as chips, in an order fixed per item. A pick is saved and locks the item: the pick
+ *  turns green (✓) or red (✗, with the right chip outlined green). */
+function ChoiceAnswer({ item, attempt, record, seed }: AnswerProps) {
+  const options = useMemo(() => practiceShuffle(item.options ?? [], `${seed}:options`), [item.options, seed]);
+  const picked = attempt ? attempt.answer : null;
   return (
     <>
-      <form className={`practice-answer ${state}`} onSubmit={check}>
+      <div className="practice-chips" role="group" aria-label="Choose the answer">
+        {options.map((option) => {
+          const right = checkChoice(item, option);
+          const state = picked === null ? "" : option === picked ? (right ? "right" : "wrong") : right ? "answer" : "faded";
+          return (
+            <button key={option} type="button" className={`practice-chip ${state}`} disabled={picked !== null}
+              aria-pressed={picked === option} onClick={() => record(option, right)}>
+              {state === "right" && <Icon name="checkCircle" size={16} />}
+              {state === "wrong" && <Icon name="xCircle" size={16} />}
+              <span lang="ko">{option}</span>
+            </button>
+          );
+        })}
+        {picked !== null && <SpeakButton text={koreanToSay(item.answer ?? "")} size={18} />}
+      </div>
+    </>
+  );
+}
+
+/** The tiles an earlier attempt placed, worked back from the saved answer (tiles joined with spaces), as indexes into
+ *  `tiles`; empty when they no longer match. */
+function placedFrom(answer: string, tiles: string[]): number[] {
+  const out: number[] = [];
+  let rest = answer.trim();
+  while (rest) {
+    const i = tiles.findIndex((t, j) => !out.includes(j) && (rest === t || rest.startsWith(`${t} `)));
+    if (i < 0) return [];
+    out.push(i);
+    rest = rest.slice(tiles[i].length).trim();
+  }
+  return out;
+}
+
+/** Word tiles: tap tiles into the answer line in order (tap a placed one to put it back), then ✓ checks. The line turns
+ *  green, or red with the answer; Try Again clears it. Trap tiles left over don't matter. */
+function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
+  const tiles = useMemo(() => practiceTiles(item, `${seed}:tiles`), [item, seed]);
+  const [placed, setPlaced] = useState<number[]>(() => (attempt ? placedFrom(attempt.answer, tiles) : []));
+  const [checked, setChecked] = useState(!!attempt && attempt.correct !== null);
+  const result = checked ? attempt?.correct ?? null : null;
+  const check = () => {
+    const words = placed.map((i) => tiles[i]);
+    record(words.join(" "), checkTiles(item, words));
+    setChecked(true);
+  };
+  const state = result === true ? "right" : result === false ? "wrong" : "";
+  const answer = answerTiles(item).join(" ");
+  return (
+    <>
+      <div className={`practice-line ${state} ${placed.length ? "" : "empty"}`} aria-label="Your answer">
         {state === "right" && <Icon name="checkCircle" size={18} className="check-mark" />}
         {state === "wrong" && <Icon name="xCircle" size={18} className="check-mark" />}
-        <input lang="ko" value={text} placeholder="Your answer" aria-label="Your answer" autoComplete="off" autoCorrect="off"
-          autoCapitalize="off" spellCheck={false} aria-invalid={state === "wrong" || undefined}
-          onChange={(e) => { setText(e.target.value); setEdited(true); }} />
-        {state === "right" ? <SpeakButton text={koreanToSay(text)} size={18} />
-          : <RoundButton icon="check" tint="accent" label="Check" size={36} onClick={() => check()} disabled={!text.trim()} />}
-      </form>
-      {state === "wrong" && (
-        <div className="check-a">
-          <span className="grow">Answer: <KoreanText text={answerText(item)} /></span>
-          <SpeakButton text={koreanToSay(item.answers[0] ?? "")} size={18} />
+        <span className="practice-line-tiles">
+          {placed.length === 0 && <span className="practice-line-hint">Tap the tiles in order</span>}
+          {placed.map((i) => (
+            <button key={i} type="button" className="practice-chip placed" disabled={checked} lang="ko"
+              aria-label={`Remove ${tiles[i]}`} onClick={() => setPlaced(placed.filter((j) => j !== i))}>{tiles[i]}</button>
+          ))}
+        </span>
+        {state === "right" ? <SpeakButton text={koreanToSay(item.answer ?? answer)} size={18} />
+          : !checked && <RoundButton icon="check" tint="accent" label="Check" size={36} onClick={check} disabled={placed.length === 0} />}
+      </div>
+      {!checked && (
+        <div className="practice-chips" role="group" aria-label="Tiles">
+          {tiles.map((tile, i) => (
+            <button key={i} type="button" className={`practice-chip ${placed.includes(i) ? "used" : ""}`} lang="ko"
+              disabled={placed.includes(i)} aria-hidden={placed.includes(i) || undefined}
+              onClick={() => setPlaced([...placed, i])}>{tile}</button>
+          ))}
         </div>
+      )}
+      {state === "wrong" && (
+        <>
+          <AnswerLine text={item.answer ?? answer} say={item.answer ?? answer} />
+          <button type="button" className="link small practice-again" onClick={() => { setPlaced([]); setChecked(false); }}>
+            Try Again
+          </button>
+        </>
       )}
     </>
   );
 }
 
-/** A revealed answer: Tap to Show Answer, then Got it or Missed (either can be changed). */
-function RevealedAnswer({ item, attempt, record }: {
-  item: PracticeItem; attempt: PracticeAttemptRow | undefined; record: (answer: string, correct: boolean | null) => void;
-}) {
+/** Say it: the round accent microphone listens (like Translate's) and what was heard is checked against the answers,
+ *  with spaces and punctuation ignored. Say it again to try again. Where the browser can't listen, or the microphone
+ *  isn't allowed, it works like a revealed answer. */
+function SpokenAnswer(props: AnswerProps) {
+  const { item, attempt, record } = props;
+  const [listening, setListening] = useState<{ stop: () => void } | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [refused, setRefused] = useState(false);
+  if (refused || !canListen(true)) {
+    return <>
+      {refused && <p className="small muted practice-problem" role="status">{problem}</p>}
+      <RevealedAnswer {...props} />
+    </>;
+  }
+  const answers = spokenAnswers(item);
+  const onHeard = (heard: Heard) => {
+    const correct = checkSpoken(item, heard.said);
+    if (correct === null) {
+      setProblem(heardNothing(heard));
+      if (heard.error === "not-allowed" || heard.error === "service-not-allowed") setRefused(true);
+      return;
+    }
+    setProblem(null);
+    const best = heard.said.find((h) => checkSpoken(item, [h])) ?? heard.said[0];
+    record(best, correct);
+  };
+  const start = async () => {
+    if (listening) { listening.stop(); return; }
+    const session = listenOnce("ko-KR", answers, true);
+    setListening(session);
+    const heard = await session.heard;
+    setListening(null);
+    onHeard(heard);
+  };
+  const result = attempt?.correct ?? null;
+  return (
+    <>
+      <div className={`practice-say ${result === true ? "right" : result === false ? "wrong" : ""}`}>
+        <button type="button" className={`round-button accent practice-mic ${listening ? "listening" : ""}`}
+          style={{ width: 36, height: 36 }} aria-label={listening ? "Stop listening" : "Say It"} aria-pressed={!!listening}
+          title={listening ? "Listening… tap to stop" : "Say It"} onClick={() => void start()}>
+          <Icon name="mic" size={16} strokeWidth={2.4} />
+        </button>
+        {attempt === undefined ? <span className="practice-say-label">{listening ? "Listening…" : "Say It"}</span>
+          : <span className="practice-said">
+            {result === true ? <Icon name="checkCircle" size={18} /> : result === false ? <Icon name="xCircle" size={18} /> : null}
+            <span>{attempt.answer ? <>You said: <span lang="ko">{attempt.answer}</span></> : result ? "Got It" : "Missed"}</span>
+          </span>}
+        {result === true && <SpeakButton text={koreanToSay(answers[0] ?? "")} size={18} />}
+      </div>
+      {problem && <p className="small muted practice-problem" role="status">{problem}</p>}
+      {result === false && <AnswerLine text={itemAnswerText(item)} say={answers[0] ?? ""} />}
+    </>
+  );
+}
+
+/** A revealed answer: Tap to Show Answer, then the answer and two round marks, ✓ (Got It) and ✗ (Missed), faded
+ *  until one is chosen; either can be changed. */
+function RevealedAnswer({ item, attempt, record }: AnswerProps) {
   const [shown, setShown] = useState(!!attempt);
   if (!shown) {
     return <button type="button" className="check-hint" onClick={() => setShown(true)}>Tap to Show Answer</button>;
   }
   const mark = attempt?.correct;
+  const text = itemAnswerText(item);
   return (
-    <>
-      <div className="check-a">
-        <span className="grow"><KoreanText text={answerText(item)} /></span>
-        <SpeakButton text={koreanToSay(item.answers[0] ?? "")} size={18} />
-      </div>
-      <div className="practice-marks" role="group" aria-label="Did you get it?">
-        <button type="button" className={`practice-mark right ${mark === true ? "on" : ""}`} aria-pressed={mark === true}
-          onClick={() => record("", true)}><Icon name="checkCircle" size={16} /> Got It</button>
-        <button type="button" className={`practice-mark wrong ${mark === false ? "on" : ""}`} aria-pressed={mark === false}
-          onClick={() => record("", false)}><Icon name="xCircle" size={16} /> Missed</button>
-      </div>
-    </>
+    <div className="practice-reveal">
+      <span className="grow check-a-text"><KoreanText text={text} /></span>
+      <SpeakButton text={koreanToSay(item.answer ?? spokenAnswers(item)[0] ?? "")} size={18} />
+      <span className="practice-marks" role="group" aria-label="Did you get it?">
+        <RoundButton icon="check" tint="green" label="Got It" size={34} pressed={mark === true} onClick={() => record("", true)} />
+        <RoundButton icon="x" tint="red" label="Missed" size={34} pressed={mark === false} onClick={() => record("", false)} />
+      </span>
+    </div>
   );
 }
 
-/** Open writing: Check in Translate sends it to Translate and marks it Checked. Not scored. A sample answer, when the
- *  guide gives one, shows on a tap. */
-function FreeAnswer({ item, attempt, record }: {
-  item: PracticeItem; attempt: PracticeAttemptRow | undefined; record: (answer: string, correct: boolean | null) => void;
-}) {
+/** Open writing, typed or said (the microphone fills the box): Check in Translate sends it to Translate and marks it
+ *  Checked. Not scored. A sample answer, when the guide gives one, shows on a tap. */
+function FreeAnswer({ item, attempt, record }: AnswerProps) {
   const [text, setText] = useState(attempt?.answer ?? "");
   const [sample, setSample] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const checked = !!attempt && attempt.answer === text.trim();
+  const samples = spokenAnswers(item);
   return (
     <>
-      <textarea className="practice-free" lang="ko" rows={2} value={text} placeholder="Write your answer" aria-label="Your answer"
+      <textarea className="practice-free" lang="ko" rows={2} value={text} placeholder="Write or say your answer" aria-label="Your answer"
         onChange={(e) => setText(e.target.value)} />
       <div className="practice-free-row">
-        {item.answers.length > 0 && (
+        <MicButton lang="ko-KR" label="Say Your Answer" size={20} whisper onHeard={(heard) => {
+          const said = heard.said[0];
+          if (said) { setProblem(null); setText(said); } else setProblem(heardNothing(heard));
+        }} />
+        {samples.length > 0 && (
           <button type="button" className="link small" aria-expanded={sample} onClick={() => setSample(!sample)}>
             {sample ? "Hide Sample" : "Sample Answer"}
           </button>
@@ -175,12 +301,8 @@ function FreeAnswer({ item, attempt, record }: {
           Check in Translate
         </Button>
       </div>
-      {sample && (
-        <div className="check-a">
-          <span className="grow"><KoreanText text={answerText(item)} /></span>
-          <SpeakButton text={koreanToSay(item.answers[0] ?? "")} size={18} />
-        </div>
-      )}
+      {problem && <p className="small muted practice-problem" role="status">{problem}</p>}
+      {sample && <AnswerLine text={samples.join(" · ")} say={samples[0] ?? ""} label="" />}
     </>
   );
 }

@@ -2361,22 +2361,38 @@ try {
   }
 
   // Tables and Practice on a phone (380 px), light and dark: Homework 16 (the connector's fixture, the same file) with
-  // its ㅣ + 어 = ㅕ chart and its six parts. A wide table scrolls inside its box, never the page. Typed answers are
-  // checked and saved, a revealed answer is marked, open writing goes to Translate, and the scores add up.
+  // its ㅣ + 어 = ㅕ chart and its six parts, plus a seventh with a spoken item and an older typed one. A wide table
+  // scrolls inside its box, never the page. Nothing needs typing: a pick is checked and locks, tiles are tapped in
+  // order, a spoken answer is checked with spaces ignored, a revealed answer is marked ✓ or ✗, open writing can be
+  // said and goes to Translate, and the scores add up.
   {
     const hw = JSON.parse(readFileSync(new URL("./fixtures/homework16-day13.json", import.meta.url), "utf8")).day;
     const day = db.guide_sessions[0];
     const saved = { notes: day.grammar_notes, title: day.title };
     day.grammar_notes = hw.grammar_notes + "\n\n| Form | Meaning | Example | Romanization | Note | Dropped |\n|---|---|---|---|---|---|\n" +
       "| 마셔서 | because (I) drank | 커피를 너무 많이 마셔서 잠을 못 잤어요. | keopireul neomu mani masyeoseo jameul mot jasseoyo. | a long cell that keeps going so the table is wide | x |";
-    day.practice = hw.practice;
+    day.practice = [...hw.practice, { title: "Part 7: Say it", items: [
+      { prompt: "Because a friend came, I was busy.", mode: "speak", answers: ["친구가 와서 바빴어요."] },
+      { prompt: "그래서 (so)", mode: "type", answers: ["그래서"] },
+    ] }];
     day.self_check = hw.self_check;
     day.notes_format = 2;
     db.practice_attempts = [];
+    const attempt = (key) => db.practice_attempts.find((x) => x.item_key === key);
     for (const scheme of ["light", "dark"]) {
       const context = await browser.newContext({ viewport: { width: 380, height: 800 }, colorScheme: scheme });
       await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
       await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+      // A stand-in recogniser that "hears" window.__say, and no microphone to record from (the recogniser alone).
+      await context.addInitScript(() => {
+        class FakeRecognition {
+          start() { setTimeout(() => { this.onresult?.({ results: [[{ transcript: window.__say ?? "" }]] }); this.onend?.(); }, 50); }
+          stop() { this.onend?.(); }
+        }
+        window.SpeechRecognition = FakeRecognition;
+        window.webkitSpeechRecognition = FakeRecognition;
+        navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("none", "NotFoundError"); };
+      });
       const page = await context.newPage();
       await page.goto("http://localhost:4173/#guides");
       await page.getByRole("button", { name: /Travel Basics/ }).click();
@@ -2404,10 +2420,10 @@ try {
         `${scheme}: a 6-column table shows 5 columns and scrolls sideways inside its box; the page doesn't (${JSON.stringify(wide)})`);
       await tables.first().screenshot({ path: `screenshots/notes-table-${scheme}.png` });
 
-      // Practice: between Notes and Check Yourself, 35 items in 6 parts.
+      // Practice: between Notes and Check Yourself, 37 items in 7 parts.
       const order = await card.locator(".section-label").allInnerTexts();
-      check(order.indexOf("Practice · 35") === order.indexOf("Notes") + 1 && order.indexOf("Check Yourself · 4") === order.indexOf("Practice · 35") + 1,
-        `${scheme}: Practice · 35 sits between Notes and Check Yourself (${order})`);
+      check(order.indexOf("Practice · 37") === order.indexOf("Notes") + 1 && order.indexOf("Check Yourself · 4") === order.indexOf("Practice · 37") + 1,
+        `${scheme}: Practice · 37 sits between Notes and Check Yourself (${order})`);
       await card.locator(".section-toggle", { hasText: "Practice" }).click();
       const parts = card.locator(".practice-part");
       await parts.first().waitFor();
@@ -2415,69 +2431,129 @@ try {
       const score = (i) => parts.nth(i).locator(".practice-head .practice-score").innerText();
       const before = await score(0);
       const firstScheme = scheme === "light";
-      check(await parts.count() === 6 && before === (firstScheme ? "0 / 10 correct" : "1 / 10 correct"),
-        `${scheme}: 6 parts; Part 1 starts at ${before}${firstScheme ? "" : " (saved from the light run)"}`);
+      check(await parts.count() === 7 && before === (firstScheme ? "0 / 10 correct" : "1 / 10 correct"),
+        `${scheme}: 7 parts; Part 1 starts at ${before}${firstScheme ? "" : " (saved from the light run)"}`);
+      const practice = card.locator(".practice");
+      check(await practice.locator("input").count() === 0 && await practice.locator("textarea").count() === 3,
+        `${scheme}: nothing in Practice needs typing: no text fields but the 3 open-writing boxes`);
       const row = (p, i) => parts.nth(p).locator(".practice-row").nth(i);
+      const chip = (p, i, text) => row(p, i).locator(".practice-chips .practice-chip", { hasText: new RegExp(`^${text}$`) });
       if (firstScheme) {
-        // A right answer (with extra spaces and a full stop), then a wrong one.
-        await row(0, 1).locator("input").fill("  봐서. ");
-        await row(0, 1).getByRole("button", { name: "Check" }).click();
-        await row(0, 1).locator(".practice-answer.right").waitFor({ timeout: 3000 });
-        await row(0, 2).locator("input").fill("없서");
-        await row(0, 2).getByRole("button", { name: "Check" }).click();
-        await row(0, 2).locator(".practice-answer.wrong").waitFor({ timeout: 3000 });
-        check((await row(0, 2).locator(".check-a").innerText()).includes("없어서"), "a wrong answer shows the right one (없어서)");
+        // Choice: the options in the same order every visit; a right pick, then a wrong one (the right one outlined).
+        const options = await row(0, 1).locator(".practice-chips .practice-chip").allInnerTexts();
+        check(JSON.stringify([...options].sort()) === JSON.stringify(["보서", "봐서", "봤어서"].sort()), `choice: the 3 options as chips (${options})`);
+        await chip(0, 1, "봐서").click();
+        await row(0, 1).locator(".practice-chip.right").waitFor({ timeout: 3000 });
+        await chip(0, 2, "없었어서").click();
+        await row(0, 2).locator(".practice-chip.wrong").waitFor({ timeout: 3000 });
+        const after = await row(0, 2).evaluate((r) => ({
+          answer: r.querySelector(".practice-chip.answer")?.textContent, enabled: [...r.querySelectorAll(".practice-chip")].filter((b) => !b.disabled).length,
+        }));
+        check(after.answer === "없어서" && after.enabled === 0, `a wrong pick outlines the right chip (없어서) and locks the item (${JSON.stringify(after)})`);
         await page.waitForTimeout(300);
-        const a = db.practice_attempts;
-        check(a.length === 2 && a.find((x) => x.item_key === "1.2")?.correct === true && a.find((x) => x.item_key === "1.3")?.correct === false
-          && a.every((x) => x.session_id === day.id && x.tries === 1 && !("user_id" in x)),
-          `typed answers are saved per item, without user_id (the server fills it in) (${JSON.stringify(a.map((x) => [x.item_key, x.answer, x.correct, x.tries]))})`);
-        check(await score(0) === "1 / 10 correct", `Part 1's score counts the right answer (${await score(0)})`);
-        // Retyping the wrong one right: the same row, a second try.
-        await row(0, 2).locator("input").fill("없어서");
-        await row(0, 2).getByRole("button", { name: "Check" }).click();
-        await row(0, 2).locator(".practice-answer.right").waitFor({ timeout: 3000 });
-        await page.waitForTimeout(200);
-        const again = db.practice_attempts.find((x) => x.item_key === "1.3");
-        check(db.practice_attempts.length === 2 && again.correct === true && again.tries === 2 && await score(0) === "2 / 10 correct",
-          `checking again replaces the item's attempt and counts the try (${JSON.stringify(again)}); Part 1 is 2 / 10`);
-        // Back to one right answer for the dark run's starting point.
+        check(attempt("1.2")?.answer === "봐서" && attempt("1.2")?.correct === true && attempt("1.3")?.correct === false
+          && db.practice_attempts.every((x) => x.session_id === day.id && x.tries === 1 && !("user_id" in x)),
+          `picks are saved per item, without user_id (the server fills it in) (${JSON.stringify(db.practice_attempts.map((x) => [x.item_key, x.answer, x.correct, x.tries]))})`);
+        check(await score(0) === "1 / 10 correct", `Part 1's score counts the right pick (${await score(0)})`);
         db.practice_attempts = db.practice_attempts.filter((x) => x.item_key !== "1.3");
-        // Reveal: Tap to Show Answer, then Got It.
+
+        // Tiles: ✓ is faded until a tile is placed; tapping a placed tile puts it back; the right order is right even
+        // with the trap left over.
+        const tiles = (p, i, words) => words.reduce((done, w) => done.then(() => chip(p, i, w).click()), Promise.resolve());
+        const check3 = row(2, 0).getByRole("button", { name: "Check" });
+        check(await check3.isDisabled(), "tiles: ✓ (Check) waits for a tile");
+        await tiles(2, 0, ["냉장고에"]);
+        await row(2, 0).locator(".practice-line .practice-chip.placed").click();
+        check(await row(2, 0).locator(".practice-line .practice-chip.placed").count() === 0, "tapping a placed tile puts it back");
+        await tiles(2, 0, ["냉장고에", "음식이", "없어서", "장을", "봤어요"]);
+        await check3.click();
+        await row(2, 0).locator(".practice-line.right").waitFor({ timeout: 3000 });
+        await page.waitForTimeout(200);
+        check(attempt("3.1")?.answer === "냉장고에 음식이 없어서 장을 봤어요" && attempt("3.1")?.correct === true,
+          `tiles in the right order are right, the trap (없었어서) left over (${JSON.stringify(attempt("3.1"))})`);
+        // A trap placed is wrong: the answer shows, and Try Again clears the line for a second try.
+        await tiles(2, 1, ["파스타가", "맛있었어서", "많이", "먹었어요"]);
+        await row(2, 1).getByRole("button", { name: "Check" }).click();
+        await row(2, 1).locator(".practice-line.wrong").waitFor({ timeout: 3000 });
+        check((await row(2, 1).locator(".check-a").innerText()).includes("파스타가 맛있어서 많이 먹었어요"), "a wrong order shows the answer");
+        await row(2, 1).getByRole("button", { name: "Try Again" }).click();
+        await tiles(2, 1, ["파스타가", "맛있어서", "많이", "먹었어요"]);
+        await row(2, 1).getByRole("button", { name: "Check" }).click();
+        await row(2, 1).locator(".practice-line.right").waitFor({ timeout: 3000 });
+        await page.waitForTimeout(200);
+        check(attempt("3.2")?.correct === true && attempt("3.2")?.tries === 2 && await score(2) === "2 / 5 correct",
+          `Try Again replaces the attempt and counts the try (${JSON.stringify(attempt("3.2"))}); Part 3 is ${await score(2)}`);
+        db.practice_attempts = db.practice_attempts.filter((x) => !x.item_key.startsWith("3."));
+
+        // Reveal: Tap to Show Answer, then the round ✓ (Got It); either mark can be changed.
         await row(4, 0).getByRole("button", { name: "Tap to Show Answer" }).click();
+        const marks = await row(4, 0).locator(".practice-marks .round-button").evaluateAll((b) => b.map((x) => getComputedStyle(x).opacity));
+        check(marks.length === 2 && marks.every((o) => Number(o) < 0.5), `reveal: ✓ and ✗ are faded until one is chosen (${marks})`);
         await row(4, 0).getByRole("button", { name: "Got It" }).click();
         await page.waitForTimeout(200);
-        check(db.practice_attempts.find((x) => x.item_key === "5.1")?.correct === true && await score(4) === "1 / 4 correct",
-          `a revealed answer marked Got It is saved and counted (${await score(4)})`);
+        check(attempt("5.1")?.correct === true && await score(4) === "1 / 4 correct"
+          && await row(4, 0).getByRole("button", { name: "Got It" }).getAttribute("aria-pressed") === "true",
+          `a revealed answer marked ✓ is saved and counted (${await score(4)})`);
+        await row(4, 0).getByRole("button", { name: "Missed" }).click();
+        await page.waitForTimeout(200);
+        check(attempt("5.1")?.correct === false && await score(4) === "0 / 4 correct", "the mark can be changed to ✗");
         db.practice_attempts = db.practice_attempts.filter((x) => x.item_key !== "5.1");
-        // Free writing: no score; Check in Translate opens Translate with the text and marks it Checked.
+
+        // Say it: what's heard is compared with spaces and punctuation ignored; an older typed item is said too.
+        await page.evaluate(() => { window.__say = "친구가와서 바빴어요"; });
+        await row(6, 0).getByRole("button", { name: "Say It" }).click();
+        await row(6, 0).locator(".practice-say.right").waitFor({ timeout: 5000 });
+        check((await row(6, 0).innerText()).includes("You said: 친구가와서 바빴어요") && attempt("7.1")?.correct === true,
+          "speak: 친구가와서 바빴어요 (spacing off, no full stop) is right, and saved");
+        await page.evaluate(() => { window.__say = "친구가 왔어서 바빴어요"; });
+        await row(6, 0).getByRole("button", { name: "Say It" }).click();
+        await row(6, 0).locator(".practice-say.wrong").waitFor({ timeout: 5000 });
+        check((await row(6, 0).locator(".check-a").innerText()).includes("친구가 와서 바빴어요") && attempt("7.1")?.correct === false
+          && attempt("7.1")?.tries === 2, "a wrong spoken answer shows the answer; saying it again is a second try");
+        check(await row(6, 1).getByRole("button", { name: "Say It" }).count() === 1, "an older typed item (mode type) is said instead");
+        db.practice_attempts = db.practice_attempts.filter((x) => !x.item_key.startsWith("7."));
+
+        // Free writing: no score; the microphone fills the box; Check in Translate opens Translate with the text and
+        // marks it Checked.
         check(await parts.nth(5).locator(".practice-head .practice-score").count() === 0, "Part 6 (free writing) has no score");
-        await row(5, 0).locator("textarea").fill("네, 요리가 재미있어서 자주 해요.");
+        await page.evaluate(() => { window.__say = "네, 요리가 재미있어서 자주 해요."; });
+        await row(5, 0).getByRole("button", { name: "Say Your Answer" }).click();
+        await page.waitForFunction(() => document.querySelectorAll(".practice-free")[0]?.value.length > 0, null, { timeout: 5000 });
+        check(await row(5, 0).locator("textarea").inputValue() === "네, 요리가 재미있어서 자주 해요.", "free: the microphone fills the box");
         await row(5, 0).getByRole("button", { name: "Check in Translate" }).click();
         const sheet = page.locator(".translate-card textarea");
         await sheet.waitFor({ timeout: 5000 });
         check(await sheet.inputValue() === "네, 요리가 재미있어서 자주 해요." && await row(5, 0).locator(".practice-checked").count() === 1
-          && db.practice_attempts.find((x) => x.item_key === "6.1")?.correct === null,
+          && attempt("6.1")?.correct === null,
           "Check in Translate opens Translate with the answer, marks it Checked and saves it unscored");
         await page.keyboard.press("Escape");
         db.practice_attempts = db.practice_attempts.filter((x) => x.item_key !== "6.1");
       } else {
-        check(await row(0, 1).locator(".practice-answer.right").count() === 1 && await row(0, 1).locator("input").inputValue() === "봐서.",
-          "dark: the saved attempt shows where the learner left off (봐서., right)");
+        const saved = await row(0, 1).evaluate((r) => ({
+          right: r.querySelector(".practice-chip.right")?.textContent, enabled: [...r.querySelectorAll(".practice-chip")].filter((b) => !b.disabled).length,
+        }));
+        check(saved.right === "봐서" && saved.enabled === 0, `dark: the saved pick shows where the learner left off (${JSON.stringify(saved)})`);
       }
-      await row(1, 0).locator("input").fill("마셔요");
+      // The longest answer line, filled, still fits the phone.
+      await ["날씨가", "추워서", "러닝을", "안", "했어요", "춥어서"].reduce((done, w) => done.then(() => chip(2, 2, w).click()), Promise.resolve());
+      await row(4, 2).getByRole("button", { name: "Tap to Show Answer" }).click();
       await page.waitForTimeout(100);
       const width = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       check(width <= 0, `${scheme}: Practice fits the phone's width (${width})`);
       await parts.first().screenshot({ path: `screenshots/practice-${scheme}.png` });
+      await parts.nth(2).screenshot({ path: `screenshots/practice-tiles-${scheme}.png` });
+      await parts.nth(4).screenshot({ path: `screenshots/practice-reveal-${scheme}.png` });
+      await parts.nth(6).screenshot({ path: `screenshots/practice-speak-${scheme}.png` });
       await context.close();
     }
-    // Practice's ✓ is the accent colour, and with Show Romanization off its prompts drop their romanization.
+    // Tiles' ✓ is the accent colour; with Show Romanization off, prompts drop their romanization; and where the
+    // browser can't listen, a spoken item works like a revealed one (and open writing has no microphone).
     {
       const guide = db.study_guides[0];
       const context = await browser.newContext({ viewport: { width: 380, height: 800 } });
       await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
       await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+      await context.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; delete window.MediaRecorder; });
       const page = await context.newPage();
       const first = async () => {
         await page.goto("about:blank");
@@ -2486,16 +2562,19 @@ try {
         const card = page.locator(".day-card").first();
         await card.waitFor({ timeout: 10000 });
         await card.locator(".section-toggle", { hasText: "Practice" }).click();
-        const row = card.locator(".practice-part").first().locator(".practice-row").first();
-        await row.waitFor();
-        return row;
+        const parts = card.locator(".practice-part");
+        await parts.first().locator(".practice-row").first().waitFor();
+        return (p, i) => parts.nth(p).locator(".practice-row").nth(i);
       };
       let row = await first();
-      check((await row.innerText()).includes("많다 (manta)") && await row.locator(".round-button.accent").count() === 1
-        && await row.locator(".round-button.green").count() === 0, "Practice: the prompt shows its romanization, and its ✓ is the accent colour");
+      check((await row(0, 0).innerText()).includes("많다 (manta)") && await row(2, 0).locator(".round-button.accent").count() === 1
+        && await row(2, 0).locator(".round-button.green").count() === 0, "Practice: the prompt shows its romanization, and tiles' ✓ is the accent colour");
+      check(await row(6, 0).getByRole("button", { name: "Tap to Show Answer" }).count() === 1 && await row(6, 0).getByRole("button", { name: "Say It" }).count() === 0
+        && await row(5, 0).getByRole("button", { name: "Say Your Answer" }).count() === 0,
+        "without speech, a spoken item shows Tap to Show Answer, and open writing has no microphone");
       guide.show_romanization = false;
       row = await first();
-      const prompt = await row.innerText();
+      const prompt = await row(0, 0).innerText();
       check(prompt.includes("많다") && !prompt.includes("manta"), `Show Romanization off: Practice prompts drop their romanization (${JSON.stringify(prompt)})`);
       delete guide.show_romanization;
       await context.close();
