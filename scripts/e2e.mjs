@@ -664,6 +664,19 @@ try {
       const stuck = await column();
       check(Math.abs(stuck.bottom - (stuck.window - 32)) <= 2 && !stuck.scrolls,
         `desktop: scrolled, the column still ends 32px above the window's bottom (${JSON.stringify(stuck)})`);
+      // In a short window the page scrolls far enough for the column to stick: then it runs from 32px under the
+      // window's top to 32px above its bottom, and Days still fills it.
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: size.width, height: 560 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(250);
+      const short = { ...(await column()), scrolled: await page.evaluate(() => window.scrollY) };
+      check(short.scrolled > 0 && Math.abs(short.top - 32) <= 2 && Math.abs(short.bottom - (short.window - 32)) <= 2
+        && !short.scrolls && short.gap <= 1,
+        `desktop, a short window scrolled down: the column sticks 32px from the top and ends 32px above the bottom (${JSON.stringify(short)})`);
+      await page.setViewportSize(size);
       await page.evaluate(() => window.scrollTo(0, 0));
 
       // Translate: a form's own meaning comes first (했어요 is 하다's past: "to do"), and romanized Korean ("gayo") is read
