@@ -2469,6 +2469,34 @@ try {
       await parts.first().screenshot({ path: `screenshots/practice-${scheme}.png` });
       await context.close();
     }
+    // Practice's ✓ is the accent colour, and with Show Romanization off its prompts drop their romanization.
+    {
+      const guide = db.study_guides[0];
+      const context = await browser.newContext({ viewport: { width: 380, height: 800 } });
+      await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+      await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+      const page = await context.newPage();
+      const first = async () => {
+        await page.goto("about:blank");
+        await page.goto("http://localhost:4173/#guides");
+        await page.getByRole("button", { name: /Travel Basics/ }).click();
+        const card = page.locator(".day-card").first();
+        await card.waitFor({ timeout: 10000 });
+        await card.locator(".section-toggle", { hasText: "Practice" }).click();
+        const row = card.locator(".practice-part").first().locator(".practice-row").first();
+        await row.waitFor();
+        return row;
+      };
+      let row = await first();
+      check((await row.innerText()).includes("많다 (manta)") && await row.locator(".round-button.accent").count() === 1
+        && await row.locator(".round-button.green").count() === 0, "Practice: the prompt shows its romanization, and its ✓ is the accent colour");
+      guide.show_romanization = false;
+      row = await first();
+      const prompt = await row.innerText();
+      check(prompt.includes("많다") && !prompt.includes("manta"), `Show Romanization off: Practice prompts drop their romanization (${JSON.stringify(prompt)})`);
+      delete guide.show_romanization;
+      await context.close();
+    }
     // An older day (no practice) shows no Practice section.
     check(!db.guide_sessions[1].practice, "the second day has no practice (it shows none)");
     day.grammar_notes = saved.notes;

@@ -87,7 +87,7 @@ function PracticeRow({ n, item, attempt, record }: {
 
 const answerText = (item: PracticeItem) => item.answers.join(" · ");
 
-/** A typed answer: the round green ✓ (Check) marks it green (✓) or red (✗, with the answer). Typing again clears the
+/** A typed answer: the round accent ✓ (Check) marks it green (✓) or red (✗, with the answer). Typing again clears the
  *  mark. */
 function TypedAnswer({ item, attempt, record }: {
   item: PracticeItem; attempt: PracticeAttemptRow | undefined; record: (answer: string, correct: boolean | null) => void;
@@ -114,7 +114,7 @@ function TypedAnswer({ item, attempt, record }: {
           autoCapitalize="off" spellCheck={false} aria-invalid={state === "wrong" || undefined}
           onChange={(e) => { setText(e.target.value); setEdited(true); }} />
         {state === "right" ? <SpeakButton text={koreanToSay(text)} size={18} />
-          : <RoundButton icon="check" tint="green" label="Check" size={36} onClick={() => check()} disabled={!text.trim()} />}
+          : <RoundButton icon="check" tint="accent" label="Check" size={36} onClick={() => check()} disabled={!text.trim()} />}
       </form>
       {state === "wrong" && (
         <div className="check-a">

@@ -433,7 +433,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   shows its title, "X / Y correct" at the right (green once complete), its instructions muted, then its items, each a
   card like a Check Yourself question (a numbered accent circle, the prompt, and Hint at the right when there is one,
   which shows a muted 💡 line).
-  - **Typed items:** a white field with a round green ✓ (Check) at its right. A right answer turns the field green (✓,
+  - **Typed items:** a white field with a round accent ✓ (Check) at its right. A right answer turns the field green (✓,
     bold) with Listen; a wrong one turns it red (✗) with "Answer: …" in the accent colour and Listen under it. Typing
     again clears the mark. Answers are compared by `checkPractice` (shared): one Unicode form, "(romanization)"
     dropped, case, extra spaces and trailing . ? ! , ~ … ignored.
