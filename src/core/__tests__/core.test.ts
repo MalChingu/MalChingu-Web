@@ -107,7 +107,8 @@ describe("explaining a Korean form in the notes (same cases as the iPhone and An
   const words = [...(glossCases.words as Word[]), ...BUILT_IN];
   for (const c of glossCases.cases) {
     it(`${JSON.stringify(c.form)}`, () => {
-      expect(gloss(c.form, words)).toEqual(c.gloss);
+      const found = gloss(c.form, words);
+      expect(found && { ...found, word: found.word?.hangul ?? null }).toEqual(c.gloss);
     });
   }
 });

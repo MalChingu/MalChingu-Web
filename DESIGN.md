@@ -404,6 +404,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     close), on Android a round Translate button (`Translate`) before Guide Options that opens a bottom sheet. Each has
     your words, the AI translation, Listen and Save (to My Notes → Translations, tagged with the guide and day).
   - A form's own meaning comes before its grammar note: 했어요 shows "Past of 하다" then **to do**.
+  - **From Your Words opens the word**, in both directions: the explanation is a row at least 44 px (48 dp) high with a
+    muted chevron at its right, and a tap opens Usage and Tenses for the word it comes from (마셨어요 opens 마시다). On
+    the phones that page is a sheet over Translate. An ending or particle on its own (은/는) has no word, so it's plain
+    text with no chevron.
   - Romanized Korean ("gayo", "yeohaeng") is read as the Korean it spells: the Korean, its romanization and Listen on
     top, the direction switches to Korean → English, then its English (from your words, else the translator).
   - It stays English when every word is English in your words, when it's one syllable ("son" is son, not 손), or once

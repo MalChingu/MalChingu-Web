@@ -6,7 +6,8 @@
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
 
-export interface Gloss { form: string; romanization: string; meaning: string }
+/** `word` is the word the form comes from (마셨어요 → 마시다), so its page can be opened; null for a bare ending or particle. */
+export interface Gloss { form: string; romanization: string; meaning: string; word: Word | null }
 
 const TABLE: Record<string, string> = {
   "-았어요": "Past ending, after ㅏ or ㅗ",
@@ -67,6 +68,7 @@ export function cleanForm(form: string): string {
 }
 
 type Hit = { word: Word; tense: "past" | "present" | "future" | null };
+type Explained = { meaning: string; word: Word | null };
 
 function find(s: string, words: Word[], tenses = true): Hit | null {
   const word = words.find((w) => w.hangul === s);
@@ -85,48 +87,48 @@ function find(s: string, words: Word[], tenses = true): Hit | null {
 const first = (w: Word) => w.meanings[0] ?? "";
 const TENSE = { past: "Past", present: "Present", future: "Future" } as const;
 
-function describe(h: Hit): string {
-  return h.tense ? `${TENSE[h.tense]} of ${h.word.hangul} · ${first(h.word)}` : first(h.word);
+function describe(h: Hit): Explained {
+  return { word: h.word, meaning: h.tense ? `${TENSE[h.tense]} of ${h.word.hangul} · ${first(h.word)}` : first(h.word) };
 }
 
-function negative(h: Hit): string {
-  return `${h.tense === "past" ? "Not (past)" : "Not"} · ${h.word.hangul} · ${first(h.word)}`;
+function negative(h: Hit, past = h.tense === "past"): Explained {
+  return { word: h.word, meaning: `${past ? "Not (past)" : "Not"} · ${h.word.hangul} · ${first(h.word)}` };
 }
 
 /** 덥고 → 덥다 + -고. */
-function connective(s: string, words: Word[]): string | null {
+function connective(s: string, words: Word[]): Explained | null {
   if (s.length < 2 || !s.endsWith("고")) return null;
   const h = find(s.slice(0, -1) + "다", words, false);
-  return h ? `${h.word.hangul} · ${first(h.word)} + -고 (and)` : null;
+  return h ? { word: h.word, meaning: `${h.word.hangul} · ${first(h.word)} + -고 (and)` } : null;
 }
 
-function explain(s: string, words: Word[]): string | null {
-  // The table's own entry ("는", "-했어요" with its dash), then the word itself (했어요 is 하다's past: "to do"), then a
-  // bare ending ("았어요" → "-았어요").
-  if (TABLE[s]) return TABLE[s];
+function explain(s: string, words: Word[]): Explained | null {
+  // The table's own entry ("는", "-했어요" with its dash; 제가 is a word too), then the word itself (했어요 is 하다's past:
+  // "to do"), then a bare ending ("았어요" → "-았어요").
+  if (TABLE[s]) return { meaning: TABLE[s], word: find(s, words, false)?.word ?? null };
   const hit = find(s, words);
   if (hit) return describe(hit);
   const ending = s.startsWith("-") ? undefined : TABLE["-" + s];
-  if (ending) return ending;
+  if (ending) return { meaning: ending, word: null };
 
   if (s.startsWith("안 ")) {
     const rest = s.slice(2).trim();
     const h = find(rest, words);
     if (h) return negative(h);
     const c = connective(rest, words);
-    if (c) return `Not · ${c}`;
+    if (c) return { ...c, meaning: `Not · ${c.meaning}` };
   }
   // 공부 안 해요: with 하다 verbs, 안 goes right before 해요.
   for (const [ending, past] of [[" 안 했어요", true], [" 안 해요", false]] as const) {
     if (s.length > ending.length && s.endsWith(ending)) {
       const h = find(s.slice(0, -ending.length) + "하다", words, false);
-      if (h) return `${past ? "Not (past)" : "Not"} · ${h.word.hangul} · ${first(h.word)}`;
+      if (h) return negative(h, past);
     }
   }
   for (const [ending, past] of [["지 않았어요", true], ["지 않아요", false]] as const) {
     if (s.length > ending.length && s.endsWith(ending)) {
       const h = find(s.slice(0, -ending.length) + "다", words, false);
-      if (h) return `${past ? "Not (past)" : "Not"} · ${h.word.hangul} · ${first(h.word)}`;
+      if (h) return negative(h, past);
     }
   }
   const c = connective(s, words);
@@ -135,7 +137,7 @@ function explain(s: string, words: Word[]): string | null {
   for (const [particle, name] of PARTICLES) {
     if (s.length > particle.length && s.endsWith(particle)) {
       const h = find(s.slice(0, -particle.length), words, false);
-      if (h) return `${h.word.hangul} (${first(h.word)}) + ${particle} · ${name}`;
+      if (h) return { word: h.word, meaning: `${h.word.hangul} (${first(h.word)}) + ${particle} · ${name}` };
     }
   }
   return null;
@@ -145,6 +147,6 @@ function explain(s: string, words: Word[]): string | null {
 export function gloss(form: string, words: Word[]): Gloss | null {
   const s = cleanForm(form);
   if (!containsHangul(s)) return null;
-  const meaning = explain(s, words);
-  return meaning ? { form: s, romanization: romanize(s.replace(/^-/, "")), meaning } : null;
+  const found = explain(s, words);
+  return found ? { form: s, romanization: romanize(s.replace(/^-/, "")), ...found } : null;
 }

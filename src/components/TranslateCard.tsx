@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { gloss, type Gloss } from "../core/gloss";
 import type { Word } from "../core/models";
 import { deromanize, koreanLexicon } from "../core/deromanize";
@@ -221,11 +221,11 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
             <span className="section-title">From Your Words</span>
             {result.known && (
               <div className="translate-line">
-                <span className="translate-known grow">
+                <KnownForm word={result.known.word}>
                   {/* The form only when it isn't just what was typed (e.g. a word picked out of a sentence). */}
                   {result.known.form !== result.query && <strong lang="ko">{result.known.form}</strong>}
                   <MeaningLines meaning={result.known.meaning} />
-                </span>
+                </KnownForm>
                 {result.known.form !== result.query && <SpeakButton text={result.known.form.replace(/^-/, "")} size={18} />}
               </div>
             )}
@@ -269,6 +269,19 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
         </div>
       )}
     </form>
+  );
+}
+
+/** What your words say about a form. A tap opens the word it comes from (마셨어요 → 마시다's Usage and Tenses), as the
+ *  English → Korean matches do; a bare ending or particle has no word to open, so it's plain text. */
+function KnownForm({ word, children }: { word: Word | null; children: ReactNode }) {
+  const store = useStore();
+  if (!word) return <span className="translate-known grow">{children}</span>;
+  return (
+    <button type="button" className="translate-open grow" title="Usage and Tenses" onClick={() => store.openWord(word)}>
+      <span className="translate-known grow">{children}</span>
+      <Icon name="chevron" size={16} className="muted" />
+    </button>
   );
 }
 

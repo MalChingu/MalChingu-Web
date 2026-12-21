@@ -801,6 +801,8 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 /* Translate results: the text on the left, Listen on the right. */
 .translate-line, .translate-match { display: flex; align-items: center; gap: 6px; }
 .translate-match .word-row { min-width: 0; }
+/* What your words say, opening the word it comes from: the text, then a chevron under Listen. */
+.translate-open { display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: none; padding: 0; color: inherit; text-align: left; }
 .translate-out { display: flex; flex-direction: column; gap: 2px; }
 /* Under an AI translation: dictionary form, note, and a small "AI translation" label. */
 .ai-extras { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
