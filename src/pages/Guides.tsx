@@ -18,6 +18,7 @@ import { LimitNote } from "../components/Plan";
 import { formatDay, guideDate, guideDayNumber } from "./guideDates";
 import { TaskList } from "./Today";
 import { KoreanText } from "../components/KoreanText";
+import { pageZoom } from "../lib/zoom";
 import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
 import { useCompact } from "../lib/zoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
@@ -194,6 +195,7 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openSaved, c
   const [selected, setSelected] = useState(() => startingDay(guide, dayNumbers));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editing, setEditing] = useState(false);
+  const side = useWindowHighColumn();
   // Alt+N inside a guide: a new note for this guide and the day you're reading.
   const dayRef = useRef<number | null>(null);
   useEffect(() => {
@@ -256,9 +258,10 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openSaved, c
           )}
         </div>
 
-        {/* The side column (Days, Translate) stays beside the page while it scrolls, always: when it's taller than the
-            window, the list of days scrolls inside it, so Translate stays in view (see .guide-side). */}
-        {!compact && <aside className="guide-side">
+        {/* The side column (Translate, then Days) stays beside the page while it scrolls, always the window's height:
+            Translate at the top, and the list of days fills the rest and scrolls inside its card (see .guide-side). */}
+        {!compact && <aside ref={side} className="guide-side">
+        {!floating && <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} openSaved={() => openSaved(session?.day_number ?? null)} />}
         <nav className="glass card day-list" aria-label="Days">
           <div className="section-title">Days</div>
           {sessions.map((s) => {
@@ -282,7 +285,6 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openSaved, c
             );
           })}
         </nav>
-        {!floating && <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} openSaved={() => openSaved(session?.day_number ?? null)} />}
         </aside>}
       </div>
       </NoteMenuProvider>
@@ -309,6 +311,35 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openSaved, c
       {editing && <EditGuideSheet guide={guide} onClose={() => setEditing(false)} />}
     </Page>
   );
+}
+
+/** The guide's side column always ends 32px above the window's bottom: below the page's title it's shorter, and it
+ *  grows as the page scrolls until it sticks 32px from the top (then it's the window's height less 64px). Set in page
+ *  pixels (the window's divided by the Text Size zoom). Only on the wide layout, where the column is sticky. */
+function useWindowHighColumn() {
+  const ref = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    let frame = 0;
+    const fit = () => {
+      frame = 0;
+      const el = ref.current;
+      if (!el) return;
+      if (getComputedStyle(el).position !== "sticky") { el.style.height = ""; return; }
+      const z = pageZoom();
+      const top = Math.max(32, el.getBoundingClientRect().top / z);
+      el.style.height = `${Math.max(240, window.innerHeight / z - top - 32)}px`;
+    };
+    const later = () => { if (!frame) frame = requestAnimationFrame(fit); };
+    fit();
+    window.addEventListener("scroll", later, { passive: true });
+    window.addEventListener("resize", later);
+    return () => {
+      window.removeEventListener("scroll", later);
+      window.removeEventListener("resize", later);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return (el: HTMLElement | null) => { ref.current = el; if (el) requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))); };
 }
 
 /** Edit Guide: the title and the start date together. The start can be any day within a year either side of today;

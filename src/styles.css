@@ -706,15 +706,14 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .day-item-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 1180px) {
   .guide-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-width); gap: 20px; align-items: start; }
-  /* Stays beside the page while it scrolls, always. Taller than the window (a long guide, a long translation), the list
-     of days gives up room and scrolls inside, so Translate stays in view; past that, the column scrolls on its own.
-     Divided by the zoom, so it fits the window at 150% and 200%. */
-  .guide-side {
-    position: sticky; top: 32px; max-height: calc(100dvh / var(--zoom, 1) - 64px);
-    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
-  }
-  .guide-side .day-list { flex: 0 1 auto; min-height: 168px; overflow-y: auto; overscroll-behavior: contain; }
-  .guide-side .translate-card { flex: none; }
+  /* Stays beside the page while it scrolls and always reaches down to 32px above the window's bottom (its height is set
+     as the page scrolls: useWindowHighColumn), never scrolling itself: Translate at the top, then Days filling the
+     rest, its list scrolling inside the card. A long translation scrolls inside Translate, so Days keeps room. */
+  .guide-side { position: sticky; top: 32px; height: calc(100dvh / var(--zoom, 1) - 64px); overflow: hidden; }
+  .guide-side .translate-card { flex: 0 1 auto; min-height: 0; max-height: 60%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  /* The last days can scroll clear of the floating Notes button over the card's corner. */
+  .guide-side .day-list { flex: 1 1 0; min-height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    padding-bottom: calc((var(--fab, 48px) + 24px) / var(--zoom, 1)); }
 }
 
 /* Confirmation dialog. */
