@@ -412,7 +412,7 @@ describe("note romanization (shared cases)", () => {
   });
 });
 
-import { noteLineParts, noteMeaning } from "../noteMarkup";
+import { cellParts, noteLineParts, noteMeaning } from "../noteMarkup";
 import noteLinesCases from "./noteLines.cases.json";
 
 describe("note lines (shared cases)", () => {
@@ -424,6 +424,26 @@ describe("note lines (shared cases)", () => {
     const parts = noteLineParts(noteBlocks(c.line)[0], romanizeKorean);
     expect(parts && { ...(parts.lead ? { lead: joined(parts.lead) } : {}), korean: joined(parts.korean),
       romanization: parts.romanization, english: joined(parts.english) }).toEqual(c.expect);
+  });
+  it.each(noteLinesCases.cellParts)("cell $cell", (c) => {
+    const parts = cellParts(noteBlocks(`| ${c.cell} |\n|---|`)[0].rows![0][0]);
+    expect({ korean: joined(parts.korean), romanization: parts.romanization }).toEqual({ korean: c.korean, romanization: c.romanization });
+  });
+});
+
+import { checkPractice, normalizeAnswer, practiceKey, sectionScore, type PracticeItem, type PracticeSection } from "../practice";
+import practiceCases from "./practice.cases.json";
+
+describe("practice (shared cases)", () => {
+  it.each(practiceCases.normalize)("normalize $input", (c) => { expect(normalizeAnswer(c.input)).toBe(c.expect); });
+  it("normalizes decomposed Hangul", () => {
+    expect(practiceCases.nfd.input).not.toBe(practiceCases.nfd.expect);
+    expect(normalizeAnswer(practiceCases.nfd.input)).toBe(practiceCases.nfd.expect);
+  });
+  it.each(practiceCases.check)("check $given", (c) => { expect(checkPractice(c.item as PracticeItem, c.given)).toBe(c.expect); });
+  it.each(practiceCases.keys)("key $section.$item", (c) => { expect(practiceKey(c.section, c.item)).toBe(c.expect); });
+  it.each(practiceCases.score)("score $section.title", (c) => {
+    expect(sectionScore(c.section as PracticeSection, c.index, c.attempts as Record<string, { correct: boolean | null }>)).toEqual(c.expect);
   });
 });
 

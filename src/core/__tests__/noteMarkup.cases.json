@@ -550,5 +550,456 @@
     ]
    }
   ]
+ },
+ {
+  "input": "## Part 2 chart: ㅣ + 어 = ㅕ\n| Verb | Present | Past | -서 |\n|---|---|---|---|\n| 마시다 (masida) | 마<u>셔</u>요 (masyeoyo) | 마<u>셨</u>어요 (masyeosseoyo) | 마<u>셔</u>서 (masyeoseo) |\n| 기다리다 (gidarida) | 기다<u>려</u>요 (gidaryeoyo) | 기다<u>렸</u>어요 (gidaryeosseoyo) | 기다<u>려</u>서 (gidaryeoseo) |\n| 그리다 (geurida) | 그<u>려</u>요 (geuryeoyo) | 그<u>렸</u>어요 (geuryeosseoyo) | 그<u>려</u>서 (geuryeoseo) |\nSo **ㅣ + 어 = ㅕ**.",
+  "blocks": [
+   {
+    "kind": "heading",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "Part 2 chart: ㅣ + 어 = ㅕ"
+     }
+    ]
+   },
+   {
+    "kind": "table",
+    "spans": [],
+    "rows": [
+     [
+      [
+       {
+        "kind": "text",
+        "text": "Verb"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "Present"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "Past"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "-서"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "kind": "text",
+        "text": "마시다 (masida)"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "마"
+       },
+       {
+        "kind": "text",
+        "text": "셔",
+        "underline": true
+       },
+       {
+        "kind": "text",
+        "text": "요 (masyeoyo)"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "마"
+       },
+       {
+        "kind": "text",
+        "text": "셨",
+        "underline": true
+       },
+       {
+        "kind": "text",
+        "text": "어요 (masyeosseoyo)"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "마"
+       },
+       {
+        "kind": "text",
+        "text": "셔",
+        "underline": true
+       },
+       {
+        "kind": "text",
+        "text": "서 (masyeoseo)"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "kind": "text",
+        "text": "기다리다 (gidarida)"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "기다"
+       },
+       {
+        "kind": "text",
+        "text": "려",
+        "underline": true
+       },
+       {
+        "kind": "text",
+        "text": "요 (gidaryeoyo)"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "기다"
+       },
+       {
+        "kind": "text",
+        "text": "렸",
+        "underline": true
+       },
+       {
+        "kind": "text",
+        "text": "어요 (gidaryeosseoyo)"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "기다"
+       },
+       {
+        "kind": "text",
+        "text": "려",
+        "underline": true
+       },
+       {
+        "kind": "text",
+        "text": "서 (gidaryeoseo)"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "kind": "text",
+        "text": "그리다 (geurida)"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "그"
+       },
+       {
+        "kind": "text",
+        "text": "려",
+        "underline": true
+       },
+       {
+        "kind": "text",
+        "text": "요 (geuryeoyo)"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "그"
+       },
+       {
+        "kind": "text",
+        "text": "렸",
+        "underline": true
+       },
+       {
+        "kind": "text",
+        "text": "어요 (geuryeosseoyo)"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "그"
+       },
+       {
+        "kind": "text",
+        "text": "려",
+        "underline": true
+       },
+       {
+        "kind": "text",
+        "text": "서 (geuryeoseo)"
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "So "
+     },
+     {
+      "kind": "bold",
+      "text": "ㅣ + 어 = ㅕ"
+     },
+     {
+      "kind": "text",
+      "text": "."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "| Form | Meaning |\n|:---|---:|\n| 이/가 \\| 은/는 | subject \\| topic |\n| **-아서** | so |",
+  "blocks": [
+   {
+    "kind": "table",
+    "spans": [],
+    "rows": [
+     [
+      [
+       {
+        "kind": "text",
+        "text": "Form"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "Meaning"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "kind": "text",
+        "text": "이/가 | 은/는"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "subject | topic"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "kind": "bold",
+        "text": "-아서"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "so"
+       }
+      ]
+     ]
+    ]
+   }
+  ]
+ },
+ {
+  "input": "| Not a table | because |\nno separator follows\n| still | a paragraph |",
+  "blocks": [
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "| Not a table | because |"
+     }
+    ]
+   },
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "no separator follows"
+     }
+    ]
+   },
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "| still | a paragraph |"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "| A | B | C | D | E | F |\n|---|---|---|---|---|---|\n| 1 | 2 | 3 | 4 | 5 | 6 |\n| short |\n- after the table",
+  "blocks": [
+   {
+    "kind": "table",
+    "spans": [],
+    "rows": [
+     [
+      [
+       {
+        "kind": "text",
+        "text": "A"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "B"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "C"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "D"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "E"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "kind": "text",
+        "text": "1"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "2"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "3"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "4"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "5"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "kind": "text",
+        "text": "short"
+       }
+      ],
+      [],
+      [],
+      [],
+      []
+     ]
+    ]
+   },
+   {
+    "kind": "bullet",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "after the table"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "input": "|Stem|Ending|\n|-|-|\n|가|-아요|\n\n|먹|-어요|",
+  "blocks": [
+   {
+    "kind": "table",
+    "spans": [],
+    "rows": [
+     [
+      [
+       {
+        "kind": "text",
+        "text": "Stem"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "Ending"
+       }
+      ]
+     ],
+     [
+      [
+       {
+        "kind": "text",
+        "text": "가"
+       }
+      ],
+      [
+       {
+        "kind": "text",
+        "text": "-아요"
+       }
+      ]
+     ]
+    ]
+   },
+   {
+    "kind": "paragraph",
+    "spans": [
+     {
+      "kind": "text",
+      "text": "|먹|-어요|"
+     }
+    ]
+   }
+  ]
  }
 ]

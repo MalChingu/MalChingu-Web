@@ -5,19 +5,48 @@
 // "1. " numbered items (both with a level: two spaces before the marker for each level below the first, up to 3) and paragraphs (one per line). Inside a block: **bold** for the key Korean
 // forms, <u>underline</u> (inside or around bold), [한글] for a pronunciation (only when the brackets hold Hangul)
 // and `code`, shown as plain text. A marker without its pair, or an empty pair, stays as it's written.
+//
+// Tables: a line starting with "|", the next line a separator ("|---|:---:|"), then each following "|" line a row.
+// `rows[0]` is the header. At most 5 columns (the header's count); rows are cut or padded with empty cells to fit.
+// "\|" is a "|" inside a cell. A "|" line without a separator under it stays a paragraph.
 
 /** `underline` is set (true) only on underlined text or bold. */
 export type NoteSpan = { kind: "text" | "bold" | "pron"; text: string; underline?: true };
 /** `level` is a list item's depth, 2 or 3 (two spaces before the marker for each level); left out at the first. */
-export type NoteBlock = { kind: "heading" | "bullet" | "numbered" | "paragraph"; number?: number; level?: number; spans: NoteSpan[] };
+export type NoteBlock = {
+  kind: "heading" | "bullet" | "numbered" | "paragraph" | "table"; number?: number; level?: number; spans: NoteSpan[];
+  /** A table's cells, row by row; the first row is the header. Only on tables, whose `spans` are empty. */
+  rows?: NoteSpan[][][];
+};
+
+/** Most columns a table shows; more cells in a row are dropped. */
+export const TABLE_COLUMNS = 5;
 
 const HANGUL = /[ᄀ-ᇿ㄰-㆏ꥠ-꥿가-힯ힰ-퟿]/;
 
 export function noteBlocks(text: string): NoteBlock[] {
   const blocks: NoteBlock[] = [];
-  for (const raw of text.split(/\r?\n/)) {
+  const lines = text.split(/\r?\n/);
+  for (let n = 0; n < lines.length; n++) {
+    const raw = lines[n];
     const line = raw.trim();
     if (!line) continue;
+    const header = tableCells(line);
+    const rule = header && n + 1 < lines.length ? tableCells(lines[n + 1].trim()) : null;
+    if (header && rule && rule.every((c) => /^:?-+:?$/.test(c))) {
+      const width = Math.min(TABLE_COLUMNS, header.length);
+      const row = (cells: string[]) => Array.from({ length: width }, (_, i) => noteSpans(cells[i] ?? ""));
+      const rows = [row(header)];
+      n += 2;
+      for (; n < lines.length; n++) {
+        const cells = tableCells(lines[n].trim());
+        if (!cells) break;
+        rows.push(row(cells));
+      }
+      n--;
+      blocks.push({ kind: "table", spans: [], rows });
+      continue;
+    }
     const indent = raw.match(/^[ \t]*/)![0].replace(/\t/g, "  ").length;
     const level = Math.min(3, 1 + Math.floor(indent / 2));
     const deep = level > 1 ? { level } : {};
@@ -33,6 +62,33 @@ export function noteBlocks(text: string): NoteBlock[] {
     }
   }
   return blocks;
+}
+
+/** A table line's cells, trimmed ("\\|" is a "|" in a cell); null when the line doesn't start with "|". */
+function tableCells(line: string): string[] | null {
+  if (!line.startsWith("|")) return null;
+  let body = line.slice(1);
+  if (body.endsWith("|") && !body.endsWith("\\|")) body = body.slice(0, -1);
+  const cells: string[] = [];
+  let cell = "";
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === "\\" && body[i + 1] === "|") { cell += "|"; i++; continue; }
+    if (body[i] === "|") { cells.push(cell.trim()); cell = ""; continue; }
+    cell += body[i];
+  }
+  cells.push(cell.trim());
+  return cells;
+}
+
+/** A table cell split for showing: the Korean (its spans) and the romanization written in brackets after it, shown
+ *  muted under it. "마<u>셔</u>요 (masyeoyo)" → 마셔요 (셔 underlined) and "masyeoyo". Null romanization when the
+ *  cell isn't Korean followed by one bracket of Latin letters (a header, "ㅏ / ㅗ", English, two romanized forms). */
+export function cellParts(spans: NoteSpan[]): { korean: NoteSpan[]; romanization: string | null } {
+  const text = spans.map((s) => s.text).join("");
+  const m = text.match(/^(.*[가-힣].*?)\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]\s*$/);
+  // Two romanized forms in one cell ("마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)") stay as written.
+  if (!m || /[(（][^()（）가-힣]*[A-Za-z]{2,}/.test(m[1])) return { korean: spans, romanization: null };
+  return { korean: sliceSpans(spans, 0, m[1].length), romanization: m[2].trim() };
 }
 
 function withoutColon(text: string): string {

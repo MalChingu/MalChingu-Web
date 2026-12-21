@@ -6,7 +6,7 @@ import { checkChoices } from "../core/checkChoices";
 import { selectingIn } from "../pages/Today";
 import { KoreanText, koreanToSay } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
-import { noteBlocks, noteLineParts, noteMeaning, noteRomanization, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
+import { cellParts, noteBlocks, noteLineParts, noteMeaning, noteRomanization, type NoteBlock, type NoteSpan } from "../core/noteMarkup";
 import { romanize } from "../core/romanizer";
 import { activeCustomWords, BUILT_IN } from "../core/wordBank";
 import { useStore } from "../lib/store";
@@ -237,6 +237,31 @@ function listTree(run: NoteBlock[], romanized: boolean): ReactNode[] {
   return walk(1);
 }
 
+/** A table in the notes: the header row bold on a tint, each cell's romanization (written in brackets after its
+ *  Korean) small and muted under it. A wide table scrolls sideways inside its own box, never the page. */
+function NoteTable({ block }: { block: NoteBlock }) {
+  const [head = [], ...rows] = block.rows ?? [];
+  const cell = (spans: NoteSpan[]) => {
+    const parts = cellParts(spans);
+    return (
+      <BlockContext.Provider value={{ kind: "paragraph", spans }}>
+        <span className="note-cell">
+          <Spans spans={parts.korean} />
+          {parts.romanization && <span className="note-roman">{parts.romanization}</span>}
+        </span>
+      </BlockContext.Provider>
+    );
+  };
+  return (
+    <div className="note-table-wrap" role="region" aria-label="Table" tabIndex={0}>
+      <table className="note-table">
+        <thead><tr>{head.map((c, i) => <th key={i} scope="col">{cell(c)}</th>)}</tr></thead>
+        <tbody>{rows.map((r, j) => <tr key={j}>{r.map((c, i) => <td key={i}>{cell(c)}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
 /** Runs of bullets or numbered items become lists. */
 function renderBlocks(blocks: NoteBlock[], romanized: boolean): ReactNode[] {
   const out: ReactNode[] = [];
@@ -248,7 +273,8 @@ function renderBlocks(blocks: NoteBlock[], romanized: boolean): ReactNode[] {
       out.push(<div key={out.length} className="note-lists">{listTree(run, romanized)}</div>);
       continue;
     }
-    out.push(block.kind === "heading"
+    out.push(block.kind === "table" ? <NoteTable key={out.length} block={block} />
+      : block.kind === "heading"
       ? <h4 key={out.length} className="note-heading"><Spans spans={block.spans} /></h4>
       : <p key={out.length} className="note-p"><Line block={block} romanized={romanized} /></p>);
     i++;
@@ -268,7 +294,9 @@ export function NotePreview({ text }: { text: string }) {
   const blocks = useMemo(() => noteBlocks(text), [text]);
   return (
     <>
-      {blocks.map((b, i) => (
+      {blocks.map((b, i) => b.kind === "table" ? (
+        <span key={i} className="note-preview-line">{(b.rows ?? []).map((r) => r.map((c) => c.map((s) => s.text).join("")).join(" · ")).join(" / ")}</span>
+      ) : (
         <span key={i} className={`note-preview-line ${b.kind === "heading" ? "heading" : ""}`}
           style={b.level ? { paddingLeft: `${(b.level - 1) * 1.1}em` } : undefined}>
           {b.kind === "bullet" && <span className="note-dot" aria-hidden="true">{BULLETS[(b.level ?? 1) - 1]} </span>}

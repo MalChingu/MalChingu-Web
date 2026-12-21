@@ -1,0 +1,62 @@
+{
+  "_about": "A guide day's Practice. normalizeAnswer(text): NFC, \"(romanization)\" dropped, lower case, spaces collapsed and trimmed, trailing punctuation dropped. checkPractice(item, given): true or false for a typed item's answer, null for reveal and free items or an empty answer. An item with no mode is typed; an unknown mode is shown as reveal. sectionScore(section, index, attempts): {correct, total} over the type and reveal items; attempts are keyed by practiceKey(section, item), counted from 1. The same file is in the iPhone/iPad/Mac app and Android (practice-cases.json).",
+  "normalize": [
+    { "input": "  봐서  ", "expect": "봐서" },
+    { "input": "친구가   와서 같이\t 만들었어요.", "expect": "친구가 와서 같이 만들었어요" },
+    { "input": "뭐 했어요?!", "expect": "뭐 했어요" },
+    { "input": "좋아요~", "expect": "좋아요" },
+    { "input": "그래서…", "expect": "그래서" },
+    { "input": "네, 먹었어요.", "expect": "네, 먹었어요" },
+    { "input": "봐서 (bwaseo)", "expect": "봐서" },
+    { "input": "마셔요（masyeoyo）。", "expect": "마셔요" },
+    { "input": "게임(을) 해요", "expect": "게임(을) 해요" },
+    { "input": "I Was Tired.", "expect": "i was tired" },
+    { "input": "봐서", "expect": "봐서" },
+    { "input": "?!.", "expect": "" },
+    { "input": "", "expect": "" }
+  ],
+  "nfd": { "_about": "봐서 written as separate jamo (NFD) still matches 봐서.", "input": "봐서", "expect": "봐서" },
+  "check": [
+    { "item": { "prompt": "보다 (boda)", "answers": ["봐서", "보아서"], "mode": "type" }, "given": "봐서", "expect": true },
+    { "item": { "prompt": "보다 (boda)", "answers": ["봐서", "보아서"], "mode": "type" }, "given": " 보아서. ", "expect": true },
+    { "item": { "prompt": "보다 (boda)", "answers": ["봐서", "보아서"], "mode": "type" }, "given": "보서", "expect": false },
+    { "item": { "prompt": "보다 (boda)", "answers": ["봐서", "보아서"], "mode": "type" }, "given": "   ", "expect": null },
+    { "item": { "prompt": "덥다 (deopda)", "answers": ["더워서 (deowoseo)"], "mode": "type" }, "given": "더워서", "expect": true },
+    { "item": { "prompt": "친구가 왔다 + 같이 만들었어요", "answers": ["친구가 와서 같이 만들었어요."], "mode": "type" }, "given": "친구가  와서 같이 만들었어요", "expect": true },
+    { "item": { "prompt": "친구가 왔다 + 같이 만들었어요", "answers": ["친구가 와서 같이 만들었어요."], "mode": "type" }, "given": "친구가와서 같이 만들었어요", "expect": false },
+    { "item": { "prompt": "Why 마셔요?", "answers": ["ㅣ + 어 = ㅕ"], "mode": "reveal" }, "given": "ㅣ + 어 = ㅕ", "expect": null },
+    { "item": { "prompt": "어제 뭐 했어요?", "answers": [], "mode": "free" }, "given": "공부했어요", "expect": null },
+    { "item": { "prompt": "No mode: typed", "answers": ["가요"] }, "given": "가요", "expect": true },
+    { "item": { "prompt": "An unknown mode: shown as reveal", "answers": ["가요"], "mode": "speak" }, "given": "가요", "expect": null }
+  ],
+  "keys": [
+    { "section": 0, "item": 0, "expect": "1.1" },
+    { "section": 1, "item": 4, "expect": "2.5" },
+    { "section": 11, "item": 59, "expect": "12.60" }
+  ],
+  "score": [
+    {
+      "section": { "title": "Part 1", "items": [
+        { "prompt": "a", "answers": ["가"], "mode": "type" },
+        { "prompt": "b", "answers": ["나"], "mode": "type" },
+        { "prompt": "c", "answers": ["다"], "mode": "reveal" },
+        { "prompt": "d", "answers": [], "mode": "free" }
+      ] },
+      "index": 1,
+      "attempts": { "2.1": { "correct": true }, "2.2": { "correct": false }, "2.3": { "correct": true }, "2.4": { "correct": null }, "1.1": { "correct": true } },
+      "expect": { "correct": 2, "total": 3 }
+    },
+    {
+      "section": { "title": "Writing", "items": [{ "prompt": "d", "answers": [], "mode": "free" }] },
+      "index": 0,
+      "attempts": { "1.1": { "correct": null } },
+      "expect": { "correct": 0, "total": 0 }
+    },
+    {
+      "section": { "title": "Untouched", "items": [{ "prompt": "a", "answers": ["가"], "mode": "type" }, { "prompt": "c", "answers": ["다"], "mode": "reveal" }] },
+      "index": 2,
+      "attempts": {},
+      "expect": { "correct": 0, "total": 2 }
+    }
+  ]
+}
