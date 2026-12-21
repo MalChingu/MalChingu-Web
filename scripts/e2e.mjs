@@ -694,6 +694,26 @@ try {
       await translate("했어요");
       const known = () => card.locator(".translate-known").innerText();
       check((await known()).includes("Past of 하다") && (await known()).includes("to do"), `Translate 했어요: Past of 하다 and to do (${await known()})`);
+      // From Your Words opens the word it comes from, in both directions; a particle on its own has no word to open.
+      const opens = async (row, hangul) => {
+        await row.click();
+        const usage = page.getByRole("dialog", { name: "Usage and Tenses" });
+        await usage.waitFor();
+        const right = await usage.locator('[lang="ko"]').first().innerText() === hangul && await usage.getByText("Tenses", { exact: true }).isVisible();
+        await usage.getByRole("button", { name: "Close" }).click();
+        await usage.waitFor({ state: "detached" });
+        return right;
+      };
+      await translate("masyeosseoyo");
+      check((await known()).includes("Past of 마시다"), `Translate masyeosseoyo: Past of 마시다 (${await known()})`);
+      await card.screenshot({ path: "screenshots/translate-opens-word.png" });
+      check(await opens(card.locator(".translate-open"), "마시다"), "Translate, Korean → English: tapping Past of 마시다 opens its Usage and Tenses");
+      await translate("to drink");
+      check(await opens(card.locator(".word-row", { hasText: "마시다" }), "마시다"), "Translate, English → Korean: tapping 마시다 opens it too");
+      await translate("은/는");
+      check((await known()).includes("Topic marker") && await card.locator(".translate-open").count() === 0,
+        "Translate 은/는: a particle's note has no word to open");
+      await field.fill("");
       await translate("gayo");
       check(await direction() === "Korean" && await card.locator(".translate-read strong").innerText() === "가요"
         && await card.locator(".translate-read .muted").innerText() === "gayo" && (await known()).includes("to go"),
