@@ -7,6 +7,7 @@ import { customToWord, guideDayWords } from "../core/wordBank";
 import { addDays, dayString } from "../core/wordOfDay";
 import { Icon } from "../components/Icon";
 import { CheckYourself, GuideNotes, GuideSection } from "../components/GuideNotes";
+import { PracticeSections } from "../components/PracticeSections";
 import { VoiceSummary } from "../components/VoiceSummary";
 import { TranslateCard } from "../components/TranslateCard";
 import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, WordRow, useMediaQuery } from "../components/ui";
@@ -394,6 +395,7 @@ function DayCard({ guide, session, isToday, words, practice }: {
         <TaskList tasks={store.data.tasks.filter((t) => t.session_id === session.id)} />
       </div>
       {session.grammar_notes && <GuideNotes text={session.grammar_notes} />}
+      {(session.practice?.length ?? 0) > 0 && <PracticeSections session={session} />}
       {checks.length > 0 && <CheckYourself items={checks} />}
       {words.length > 0 && (
         // The flashcards work without opening the list: the meaning, or the past form of verbs and adjectives.

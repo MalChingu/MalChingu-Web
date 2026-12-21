@@ -1,7 +1,7 @@
 import { achievementProgress, earnedAchievements, type Achievement } from "../core/achievements";
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { CustomWordRow, GuideSessionRow, GuideTaskRow, SavedTranslationRow, StudyGuideRow, UserNoteRow, Word } from "../core/models";
+import type { CustomWordRow, GuideSessionRow, GuideTaskRow, PracticeAttemptRow, SavedTranslationRow, StudyGuideRow, UserNoteRow, Word } from "../core/models";
 import { computeStats, emptyDay, emptyProgress, estimateLevel, recordOnDay, recordOnWord,
   type Answer, type StudyDay, type WordProgress } from "../core/progress";
 import { giveUp, newQuiz, revealHint, submit, isFinished, type Outcome, type QuizSession } from "../core/quiz";
@@ -29,6 +29,8 @@ interface Data {
   guides: StudyGuideRow[];
   sessions: GuideSessionRow[];
   tasks: GuideTaskRow[];
+  /** The latest attempt at each Practice item of the learner's guide days. */
+  practiceAttempts: PracticeAttemptRow[];
   /** The learner's own notes and saved translations. */
   notes: UserNoteRow[];
   savedTranslations: SavedTranslationRow[];
@@ -51,7 +53,7 @@ interface DailyQuizRow {
 }
 
 const EMPTY: Data = { profile: {}, customWords: [], progress: [], studyDays: [], guides: [], sessions: [], tasks: [],
-  notes: [], savedTranslations: [], hasConnectorToken: false, connectorToken: null, dailyQuiz: null };
+  practiceAttempts: [], notes: [], savedTranslations: [], hasConnectorToken: false, connectorToken: null, dailyQuiz: null };
 
 async function selectAll<T>(table: string, order: string): Promise<T[]> {
   const rows: T[] = [];
@@ -118,6 +120,9 @@ interface Store {
   /** Deletes several words at once. */
   deleteWords: (ids: string[]) => Promise<void>;
   setTaskDone: (task: GuideTaskRow, done: boolean) => Promise<void>;
+  /** Saves an attempt at a Practice item (`practiceKey`): what was typed (empty for reveal and free items) and whether
+   *  it was right (null for a free item, checked in Translate). It replaces the item's last attempt and counts the try. */
+  recordPractice: (sessionID: string, key: string, answer: string, correct: boolean | null) => Promise<void>;
   /** Removes a task from its day for good (the day keeps its other tasks). */
   removeTask: (task: GuideTaskRow) => Promise<void>;
   deleteGuide: (guide: StudyGuideRow) => Promise<void>;
@@ -322,7 +327,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const day = dayString();
     const started = performance.now();
     try {
-      const [profiles, customWords, progress, studyDays, guides, sessions, tasks, tokens, quizzes, notes, savedTranslations] = await Promise.all([
+      const [profiles, customWords, progress, studyDays, guides, sessions, tasks, tokens, quizzes, notes, savedTranslations, practiceAttempts] = await Promise.all([
         selectAll<ProfileRow>("profiles", "user_id"),
         selectAll<CustomWordRow>("custom_words", "id"),
         selectAll<WordProgress>("word_progress", "word_id"),
@@ -337,8 +342,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
         selectAll<UserNoteRow>("user_notes", "id"),
         selectAll<SavedTranslationRow>("saved_translations", "id"),
+        selectAll<PracticeAttemptRow>("practice_attempts", "session_id,item_key"),
       ]);
-      const loaded: Data = { profile: profiles[0] ?? {}, customWords, progress, studyDays, guides, sessions, tasks,
+      const loaded: Data = { profile: profiles[0] ?? {}, customWords, progress, studyDays, guides, sessions, tasks, practiceAttempts,
         notes, savedTranslations, hasConnectorToken: tokens.length > 0, connectorToken: tokens[0]?.token ?? null, dailyQuiz: quizzes[0] ?? null };
       // Keep anything edited here after this load started; the server copy is older than the edit.
       setData((current) => {
@@ -571,6 +577,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.from("guide_tasks").update({ done, updated_at: stamp }).eq("id", task.id);
     if (error) failed(error, "update the task");
   }, []);
+
+  const recordPractice = useCallback(async (sessionID: string, key: string, answer: string, correct: boolean | null) => {
+    const old = data.practiceAttempts.find((a) => a.session_id === sessionID && a.item_key === key);
+    const row: PracticeAttemptRow = { session_id: sessionID, item_key: key, answer: answer.slice(0, 1000), correct,
+      tries: Math.min(999, (old?.tries ?? 0) + 1), updated_at: now() };
+    edit("practiceAttempts");
+    setData((d) => ({ ...d, practiceAttempts: [
+      ...d.practiceAttempts.filter((a) => !(a.session_id === sessionID && a.item_key === key)), row] }));
+    // The server fills in user_id; the next attempt at the item replaces this one.
+    const { error } = await supabase.from("practice_attempts").upsert(row, { onConflict: "user_id,session_id,item_key" });
+    if (error) failed(error, "save your answer");
+  }, [data.practiceAttempts]);
 
   const removeTask = useCallback(async (task: GuideTaskRow) => {
     edit("tasks");
@@ -867,7 +885,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     loaded: loadedFor?.user === userID, todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, accountChecked, data, settings, myWords, allWords, findWord,
     progressFor: (id) => progressMap.get(id), progressMap, stats, level, earned, wordOfTheDay,
     dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, deleteWord, deleteWords,
-    setTaskDone, removeTask, deleteGuide, editGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
+    setTaskDone, recordPractice, removeTask, deleteGuide, editGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
     connectorURL: connectorShown ? `${CONNECTOR_BASE_URL}?key=${connectorShown}` : null,
     createConnectorLink, revokeConnectorLink, signInWithApple, signInWithGoogle, signOut, deleteAccount,
     openWord: (word, quizMode = false) => setOpenedWord({ word, quiz: quizMode }),

@@ -423,6 +423,27 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   scrolls. The column always reaches down to 32 px above the window's bottom (under the title at first, the window's
   height less 64 px once it sticks) and never scrolls itself: Days fills the rest and its list scrolls inside the card;
   a long translation scrolls inside Translate.
+- **Tables in guide notes (all apps):** a pipe table (a header row, then a `|---|` row) is drawn as a table of at
+  most 5 columns: the header row tinted with the accent at 16% and bold, the other cells white, thin divider lines,
+  12pt corners. A cell is at most about 13em (190pt) wide and wraps; a cell's "(romanization)" after its Korean shows
+  as a muted second line (`cellParts`, shared). A table too wide for the card scrolls sideways inside its own box; the
+  page never scrolls sideways. A pipe line with no `|---|` row under it stays an ordinary line.
+- **Practice (guide days with exercises):** a "Practice · N" section between Notes and Check Yourself, closed at
+  first like the others, with the day's overall "right / total" at its right (green once all are right). Each part
+  shows its title, "X / Y correct" at the right (green once complete), its instructions muted, then its items, each a
+  card like a Check Yourself question (a numbered accent circle, the prompt, and Hint at the right when there is one,
+  which shows a muted 💡 line).
+  - **Typed items:** a white field with Check. A right answer turns the field green (✓, bold) with Listen; a wrong one
+    turns it red (✗) with "Answer: …" in the accent colour and Listen under it. Typing again clears the mark.
+    Answers are compared by `checkPractice` (shared): one Unicode form, "(romanization)" dropped, case, extra spaces
+    and trailing . ? ! , ~ … ignored.
+  - **Reveal items:** "Tap to Show Answer", then the answer with Listen and two pill buttons, Got It (green when
+    chosen) and Missed (red when chosen); either can be changed.
+  - **Free items:** a white text box with Check in Translate (a glass button), which opens Translate with what was
+    written and translates it; the item then shows a muted "✓ Checked". Sample Answer shows the guide's answers.
+    Free items aren't scored.
+  - Every attempt is saved and synced (`practice_attempts`), so the day shows each item's latest answer and mark on
+    every device. A section's score counts typed and reveal items whose latest attempt was right.
 - **Check Yourself (multiple choice):** each question shows two choices under it, its answer and one wrong answer,
   each a white rounded field (12pt corners, a thin divider border) indented under the question; the order stays the
   same each time (`checkChoices`, shared). The wrong answer is the one Claude writes with the question (`wrong`, a

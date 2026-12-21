@@ -1,4 +1,5 @@
 // Data shapes shared with the Swift app and the Supabase tables.
+import type { PracticeSection } from "./practice";
 
 export type PartOfSpeech = "verb" | "adjective" | "noun" | "adverb" | "phrase";
 export const PARTS_OF_SPEECH: PartOfSpeech[] = ["verb", "adjective", "noun", "adverb", "phrase"];
@@ -76,6 +77,22 @@ export interface GuideSessionRow {
   vocabulary?: string[];
   /** Pro: the script of the day's voice summary (its audio comes from the voice-summary function). */
   voice_summary?: string | null;
+  /** Exercises with an answer key, shown under "Practice"; missing or empty on most days. */
+  practice?: PracticeSection[];
+  /** 2 on days the connector saved from version 1.15.0 on; null on older days, which keep the older note layout. */
+  notes_format?: number | null;
+  updated_at: string;
+}
+
+/** A row of `practice_attempts`: the learner's latest attempt at one Practice item of a guide day. */
+export interface PracticeAttemptRow {
+  user_id?: string;
+  session_id: string;
+  /** "2.5": section 2's fifth item (`practiceKey`). */
+  item_key: string;
+  answer: string;
+  correct: boolean | null;
+  tries: number;
   updated_at: string;
 }
 

@@ -88,10 +88,11 @@ const db = {
   user_notes: [],
   saved_translations: [],
   public_profiles: [],
+  practice_attempts: [],
 };
 /** The words before the My Words delete test, to put back afterwards. */
 let savedWords = [];
-const KEYS = { public_profiles: ["user_id"], profiles: ["user_id"], word_progress: ["user_id", "word_id"], study_days: ["user_id", "day"], daily_quiz: ["user_id", "day"] };
+const KEYS = { practice_attempts: ["session_id", "item_key"], public_profiles: ["user_id"], profiles: ["user_id"], word_progress: ["user_id", "word_id"], study_days: ["user_id", "day"], daily_quiz: ["user_id", "day"] };
 
 /** Stand-ins for Stripe's checkout and portal pages (the billing function sends the browser there). */
 const stripePages = (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Stripe</title><h1>Stripe</h1>" });
@@ -2354,6 +2355,127 @@ try {
     check(voiceCalls.length === calls, "voice summaries are off: nothing asks the voice-summary function for audio");
     PLAN = "free";
     delete day.voice_summary;
+  }
+
+  // Tables and Practice on a phone (380 px), light and dark: Homework 16 (the connector's fixture, the same file) with
+  // its ㅣ + 어 = ㅕ chart and its six parts. A wide table scrolls inside its box, never the page. Typed answers are
+  // checked and saved, a revealed answer is marked, open writing goes to Translate, and the scores add up.
+  {
+    const hw = JSON.parse(readFileSync(new URL("./fixtures/homework16-day13.json", import.meta.url), "utf8")).day;
+    const day = db.guide_sessions[0];
+    const saved = { notes: day.grammar_notes, title: day.title };
+    day.grammar_notes = hw.grammar_notes + "\n\n| Form | Meaning | Example | Romanization | Note | Dropped |\n|---|---|---|---|---|---|\n" +
+      "| 마셔서 | because (I) drank | 커피를 너무 많이 마셔서 잠을 못 잤어요. | keopireul neomu mani masyeoseo jameul mot jasseoyo. | a long cell that keeps going so the table is wide | x |";
+    day.practice = hw.practice;
+    day.self_check = hw.self_check;
+    day.notes_format = 2;
+    db.practice_attempts = [];
+    for (const scheme of ["light", "dark"]) {
+      const context = await browser.newContext({ viewport: { width: 380, height: 800 }, colorScheme: scheme });
+      await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+      await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+      const page = await context.newPage();
+      await page.goto("http://localhost:4173/#guides");
+      await page.getByRole("button", { name: /Travel Basics/ }).click();
+      const card = page.locator(".day-card").first();
+      await card.waitFor({ timeout: 10000 });
+      await card.locator(".section-toggle", { hasText: "Notes" }).click();
+      const tables = card.locator(".note-table");
+      await tables.first().waitFor({ timeout: 5000 });
+      await page.waitForTimeout(350);
+      const chart = await tables.first().evaluate((t) => ({
+        head: [...t.querySelectorAll("thead th")].map((c) => c.textContent.trim()),
+        rows: t.querySelectorAll("tbody tr").length,
+        cell: t.querySelector("tbody tr td:nth-child(2) .note-cell")?.firstChild?.textContent ?? "",
+        under: t.querySelectorAll("tbody u").length,
+        roman: t.querySelector("tbody tr td:nth-child(2) .note-roman")?.textContent ?? null,
+      }));
+      check(JSON.stringify(chart.head) === JSON.stringify(["Verb", "Present", "Past", "-서"]) && chart.rows === 3 && chart.under === 9
+        && chart.roman === "masyeoyo", `${scheme}: the ㅣ + 어 = ㅕ chart is a table, 4 columns × 3 rows, underlined syllables, romanization under each form (${JSON.stringify(chart)})`);
+      const wide = await tables.nth(1).evaluate((t) => {
+        const wrap = t.parentElement;
+        return { cols: t.querySelectorAll("thead th").length, inner: wrap.scrollWidth > wrap.clientWidth + 4,
+          page: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+      });
+      check(wide.cols === 5 && wide.inner && wide.page <= 0,
+        `${scheme}: a 6-column table shows 5 columns and scrolls sideways inside its box; the page doesn't (${JSON.stringify(wide)})`);
+      await tables.first().screenshot({ path: `screenshots/notes-table-${scheme}.png` });
+
+      // Practice: between Notes and Check Yourself, 35 items in 6 parts.
+      const order = await card.locator(".section-label").allInnerTexts();
+      check(order.indexOf("Practice · 35") === order.indexOf("Notes") + 1 && order.indexOf("Check Yourself · 4") === order.indexOf("Practice · 35") + 1,
+        `${scheme}: Practice · 35 sits between Notes and Check Yourself (${order})`);
+      await card.locator(".section-toggle", { hasText: "Practice" }).click();
+      const parts = card.locator(".practice-part");
+      await parts.first().waitFor();
+      await page.waitForTimeout(350);
+      const score = (i) => parts.nth(i).locator(".practice-head .practice-score").innerText();
+      const before = await score(0);
+      const firstScheme = scheme === "light";
+      check(await parts.count() === 6 && before === (firstScheme ? "0 / 10 correct" : "1 / 10 correct"),
+        `${scheme}: 6 parts; Part 1 starts at ${before}${firstScheme ? "" : " (saved from the light run)"}`);
+      const row = (p, i) => parts.nth(p).locator(".practice-row").nth(i);
+      if (firstScheme) {
+        // A right answer (with extra spaces and a full stop), then a wrong one.
+        await row(0, 1).locator("input").fill("  봐서. ");
+        await row(0, 1).getByRole("button", { name: "Check" }).click();
+        await row(0, 1).locator(".practice-answer.right").waitFor({ timeout: 3000 });
+        await row(0, 2).locator("input").fill("없서");
+        await row(0, 2).getByRole("button", { name: "Check" }).click();
+        await row(0, 2).locator(".practice-answer.wrong").waitFor({ timeout: 3000 });
+        check((await row(0, 2).locator(".check-a").innerText()).includes("없어서"), "a wrong answer shows the right one (없어서)");
+        await page.waitForTimeout(300);
+        const a = db.practice_attempts;
+        check(a.length === 2 && a.find((x) => x.item_key === "1.2")?.correct === true && a.find((x) => x.item_key === "1.3")?.correct === false
+          && a.every((x) => x.session_id === day.id && x.tries === 1 && !("user_id" in x)),
+          `typed answers are saved per item, without user_id (the server fills it in) (${JSON.stringify(a.map((x) => [x.item_key, x.answer, x.correct, x.tries]))})`);
+        check(await score(0) === "1 / 10 correct", `Part 1's score counts the right answer (${await score(0)})`);
+        // Retyping the wrong one right: the same row, a second try.
+        await row(0, 2).locator("input").fill("없어서");
+        await row(0, 2).getByRole("button", { name: "Check" }).click();
+        await row(0, 2).locator(".practice-answer.right").waitFor({ timeout: 3000 });
+        await page.waitForTimeout(200);
+        const again = db.practice_attempts.find((x) => x.item_key === "1.3");
+        check(db.practice_attempts.length === 2 && again.correct === true && again.tries === 2 && await score(0) === "2 / 10 correct",
+          `checking again replaces the item's attempt and counts the try (${JSON.stringify(again)}); Part 1 is 2 / 10`);
+        // Back to one right answer for the dark run's starting point.
+        db.practice_attempts = db.practice_attempts.filter((x) => x.item_key !== "1.3");
+        // Reveal: Tap to Show Answer, then Got It.
+        await row(4, 0).getByRole("button", { name: "Tap to Show Answer" }).click();
+        await row(4, 0).getByRole("button", { name: "Got It" }).click();
+        await page.waitForTimeout(200);
+        check(db.practice_attempts.find((x) => x.item_key === "5.1")?.correct === true && await score(4) === "1 / 4 correct",
+          `a revealed answer marked Got It is saved and counted (${await score(4)})`);
+        db.practice_attempts = db.practice_attempts.filter((x) => x.item_key !== "5.1");
+        // Free writing: no score; Check in Translate opens Translate with the text and marks it Checked.
+        check(await parts.nth(5).locator(".practice-head .practice-score").count() === 0, "Part 6 (free writing) has no score");
+        await row(5, 0).locator("textarea").fill("네, 요리가 재미있어서 자주 해요.");
+        await row(5, 0).getByRole("button", { name: "Check in Translate" }).click();
+        const sheet = page.locator(".translate-card textarea");
+        await sheet.waitFor({ timeout: 5000 });
+        check(await sheet.inputValue() === "네, 요리가 재미있어서 자주 해요." && await row(5, 0).locator(".practice-checked").count() === 1
+          && db.practice_attempts.find((x) => x.item_key === "6.1")?.correct === null,
+          "Check in Translate opens Translate with the answer, marks it Checked and saves it unscored");
+        await page.keyboard.press("Escape");
+        db.practice_attempts = db.practice_attempts.filter((x) => x.item_key !== "6.1");
+      } else {
+        check(await row(0, 1).locator(".practice-answer.right").count() === 1 && await row(0, 1).locator("input").inputValue() === "봐서.",
+          "dark: the saved attempt shows where the learner left off (봐서., right)");
+      }
+      await row(1, 0).locator("input").fill("마셔요");
+      await page.waitForTimeout(100);
+      const width = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      check(width <= 0, `${scheme}: Practice fits the phone's width (${width})`);
+      await parts.first().screenshot({ path: `screenshots/practice-${scheme}.png` });
+      await context.close();
+    }
+    // An older day (no practice) shows no Practice section.
+    check(!db.guide_sessions[1].practice, "the second day has no practice (it shows none)");
+    day.grammar_notes = saved.notes;
+    delete day.practice;
+    delete day.self_check;
+    delete day.notes_format;
+    db.practice_attempts = [];
   }
 
   // A note example after a lead-in ("하고 works after any noun: …") and one with a particle in brackets (게임(을)) split
