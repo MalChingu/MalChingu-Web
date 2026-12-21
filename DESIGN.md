@@ -436,18 +436,21 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   first like the others, with the day's overall "right / total" at its right (green once all are right). Each part
   shows its title, "X / Y correct" at the right (green once complete), its instructions muted, then its items, each a
   card like a Check Yourself question (a numbered accent circle, the prompt, and Hint at the right when there is one,
-  which shows a muted 💡 line).
+  which shows a muted 💡 line). On phones the answer (chips, tiles, microphone, marks) uses the card's whole width
+  under the prompt, 10 px apart, with 12 px inside the card; on wider screens it lines up under the prompt's text.
+  A section's instructions are one short muted line (the connector allows 80 characters, no examples). Chips and
+  marks only change on hover where there is a mouse.
   - **Nothing needs typing** (many learners have no Korean keyboard). Options and tiles come in an order fixed per
     item (`practiceShuffle`, shared, seeded with the day's id and the item), the same on every device and visit.
   - **Choice items:** the options as pills (white, thin edge, bold Korean) under the prompt; a prompt with a blank
     (`집__ 있어요`) shows an underlined gap in the accent colour that takes the pick. A pick is saved and locks the
     item: the pick turns green (✓) or red (✗), the right one is then outlined green (2 px), the others fade to 50%,
     and Listen follows.
-  - **Tiles items:** an answer line (a white field, dashed while empty, "Tap the tiles in order" muted) with the round
-    accent ✓ (Check, faded until a tile is placed) at its right, and the tiles as pills under it. A tapped tile moves
-    into the line (accent-tinted); tapping it there puts it back, leaving a dashed gap where it was. ✓ checks the
-    order exactly (trap tiles left over don't matter): the line turns green (✓, with Listen) or red (✗) with
-    "Answer: …" and Listen under it, then Try Again.
+  - **Tiles items:** an answer line (a white field, dashed and empty at first) with the round accent ✓ (Check, faded
+    until a tile is placed) at its right, and the tiles as pills under it. A tapped tile moves into the line
+    (accent-tinted) and leaves the row below; tapping it in the line puts it back. ✓ checks the order exactly (trap
+    tiles left over don't matter): the line turns green (✓, with Listen) or red (✗) with "Answer: …" and Listen
+    under it, then Try Again.
   - **Say It items:** a round accent microphone (36 px; red while listening on iPhone and Android, pulsing on the web)
     and "Say It"; once heard, "You said: …" in green with ✓ and Listen, or in red with ✗ and "Answer: …" under it.
     Saying it again tries again. What was heard is compared by `normalizeAnswer` (shared): one Unicode form,

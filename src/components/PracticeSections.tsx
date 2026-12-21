@@ -146,8 +146,9 @@ function placedFrom(answer: string, tiles: string[]): number[] {
   return out;
 }
 
-/** Word tiles: tap tiles into the answer line in order (tap a placed one to put it back), then ✓ checks. The line turns
- *  green, or red with the answer; Try Again clears it. Trap tiles left over don't matter. */
+/** Word tiles: tap tiles into the answer line in order (a tile leaves the row below; tap it in the line to put it
+ *  back), then ✓ checks. The line turns green, or red with the answer; Try Again clears it. Trap tiles left over don't
+ *  matter. */
 function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
   const tiles = useMemo(() => practiceTiles(item, `${seed}:tiles`), [item, seed]);
   const [placed, setPlaced] = useState<number[]>(() => (attempt ? placedFrom(attempt.answer, tiles) : []));
@@ -162,11 +163,10 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
   const answer = answerTiles(item).join(" ");
   return (
     <>
-      <div className={`practice-line ${state} ${placed.length ? "" : "empty"}`} aria-label="Your answer">
+      <div className={`practice-line ${state} ${placed.length ? "" : "empty"}`} aria-label="Your answer: tap the tiles in order">
         {state === "right" && <Icon name="checkCircle" size={18} className="check-mark" />}
         {state === "wrong" && <Icon name="xCircle" size={18} className="check-mark" />}
         <span className="practice-line-tiles">
-          {placed.length === 0 && <span className="practice-line-hint">Tap the tiles in order</span>}
           {placed.map((i) => (
             <button key={i} type="button" className="practice-chip placed" disabled={checked} lang="ko"
               aria-label={`Remove ${tiles[i]}`} onClick={() => setPlaced(placed.filter((j) => j !== i))}>{tiles[i]}</button>
@@ -177,10 +177,8 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
       </div>
       {!checked && (
         <div className="practice-chips" role="group" aria-label="Tiles">
-          {tiles.map((tile, i) => (
-            <button key={i} type="button" className={`practice-chip ${placed.includes(i) ? "used" : ""}`} lang="ko"
-              disabled={placed.includes(i)} aria-hidden={placed.includes(i) || undefined}
-              onClick={() => setPlaced([...placed, i])}>{tile}</button>
+          {tiles.map((tile, i) => !placed.includes(i) && (
+            <button key={i} type="button" className="practice-chip" lang="ko" onClick={() => setPlaced([...placed, i])}>{tile}</button>
           ))}
         </div>
       )}

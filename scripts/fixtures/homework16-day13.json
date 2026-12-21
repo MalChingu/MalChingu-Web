@@ -31,7 +31,7 @@
   "practice": [
    {
     "title": "Part 1: Make -아서 / -어서 / -해서",
-    "instructions": "Pick the -서 form of each word. Example: 좋다 → 좋아서",
+    "instructions": "Pick the -서 form.",
     "items": [
      {
       "prompt": "많다 (manta)",
@@ -141,7 +141,7 @@
    },
    {
     "title": "Part 2: ㅣ + 어 = ㅕ",
-    "instructions": "Pick each form: present (-요), past (-었어요) and so (-서).",
+    "instructions": "Pick each form.",
     "items": [
      {
       "prompt": "마시다 → present",
@@ -237,7 +237,7 @@
    },
    {
     "title": "Part 3: Make one sentence",
-    "instructions": "Tap the tiles in order to join the two parts with -아서/어서/해서. One tile is a trap. Example: 시간이 없다 + 택시를 탔어요 → 시간이 없어서 택시를 탔어요.",
+    "instructions": "Join the two parts. One tile is a trap.",
     "items": [
      {
       "prompt": "냉장고에 음식이 없다 + 장을 봤어요",
@@ -285,7 +285,7 @@
    },
    {
     "title": "Part 4: 그래서 → one sentence",
-    "instructions": "Tap the tiles in order to turn each pair into one sentence with -아서/어서/해서.",
+    "instructions": "Make each pair one sentence.",
     "items": [
      {
       "prompt": "버스가 안 왔어요. 그래서 오래 기다렸어요.",
@@ -323,7 +323,7 @@
    },
    {
     "title": "Part 5: Reading check",
-    "instructions": "Read the story in the notes out loud twice, then answer from memory and tap to check.",
+    "instructions": "Read the story aloud, then answer.",
     "items": [
      {
       "prompt": "왜 아침에 장을 봤어요? (Why did they shop in the morning?)",
@@ -349,7 +349,7 @@
    },
    {
     "title": "Part 6: Writing — answer 왜요? with -아서/어서/해서",
-    "instructions": "Answer each in 1–2 sentences, then check it in Translate.",
+    "instructions": "Answer in 1–2 sentences.",
     "items": [
      {
       "prompt": "요즘 요리 자주 해요? 왜요?",
