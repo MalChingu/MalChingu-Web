@@ -161,11 +161,14 @@ export function Button({ children, icon, kind = "glass", onClick, disabled, full
 }
 
 /** Round button: red X, green check, accent arrow. */
-export function RoundButton({ icon, tint, label, onClick, disabled, size = 44 }: {
+export function RoundButton({ icon, tint, label, onClick, disabled, size = 44, pressed }: {
   icon: IconName; tint: "red" | "green" | "yellow" | "accent" | "glass"; label: string; onClick: () => void; disabled?: boolean; size?: number;
+  /** A toggle (Practice's ✓ / ✗ marks): faded until pressed. */
+  pressed?: boolean;
 }) {
   return (
-    <button type="button" className={`round-button ${tint}`} style={{ width: size, height: size }} aria-label={label}
+    <button type="button" className={`round-button ${tint}${pressed === undefined ? "" : pressed ? " pressed" : " unpressed"}`}
+      style={{ width: size, height: size }} aria-label={label} aria-pressed={pressed}
       title={label} onClick={onClick} disabled={disabled}>
       <Icon name={icon} size={size * 0.42} strokeWidth={2.6} />
     </button>

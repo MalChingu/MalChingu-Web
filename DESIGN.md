@@ -436,18 +436,34 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   first like the others, with the day's overall "right / total" at its right (green once all are right). Each part
   shows its title, "X / Y correct" at the right (green once complete), its instructions muted, then its items, each a
   card like a Check Yourself question (a numbered accent circle, the prompt, and Hint at the right when there is one,
-  which shows a muted 💡 line).
-  - **Typed items:** a white field with a round accent ✓ (Check) at its right. A right answer turns the field green (✓,
-    bold) with Listen; a wrong one turns it red (✗) with "Answer: …" in the accent colour and Listen under it. Typing
-    again clears the mark. Answers are compared by `checkPractice` (shared): one Unicode form, "(romanization)"
-    dropped, case, extra spaces and trailing . ? ! , ~ … ignored.
-  - **Reveal items:** "Tap to Show Answer", then the answer with Listen and two pill buttons, Got It (green when
-    chosen) and Missed (red when chosen); either can be changed.
-  - **Free items:** a white text box with Check in Translate (a glass button), which opens Translate with what was
-    written and translates it; the item then shows a muted "✓ Checked". Sample Answer shows the guide's answers.
-    Free items aren't scored.
+  which shows a muted 💡 line). On phones the answer (chips, tiles, microphone, marks) uses the card's whole width
+  under the prompt, 10 px apart, with 12 px inside the card; on wider screens it lines up under the prompt's text.
+  A section's instructions are one short muted line (the connector allows 80 characters, no examples). Chips and
+  marks only change on hover where there is a mouse.
+  - **Nothing needs typing** (many learners have no Korean keyboard). Options and tiles come in an order fixed per
+    item (`practiceShuffle`, shared, seeded with the day's id and the item), the same on every device and visit.
+  - **Choice items:** the options as pills (white, thin edge, bold Korean) under the prompt; a prompt with a blank
+    (`집__ 있어요`) shows an underlined gap in the accent colour that takes the pick. A pick is saved and locks the
+    item: the pick turns green (✓) or red (✗), the right one is then outlined green (2 px), the others fade to 50%,
+    and Listen follows.
+  - **Tiles items:** an answer line (a white field, dashed and empty at first) with the round accent ✓ (Check, faded
+    until a tile is placed) at its right, and the tiles as pills under it. A tapped tile moves into the line
+    (accent-tinted) and leaves the row below; tapping it in the line puts it back. ✓ checks the order exactly (trap
+    tiles left over don't matter): the line turns green (✓, with Listen) or red (✗) with "Answer: …" and Listen
+    under it, then Try Again.
+  - **Say It items:** a round accent microphone (36 px; red while listening on iPhone and Android, pulsing on the web)
+    and "Say It"; once heard, "You said: …" in green with ✓ and Listen, or in red with ✗ and "Answer: …" under it.
+    Saying it again tries again. What was heard is compared by `normalizeAnswer` (shared): one Unicode form,
+    "(romanization)" dropped, case, punctuation and every space ignored (speech recognition often spaces Korean
+    wrongly). Where the device can't listen, or the microphone isn't allowed, it works like a reveal item. Older
+    typed items (mode `type`) are Say It items.
+  - **Reveal items:** "Tap to Show Answer", then the answer in the accent colour with Listen, and two round buttons
+    at its right, ✓ (Got It, green) and ✗ (Missed, red), 34 px, faded to 35% until chosen; either can be changed.
+  - **Free items:** a white text box ("Write or say your answer") with a microphone under it that fills the box, and
+    Check in Translate (a glass button), which opens Translate with what was written and translates it; the item then
+    shows a muted "✓ Checked". Sample Answer shows the guide's answers. Free items aren't scored.
   - Every attempt is saved and synced (`practice_attempts`), so the day shows each item's latest answer and mark on
-    every device. A section's score counts typed and reveal items whose latest attempt was right.
+    every device. A section's score counts every item but free ones whose latest attempt was right.
 - **Newer guide days (`notes_format` 2, saved by connector 1.15 or later; older days look as they did):**
   - **Examples:** a line teaching sentences shows each sentence as its own example, one under another 6 px apart:
     the Korean with Listen (accent, 16 px) at the end of its line, the romanization muted under it, then the English.
