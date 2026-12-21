@@ -38,9 +38,16 @@ const COMPACT_EVENT = "korimal:compact";
  *  and no side column on a guide. At 100% and on wide monitors the layout is unchanged. */
 export const isCompact = () => current > 1 && window.innerWidth / current < ROOMY;
 
+/** The content column's widest (1440 px, as in styles.css), zoomed: the floating buttons go beside it when the window
+ *  is wider than that by enough for them (20 px from the content, 48 px wide, and at least 20 px from the window's
+ *  edge), i.e. 1536 px and up at 100%. */
+const MAX_CONTENT = 1440;
+const roomBeside = () => !isCompact() && isWide() && window.innerWidth >= (MAX_CONTENT + 56) * current + 40;
+
 function markCompact() {
   const root = document.documentElement;
   const compact = isCompact();
+  if (roomBeside()) root.dataset.beside = ""; else delete root.dataset.beside;
   if (compact === ("compact" in root.dataset)) return;
   if (compact) root.dataset.compact = ""; else delete root.dataset.compact;
   window.dispatchEvent(new Event(COMPACT_EVENT));

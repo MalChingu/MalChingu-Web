@@ -2202,11 +2202,14 @@ try {
     await page.getByRole("button", { name: "Challenge Friends" }).waitFor();
     await page.getByRole("button", { name: "Challenge Friends" }).click();
     const pickSheet = page.getByRole("dialog", { name: "Challenge Friends" });
+    // Measured once the sheet has finished sliding in.
+    await pickSheet.waitFor();
+    await pickSheet.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
     const pickBox = await pickSheet.boundingBox();
     const pickGear = await pickSheet.getByRole("button", { name: "Challenge Settings" }).boundingBox();
     const pickClose = await pickSheet.getByRole("button", { name: "Close" }).first().boundingBox();
     check(!!pickBox && !!pickGear && !!pickClose && pickGear.x > pickBox.x + pickBox.width / 2 && Math.abs(pickGear.y - pickClose.y) < 4,
-      "Challenge Friends: ⚙ at the top right, across from ✕");
+      `Challenge Friends: ⚙ at the top right, across from ✕ (${JSON.stringify({ sheet: pickBox, gear: pickGear, close: pickClose })})`);
     const duelChoice = pickSheet.getByRole("button", { name: /^Flashcard Duel/ });
     check(await duelChoice.isDisabled() && await pickSheet.getByRole("button", { name: /^3-Day Endurance Challenge/ }).isDisabled(),
       "the choices stay faded until a friend is picked");
@@ -2670,7 +2673,9 @@ try {
     await context.close();
   }
 
-  // A 2K screen (2560 wide): the Notes button lines up under the guide's ⋯ button, at the content's right edge.
+  // A 2K screen (2560 wide) has room beside the content: the Notes button sits just beside it (20px from its right
+  // edge, level with the side column's bottom), not over the Days card, which then only scrolls when its days don't
+  // fit, with no scrollbar. A narrower window (1440) puts it back under the guide's ⋯ button.
   {
     const context = await browser.newContext({ viewport: { width: 2560, height: 1440 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
@@ -2679,12 +2684,25 @@ try {
     await page.goto("http://localhost:4173/#guides");
     await page.getByRole("button", { name: /Travel Basics/ }).click();
     await page.locator(".day-card").first().waitFor({ timeout: 10000 });
-    const [menu, fab] = [await page.getByRole("button", { name: "Guide Options" }).boundingBox(),
-      await page.getByRole("button", { name: "Open Notes" }).boundingBox()];
-    const mid = (b) => Math.round(b.x + b.width / 2);
-    check(Math.abs(mid(menu) - mid(fab)) <= 1 && Math.abs(fab.width - 48) < 1,
-      `2K screen: the Notes button (48px) sits right under the ⋯ button (⋯ ${mid(menu)}, Notes ${mid(fab)})`);
+    const boxes = async () => [await page.getByRole("button", { name: "Guide Options" }).boundingBox(),
+      await page.getByRole("button", { name: "Open Notes" }).boundingBox(), await page.locator(".guide-side").boundingBox()];
+    let [menu, fab, side] = await boxes();
+    const days = await page.locator(".guide-side .day-list").evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { padding: style.paddingBottom, bar: style.scrollbarWidth, scrolls: el.scrollHeight > el.clientHeight + 1 };
+    });
+    check(Math.abs(fab.x - (menu.x + menu.width + 20)) <= 1.5 && Math.abs(fab.y + fab.height - (side.y + side.height)) <= 1.5
+      && fab.x >= side.x + side.width && Math.abs(fab.width - 48) < 1,
+      `2K screen: the Notes button (48px) sits beside the content, 20px from its edge and level with the side column's bottom (⋯ right ${Math.round(menu.x + menu.width)}, Notes ${Math.round(fab.x)}–${Math.round(fab.y + fab.height)}, column bottom ${Math.round(side.y + side.height)})`);
+    check(days.padding === "14px" && days.bar === "none" && !days.scrolls,
+      `2K screen: the Days card keeps no room for the button, shows no scrollbar and doesn't scroll when its days fit (${JSON.stringify(days)})`);
     await page.screenshot({ path: "screenshots/wide-2k-fab.png" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(200);
+    [menu, fab] = await boxes();
+    const mid = (b) => Math.round(b.x + b.width / 2);
+    check(Math.abs(mid(menu) - mid(fab)) <= 1 && await page.locator(":root[data-beside]").count() === 0,
+      `1440 window (no room beside the content): the Notes button sits right under the ⋯ button (⋯ ${mid(menu)}, Notes ${mid(fab)})`);
     await context.close();
   }
 
