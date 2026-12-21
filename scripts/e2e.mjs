@@ -637,6 +637,18 @@ try {
       // The side column (Days, Translate) stays beside the page while it scrolls, whatever its height.
       const aside = page.locator(".guide-side");
       check(await aside.evaluate((el) => getComputedStyle(el).position) === "sticky", "desktop: the side column is sticky");
+      // Translate on top, then Days; the column always ends 32px above the window's bottom (at rest under the title,
+      // and stuck at the top once scrolled), doesn't scroll itself, and Days fills it to the bottom.
+      const column = () => aside.evaluate((el) => {
+        const days = el.querySelector(".day-list").getBoundingClientRect(), box = el.getBoundingClientRect();
+        return { first: el.firstElementChild?.className ?? "", top: Math.round(box.top), bottom: Math.round(box.bottom),
+          window: window.innerHeight, scrolls: el.scrollHeight > el.clientHeight + 1, gap: Math.round(box.bottom - days.bottom) };
+      });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(150);
+      const resting = await column();
+      check(resting.first.includes("translate-card") && Math.abs(resting.bottom - (resting.window - 32)) <= 2 && !resting.scrolls
+        && resting.gap <= 1, `desktop: Translate on top; at rest the column ends 32px above the window's bottom, Days fills it (${JSON.stringify(resting)})`);
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(100);
       const restingTop = (await aside.boundingBox()).y;
@@ -648,6 +660,23 @@ try {
       const expectedTop = Math.max(32, restingTop - scrolled);
       check(scrolled === 0 || (asideTop >= 0 && asideTop <= 40) || Math.abs(asideTop - expectedTop) <= 2,
         `desktop: scrolled ${scrolled}px, the side column stays in view (top ${Math.round(asideTop)})`);
+      await page.waitForTimeout(150);
+      const stuck = await column();
+      check(Math.abs(stuck.bottom - (stuck.window - 32)) <= 2 && !stuck.scrolls,
+        `desktop: scrolled, the column still ends 32px above the window's bottom (${JSON.stringify(stuck)})`);
+      // In a short window the page scrolls far enough for the column to stick: then it runs from 32px under the
+      // window's top to 32px above its bottom, and Days still fills it.
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: size.width, height: 560 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(150);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(250);
+      const short = { ...(await column()), scrolled: await page.evaluate(() => window.scrollY) };
+      check(short.scrolled > 0 && Math.abs(short.top - 32) <= 2 && Math.abs(short.bottom - (short.window - 32)) <= 2
+        && !short.scrolls && short.gap <= 1,
+        `desktop, a short window scrolled down: the column sticks 32px from the top and ends 32px above the bottom (${JSON.stringify(short)})`);
+      await page.setViewportSize(size);
       await page.evaluate(() => window.scrollTo(0, 0));
 
       // Translate: a form's own meaning comes first (했어요 is 하다's past: "to do"), and romanized Korean ("gayo") is read

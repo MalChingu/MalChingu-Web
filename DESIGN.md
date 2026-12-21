@@ -419,8 +419,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   other purple form not in your words shows Not in your words and Translate.
   Translate asks the AI with the form's line as context (only the Korean of a bullet), then shows its translation with
   the same dictionary form, note and "AI translation" label; the device's translator is used when the AI can't answer.
-- **The guide's side column (web, wide screens):** Days and Translate always stay beside the page while it scrolls.
-  When the column is taller than the window, the list of days scrolls inside it, so Translate stays in view.
+- **The guide's side column (web, wide screens):** Translate on top, then Days, always beside the page while it
+  scrolls. The column always reaches down to 32 px above the window's bottom (under the title at first, the window's
+  height less 64 px once it sticks) and never scrolls itself: Days fills the rest and its list scrolls inside the card;
+  a long translation scrolls inside Translate.
 - **Check Yourself (multiple choice):** each question shows two choices under it, its answer and one wrong answer,
   each a white rounded field (12pt corners, a thin divider border) indented under the question; the order stays the
   same each time (`checkChoices`, shared). The wrong answer is the one Claude writes with the question (`wrong`, a
