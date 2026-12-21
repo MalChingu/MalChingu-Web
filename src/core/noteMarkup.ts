@@ -9,20 +9,41 @@
 // Tables: a line starting with "|", the next line a separator ("|---|:---:|"), then each following "|" line a row.
 // `rows[0]` is the header. At most 5 columns (the header's count); rows are cut or padded with empty cells to fit.
 // "\|" is a "|" inside a cell. A "|" line without a separator under it stays a paragraph.
+//
+// Dialogue: ":::dialogue" on its own line, then one line per turn ("A: 어제 뭐 했어요? (eoje mwo haesseoyo?) — What
+// did you do yesterday?"; the speaker is the text before the first ": "), until a line that is only ":::" (or the end
+// of the notes). Callouts: "> [!tip] Optional title" (or [!mistake], [!irregular]), then its lines, each starting
+// with ">", parsed as notes themselves; the next callout's first line starts a new one. Any other "> " line stays a
+// paragraph as it's written.
 
 /** `underline` is set (true) only on underlined text or bold. */
 export type NoteSpan = { kind: "text" | "bold" | "pron"; text: string; underline?: true };
+/** One turn of a dialogue: who says it (left out when the line names nobody) and what they say. */
+export type NoteTurn = { speaker?: string; spans: NoteSpan[] };
+export type CalloutTone = "tip" | "mistake" | "irregular";
 /** `level` is a list item's depth, 2 or 3 (two spaces before the marker for each level); left out at the first. */
 export type NoteBlock = {
-  kind: "heading" | "bullet" | "numbered" | "paragraph" | "table"; number?: number; level?: number; spans: NoteSpan[];
+  kind: "heading" | "bullet" | "numbered" | "paragraph" | "table" | "dialogue" | "callout";
+  number?: number; level?: number;
+  /** The line's text; a callout's title (empty without one); empty on tables and dialogues. */
+  spans: NoteSpan[];
   /** A table's cells, row by row; the first row is the header. Only on tables, whose `spans` are empty. */
   rows?: NoteSpan[][][];
+  /** A dialogue's turns, in order. Only on dialogues. */
+  lines?: NoteTurn[];
+  /** A callout's kind and what's inside it (notes blocks). Only on callouts. */
+  tone?: CalloutTone;
+  children?: NoteBlock[];
 };
 
 /** Most columns a table shows; more cells in a row are dropped. */
 export const TABLE_COLUMNS = 5;
 
 const HANGUL = /[ᄀ-ᇿ㄰-㆏ꥠ-꥿가-힯ힰ-퟿]/;
+/** A dialogue turn's speaker: up to 24 characters before the first ": " ("A", "지호", "Teacher"). */
+const SPEAKER = /^([^:：]{1,24}?)\s*[:：]\s+(.+)$/;
+/** A callout's first line: "> [!tip] Optional title". */
+const CALLOUT = /^>\s*\[!(tip|mistake|irregular)\]\s*(.*)$/i;
 
 export function noteBlocks(text: string): NoteBlock[] {
   const blocks: NoteBlock[] = [];
@@ -31,6 +52,28 @@ export function noteBlocks(text: string): NoteBlock[] {
     const raw = lines[n];
     const line = raw.trim();
     if (!line) continue;
+    if (/^:::\s*dialogue\s*$/i.test(line)) {
+      const turns: NoteTurn[] = [];
+      for (n++; n < lines.length && lines[n].trim() !== ":::"; n++) {
+        const turn = lines[n].trim();
+        if (!turn) continue;
+        const m = turn.match(SPEAKER);
+        turns.push(m ? { speaker: m[1].trim(), spans: noteSpans(m[2]) } : { spans: noteSpans(turn) });
+      }
+      blocks.push({ kind: "dialogue", spans: [], lines: turns });
+      continue;
+    }
+    const callout = line.match(CALLOUT);
+    if (callout) {
+      const inside: string[] = [];
+      // Its lines run until a line that isn't "> …", or the next callout.
+      while (n + 1 < lines.length && lines[n + 1].trim().startsWith(">") && !CALLOUT.test(lines[n + 1].trim())) {
+        inside.push(lines[++n].replace(/^\s*>\s?/, ""));
+      }
+      blocks.push({ kind: "callout", tone: callout[1].toLowerCase() as CalloutTone, spans: noteSpans(callout[2].trim()),
+        children: noteBlocks(inside.join("\n")) });
+      continue;
+    }
     const header = tableCells(line);
     const rule = header && n + 1 < lines.length ? tableCells(lines[n + 1].trim()) : null;
     if (header && rule && rule.every((c) => /^:?-+:?$/.test(c))) {
@@ -242,4 +285,146 @@ export function noteMeaning(form: string, block: NoteBlock, romanize: (korean: s
   if (!tapped || tapped !== syllables(parts.korean.map((s) => s.text).join(""))) return null;
   const english = parts.english.map((s) => s.text).join("").trim();
   return english || null;
+}
+
+// ---------------------------------------------------------------- newer guide days (notes_format 2)
+// Days the connector saved from version 1.15 on show their example lines with Listen, split a line that teaches
+// more than one sentence, and fold long notes into their sections. Older days keep noteLineParts' single example.
+
+const ROMAN_BRACKET = /^\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]/;
+/** Where one example's English may end and another example start: after a full stop, ? or !, before Korean. */
+const NEXT_EXAMPLE = /[.!?。？！…~]["'”’)）]?\s+(?=[가-힣])/g;
+
+/** Whether text starts a Korean example: Korean followed by its (romanization) or by "— English". */
+function startsExample(text: string): boolean {
+  if (!/^[가-힣]/.test(text)) return false;
+  const stop = koreanStop(text);
+  if (stop < 0) return false;
+  return /^\s*(?:[(（][^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*[)）]|(?:[—–-]|=)\s)/.test(text.slice(stop));
+}
+
+/** A line's Korean examples, one after another: each Korean, then its (romanization) or one made by `romanize`, then
+ *  its English after a dash or "=". A new example starts after an example's (romanization), or after a sentence of
+ *  its English when Korean with its own romanization or English follows. Null when the line isn't only examples. */
+function examplesFrom(spans: NoteSpan[], romanize: (korean: string) => string): NoteLineParts[] | null {
+  const text = spans.map((s) => s.text).join("");
+  const out: NoteLineParts[] = [];
+  let pos = 0;
+  for (;;) {
+    pos += text.slice(pos).match(/^\s*/)![0].length;
+    if (pos >= text.length) break;
+    const rest = text.slice(pos);
+    if (!/^[가-힣]/.test(rest)) return null;
+    const found = koreanStop(rest);
+    let at = found < 0 ? rest.length : found;
+    const koreanEnd = rest.slice(0, at).replace(/\s+$/, "").length;
+    let roman: string | null = null;
+    const written = rest.slice(at).match(ROMAN_BRACKET);
+    if (written) { roman = written[1].trim(); at += written[0].length; }
+    let english: NoteSpan[] | null = null;
+    let next: number;
+    const dash = rest.slice(at).match(/^\s*(?:[—–-]|=)\s+/);
+    if (dash) {
+      const start = at + dash[0].length;
+      next = rest.length;
+      for (const m of rest.slice(start).matchAll(NEXT_EXAMPLE)) {
+        const cut = start + (m.index ?? 0) + m[0].length;
+        if (startsExample(rest.slice(cut))) { next = cut; break; }
+      }
+      const end = rest.slice(0, next).replace(/\s+$/, "").length;
+      english = end > start ? sliceSpans(spans, pos + start, pos + end) : null;
+    } else {
+      const after = rest.slice(at);
+      if (after.trim() && !(roman && /^\s*[가-힣]/.test(after))) return null;
+      next = at;
+    }
+    const korean = sliceSpans(spans, pos, pos + koreanEnd);
+    const spoken = korean.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim();
+    if ((spoken.match(/[가-힣]/g)?.length ?? 0) < 2) return null;
+    out.push({ lead: null, korean, romanization: roman ?? romanize(spoken).trim(), english });
+    pos += next;
+  }
+  return out.length ? out : null;
+}
+
+/** A note line's examples on a newer day: like noteLineParts, but a line teaching several sentences
+ *  ("버스가 안 왔어요. (beoseuga an wasseoyo.) 그래서 늦었어요. (geuraeseo neujeosseoyo.) — …") gives one example per
+ *  sentence, each shown as Korean with Listen, romanization and English. A lead-in goes on the first. Null when the
+ *  line isn't examples (it shows as written). */
+export function noteExamples(block: NoteBlock, romanize: (korean: string) => string): NoteLineParts[] | null {
+  if (block.kind === "heading" || block.kind === "table" || block.kind === "dialogue" || block.kind === "callout") return null;
+  const whole = examplesFrom(block.spans, romanize);
+  if (whole) return whole;
+  const text = block.spans.map((s) => s.text).join("");
+  const colon = text.search(/:\s+[가-힣]/);
+  if (colon < 0) return null;
+  const start = colon + 1 + (text.slice(colon + 1).match(/^\s+/)?.[0].length ?? 0);
+  const rest = examplesFrom(sliceSpans(block.spans, start, text.length), romanize);
+  if (!rest || !rest.some((e) => e.english)) return null;
+  rest[0] = { ...rest[0], lead: sliceSpans(block.spans, 0, colon + 1) };
+  return rest;
+}
+
+/** Romanization written in brackets right after Korean (and its full stop or ?), for hiding it: "가요. (gayo.)". */
+const INLINE_ROMAN = /(?<=[가-힣][.?!,~…。？！]{0,3}["'”’]?)\s*[(（][^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*[)）]/g;
+
+/** Text without the romanization written after its Korean, for a guide with Romanization off in Edit Guide. */
+export function withoutRomanizationText(text: string): string {
+  return text.replace(INLINE_ROMAN, "");
+}
+
+/** Spans without the romanization written after their Korean (empty spans dropped; the others keep their kind). */
+export function withoutRomanization(spans: NoteSpan[]): NoteSpan[] {
+  const text = spans.map((s) => s.text).join("");
+  const cuts = [...text.matchAll(INLINE_ROMAN)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
+  if (!cuts.length) return spans;
+  const out: NoteSpan[] = [];
+  let at = 0;
+  for (const s of spans) {
+    let kept = "";
+    for (let i = 0; i < s.text.length; i++) {
+      const c = at + i;
+      if (!cuts.some(([a, b]) => c >= a && c < b)) kept += s.text[i];
+    }
+    if (kept) out.push({ ...s, text: kept });
+    at += s.text.length;
+  }
+  return out;
+}
+
+/** How many words notes have, for their length limit (the connector's: 400 on a free account, 2,000 on Pro) and
+ *  for folding long notes: every piece between spaces with a letter or digit in it (Korean, romanization, English),
+ *  after list markers, "#", "**", "<u>", backticks, table pipes and rules, ":::" lines and "[!tip]" are left out. */
+export function noteWordCount(text: string): number {
+  let count = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.trim();
+    if (!line || line.startsWith(":::")) continue;
+    if (/^[|:\-\s]+$/.test(line) && line.includes("-")) continue;
+    for (let before = ""; before !== line;) {
+      before = line;
+      line = line.replace(/^(?:>\s?|#{1,6}\s+|[-•*–]\s+|\d{1,3}[.)]\s+|\[![A-Za-z]+\]\s*)/, "").trimStart();
+    }
+    const body = line.replace(/\*\*|<\/?u>|`/g, "").replace(/\|/g, " ");
+    for (const word of body.split(/\s+/)) if (/[A-Za-z0-9가-힣]/.test(word)) count++;
+  }
+  return count;
+}
+
+/** Notes longer than this many words fold into their sections on newer days. */
+export const NOTE_FOLD_WORDS = 400;
+
+/** Notes split at their headings: what comes before the first heading (heading null), then each heading with the
+ *  blocks under it. Empty groups are left out. */
+export function noteSections(blocks: NoteBlock[]): { heading: NoteBlock | null; blocks: NoteBlock[] }[] {
+  const out: { heading: NoteBlock | null; blocks: NoteBlock[] }[] = [];
+  let current: { heading: NoteBlock | null; blocks: NoteBlock[] } = { heading: null, blocks: [] };
+  for (const b of blocks) {
+    if (b.kind === "heading") {
+      if (current.heading || current.blocks.length) out.push(current);
+      current = { heading: b, blocks: [] };
+    } else current.blocks.push(b);
+  }
+  if (current.heading || current.blocks.length) out.push(current);
+  return out;
 }

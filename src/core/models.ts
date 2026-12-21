@@ -60,9 +60,16 @@ export interface StudyGuideRow {
   start_date: string;
   total_days: number;
   source_summary: string;
+  /** The tutor's name for lesson days ("Lesson with Jihoo"), set by the connector; missing or null without one. */
+  tutor?: string | null;
+  /** The learner's switch in Edit Guide; false hides romanization in the guide's notes and Practice. Missing = true. */
+  show_romanization?: boolean;
   created_at: string;
   updated_at: string;
 }
+
+/** What kind of day a guide day is; null or missing is an ordinary study day. */
+export type DayType = "study" | "homework" | "lesson" | "review";
 
 export interface GuideSessionRow {
   id: string;
@@ -81,6 +88,10 @@ export interface GuideSessionRow {
   practice?: PracticeSection[];
   /** 2 on days the connector saved from version 1.15.0 on; null on older days, which keep the older note layout. */
   notes_format?: number | null;
+  /** Homework, lesson and review days get a tag; a lesson day a "Lesson with {tutor}" card. */
+  day_type?: DayType | null;
+  /** About how long the day takes, in minutes. */
+  minutes?: number | null;
   updated_at: string;
 }
 

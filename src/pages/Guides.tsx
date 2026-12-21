@@ -10,7 +10,7 @@ import { CheckYourself, GuideNotes, GuideSection } from "../components/GuideNote
 import { PracticeSections } from "../components/PracticeSections";
 import { VoiceSummary } from "../components/VoiceSummary";
 import { TranslateCard } from "../components/TranslateCard";
-import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, WordRow, useMediaQuery } from "../components/ui";
+import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, Toggle, WordRow, useMediaQuery } from "../components/ui";
 import { overviewPoints } from "../core/guideOverview";
 import { useStore } from "../lib/store";
 import { maxGuideDays, planLimit } from "../core/plan";
@@ -280,7 +280,9 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openSaved, c
                   <span className="day-item-title">{s.title}</span>
                   <span className="small muted">
                     {formatDay(guideDate(guide, s.day_number))}{s.day_number === today ? " · Today" : ""}
+                    {s.minutes ? ` · ${s.minutes} min` : ""}
                   </span>
+                  {dayTag(s) && <span className={`day-tag ${s.day_type}`}>{dayTag(s)}</span>}
                 </span>
               </button>
             );
@@ -343,15 +345,16 @@ function useWindowHighColumn() {
   return (el: HTMLElement | null) => { ref.current = el; if (el) requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))); };
 }
 
-/** Edit Guide: the title and the start date together. The start can be any day within a year either side of today;
- *  the guide keeps its length, and its days, tasks and notes move with it. */
+/** Edit Guide: the title, the start date and whether the guide shows romanization. The start can be any day within a
+ *  year either side of today; the guide keeps its length, and its days, tasks and notes move with it. */
 function EditGuideSheet({ guide, onClose }: { guide: StudyGuideRow; onClose: () => void }) {
   const store = useStore();
   const [title, setTitle] = useState(guide.title);
   const [start, setStart] = useState(guide.start_date);
+  const [romanization, setRomanization] = useState(guide.show_romanization ?? true);
   const today = dayString();
-  const changed = title.trim() !== guide.title || start !== guide.start_date;
-  const save = () => { if (title.trim() && changed) { void store.editGuide(guide, { title, start }); onClose(); } };
+  const changed = title.trim() !== guide.title || start !== guide.start_date || romanization !== (guide.show_romanization ?? true);
+  const save = () => { if (title.trim() && changed) { void store.editGuide(guide, { title, start, romanization }); onClose(); } };
   return (
     <Sheet title="Edit Guide" onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
@@ -363,11 +366,20 @@ function EditGuideSheet({ guide, onClose }: { guide: StudyGuideRow; onClose: () 
               onChange={(e) => e.target.value && setStart(e.target.value)} />
           </label>
         </Card>
+        <Card>
+          <Toggle label="Show Romanization" checked={romanization} onChange={setRomanization} />
+        </Card>
         <Button type="submit" kind="prominent" full large disabled={!title.trim() || !changed}>Save</Button>
         <Button full onClick={onClose}>Cancel</Button>
       </form>
     </Sheet>
   );
+}
+
+/** A homework, lesson or review day's tag (none on study days). */
+function dayTag(session: GuideSessionRow): string | null {
+  const type = session.day_type;
+  return type === "homework" || type === "lesson" || type === "review" ? type.toUpperCase() : null;
 }
 
 function DayCard({ guide, session, isToday, words, practice }: {
@@ -382,9 +394,22 @@ function DayCard({ guide, session, isToday, words, practice }: {
       {/* The day's title, goals and tasks share one right-click menu: Add Note to Goals & Tasks. */}
       <div className="day-top" onContextMenu={menu ? (e) => menu.open(e, "tasks") : undefined}>
         <div className="row">
-          <h3 className="grow">{session.title}</h3>
+          <h3 className="grow">
+            {session.title}
+            {session.minutes ? <span className="day-minutes"> · {session.minutes} min</span> : null}
+          </h3>
           {isToday && <span className="today-badge">TODAY</span>}
+          {dayTag(session) && <span className={`day-tag ${session.day_type}`}>{dayTag(session)}</span>}
         </div>
+        {session.day_type === "lesson" && (
+          <div className="lesson-card">
+            <Icon name="people" size={20} className="accent" />
+            <span className="grow">
+              <strong>{guide.tutor ? `Lesson with ${guide.tutor}` : "Lesson"}</strong>
+              {session.minutes ? <span className="small muted"> · {session.minutes} min</span> : null}
+            </span>
+          </div>
+        )}
         {session.goals.length > 0 && (
           <div className="goals-block">
             <span className="section-title">Goals</span>
@@ -394,8 +419,9 @@ function DayCard({ guide, session, isToday, words, practice }: {
         <VoiceSummary session={session} guideTitle={guide.title} />
         <TaskList tasks={store.data.tasks.filter((t) => t.session_id === session.id)} />
       </div>
-      {session.grammar_notes && <GuideNotes text={session.grammar_notes} />}
-      {(session.practice?.length ?? 0) > 0 && <PracticeSections session={session} />}
+      {session.grammar_notes && <GuideNotes text={session.grammar_notes} newer={(session.notes_format ?? 0) >= 2}
+        romanization={guide.show_romanization ?? true} />}
+      {(session.practice?.length ?? 0) > 0 && <PracticeSections session={session} romanization={guide.show_romanization ?? true} />}
       {checks.length > 0 && <CheckYourself items={checks} />}
       {words.length > 0 && (
         // The flashcards work without opening the list: the meaning, or the past form of verbs and adjectives.

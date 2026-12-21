@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import type { GuideSessionRow, PracticeAttemptRow } from "../core/models";
 import { checkPractice, practiceKey, practiceMode, sectionScore, type PracticeItem } from "../core/practice";
+import { withoutRomanizationText } from "../core/noteMarkup";
 import { useStore } from "../lib/store";
 import { GuideSection } from "./GuideNotes";
 import { Icon } from "./Icon";
@@ -11,7 +12,7 @@ import { Button, SpeakButton } from "./ui";
 /** A guide day's Practice: its parts, each with a title, "X / Y correct" and its items. Typed answers are checked
  *  against the answer key; a revealed answer is marked Got it or Missed; open writing goes to Translate. Every attempt
  *  is saved (and synced), so the day shows where the learner left off. */
-export function PracticeSections({ session }: { session: GuideSessionRow }) {
+export function PracticeSections({ session, romanization = true }: { session: GuideSessionRow; romanization?: boolean }) {
   const store = useStore();
   const sections = session.practice ?? [];
   const attempts = useMemo(() => Object.fromEntries(store.data.practiceAttempts
@@ -40,7 +41,7 @@ export function PracticeSections({ session }: { session: GuideSessionRow }) {
             <div className="check-list">
               {section.items.map((item, i) => {
                 const key = practiceKey(s, i);
-                return <PracticeRow key={key} n={i + 1} item={item} attempt={attempts[key]}
+                return <PracticeRow key={key} n={i + 1} item={romanization ? item : withoutRomanizationItem(item)} attempt={attempts[key]}
                   record={(answer, correct) => record(key, answer, correct)} />;
               })}
             </div>
@@ -49,6 +50,11 @@ export function PracticeSections({ session }: { session: GuideSessionRow }) {
       </div>
     </GuideSection>
   );
+}
+
+/** An item with the romanization after its Korean taken out of the prompt and hint (Romanization off in Edit Guide). */
+function withoutRomanizationItem(item: PracticeItem): PracticeItem {
+  return { ...item, prompt: withoutRomanizationText(item.prompt), ...(item.hint ? { hint: withoutRomanizationText(item.hint) } : {}) };
 }
 
 function PracticeRow({ n, item, attempt, record }: {

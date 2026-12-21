@@ -516,3 +516,34 @@ describe("word levels (shared cases)", () => {
     expect(wordOfTheDay(c.day, BUILT_IN, c.level as Level, c.saved)?.id).toBe(c.expect);
   });
 });
+
+import { noteExamples, noteSections, noteWordCount, withoutRomanization, withoutRomanizationText } from "../noteMarkup";
+import noteExtrasCases from "./noteExtras.cases.json";
+
+describe("newer guide days (shared cases)", () => {
+  const joined = (spans: { text: string }[] | null) => (spans ? spans.map((s) => s.text).join("") : null);
+  it.each(noteExtrasCases.examples)("examples: $line", (c) => {
+    const parts = noteExamples(noteBlocks(c.line)[0], romanizeKorean);
+    expect(parts && parts.map((e) => ({ ...(e.lead ? { lead: joined(e.lead) } : {}), korean: joined(e.korean),
+      romanization: e.romanization, english: joined(e.english) }))).toEqual(c.expect);
+  });
+  it("a line with one example gives what noteLineParts gives", () => {
+    for (const c of noteLinesCases.cases) {
+      const block = noteBlocks(c.line)[0];
+      const one = noteLineParts(block, romanizeKorean);
+      const many = noteExamples(block, romanizeKorean);
+      if (one && many?.length === 1) expect(many[0]).toEqual(one);
+    }
+  });
+  it.each(noteExtrasCases.withoutRomanization)("without romanization: $input", (c) => {
+    expect(withoutRomanizationText(c.input)).toBe(c.expect);
+  });
+  it.each(noteExtrasCases.withoutRomanizationSpans)("without romanization (spans): $line", (c) => {
+    expect(withoutRomanization(noteBlocks(c.line)[0].spans)).toEqual(c.expect);
+  });
+  it.each(noteExtrasCases.wordCount)("word count: $text", (c) => { expect(noteWordCount(c.text)).toBe(c.expect); });
+  it.each(noteExtrasCases.sections)("sections: $input", (c) => {
+    expect(noteSections(noteBlocks(c.input)).map((g) => ({ heading: g.heading ? joined(g.heading.spans) : null, blocks: g.blocks.length })))
+      .toEqual(c.expect);
+  });
+});
