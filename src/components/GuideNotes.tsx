@@ -1,9 +1,7 @@
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cleanForm, gloss } from "../core/gloss";
-import type { CheckItem, NoteSection, Word } from "../core/models";
-import { checkChoices } from "../core/checkChoices";
-import { selectingIn } from "../pages/Today";
+import type { NoteSection, Word } from "../core/models";
 import { KoreanText, koreanToSay } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
 import {
@@ -455,89 +453,5 @@ export function GuideNotes({ text, newer = false, romanization = true }: { text:
         </GlossTips>
       </NoteOptions.Provider>
     </GuideSection>
-  );
-}
-
-/** Quick questions on the notes, as multiple choice: each offers its answer and one wrong answer (see
- *  core/checkChoices). Nothing is saved; Show All reveals every answer and Hide All starts over. */
-export function CheckYourself({ items }: { items: CheckItem[] }) {
-  // Each question's pick: the index of the choice picked, or "shown" (revealed without a pick).
-  const [picks, setPicks] = useState<ReadonlyMap<number, number | "shown">>(new Map());
-  const all = picks.size === items.length;
-  const set = (i: number, pick: number | "shown" | undefined) => {
-    const next = new Map(picks);
-    if (pick === undefined) next.delete(i); else next.set(i, pick);
-    setPicks(next);
-  };
-  return (
-    <GuideSection icon="question" title={`Check Yourself · ${items.length}`} section="check" actions={(open) => open && (
-      <button type="button" className="link small"
-        onClick={() => setPicks(all ? new Map() : new Map(items.map((_, i) => [i, picks.get(i) ?? "shown"])))}>
-        {all ? "Hide All" : "Show All"}
-      </button>
-    )}>
-      <div className="check-list">
-        {items.map((_, i) => (
-          <CheckRow key={i} items={items} index={i} pick={picks.get(i)} setPick={(pick) => set(i, pick)} />
-        ))}
-      </div>
-    </GuideSection>
-  );
-}
-
-/** One question and its two choices. Picking one marks the right answer green with 🔊 at its right, and a wrong pick
- *  red; the choices then stay as they are. A question with nothing wrong to offer (a day with one question from
- *  before guides had wrong answers) keeps Tap to Show Answer. */
-function CheckRow({ items, index, pick, setPick }: {
-  items: CheckItem[]; index: number; pick: number | "shown" | undefined; setPick: (pick: number | "shown" | undefined) => void;
-}) {
-  const item = items[index];
-  const n = index + 1;
-  const choices = useMemo(() => checkChoices(items, index), [items, index]);
-  const done = pick !== undefined;
-  const question = (
-    <div className="check-q">
-      <span className="check-n">{n}</span>
-      <span className="check-text"><KoreanText text={item.question} /></span>
-    </div>
-  );
-  if (!choices) {
-    return (
-      <div className={`check-row ${done ? "open" : ""}`} onClick={(e) => { if (!selectingIn(e.currentTarget)) setPick(done ? undefined : "shown"); }}>
-        {question}
-        {done ? (
-          <div className="check-a">
-            <span className="grow"><KoreanText text={item.answer} /></span>
-            <span onClick={(e) => e.stopPropagation()}><SpeakButton text={koreanToSay(item.answer)} size={18} /></span>
-          </div>
-        ) : (
-          <button type="button" className="check-hint" aria-expanded={false} onClick={(e) => { e.stopPropagation(); setPick("shown"); }}>
-            Tap to Show Answer
-          </button>
-        )}
-      </div>
-    );
-  }
-  return (
-    <div className={`check-row choosing ${done ? "open" : ""}`}>
-      {question}
-      <div className="check-choices" role="group" aria-label={`Choices for question ${n}`}>
-        {choices.map((c, i) => {
-          const state = !done ? "" : c.right ? "right" : pick === i ? "wrong" : "faded";
-          return (
-            <div key={i} className={`check-choice ${state}`}>
-              <button type="button" className="check-pick" disabled={done} aria-pressed={pick === i} data-menu-text={c.text} onClick={() => setPick(i)}>
-                {state === "right" && <Icon name="checkCircle" size={18} className="check-mark" />}
-                {state === "wrong" && <Icon name="xCircle" size={18} className="check-mark" />}
-                <span className="grow"><KoreanText text={c.text} /></span>
-                {state === "right" && <span className="sr-only">, the right answer</span>}
-                {state === "wrong" && <span className="sr-only">, not right</span>}
-              </button>
-              {state === "right" && <SpeakButton text={koreanToSay(c.text)} size={18} />}
-            </div>
-          );
-        })}
-      </div>
-    </div>
   );
 }

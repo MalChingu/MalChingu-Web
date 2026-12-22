@@ -436,23 +436,31 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   12pt corners. A cell is at most about 13em (190pt) wide and wraps; a cell's "(romanization)" after its Korean shows
   as a muted second line (`cellParts`, shared). A table too wide for the card scrolls sideways inside its own box; the
   page never scrolls sideways. A pipe line with no `|---|` row under it stays an ordinary line.
-- **Right-click in a guide day (web):** Goals & Tasks, Notes, Practice, Check Yourself and Vocabulary share one small
-  menu: Add Note to that section, and Copy and Translate for what's selected. On an answer chip, tile or choice, whose
-  text can't be selected, they take all of it. A text box keeps the browser's own menu, and so does Shift + right-click.
-- **Practice (guide days with exercises):** a "Practice · N" section between Notes and Check Yourself, closed at
+- **Right-click in a guide day (web):** Goals & Tasks, Notes, Practice and Vocabulary share one small menu: Add Note to
+  that section, and Copy and Translate for what's selected. On an answer to tap (a chip, a row or a tile), whose text
+  can't be selected, they take its Korean. A text box keeps the browser's own menu, and so does Shift + right-click.
+- **Practice (a guide day's exercises, and its only exercise section):** a "Practice · N" section after Notes, closed at
   first like the others, with the day's overall "right / total" at its right (green once all are right). Each part
   shows its title, "X / Y correct" at the right (green once complete), its instructions muted, then its items, each a
-  card like a Check Yourself question (a numbered accent circle, the prompt, and Hint at the right when there is one,
-  which shows a muted 💡 line). On phones the answer (chips, tiles, microphone, marks) uses the card's whole width
-  under the prompt, 10 px apart, with 12 px inside the card; on wider screens it lines up under the prompt's text.
+  card (a numbered accent circle, the prompt, and Hint at the right when there is one, which shows a muted 💡 line).
+  On phones the answer (chips, rows, tiles, microphone, marks) uses the card's whole width under the prompt, 10 px
+  apart, with 12 px inside the card; on wider screens it lines up under the prompt's text.
   A section's instructions are one short muted line (the connector allows 80 characters, no examples). Chips and
   marks only change on hover where there is a mouse.
   - **Nothing needs typing** (many learners have no Korean keyboard). Options and tiles come in an order fixed per
     item (`practiceShuffle`, shared, seeded with the day's id and the item), the same on every device and visit.
-  - **Choice items:** the options as pills (white, thin edge, bold Korean) under the prompt; a prompt with a blank
-    (`집__ 있어요`) shows an underlined gap in the accent colour that takes the pick. A pick is saved and locks the
-    item: the pick turns green (✓) or red (✗), the right one is then outlined green (2 px), the others fade to 50%,
-    and Listen follows.
+  - **Choice items (quick picks):** the options under the prompt, as chips or rows (`choiceRows`, shared):
+    - **Chips** when every option is 10 characters or shorter: pills (white, thin edge, bold Korean). After a pick,
+      Listen follows them.
+    - **Rows** when an option is longer or has romanization: each option a white rounded field across the card (12 px
+      corners, a thin divider border), 6 px apart. The "(romanization)" at the end of a "Translate: …" option goes muted
+      on a line of its own under the Korean (`optionParts`, shared). After a pick, Listen is at the right row's right end.
+    - A prompt with a blank (`집__ 있어요`) shows an underlined gap in the accent colour that takes the pick.
+    - A pick is saved and locks the item: it turns green (✓) or red (✗), and the others fade to about half. A wrong pick
+      also marks the right one: a chip is outlined green (2 px), a row turns green (✓). Try Again under it opens the item
+      for another pick, which replaces the saved one; a right pick stays.
+    - The wrong options are near misses (the wrong particle, tense, verb form or a similar word, or one such slip in a
+      whole sentence). The connector refuses two options that read the same out loud (아니에요 and 안이에요).
   - **Tiles items:** an answer line (a white field, dashed and empty at first) with the round accent ✓ (Check, faded
     until a tile is placed) at its right, and the tiles as pills under it. A tapped tile moves into the line
     (accent-tinted) and leaves the row below; tapping it in the line puts it back. ✓ checks the order exactly (trap
@@ -488,8 +496,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   red (✕ in a circle) and an irregular form in orange (flame). The title is bold beside the icon: the one written
   after the marker, else "Tip", "Common Mistake" or "Irregular". Inside are notes like the rest.
 - **Show Romanization (per guide, in Edit Guide):** on by default. When off, the "(romanization)" after Korean is
-  hidden in that guide's notes, tables, dialogues, callouts and Practice prompts and hints, and the romanization
-  lines under examples go too (`withoutRomanization`, shared).
+  hidden in that guide's notes, tables, dialogues, callouts and Practice prompts, hints and options, and the
+  romanization lines under examples go too (`withoutRomanization`, shared).
 - **Day types and minutes:** a homework, lesson or review day has a small tag beside TODAY: capitals, extra bold,
   a pill tinted 14% with its colour (homework orange, lesson accent, review green). A day with `minutes` shows
   " · 60 min" after its title, smaller, medium weight and muted. The web's Days list shows the minutes after the
@@ -497,15 +505,6 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Lesson days:** a card at the top of the day, tinted with the accent at 12% with 12 px corners: a people icon in
   the accent, then "Lesson with Jihoo" (the guide's tutor) in semibold, or "Lesson" when the guide names no tutor,
   then " · 60 min" muted.
-- **Check Yourself (multiple choice):** each question shows two choices under it, its answer and one wrong answer,
-  each a white rounded field (12pt corners, a thin divider border) indented under the question; the order stays the
-  same each time (`checkChoices`, shared). The wrong answer is the one Claude writes with the question (`wrong`, a
-  near miss: the wrong particle, tense, verb form or a similar word, or one such slip in a whole sentence); a question
-  without one keeps "Tap to Show Answer" (another question's answer is never borrowed). A choice shows just the answer
-  (`checkChoiceText`, shared): no explanation, English or romanization, except that a "Translate…" question's
-  sentences keep their romanization. Tapping a choice marks the right one green (✓, bold) with
-  🔊 at its right end, a wrong pick red (✗), and fades the other; the choices can't be changed after that. Nothing is
-  saved. Show All reveals every right answer; Hide All starts over. No microphone or typing in Check Yourself.
 - **Answering a Past Form card by voice or by typing:** answers are checked by how they sound, so a spelling the
   microphone writes differently counts (가써요 for 갔어요), and an answer can be typed in Korean or in English letters
   (gasseoyo). The microphone is told which answer to expect and to hear Korean only. The box says "In Korean or

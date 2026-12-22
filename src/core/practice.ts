@@ -2,8 +2,8 @@
 // The same rules as Shared/Practice.swift and Android's core/Practice.kt; the three share practice.cases.json.
 //
 // Nothing needs typing (many learners have no Korean keyboard). Each item has a mode:
-// - "choice": pick one of `options` (2–4); right when it's `answer`. Shown as chips, in the prompt's blank ("__")
-//   when it has one.
+// - "choice": pick one of `options` (2–4); right when it's `answer`. Shown as chips, or as rows when an option is a
+//   sentence or has romanization (`choiceRows`); the pick fills the prompt's blank ("__") when it has one.
 // - "tiles": tap word tiles into the right order to build `answer`. The tiles are `tiles`, or `answer` split on
 //   spaces, shuffled in with `distractors` (trap pieces); trap tiles left over don't matter.
 // - "speak": say it; right when what was heard matches one of `answers` (`normalizeAnswer`). Shown as "reveal" where
@@ -12,6 +12,8 @@
 // - "free": open writing (typed or said), checked in Translate. Not scored; `answers` are sample answers.
 // A section's score ("X / Y correct") counts every item but free ones whose latest attempt was right.
 
+import { cellParts, withoutRomanizationText } from "./noteMarkup";
+
 export type PracticeMode = "choice" | "tiles" | "speak" | "reveal" | "free";
 export const PRACTICE_MODES: PracticeMode[] = ["choice", "tiles", "speak", "reveal", "free"];
 export interface PracticeItem {
@@ -19,7 +21,7 @@ export interface PracticeItem {
   /** One of PracticeMode; older guides have "type" (now shown as speak). */
   mode?: string;
   hint?: string;
-  /** choice: the chips. */
+  /** choice: what to pick from. */
   options?: string[];
   /** choice: the right option; tiles: the whole sentence; reveal: the answer shown. */
   answer?: string;
@@ -73,9 +75,29 @@ export function checkSpoken(item: PracticeItem, heard: string[]): boolean | null
   return said.some((h) => accepted.includes(h));
 }
 
-/** Whether a picked chip is the right one. */
+/** Whether a picked option is the right one. */
 export function checkChoice(item: PracticeItem, picked: string): boolean {
   return picked.trim() === (item.answer ?? "").trim();
+}
+
+/** What an option shows: its text, and the romanization in brackets at its end ("Translate: …" options have it), which
+ *  goes on a line of its own under the Korean. With the guide's Show Romanization off, just the text. */
+export function optionParts(option: string, romanization = true): { text: string; romanization: string | null } {
+  const parts = cellParts([{ kind: "text", text: option.trim() }]);
+  const text = parts.korean.map((s) => s.text).join("").trim();
+  return romanization ? { text, romanization: parts.romanization } : { text: withoutRomanizationText(text), romanization: null };
+}
+
+/** The most characters an option can have and still be a chip. */
+export const CHIP_MAX = 10;
+
+/** Whether a choice item's options show as rows across the card, one under another, instead of chips: when any of them
+ *  is longer than a chip or has a romanization line. */
+export function choiceRows(options: string[], romanization = true): boolean {
+  return options.some((o) => {
+    const parts = optionParts(o, romanization);
+    return parts.romanization !== null || parts.text.length > CHIP_MAX;
+  });
 }
 
 const TRAILING = /[.?!,~…。？！，、～]+$/u;

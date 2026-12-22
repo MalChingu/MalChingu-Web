@@ -2,6 +2,7 @@ import { achievementProgress, earnedAchievements, type Achievement } from "../co
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { CustomWordRow, GuideSessionRow, GuideTaskRow, PracticeAttemptRow, SavedTranslationRow, StudyGuideRow, UserNoteRow, Word } from "../core/models";
+import { noteSection } from "../core/models";
 import { computeStats, emptyDay, emptyProgress, estimateLevel, recordOnDay, recordOnWord,
   type Answer, type StudyDay, type WordProgress } from "../core/progress";
 import { giveUp, newQuiz, revealHint, submit, isFinished, type Outcome, type QuizSession } from "../core/quiz";
@@ -345,7 +346,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         selectAll<PracticeAttemptRow>("practice_attempts", "session_id,item_key"),
       ]);
       const loaded: Data = { profile: profiles[0] ?? {}, customWords, progress, studyDays, guides, sessions, tasks, practiceAttempts,
-        notes, savedTranslations, hasConnectorToken: tokens.length > 0, connectorToken: tokens[0]?.token ?? null, dailyQuiz: quizzes[0] ?? null };
+        notes: notes.map((n) => ({ ...n, section: noteSection(n.section) })), savedTranslations,
+        hasConnectorToken: tokens.length > 0, connectorToken: tokens[0]?.token ?? null, dailyQuiz: quizzes[0] ?? null };
       // Keep anything edited here after this load started; the server copy is older than the edit.
       setData((current) => {
         const next = { ...loaded };
