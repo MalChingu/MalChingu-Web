@@ -2395,7 +2395,6 @@ try {
       { prompt: "Because a friend came, I was busy.", mode: "speak", answers: ["친구가 와서 바빴어요."] },
       { prompt: "그래서 (so)", mode: "type", answers: ["그래서"] },
     ] }];
-    day.self_check = hw.self_check;
     day.notes_format = 2;
     db.practice_attempts = [];
     const attempt = (key) => db.practice_attempts.find((x) => x.item_key === key);
@@ -2440,10 +2439,10 @@ try {
         `${scheme}: a 6-column table shows 5 columns and scrolls sideways inside its box; the page doesn't (${JSON.stringify(wide)})`);
       await tables.first().screenshot({ path: `screenshots/notes-table-${scheme}.png` });
 
-      // Practice: between Notes and Check Yourself, 37 items in 7 parts.
+      // Practice: right after Notes, the day's only exercise section, 37 items in 7 parts.
       const order = await card.locator(".section-label").allInnerTexts();
-      check(order.indexOf("Practice · 37") === order.indexOf("Notes") + 1 && order.indexOf("Check Yourself · 4") === order.indexOf("Practice · 37") + 1,
-        `${scheme}: Practice · 37 sits between Notes and Check Yourself (${order})`);
+      check(order.indexOf("Practice · 37") === order.indexOf("Notes") + 1 && !order.some((x) => x.includes("Check Yourself")),
+        `${scheme}: Practice · 37 follows Notes, with no Check Yourself (${order})`);
       await card.locator(".section-toggle", { hasText: "Practice" }).click();
       const parts = card.locator(".practice-part");
       await parts.first().waitFor();
@@ -2467,7 +2466,7 @@ try {
         await chip(0, 2, "없었어서").click();
         await row(0, 2).locator(".practice-chip.wrong").waitFor({ timeout: 3000 });
         const after = await row(0, 2).evaluate((r) => ({
-          answer: r.querySelector(".practice-chip.answer")?.textContent, enabled: [...r.querySelectorAll(".practice-chip")].filter((b) => !b.disabled).length,
+          answer: r.querySelector(".practice-chip.answer")?.dataset.menuText, enabled: [...r.querySelectorAll(".practice-chip")].filter((b) => !b.disabled).length,
         }));
         check(after.answer === "없어서" && after.enabled === 0, `a wrong pick outlines the right chip (없어서) and locks the item (${JSON.stringify(after)})`);
         await page.waitForTimeout(300);
@@ -2490,7 +2489,8 @@ try {
           return await box.inputValue() === text;
         };
         const rightClick = async (target, options = {}) => {
-          await target.scrollIntoViewIfNeeded();
+          // Clear of the phone's tab bar, which covers the bottom of the page.
+          await target.evaluate((e) => e.scrollIntoView({ block: "center" }));
           await page.waitForTimeout(250);
           await target.click({ button: "right", force: true, ...options });
         };
@@ -2506,7 +2506,7 @@ try {
         await page.evaluate(() => window.getSelection().removeAllRanges());
         for (const [name, target] of [["an unanswered chip", row(0, 4).locator(".practice-chip").first()],
           ["an answered chip", row(0, 1).locator(".practice-chip.right")], ["a tile", row(2, 0).locator(".practice-chip").first()]]) {
-          const text = await target.innerText();
+          const text = await target.getAttribute("data-menu-text");
           await rightClick(target);
           await menuItem("Translate").click({ timeout: 3000 });
           const box = page.locator(".translate-card textarea");
@@ -2612,7 +2612,7 @@ try {
         db.practice_attempts = db.practice_attempts.filter((x) => x.item_key !== "6.1");
       } else {
         const saved = await row(0, 1).evaluate((r) => ({
-          right: r.querySelector(".practice-chip.right")?.textContent, enabled: [...r.querySelectorAll(".practice-chip")].filter((b) => !b.disabled).length,
+          right: r.querySelector(".practice-chip.right")?.dataset.menuText, enabled: [...r.querySelectorAll(".practice-chip")].filter((b) => !b.disabled).length,
         }));
         check(saved.right === "봐서" && saved.enabled === 0, `dark: the saved pick shows where the learner left off (${JSON.stringify(saved)})`);
       }
@@ -2665,7 +2665,6 @@ try {
     check(!db.guide_sessions[1].practice, "the second day has no practice (it shows none)");
     day.grammar_notes = saved.notes;
     delete day.practice;
-    delete day.self_check;
     delete day.notes_format;
     db.practice_attempts = [];
   }
@@ -3020,68 +3019,131 @@ try {
     await context.close();
   }
 
-  // Check Yourself is multiple choice: each question shows its answer and its own wrong answer (Claude's `wrong`), just
-  // the answer (no explanation or romanization), in an order that stays put. Picking one marks the right one green
-  // with 🔊, a wrong pick red, and the choices are then fixed. A question without a wrong answer keeps Tap to Show
-  // Answer (another question's answer isn't borrowed). No microphone or typing.
+  // Quick picks (a past guide's Check Yourself, now its Practice): short options are chips; sentences and options with
+  // romanization are rows across the card, the romanization on a line of its own. A wrong pick marks the right row green
+  // with Listen at its end, and Try Again opens the item for another pick, which replaces the saved one. With Show
+  // Romanization off the romanization goes, and options short enough become chips. A note filed under Check Yourself by
+  // an older app shows as Practice's.
   {
     const day = db.guide_sessions[0];
-    day.self_check = [
-      { question: "지금 집__ 있어요.", answer: "에: 집에 있어요.", wrong: "에서: 집에서 있어요." },
-      { question: "식당__ 저녁 먹었어요.", answer: "에서: eating happens right there.", wrong: "에" },
-      { question: "만나다 → past (polite)", answer: "만났어요 (mannasseoyo)" },
-    ];
-    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
-    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
-    // A Korean voice (the test browser has none), so Listen shows.
-    await context.addInitScript(() => {
-      const voice = { lang: "ko-KR", name: "Test Korean", localService: true, default: false, voiceURI: "test-ko" };
-      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
-      Object.defineProperty(window, "speechSynthesis", { value: {
-        getVoices: () => [voice], cancel() {}, speak() {}, addEventListener() {}, removeEventListener() {},
-      } });
-    });
-    const page = await context.newPage();
-    await page.goto("http://localhost:4173/#guides");
-    await page.getByRole("button", { name: /Travel Basics/ }).click();
-    await page.getByRole("button", { name: "Check Yourself · 3" }).click();
-    const rows = page.locator(".check-row");
-    await rows.first().waitFor({ timeout: 5000 });
-    const texts = await rows.evaluateAll((rs) => rs.map((r) => [...r.querySelectorAll(".check-pick")].map((b) => b.textContent.trim())));
-    check(JSON.stringify(texts) === JSON.stringify([["에서: 집에서 있어요.", "에: 집에 있어요."], ["에서", "에"], []])
-      && await rows.nth(2).locator(".check-hint").count() === 1,
-      `Check Yourself: Claude's wrong answer and the answer, trimmed to just the answer, in a fixed order; none borrowed (${JSON.stringify(texts)})`);
-    check(await page.getByRole("button", { name: "Say Your Answer" }).count() === 0 && await page.getByRole("button", { name: "Type Your Answer" }).count() === 0
-      && await page.locator(".check-row [aria-label='Listen']").count() === 0,
-      "Check Yourself: no microphone or typing, and no Listen before a pick");
-    // A wrong pick: red ✗ on it, the right one green with Listen at its right, both fixed.
-    await rows.nth(0).locator(".check-pick").nth(0).click();
-    const first = await rows.nth(0).evaluate((r) => ({
-      states: [...r.querySelectorAll(".check-choice")].map((c) => c.className.replace("check-choice", "").trim()),
-      listen: [...r.querySelectorAll(".check-choice")].map((c) => c.querySelectorAll("button").length - 1),
-      disabled: [...r.querySelectorAll(".check-pick")].every((b) => b.disabled),
-      listenRight: (() => { const c = r.querySelector(".check-choice.right"); const b = c.lastElementChild; return Math.round(c.getBoundingClientRect().right - b.getBoundingClientRect().right); })(),
-    }));
-    check(JSON.stringify(first.states) === JSON.stringify(["wrong", "right"]) && JSON.stringify(first.listen) === JSON.stringify([0, 1])
-      && first.disabled && first.listenRight < 16,
-      `a wrong pick turns red, the right answer green with Listen at its right end, and the choices are fixed (${JSON.stringify(first)})`);
-    // A right pick: green, the other faded.
-    await rows.nth(1).locator(".check-pick").nth(0).click();
-    const second = await rows.nth(1).evaluate((r) => [...r.querySelectorAll(".check-choice")].map((c) => c.className.replace("check-choice", "").trim()));
-    check(JSON.stringify(second) === JSON.stringify(["right", "faded"]), `a right pick turns green and the other fades (${second})`);
-    await rows.first().screenshot({ path: "screenshots/check-yourself-choices.png" });
-    // Show All reveals the rest (a question without choices opens); Hide All starts over.
-    await page.getByRole("button", { name: "Show All" }).click();
-    check(await page.locator(".check-choice.right").count() === 2 && (await rows.nth(2).locator(".check-a").innerText()).includes("만났어요"),
-      "Show All marks every right answer and opens a question without choices");
-    await page.getByRole("button", { name: "Hide All" }).click();
-    check(await page.locator(".check-choice.right, .check-choice.wrong, .check-a").count() === 0, "Hide All starts Check Yourself over");
-    await page.getByRole("button", { name: "Show All" }).click();
-    check(await page.locator(".check-choice.right").count() === 2 && await page.locator(".check-choice.wrong").count() === 0,
-      "Show All after Hide All marks the right answers, without a wrong pick");
-    delete day.self_check;
-    await context.close();
+    const guide = db.study_guides.find((g) => g.id === day.guide_id);
+    day.practice = [{ title: "Quick Pick", items: [
+      { prompt: "지금 집__ 있어요.", mode: "choice", options: ["에", "에서"], answer: "에" },
+      { prompt: "Translate: I rested at home.", mode: "choice", answer: "집에서 쉬었어요.\n(jibeseo swieosseoyo.)",
+        options: ["집에서 쉬었어요.\n(jibeseo swieosseoyo.)", "집에 쉬었어요.\n(jibe swieosseoyo.)"] },
+      { prompt: "Join them: 친구를 만나다 + 영화를 보다", mode: "choice", answer: "친구를 만나고 영화를 봤어요.",
+        options: ["친구를 만나고 영화를 봤어요.", "친구를 만났고 영화를 봤어요."] },
+      { prompt: "재미 + 없어요", mode: "reveal", answer: "재미없어요" },
+    ] }];
+    db.practice_attempts = [];
+    const notesBefore = db.user_notes;
+    db.user_notes = [{ id: "77777777-7777-4777-8777-777777777777", body: "Ask about 에 and 에서", guide_id: guide.id, day_number: day.day_number,
+      section: "check", created_at: "2026-12-01T10:00:00Z", updated_at: "2026-12-01T10:00:00Z" }];
+    const attempt = (key) => db.practice_attempts.find((x) => x.item_key === key);
+    for (const [name, viewport] of [["wide", { width: 1280, height: 860 }], ["phone", { width: 360, height: 780 }]]) {
+      const context = await browser.newContext({ viewport, permissions: ["clipboard-read", "clipboard-write"] });
+      await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+      await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+      // A Korean voice (the test browser has none), so Listen shows.
+      await context.addInitScript(() => {
+        const voice = { lang: "ko-KR", name: "Test Korean", localService: true, default: false, voiceURI: "test-ko" };
+        window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+        Object.defineProperty(window, "speechSynthesis", { value: {
+          getVoices: () => [voice], cancel() {}, speak() {}, addEventListener() {}, removeEventListener() {},
+        } });
+      });
+      const page = await context.newPage();
+      const open = async () => {
+        await page.goto("http://localhost:4173/#guides");
+        await page.reload();
+        await page.getByRole("button", { name: /Travel Basics/ }).click();
+        await page.locator(".section-toggle", { hasText: "Practice · 4" }).click();
+        await page.locator(".practice-row").first().waitFor({ timeout: 5000 });
+        await page.waitForTimeout(350);
+      };
+      await open();
+      const row = (i) => page.locator(".practice-row").nth(i);
+      const pick = (i, text) => row(i).locator(".practice-pick", { hasText: text });
+      const look = (i) => row(i).evaluate((r) => ({
+        chips: [...r.querySelectorAll(".practice-chip")].map((c) => c.textContent),
+        rows: [...r.querySelectorAll(".practice-choice")].map((c) => ({
+          state: c.className.replace("practice-choice", "").trim(), text: c.querySelector("[lang=ko]").textContent.replace(c.querySelector(".practice-roman")?.textContent ?? "", ""),
+          roman: c.querySelector(".practice-roman")?.textContent ?? null, listen: c.querySelectorAll("button").length - 1,
+          free: !c.querySelector(".practice-pick").disabled,
+          // How far the row reaches across the card, and whether the romanization is under the Korean.
+          left: Math.round(c.getBoundingClientRect().left - r.getBoundingClientRect().left), right: Math.round(r.getBoundingClientRect().right - c.getBoundingClientRect().right),
+          under: c.querySelector(".practice-roman") ? c.querySelector(".practice-roman").getBoundingClientRect().top > c.querySelector("[lang=ko]").getBoundingClientRect().top + 12 : null,
+        })),
+      }));
+      const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const first = name === "wide";
+      if (first) {
+        const [blank, translated, joined] = [await look(0), await look(1), await look(2)];
+        check(JSON.stringify([...blank.chips].sort()) === JSON.stringify(["에", "에서"]) && blank.rows.length === 0
+          && translated.chips.length === 0 && translated.rows.length === 2 && translated.rows.every((r) => r.roman && r.under && r.listen === 0)
+          && translated.rows.map((r) => r.roman).sort().join() === "jibe swieosseoyo.,jibeseo swieosseoyo."
+          && joined.rows.length === 2 && joined.rows.every((r) => r.roman === null),
+          `quick picks: short options are chips, sentences and options with romanization are rows, the romanization under the Korean (${JSON.stringify([blank, translated, joined])})`);
+        // A wrong pick, then Try Again.
+        await pick(1, "집에 쉬었어요.").click();
+        await row(1).locator(".practice-choice.wrong").waitFor({ timeout: 3000 });
+        const wrong = await look(1);
+        const listenRight = await row(1).locator(".practice-choice.answer").evaluate((c) => Math.round(c.getBoundingClientRect().right - c.lastElementChild.getBoundingClientRect().right));
+        check(wrong.rows.map((r) => [r.text, r.state, r.listen].join()).sort().join(" ") === "집에 쉬었어요.,wrong,0 집에서 쉬었어요.,answer,1"
+          && wrong.rows.every((r) => !r.free) && listenRight < 16,
+          `a wrong pick turns red, the right row green with Listen at its right end, and the item locks (${JSON.stringify(wrong.rows)}, ${listenRight}px)`);
+        await row(1).screenshot({ path: "screenshots/quick-pick-wrong.png" });
+        await page.waitForTimeout(250);
+        check(attempt("1.2")?.correct === false && attempt("1.2")?.tries === 1, `the wrong pick is saved (${JSON.stringify(attempt("1.2"))})`);
+        await row(1).getByRole("button", { name: "Try Again" }).click();
+        check((await look(1)).rows.every((r) => r.state === "" && r.free) && await row(1).getByRole("button", { name: "Try Again" }).count() === 0
+          && attempt("1.2")?.correct === false, "Try Again opens the item for another pick; the saved one stays until then");
+        await pick(1, "집에서 쉬었어요.").click();
+        await row(1).locator(".practice-choice.right").waitFor({ timeout: 3000 });
+        await page.waitForTimeout(250);
+        const right = await look(1);
+        check(attempt("1.2")?.correct === true && attempt("1.2")?.tries === 2 && attempt("1.2")?.answer === "집에서 쉬었어요.\n(jibeseo swieosseoyo.)"
+          && right.rows.map((r) => r.state).sort().join() === "faded,right" && await row(1).getByRole("button", { name: "Try Again" }).count() === 0,
+          `the right pick replaces it, counts the try and stays (${JSON.stringify(attempt("1.2"))})`);
+        // A blank's wrong chip: Try Again empties the blank.
+        await row(0).locator(".practice-chip", { hasText: /^에서$/ }).click();
+        await row(0).locator(".practice-chip.wrong").waitFor({ timeout: 3000 });
+        const filled = await row(0).locator(".practice-blank").innerText();
+        await row(0).getByRole("button", { name: "Try Again" }).click();
+        check(filled === "에서" && (await row(0).locator(".practice-blank").innerText()).trim() === "" && await row(0).locator(".practice-chip:disabled").count() === 0,
+          `a wrong chip fills the blank, and Try Again empties it (${filled})`);
+        await row(0).locator(".practice-chip", { hasText: /^에$/ }).click();
+        await page.waitForTimeout(250);
+        check((await page.locator(".practice-head .practice-score").innerText()) === "2 / 4 correct", "the part's score counts both");
+        // Right-click a row: Copy takes its Korean.
+        await pick(2, "친구를 만나고").click({ button: "right" });
+        await page.getByRole("menuitem", { name: "Copy" }).or(page.getByRole("button", { name: "Copy", exact: true })).first().click();
+        const copied = await page.evaluate(() => navigator.clipboard.readText());
+        check(copied === "친구를 만나고 영화를 봤어요.", `right-click on a row copies its Korean (${JSON.stringify(copied)})`);
+      } else {
+        const saved = await look(1);
+        check(saved.rows.map((r) => r.state).sort().join() === "faded,right" && saved.rows.every((r) => r.left <= 14 && r.right <= 14) && await sideways() <= 0,
+          `phone: the saved pick is back, and rows use the card's whole width with no sideways scrolling (${JSON.stringify(saved.rows.map((r) => [r.left, r.right]))})`);
+        await page.locator(".practice-part").first().screenshot({ path: "screenshots/quick-pick-phone.png" });
+        guide.show_romanization = false;
+        await open();
+        const off = await look(1);
+        check(off.rows.length === 0 && [...off.chips].sort().join() === "집에 쉬었어요.,집에서 쉬었어요., the right answer" && await page.locator(".practice-roman").count() === 0
+          && (await look(2)).rows.length === 2, `Show Romanization off: options lose their romanization, and short ones become chips (${JSON.stringify(off.chips)})`);
+        delete guide.show_romanization;
+        // An older app's note under Check Yourself is Practice's now.
+        await page.goto("http://localhost:4173/#guides");
+        await page.reload();
+        await page.getByRole("button", { name: /My Notes/ }).click({ timeout: 15000 });
+        const note = await page.locator(".notebook-item").first().innerText();
+        check(note.includes("Ask about 에 and 에서") && note.includes("Practice") && !note.includes("Check Yourself"),
+          `a note filed under Check Yourself shows as Practice's (${JSON.stringify(note)})`);
+      }
+      await context.close();
+    }
+    delete day.practice;
+    db.practice_attempts = [];
+    db.user_notes = notesBefore;
   }
 
   // Past Form cards by voice: the microphone is told the answer to expect; a recogniser that refuses that ("phrases-not-

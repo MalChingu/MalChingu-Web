@@ -102,7 +102,7 @@ export type TourTab = "today" | "flashcards" | "guides" | "stats";
 const TOUR: { tab: TourTab; title: string; text: string }[] = [
   { tab: "today", title: "Today", text: "Your word of the day to guess, with hints if you need them, and today's tasks from your study guides." },
   { tab: "flashcards", title: "Flashcards", text: "Quick rounds of built-in words and My Words: the meaning, or the past form of verbs. Swipe right to answer." },
-  { tab: "guides", title: "Guides", text: "Day-by-day study plans that Claude builds from your tutor's notes, with notes, Check Yourself and vocabulary." },
+  { tab: "guides", title: "Guides", text: "Day-by-day study plans that Claude builds from your tutor's notes, with notes, Practice and vocabulary." },
   { tab: "stats", title: "Stats", text: "Your streak, accuracy, right, wrong and didn't-know answers, and your best streaks." },
 ];
 

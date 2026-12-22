@@ -294,7 +294,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .day-minutes { font-size: 0.8em; font-weight: 500; color: var(--text-2); white-space: nowrap; }
 /* A lesson day: who the lesson is with, at the top of the day. */
 .lesson-card { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); }
-/* A guide day's sections: Notes, Check Yourself, Vocabulary. */
+/* A guide day's sections: Notes, Practice, Vocabulary. */
 /* Korean wraps between words, not inside them. */
 .day-card { word-break: keep-all; overflow-wrap: break-word; }
 .day-top { display: flex; flex-direction: column; gap: 12px; }
@@ -391,26 +391,12 @@ ul.note-list.level-3 { list-style-type: square; }
 .nowrap { white-space: nowrap; }
 .note-pron { display: inline-block; font-size: 0.85em; line-height: 1.4; padding: 0 8px; margin: 0 1px; border-radius: 999px;
   background: var(--glass-strong); border: 1px solid var(--divider); color: var(--text-2); white-space: nowrap; }
+/* A Practice item's card: its number, the prompt and Hint, then how it's answered. */
 .check-list { display: flex; flex-direction: column; gap: 8px; }
-.check-row { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; text-align: left; font: inherit;
-  color: var(--text); background: var(--glass-strong); border: 1px solid var(--divider); border-radius: 14px; padding: 10px 14px; cursor: pointer;
+.check-row { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; text-align: left; font: inherit;
+  color: var(--text); background: var(--glass-strong); border: 1px solid var(--divider); border-radius: 14px; padding: 10px 14px;
   user-select: text; -webkit-user-select: text; }
 .check-text { flex: 1; min-width: 0; }
-.check-row.open { border-color: var(--accent); }
-/* Multiple choice: the two answers under the question, each a white field; once one is picked the right one turns
-   green (✓, with 🔊 at its right), a wrong pick red (✗), and the other fades. */
-.check-row.choosing { cursor: default; gap: 8px; }
-.check-choices { display: flex; flex-direction: column; gap: 6px; padding-left: 32px; }
-.check-choice { display: flex; align-items: center; gap: 4px; border: 1px solid var(--divider); border-radius: 12px;
-  background: var(--field); transition: border-color 0.15s, background 0.15s, opacity 0.15s; }
-.check-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0;
-  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
-.check-pick:disabled { cursor: default; color: inherit; opacity: 1; }
-.check-choice:not(.right):not(.wrong):not(.faded):hover { border-color: var(--accent); }
-.check-choice.right { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--field)); color: var(--green); font-weight: 700; }
-.check-choice.wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--field)); color: var(--red); }
-.check-choice.faded { opacity: 0.55; }
-.check-choice .speak-button, .check-choice > button:last-child:not(.check-pick) { margin-right: 6px; }
 .check-mark { flex: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .check-q { display: flex; gap: 10px; align-items: center; }
@@ -419,19 +405,18 @@ ul.note-list.level-3 { list-style-type: square; }
 .check-a { display: flex; align-items: center; gap: 6px; padding-left: 32px; color: var(--accent); font-weight: 700; }
 .check-hint { align-self: flex-start; margin-left: 32px; padding: 0; border: 0; background: none; font: inherit;
   color: var(--text-3); font-size: 0.8rem; cursor: pointer; }
-/* Practice: parts with "X / Y correct"; each item a row like Check Yourself's, its answer in a white field. */
+/* Practice: parts with "X / Y correct", each with its items' cards. */
 .practice { display: flex; flex-direction: column; gap: 16px; }
 .practice-part { display: flex; flex-direction: column; gap: 8px; }
 .practice-head { display: flex; align-items: baseline; gap: 10px; }
 .practice-score { flex: none; font-size: var(--text-small); color: var(--text-2); font-weight: 600; white-space: nowrap; }
 .practice-score.done { color: var(--green); }
 .practice-instructions { margin: -4px 0 0; color: var(--text-2); font-size: var(--text-small); }
-.practice-row { cursor: default; gap: 8px; }
 .practice-row .check-q { align-items: flex-start; }
 .practice-row .check-n { margin-top: 1px; }
 .practice-hint-toggle { flex: none; font-size: var(--text-small); }
 .practice-hint { display: flex; align-items: center; gap: 6px; padding-left: 32px; color: var(--text-2); font-size: var(--text-small); }
-/* Choice and tile chips: pills with the Korean. A pick turns green (✓) or red (✗, the right one then outlined green, the
+/* Short options and tiles: chips, pills with the Korean. A pick turns green (✓) or red (✗, the right one then outlined green, the
    rest faded); a tile tapped into the answer line is accent-tinted there. */
 .practice-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 32px; }
 .practice-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 14px; border-radius: 999px;
@@ -445,6 +430,21 @@ ul.note-list.level-3 { list-style-type: square; }
 .practice-chip.answer { border: 2px solid var(--green); padding: 5px 13px; color: var(--green); }
 .practice-chip.faded { opacity: 0.5; }
 .practice-chip.placed { min-height: 32px; padding: 4px 12px; border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+/* Options that are sentences: rows across the card, each a white field, the romanization muted on its own line. The right
+   one turns green (✓, with Listen at its right end), a wrong pick red (✗), and the others fade. */
+.practice-choices { display: flex; flex-direction: column; gap: 6px; padding-left: 32px; }
+.practice-choice { display: flex; align-items: center; gap: 4px; border: 1px solid var(--divider); border-radius: 12px;
+  background: var(--field); transition: border-color 0.15s, background 0.15s, opacity 0.15s; }
+.practice-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0;
+  background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+.practice-pick:disabled { cursor: default; color: inherit; opacity: 1; }
+@media (hover: hover) { .practice-choice:not(.right, .answer, .wrong, .faded):hover { border-color: var(--accent); } }
+.practice-choice.right, .practice-choice.answer { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--field));
+  color: var(--green); font-weight: 700; }
+.practice-choice.wrong { border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--field)); color: var(--red); }
+.practice-choice.faded { opacity: 0.55; }
+.practice-choice > button:last-child:not(.practice-pick) { margin-right: 6px; }
+.practice-roman { display: block; color: var(--text-2); font-size: var(--text-small); font-weight: 400; }
 /* The blank in a choice prompt ("집__ 있어요"): an underlined gap that shows the pick. */
 .practice-blank { display: inline-block; min-width: 2.5em; margin: 0 2px; padding: 0 6px; border-bottom: 2px solid var(--accent);
   color: var(--accent); font-weight: 700; text-align: center; }
@@ -478,7 +478,7 @@ ul.note-list.level-3 { list-style-type: square; }
 /* Phones: the answers use the card's whole width (not indented under the prompt), with a little more room. */
 @media (max-width: 600px) {
   .practice-row { gap: 10px; padding: 12px; }
-  .practice-row .practice-chips, .practice-row .practice-say, .practice-row .practice-reveal, .practice-row .practice-free-row,
+  .practice-row .practice-chips, .practice-row .practice-choices, .practice-row .practice-say, .practice-row .practice-reveal, .practice-row .practice-free-row,
   .practice-row .check-a, .practice-row .practice-hint, .practice-row .practice-problem { padding-left: 0; }
   .practice-row .practice-line, .practice-row .practice-free, .practice-row .practice-again, .practice-row .check-hint { margin-left: 0; }
   .practice-row .practice-free { width: 100%; }

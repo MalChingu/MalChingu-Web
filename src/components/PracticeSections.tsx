@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { GuideSessionRow, PracticeAttemptRow } from "../core/models";
 import {
-  answerTiles, checkChoice, checkSpoken, checkTiles, itemAnswerText, practiceKey, practiceMode, practiceShuffle, practiceTiles,
-  promptBlank, sectionScore, spokenAnswers, type PracticeItem,
+  answerTiles, checkChoice, checkSpoken, checkTiles, choiceRows, itemAnswerText, optionParts, practiceKey, practiceMode,
+  practiceShuffle, practiceTiles, promptBlank, sectionScore, spokenAnswers, type PracticeItem,
 } from "../core/practice";
 import { withoutRomanizationText } from "../core/noteMarkup";
 import { canListen, listenOnce, type Heard } from "../lib/listen";
@@ -16,10 +16,10 @@ import { Button, RoundButton, SpeakButton } from "./ui";
 type Recorder = (answer: string, correct: boolean | null) => void;
 type AnswerProps = { item: PracticeItem; attempt: PracticeAttemptRow | undefined; record: Recorder; seed: string };
 
-/** A guide day's Practice: its parts, each with a title, "X / Y correct" and its items. Nothing needs typing: an item
- *  is answered by picking a chip (choice), tapping word tiles in order (tiles), saying it (speak), or showing the
- *  answer and marking it ✓ or ✗ (reveal); open writing (free) can be said too, and goes to Translate. Every attempt
- *  is saved (and synced), so the day shows where the learner left off. */
+/** A guide day's Practice, its exercises: its parts, each with a title, "X / Y correct" and its items. Nothing needs
+ *  typing: an item is answered by picking an answer (choice), tapping word tiles in order (tiles), saying it (speak),
+ *  or showing the answer and marking it ✓ or ✗ (reveal); open writing (free) can be said too, and goes to Translate.
+ *  Every attempt is saved (and synced), so the day shows where the learner left off. */
 export function PracticeSections({ session, romanization = true }: { session: GuideSessionRow; romanization?: boolean }) {
   const store = useStore();
   const sections = session.practice ?? [];
@@ -50,7 +50,8 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
               {section.items.map((item, i) => {
                 const key = practiceKey(s, i);
                 return <PracticeRow key={key} n={i + 1} item={romanization ? item : withoutRomanizationItem(item)}
-                  attempt={attempts[key]} seed={`${session.id}:${key}`} record={(answer, correct) => record(key, answer, correct)} />;
+                  romanization={romanization} attempt={attempts[key]} seed={`${session.id}:${key}`}
+                  record={(answer, correct) => record(key, answer, correct)} />;
               })}
             </div>
           </div>
@@ -60,19 +61,23 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
   );
 }
 
-/** An item with the romanization after its Korean taken out of the prompt and hint (Romanization off in Edit Guide). */
+/** An item with the romanization after its Korean taken out of the prompt and hint (Show Romanization off in Edit Guide;
+ *  a choice item's options lose theirs as they're shown). */
 function withoutRomanizationItem(item: PracticeItem): PracticeItem {
   return { ...item, prompt: withoutRomanizationText(item.prompt), ...(item.hint ? { hint: withoutRomanizationText(item.hint) } : {}) };
 }
 
-function PracticeRow({ n, item, attempt, record, seed }: AnswerProps & { n: number }) {
+function PracticeRow({ n, item, attempt, record, seed, romanization }: AnswerProps & { n: number; romanization: boolean }) {
   const mode = practiceMode(item);
   const [hint, setHint] = useState(false);
+  // Try Again on a wrong pick opens the item for another one, which replaces it.
+  const [again, setAgain] = useState(false);
+  const pick = mode === "choice" && !again ? attempt : undefined;
   // A choice item with a blank ("집__ 있어요") shows the pick in the blank.
   const blank = mode === "choice" ? promptBlank(item.prompt) : null;
-  const picked = mode === "choice" && attempt ? attempt.answer : "";
+  const picked = pick ? optionParts(pick.answer, false).text : "";
   const prompt: ReactNode = blank
-    ? <><KoreanText text={blank[0]} /><span className={`practice-blank ${picked ? (attempt?.correct ? "right" : "wrong") : ""}`}
+    ? <><KoreanText text={blank[0]} /><span className={`practice-blank ${picked ? (pick?.correct ? "right" : "wrong") : ""}`}
       aria-label={picked ? undefined : "blank"}>{picked || "\u2003\u2003"}</span><KoreanText text={blank[1]} /></>
     : <KoreanText text={item.prompt} />;
   return (
@@ -87,7 +92,8 @@ function PracticeRow({ n, item, attempt, record, seed }: AnswerProps & { n: numb
         )}
       </div>
       {hint && item.hint && <div className="practice-hint"><Icon name="bulb" size={14} /> <KoreanText text={item.hint} /></div>}
-      {mode === "choice" ? <ChoiceAnswer item={item} attempt={attempt} record={record} seed={seed} />
+      {mode === "choice" ? <ChoiceAnswer item={item} attempt={pick} seed={seed} romanization={romanization}
+        record={(answer, correct) => { setAgain(false); record(answer, correct); }} tryAgain={() => setAgain(true)} />
         : mode === "tiles" ? <TilesAnswer item={item} attempt={attempt} record={record} seed={seed} />
         : mode === "speak" ? <SpokenAnswer item={item} attempt={attempt} record={record} seed={seed} />
         : mode === "reveal" ? <RevealedAnswer item={item} attempt={attempt} record={record} seed={seed} />
@@ -106,28 +112,44 @@ function AnswerLine({ text, say, label = "Answer: " }: { text: string; say: stri
   );
 }
 
-/** Multiple choice: the options as chips, in an order fixed per item. A pick is saved and locks the item: the pick
- *  turns green (✓) or red (✗, with the right chip outlined green). */
-function ChoiceAnswer({ item, attempt, record, seed }: AnswerProps) {
+/** Multiple choice: the options in an order fixed per item, as chips, or as rows across the card when one is a sentence
+ *  or has a romanization line (`choiceRows`). A pick is saved and locks the item: it turns green (✓) or red (✗), the
+ *  right one is marked green, and Listen is beside it. Under a wrong pick, Try Again opens the item again. */
+function ChoiceAnswer({ item, attempt, record, seed, romanization, tryAgain }: AnswerProps & { romanization: boolean; tryAgain: () => void }) {
   const options = useMemo(() => practiceShuffle(item.options ?? [], `${seed}:options`), [item.options, seed]);
+  const rows = choiceRows(options, romanization);
   const picked = attempt ? attempt.answer : null;
+  const listen = <SpeakButton text={koreanToSay(item.answer ?? "")} size={18} />;
+  const choices = options.map((option) => {
+    const right = checkChoice(item, option);
+    const state = picked === null ? "" : option === picked ? (right ? "right" : "wrong") : right ? "answer" : "faded";
+    const shown = optionParts(option, romanization);
+    const button = (
+      <button key={option} type="button" className={rows ? "practice-pick" : `practice-chip ${state}`} disabled={picked !== null}
+        data-menu-text={shown.text} aria-pressed={picked === option} onClick={() => record(option, right)}>
+        {(state === "right" || (rows && state === "answer")) && <Icon name="checkCircle" size={rows ? 18 : 16} className="check-mark" />}
+        {state === "wrong" && <Icon name="xCircle" size={rows ? 18 : 16} className="check-mark" />}
+        <span className={rows ? "grow" : undefined} lang="ko">
+          <KoreanText text={shown.text} />
+          {shown.romanization && <span className="practice-roman" lang="ko-Latn">{shown.romanization}</span>}
+        </span>
+        {(state === "right" || state === "answer") && <span className="sr-only">, the right answer</span>}
+        {state === "wrong" && <span className="sr-only">, not right</span>}
+      </button>
+    );
+    return rows
+      ? <div key={option} className={`practice-choice ${state}`}>{button}{(state === "right" || state === "answer") && listen}</div>
+      : button;
+  });
   return (
     <>
-      <div className="practice-chips" role="group" aria-label="Choose the answer">
-        {options.map((option) => {
-          const right = checkChoice(item, option);
-          const state = picked === null ? "" : option === picked ? (right ? "right" : "wrong") : right ? "answer" : "faded";
-          return (
-            <button key={option} type="button" className={`practice-chip ${state}`} disabled={picked !== null} data-menu-text={option}
-              aria-pressed={picked === option} onClick={() => record(option, right)}>
-              {state === "right" && <Icon name="checkCircle" size={16} />}
-              {state === "wrong" && <Icon name="xCircle" size={16} />}
-              <span lang="ko">{option}</span>
-            </button>
-          );
-        })}
-        {picked !== null && <SpeakButton text={koreanToSay(item.answer ?? "")} size={18} />}
+      <div className={rows ? "practice-choices" : "practice-chips"} role="group" aria-label="Choose the answer">
+        {choices}
+        {!rows && picked !== null && listen}
       </div>
+      {attempt?.correct === false && (
+        <button type="button" className="link small practice-again" onClick={tryAgain}>Try Again</button>
+      )}
     </>
   );
 }

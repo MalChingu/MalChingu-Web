@@ -432,8 +432,8 @@ describe("note lines (shared cases)", () => {
   });
 });
 
-import { answerTiles, checkChoice, checkSpoken, checkTiles, itemAnswerText, normalizeAnswer, practiceKey, practiceMode,
-  practiceShuffle, promptBlank, sectionScore, type PracticeItem, type PracticeSection } from "../practice";
+import { answerTiles, checkChoice, checkSpoken, checkTiles, choiceRows, itemAnswerText, normalizeAnswer, optionParts, practiceKey,
+  practiceMode, practiceShuffle, promptBlank, sectionScore, type PracticeItem, type PracticeSection } from "../practice";
 import practiceCases from "./practice.cases.json";
 
 describe("practice (shared cases)", () => {
@@ -445,6 +445,10 @@ describe("practice (shared cases)", () => {
   });
   it.each(practiceCases.spoken)("spoken $heard", (c) => { expect(checkSpoken(c.item as PracticeItem, c.heard)).toBe(c.expect); });
   it.each(practiceCases.choice)("choice $picked", (c) => { expect(checkChoice(c.item as PracticeItem, c.picked)).toBe(c.expect); });
+  it.each(practiceCases.options)("option $option, romanization $romanization", (c) => {
+    expect(optionParts(c.option, c.romanization)).toEqual(c.expect);
+  });
+  it.each(practiceCases.rows)("rows $options, romanization $romanization", (c) => { expect(choiceRows(c.options, c.romanization)).toBe(c.expect); });
   it.each(practiceCases.tiles)("tiles $item.answer", (c) => { expect(answerTiles(c.item as PracticeItem)).toEqual(c.expect); });
   it.each(practiceCases.placed)("placed $placed", (c) => { expect(checkTiles(c.item as PracticeItem, c.placed)).toBe(c.expect); });
   it.each(practiceCases.shuffle)("shuffle $seed", (c) => { expect(practiceShuffle(c.list, c.seed)).toEqual(c.expect); });
@@ -483,18 +487,6 @@ describe("challenge settings (same cases as the iPhone and Android apps)", () =>
   it("labels duels and challenges", () => {
     for (const c of challengeCases.duelLine) expect(duelRulesLine(c.settings)).toBe(c.line);
     for (const c of challengeCases.title) expect(challengeTitle(c.days)).toBe(c.title);
-  });
-});
-
-import { checkChoices, checkChoiceText } from "../checkChoices";
-import checkChoicesCases from "./checkChoices.cases.json";
-
-describe("Check Yourself choices (shared cases)", () => {
-  it.each(checkChoicesCases.text)("$answer", (c) => {
-    expect(checkChoiceText(c.question, c.answer)).toBe(c.expect);
-  });
-  it.each(checkChoicesCases.cases)("$name", (c) => {
-    expect(checkChoices(c.items, c.index)).toEqual(c.expect);
   });
 });
 

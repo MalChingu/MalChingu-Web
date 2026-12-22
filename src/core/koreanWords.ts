@@ -25,7 +25,7 @@ export function koreanLetters(text: string): string {
   return Array.from(text).filter(isHangul).join("");
 }
 
-/** A Check Yourself answer without the explanation after it: the sentences before the first one (after the first)
+/** An answer without the explanation after it: the sentences before the first one (after the first)
  *  written in English. "어제. 오늘, 내일, 어제 and 올해 never take 에." → "어제." */
 function answerOnly(answer: string): string {
   const sentences = answer.split(/(?<=[.!?])\s+/);
@@ -35,7 +35,7 @@ function answerOnly(answer: string): string {
 
 const withoutNotes = (text: string) => text.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ");
 
-/** The parts of a Check Yourself answer, as written (with their spaces): each part between "·", "/", ",", ";", "…"
+/** The parts of an answer, as written (with their spaces): each part between "·", "/", ",", ";", "…"
  *  or ":" (a label: "에: 집에 있어요." is "에" and "집에 있어요."). Notes in (parentheses), pronunciations in
  *  [brackets] and an explanation after it are left out, and so is a label with no Korean ("Leave it empty:"). */
 function answerParts(answer: string): string[] {
@@ -77,7 +77,7 @@ function filledQuestion(question: string, fill: string): string[] {
   return koreanWordsOf(question).map((w) => (/_{2,}/.test(w) ? fill : koreanLetters(w))).filter(Boolean);
 }
 
-/** The Korean answers a Check Yourself answer accepts: each part between "·", "/", ",", ";" or "…", a bracketed
+/** The Korean answers a written answer accepts: each part between "·", "/", ",", ";" or "…", a bracketed
  *  pronunciation ([씨서써요]), and all the parts together. Notes in (parentheses) don't count. */
 export function acceptedAnswers(answer: string): string[] {
   const pronunciations = Array.from(answer.matchAll(/\[([^\]]*)\]/g), (m) => koreanLetters(m[1])).filter(Boolean);
@@ -164,7 +164,7 @@ export function saidRight(spoken: string, answer: string, question = ""): boolea
   });
 }
 
-/** What to tell the speech recogniser to listen for on a Check Yourself question: each part of the answer as
+/** What to tell the speech recogniser to listen for on a question: each part of its answer as
  *  written, and the question with its blank filled in. */
 export function expectedSpeech(question: string, answer: string): string[] {
   const fill = blankWord(question, answer);

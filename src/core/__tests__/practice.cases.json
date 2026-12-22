@@ -1,5 +1,5 @@
 {
-  "_about": "A guide day's Practice, with nothing to type. practiceMode(item): choice, tiles, speak, reveal or free; an older \"type\" item or one with no mode is speak, an unknown mode is reveal. normalizeAnswer(text): NFC, \"(romanization)\" dropped, lower case, every punctuation mark (Unicode P, plus ~ and ～) and every space removed. checkSpoken(item, heard): true when any guess matches any accepted answer (answers, or answer) once normalized; null when nothing was heard. checkChoice(item, picked): picked is the answer. answerTiles(item): tiles, or answer split on spaces with each piece's trailing . ? ! , ~ … removed. checkTiles(item, placed): placed is exactly answerTiles. practiceShuffle(list, seed): FNV-1a 32-bit of the seed's UTF-8 bytes seeds mulberry32, which drives Fisher–Yates from the end (j = next % (i + 1)); a result still in the original order, with two different values or more, has its first value moved to the end. promptBlank(prompt): the text before and after the first run of two or more underscores, or null. itemAnswerText(item): speak and free join answers with \" · \"; the others show answer. sectionScore(section, index, attempts): {correct, total} over every item but free ones; attempts are keyed by practiceKey(section, item), counted from 1. The same file is in the iPhone/iPad/Mac app and Android (practice-cases.json).",
+  "_about": "A guide day's Practice, with nothing to type. practiceMode(item): choice, tiles, speak, reveal or free; an older \"type\" item or one with no mode is speak, an unknown mode is reveal. normalizeAnswer(text): NFC, \"(romanization)\" dropped, lower case, every punctuation mark (Unicode P, plus ~ and ～) and every space removed. checkSpoken(item, heard): true when any guess matches any accepted answer (answers, or answer) once normalized; null when nothing was heard. checkChoice(item, picked): picked is the answer. optionParts(option, romanization): the option's text, and the romanization in brackets at its end (null without one; with romanization false, null and dropped from the text). choiceRows(options, romanization): true when an option's text is over 10 characters (UTF-16) or it has a romanization line. answerTiles(item): tiles, or answer split on spaces with each piece's trailing . ? ! , ~ … removed. checkTiles(item, placed): placed is exactly answerTiles. practiceShuffle(list, seed): FNV-1a 32-bit of the seed's UTF-8 bytes seeds mulberry32, which drives Fisher–Yates from the end (j = next % (i + 1)); a result still in the original order, with two different values or more, has its first value moved to the end. promptBlank(prompt): the text before and after the first run of two or more underscores, or null. itemAnswerText(item): speak and free join answers with \" · \"; the others show answer. sectionScore(section, index, attempts): {correct, total} over every item but free ones; attempts are keyed by practiceKey(section, item), counted from 1. The same file is in the iPhone/iPad/Mac app and Android (practice-cases.json).",
   "mode": [
     { "item": { "prompt": "a", "mode": "choice" }, "expect": "choice" },
     { "item": { "prompt": "a", "mode": "tiles" }, "expect": "tiles" },
@@ -39,6 +39,25 @@
   "choice": [
     { "item": { "prompt": "저는 집__ 있어요.", "mode": "choice", "options": ["에", "에서"], "answer": "에" }, "picked": "에", "expect": true },
     { "item": { "prompt": "저는 집__ 있어요.", "mode": "choice", "options": ["에", "에서"], "answer": "에" }, "picked": "에서", "expect": false }
+  ],
+  "options": [
+    { "option": "만났어요", "romanization": true, "expect": { "text": "만났어요", "romanization": null } },
+    { "option": "집에서 쉬었어요.\n(jibeseo swieosseoyo.)", "romanization": true, "expect": { "text": "집에서 쉬었어요.", "romanization": "jibeseo swieosseoyo." } },
+    { "option": "집에서 쉬었어요. (jibeseo swieosseoyo.)", "romanization": true, "expect": { "text": "집에서 쉬었어요.", "romanization": "jibeseo swieosseoyo." } },
+    { "option": "집에서 쉬었어요.\n(jibeseo swieosseoyo.)", "romanization": false, "expect": { "text": "집에서 쉬었어요.", "romanization": null } },
+    { "option": "우리 (저희)", "romanization": true, "expect": { "text": "우리 (저희)", "romanization": null } },
+    { "option": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "romanization": true, "expect": { "text": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "romanization": null } },
+    { "option": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "romanization": false, "expect": { "text": "마셔요 / 마셨어요", "romanization": null } },
+    { "option": "갔어요 [가써요]", "romanization": true, "expect": { "text": "갔어요 [가써요]", "romanization": null } },
+    { "option": "yesterday", "romanization": true, "expect": { "text": "yesterday", "romanization": null } }
+  ],
+  "rows": [
+    { "options": ["에", "에서"], "romanization": true, "expect": false },
+    { "options": ["안 프리랜서예요.", "프리랜서 아니에요."], "romanization": true, "expect": false },
+    { "options": ["에", "수박 주스를 마셔요."], "romanization": true, "expect": true },
+    { "options": ["집에 쉬었어요.\n(jibe swieosseoyo.)", "집에서 쉬었어요.\n(jibeseo swieosseoyo.)"], "romanization": true, "expect": true },
+    { "options": ["집에 쉬었어요.\n(jibe swieosseoyo.)", "집에서 쉬었어요.\n(jibeseo swieosseoyo.)"], "romanization": false, "expect": false },
+    { "options": [], "romanization": true, "expect": false }
   ],
   "tiles": [
     { "item": { "prompt": "비가 왔어요. 그래서 우산을 샀어요.", "mode": "tiles", "answer": "비가 와서 우산을 샀어요.", "distractors": ["왔어서"] },

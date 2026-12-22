@@ -78,13 +78,11 @@ export interface GuideSessionRow {
   title: string;
   goals: string[];
   grammar_notes: string;
-  /** "Check Yourself" questions; missing on rows saved before it existed. */
-  self_check?: CheckItem[];
   /** The day's words by spelling, looked up in the built-in words and My Words. */
   vocabulary?: string[];
   /** Pro: the script of the day's voice summary (its audio comes from the voice-summary function). */
   voice_summary?: string | null;
-  /** Exercises with an answer key, shown under "Practice"; missing or empty on most days. */
+  /** The day's exercises with their answers, shown under "Practice"; may be missing or empty. */
   practice?: PracticeSection[];
   /** 2 on days the connector saved from version 1.15.0 on; null on older days, which keep the older note layout. */
   notes_format?: number | null;
@@ -118,7 +116,11 @@ export interface UserNoteRow {
   updated_at: string;
 }
 
-export type NoteSection = "notes" | "practice" | "check" | "vocabulary" | "tasks";
+export type NoteSection = "notes" | "practice" | "vocabulary" | "tasks";
+
+/** A note's section from how it's stored: "check" (Check Yourself, from older app versions) is part of Practice now. */
+export const noteSection = (stored: string | null): NoteSection | null =>
+  stored === "check" ? "practice" : (stored as NoteSection | null);
 
 /** A row of `saved_translations`: a translation kept from the Translate card. */
 export interface SavedTranslationRow {
@@ -130,13 +132,6 @@ export interface SavedTranslationRow {
   day_number: number | null;
   created_at: string;
   updated_at: string;
-}
-
-export interface CheckItem {
-  question: string;
-  answer: string;
-  /** A believable wrong answer for the multiple choice (written by Claude; older guides have none). */
-  wrong?: string;
 }
 
 export interface GuideTaskRow {

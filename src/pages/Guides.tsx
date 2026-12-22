@@ -6,7 +6,7 @@ import type { GuideSessionRow, StudyGuideRow, Word } from "../core/models";
 import { customToWord, guideDayWords } from "../core/wordBank";
 import { addDays, dayString } from "../core/wordOfDay";
 import { Icon } from "../components/Icon";
-import { CheckYourself, GuideNotes, GuideSection } from "../components/GuideNotes";
+import { GuideNotes, GuideSection } from "../components/GuideNotes";
 import { PracticeSections } from "../components/PracticeSections";
 import { VoiceSummary } from "../components/VoiceSummary";
 import { TranslateCard } from "../components/TranslateCard";
@@ -387,7 +387,6 @@ function DayCard({ guide, session, isToday, words, practice }: {
 }) {
   const store = useStore();
   const menu = useNoteMenu();
-  const checks = session.self_check ?? [];
   const withTenses = words.filter((w) => w.tenses);
   return (
     <Card className="day-card">
@@ -422,7 +421,6 @@ function DayCard({ guide, session, isToday, words, practice }: {
       {session.grammar_notes && <GuideNotes text={session.grammar_notes} newer={(session.notes_format ?? 0) >= 2}
         romanization={guide.show_romanization ?? true} />}
       {(session.practice?.length ?? 0) > 0 && <PracticeSections session={session} romanization={guide.show_romanization ?? true} />}
-      {checks.length > 0 && <CheckYourself items={checks} />}
       {words.length > 0 && (
         // The flashcards work without opening the list: the meaning, or the past form of verbs and adjectives.
         <GuideSection icon="cards" title={`Vocabulary · ${words.length}`} section="vocabulary" below={
