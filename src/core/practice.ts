@@ -81,10 +81,11 @@ export function checkChoice(item: PracticeItem, picked: string): boolean {
 }
 
 /** What an option shows: its text, and the romanization in brackets at its end ("Translate: …" options have it), which
- *  goes on a line of its own under the Korean. With the guide's Show Romanization off, just the text. */
+ *  goes on a line of its own under the Korean. With the guide's Show Romanization off, just the text. A meaning in
+ *  brackets is part of the text. */
 export function optionParts(option: string, romanization = true): { text: string; romanization: string | null } {
   const parts = cellParts([{ kind: "text", text: option.trim() }]);
-  const text = parts.korean.map((s) => s.text).join("").trim();
+  const text = parts.english ? option.trim() : parts.korean.map((s) => s.text).join("").trim();
   return romanization ? { text, romanization: parts.romanization } : { text: withoutRomanizationText(text), romanization: null };
 }
 

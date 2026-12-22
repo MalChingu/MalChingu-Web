@@ -1,5 +1,5 @@
 {
- "_about": "Rules for guide days the connector saved from version 1.15 on (notes_format 2), and for hiding romanization. noteExamples(block, romanize) (the `examples` list): a note line's Korean examples, each with its Korean, romanization (written in brackets, else made by the romanizer) and English (null when none), and a lead-in on the first when the line has one; null when the line isn't examples. `korean`, `english` and `lead` are the parts' text. withoutRomanizationText(text) (`withoutRomanization`): the text without romanization written in brackets right after its Korean. withoutRomanization(spans) (`withoutRomanizationSpans`): the same on a line's spans (the line parsed with noteBlocks), keeping each span's kind and underline. noteWordCount(text) (`wordCount`): how many words notes have, for the connector's limit and for folding long notes. noteSections(blocks) (`sections`): the notes split at their headings, each group's heading text (null before the first heading) and how many blocks it holds. The same file is in the iPhone/iPad/Mac app and Android (note-extras-cases.json), and the connector's tests read the iPhone app's copy.",
+ "_about": "Rules for guide days the connector saved from version 1.15 on (notes_format 2), and for hiding romanization. noteExamples(block, romanize) (the `examples` list): a note line's Korean examples, each with its Korean, romanization (written in brackets, else made by the romanizer) and English (null when none), and a lead-in on the first when the line has one; null when the line isn't examples. `korean`, `english` and `lead` are the parts' text. isRomanization(text, korean, likely) (`isRomanization`): whether what's in brackets after Korean is how it sounds, not what it means; `likely` (left out when false) is for a bracket with \"— English\" after it. withoutRomanizationText(text) (`withoutRomanization`): the text without romanization written in brackets right after its Korean; a meaning in brackets stays. withoutRomanization(spans) (`withoutRomanizationSpans`): the same on a line's spans (the line parsed with noteBlocks), keeping each span's kind and underline. noteWordCount(text) (`wordCount`): how many words notes have, for the connector's limit and for folding long notes. noteSections(blocks) (`sections`): the notes split at their headings, each group's heading text (null before the first heading) and how many blocks it holds. The same file is in the iPhone/iPad/Mac app and Android (note-extras-cases.json), and the connector's tests read the iPhone app's copy.",
  "examples": [
   {
    "line": "- 버스가 안 왔어요. (beoseuga an wasseoyo.) 그래서 늦었어요. (geuraeseo neujeosseoyo.) — The bus didn't come, so I was late.",
@@ -117,6 +117,221 @@
   {
    "line": "- 가 (ga) — goes",
    "expect": null
+  },
+  {
+   "line": "- **마시다** (to drink)",
+   "expect": [
+    {
+     "korean": "마시다",
+     "romanization": "masida",
+     "english": "to drink"
+    }
+   ]
+  },
+  {
+   "line": "- 가다 (to go) 오다 (to come)",
+   "expect": [
+    {
+     "korean": "가다",
+     "romanization": "gada",
+     "english": "to go"
+    },
+    {
+     "korean": "오다",
+     "romanization": "oda",
+     "english": "to come"
+    }
+   ]
+  },
+  {
+   "line": "- 우리 (we, our) — used for family. 우리 집이에요. (uri jibieyo.) — It's our house.",
+   "expect": [
+    {
+     "korean": "우리",
+     "romanization": "uri",
+     "english": "(we, our) — used for family."
+    },
+    {
+     "korean": "우리 집이에요.",
+     "romanization": "uri jibieyo.",
+     "english": "It's our house."
+    }
+   ]
+  }
+ ],
+ "isRomanization": [
+  {
+   "text": "masida",
+   "korean": "마시다",
+   "expect": true
+  },
+  {
+   "text": "to drink",
+   "korean": "마시다",
+   "expect": false
+  },
+  {
+   "text": "exercise",
+   "korean": "운동하다",
+   "expect": false
+  },
+  {
+   "text": "it's Saturday",
+   "korean": "토요일이다",
+   "expect": false
+  },
+  {
+   "text": "masyeoyo",
+   "korean": "저는 커피를 마셔요",
+   "expect": true
+  },
+  {
+   "text": "jeoneun keopireul masyeoyo.",
+   "korean": "저는 커피를 마셔요.",
+   "expect": true
+  },
+  {
+   "text": "eun/neun",
+   "korean": "은/는",
+   "expect": true
+  },
+  {
+   "text": "kamsahamnida",
+   "korean": "감사합니다",
+   "expect": true
+  },
+  {
+   "text": "Gayo!",
+   "korean": "가요!",
+   "expect": true
+  },
+  {
+   "text": "masyeoyo / masyeosseoyo",
+   "korean": "마셔요 / 마셨어요",
+   "expect": true
+  },
+  {
+   "text": "go",
+   "korean": "가고",
+   "expect": false
+  },
+  {
+   "text": "many",
+   "korean": "많이",
+   "expect": false
+  },
+  {
+   "text": "mani",
+   "korean": "많이",
+   "expect": true
+  },
+  {
+   "text": "hate",
+   "korean": "싫어하다",
+   "expect": false
+  },
+  {
+   "text": "drama",
+   "korean": "드라마",
+   "expect": false
+  },
+  {
+   "text": "consonant",
+   "korean": "받침 O",
+   "expect": false
+  },
+  {
+   "text": "",
+   "korean": "가요",
+   "expect": false
+  },
+  {
+   "text": "gayo",
+   "korean": "",
+   "expect": false
+  },
+  {
+   "text": "Paul ssi, eodiyeyo?",
+   "korean": "폴 씨, 어디예요?",
+   "expect": true
+  },
+  {
+   "text": "beoseuga an wasseyo",
+   "korean": "버스가 안 왔어요",
+   "expect": true
+  },
+  {
+   "text": "The bus did not come",
+   "korean": "버스가 안 왔어요",
+   "expect": false
+  },
+  {
+   "text": "mothaeyo",
+   "korean": "못해요",
+   "expect": false
+  },
+  {
+   "text": "mothaeyo",
+   "korean": "못해요",
+   "likely": true,
+   "expect": true
+  },
+  {
+   "text": "many",
+   "korean": "많이",
+   "likely": true,
+   "expect": false
+  },
+  {
+   "text": "we, our",
+   "korean": "우리",
+   "likely": true,
+   "expect": false
+  },
+  {
+   "text": "se si",
+   "korean": "3시",
+   "expect": true
+  },
+  {
+   "text": "3 o'clock",
+   "korean": "3시",
+   "expect": false
+  },
+  {
+   "text": "three o'clock",
+   "korean": "3시",
+   "expect": false
+  },
+  {
+   "text": "October",
+   "korean": "10월",
+   "expect": false
+  },
+  {
+   "text": "siwol",
+   "korean": "10월",
+   "expect": true
+  },
+  {
+   "text": "April 5",
+   "korean": "4월 5일",
+   "expect": false
+  },
+  {
+   "text": "sawol oil",
+   "korean": "4월 5일",
+   "expect": true
+  },
+  {
+   "text": "jeoneun seumuldaseot sarieyo",
+   "korean": "저는 25살이에요",
+   "expect": true
+  },
+  {
+   "text": "I'm twenty-five",
+   "korean": "저는 25살이에요",
+   "expect": false
   }
  ],
  "withoutRomanization": [
@@ -159,6 +374,34 @@
   {
    "input": "마셔요（masyeoyo）",
    "expect": "마셔요"
+  },
+  {
+   "input": "마시다 (to drink)",
+   "expect": "마시다 (to drink)"
+  },
+  {
+   "input": "운동하다 (exercise), 러닝하다 (go running)",
+   "expect": "운동하다 (exercise), 러닝하다 (go running)"
+  },
+  {
+   "input": "가고 (go and…), 만나고 (mannago)",
+   "expect": "가고 (go and…), 만나고"
+  },
+  {
+   "input": "마시다 (masida) (to drink)",
+   "expect": "마시다 (to drink)"
+  },
+  {
+   "input": "마시다 (masida, to drink)",
+   "expect": "마시다 (masida, to drink)"
+  },
+  {
+   "input": "3시 (se si), 3시 (three o'clock)",
+   "expect": "3시, 3시 (three o'clock)"
+  },
+  {
+   "input": "어제는 뭐 했어요? (What did you do yesterday?)",
+   "expect": "어제는 뭐 했어요? (What did you do yesterday?)"
   }
  ],
  "withoutRomanizationSpans": [
@@ -199,6 +442,23 @@
     {
      "kind": "text",
      "text": "어요 — ate"
+    }
+   ]
+  },
+  {
+   "line": "- **받다** (to receive / to get): 받아요 (badayo) → **받았어요** (badasseoyo)",
+   "expect": [
+    {
+     "kind": "bold",
+     "text": "받다"
+    },
+    {
+     "kind": "text",
+     "text": " (to receive / to get): 받아요 → "
+    },
+    {
+     "kind": "bold",
+     "text": "받았어요"
     }
    ]
   }

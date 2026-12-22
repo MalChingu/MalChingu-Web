@@ -1,5 +1,5 @@
 {
-  "_about": "noteMeaning(form, block, romanize) (the `noteMeaning` list): the English a note line gives for a tapped form that is its whole Korean example, else null. noteLineParts(block, romanize): a note line teaching a Korean sentence split into its Korean, romanization and English, each shown on its own line, with any lead-in before it (`lead`, the text up to its colon, only in cases that have one); null when the line isn't that shape. `korean` and `english` are the parts' text. Each input is one note line, parsed with noteBlocks. cellParts(spans) (the `cellParts` list): a table cell (parsed as the only cell of a one-column table) split into its Korean and the romanization in brackets after it, shown muted under it; null romanization when the cell isn't Korean followed by one bracket of Latin letters. The same file is in the iPhone/iPad/Mac app and Android (note-lines-cases.json).",
+  "_about": "noteMeaning(form, block, romanize) (the `noteMeaning` list): the English a note line gives for a tapped form that is its whole Korean example, else null. noteLineParts(block, romanize): a note line teaching a Korean sentence split into its Korean, romanization and English, each shown on its own line, with any lead-in before it (`lead`, the text up to its colon, only in cases that have one); null when the line isn't that shape. `korean` and `english` are the parts' text. Each input is one note line, parsed with noteBlocks. cellParts(spans) (the `cellParts` list): a table cell (parsed as the only cell of a one-column table) split into its Korean and the romanization in brackets after it, shown muted under it; null romanization when the cell isn't Korean followed by one bracket of Latin letters. A meaning in the brackets is `english` instead (only in cases that have one). The same file is in the iPhone/iPad/Mac app and Android (note-lines-cases.json).",
   "cases": [
     { "line": "- 저는 커피**는** 좋아하고 차**는** 안 좋아해요. (jeoneun keopineun joahago chaneun an joahaeyo.) — I like coffee, but not tea.",
       "expect": { "korean": "저는 커피는 좋아하고 차는 안 좋아해요.", "romanization": "jeoneun keopineun joahago chaneun an joahaeyo.", "english": "I like coffee, but not tea." } },
@@ -26,9 +26,14 @@
     { "line": "- 저는 집**에서** 게임(을) 했어요. — I played games at home.",
       "expect": { "korean": "저는 집에서 게임(을) 했어요.", "romanization": "jeoneun jibeseo geim(eul) haesseoyo.", "english": "I played games at home." } },
     { "line": "-고 links two actions: 가**고** (go and…), 만나**고** (meet and…).", "expect": null },
-    { "line": "- 랑/이랑 sounds more casual; 하고 is neutral.", "expect": null }
+    { "line": "- 랑/이랑 sounds more casual; 하고 is neutral.", "expect": null },
+    { "line": "- **마시다** (to drink)", "expect": { "korean": "마시다", "romanization": "masida", "english": "to drink" } },
+    { "line": "- 우리 (we, our) — used for family and home.", "expect": { "korean": "우리", "romanization": "uri", "english": "(we, our) — used for family and home." } },
+    { "line": "- 못해요. (mothaeyo.) — I can't do it.", "expect": { "korean": "못해요.", "romanization": "mothaeyo.", "english": "I can't do it." } },
+    { "line": "- 운동하다 (exercise), 러닝하다 (go running)", "expect": null }
   ],
   "noteMeaning": [
+    { "form": "마시다", "line": "- **마시다** (to drink)", "expect": "to drink" },
     { "form": "아무것도 안 했어요.", "line": "- **아무것도 안 했어요.** — I didn't do anything.", "expect": "I didn't do anything." },
     { "form": "아무것도 안 했어요", "line": "- 아무것도 안 했어요. (amugeotdo an haesseoyo.) — I didn't do anything.", "expect": "I didn't do anything." },
     { "form": "했어요", "line": "- **아무것도 안 했어요.** — I didn't do anything.", "expect": null },
@@ -45,6 +50,11 @@
     {"cell": "가요 (가)", "korean": "가요 (가)", "romanization": null},
     {"cell": "to go (gada)", "korean": "to go (gada)", "romanization": null},
     {"cell": "이/가 (i/ga)", "korean": "이/가", "romanization": "i/ga"},
-    {"cell": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "korean": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "romanization": null}
+    {"cell": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "korean": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "romanization": null},
+    {"cell": "**마시다** (to drink)", "korean": "마시다", "romanization": null, "english": "to drink"},
+    {"cell": "그리다 (to draw, paint)", "korean": "그리다", "romanization": null, "english": "to draw, paint"},
+    {"cell": "받침 O (consonant)", "korean": "받침 O", "romanization": null, "english": "consonant"},
+    {"cell": "2시 (du si)", "korean": "2시", "romanization": "du si"},
+    {"cell": "2시 (two o'clock)", "korean": "2시", "romanization": null, "english": "two o'clock"}
   ]
 }

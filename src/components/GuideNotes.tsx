@@ -259,8 +259,8 @@ function listTree(run: NoteBlock[], romanized: boolean): ReactNode[] {
   return walk(1);
 }
 
-/** A table in the notes: the header row bold on a tint, each cell's romanization (written in brackets after its
- *  Korean) small and muted under it. A wide table scrolls sideways inside its own box, never the page. */
+/** A table in the notes: the header row bold on a tint, each cell's romanization or meaning (written in brackets after
+ *  its Korean) small and muted under it. A wide table scrolls sideways inside its own box, never the page. */
 function NoteTable({ block }: { block: NoteBlock }) {
   const { romanization } = useContext(NoteOptions);
   const [head = [], ...rows] = block.rows ?? [];
@@ -270,6 +270,7 @@ function NoteTable({ block }: { block: NoteBlock }) {
       <BlockContext.Provider value={{ kind: "paragraph", spans }}>
         <span className="note-cell">
           <Spans spans={romanization ? parts.korean : withoutRomanization(parts.korean)} />
+          {parts.english && <span className="note-meaning">{parts.english}</span>}
           {romanization && parts.romanization && <span className="note-roman">{parts.romanization}</span>}
         </span>
       </BlockContext.Provider>

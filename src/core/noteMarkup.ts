@@ -16,6 +16,8 @@
 // with ">", parsed as notes themselves; the next callout's first line starts a new one. Any other "> " line stays a
 // paragraph as it's written.
 
+import { isRomanization } from "./romanized";
+
 /** `underline` is set (true) only on underlined text or bold. */
 export type NoteSpan = { kind: "text" | "bold" | "pron"; text: string; underline?: true };
 /** One turn of a dialogue: who says it (left out when the line names nobody) and what they say. */
@@ -123,15 +125,18 @@ function tableCells(line: string): string[] | null {
   return cells;
 }
 
-/** A table cell split for showing: the Korean (its spans) and the romanization written in brackets after it, shown
- *  muted under it. "마<u>셔</u>요 (masyeoyo)" → 마셔요 (셔 underlined) and "masyeoyo". Null romanization when the
- *  cell isn't Korean followed by one bracket of Latin letters (a header, "ㅏ / ㅗ", English, two romanized forms). */
-export function cellParts(spans: NoteSpan[]): { korean: NoteSpan[]; romanization: string | null } {
+/** A table cell split for showing: the Korean (its spans) and what's in brackets after it, shown muted under it: its
+ *  `romanization`, or its meaning (`english`), which stays when the guide hides romanization. "마<u>셔</u>요 (masyeoyo)" →
+ *  마셔요 (셔 underlined) and "masyeoyo"; "마시다 (to drink)" → 마시다 and "to drink". Both null when the cell isn't Korean
+ *  followed by one bracket of Latin letters (a header, "ㅏ / ㅗ", English, two romanized forms). */
+export function cellParts(spans: NoteSpan[]): { korean: NoteSpan[]; romanization: string | null; english: string | null } {
   const text = spans.map((s) => s.text).join("");
   const m = text.match(/^(.*[가-힣].*?)\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]\s*$/);
   // Two romanized forms in one cell ("마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)") stay as written.
-  if (!m || /[(（][^()（）가-힣]*[A-Za-z]{2,}/.test(m[1])) return { korean: spans, romanization: null };
-  return { korean: sliceSpans(spans, 0, m[1].length), romanization: m[2].trim() };
+  if (!m || /[(（][^()（）가-힣]*[A-Za-z]{2,}/.test(m[1])) return { korean: spans, romanization: null, english: null };
+  const under = m[2].trim();
+  const romanized = isRomanization(under, m[1]);
+  return { korean: sliceSpans(spans, 0, m[1].length), romanization: romanized ? under : null, english: romanized ? null : under };
 }
 
 function withoutColon(text: string): string {
@@ -189,6 +194,9 @@ export function noteSpans(text: string): NoteSpan[] {
  *  ("강아지랑 고양이는 춤을 춰요. — The dog and the cat dance.") and nothing in it is romanized in brackets, the
  *  romanization of that Korean (up to the English: a dash, a bracket or a word in Latin letters). Null for headings,
  *  lines that start in English (grammar rules) or are already romanized, and Korean shorter than two syllables. */
+/** A bracket of Latin letters after Korean, and the dash or "=" before a line's English. */
+const ROMAN_BRACKET = /^\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]/;
+const ENGLISH_DASH = /^\s*(?:[—–-]|=)\s+/;
 /** Where a note line's Korean ends: at a dash or "=" before the English, a bracket, or a word in Latin letters. A
  *  bracket right after a syllable holding one or two syllables, like 게임(을), is an optional particle and part of the
  *  Korean. -1 when the Korean runs to the end. */
@@ -215,8 +223,8 @@ export function noteRomanization(block: NoteBlock, romanize: (korean: string) =>
 }
 
 /** A note line that teaches a Korean sentence, in its three parts: the Korean (its spans, so bold forms stay), its
- *  romanization (the one written in brackets after it, else made by `romanize`) and the English after a dash or "="
- *  (null when there's none). The apps show each on its own line. A lead-in before the sentence ("하고 works after any
+ *  romanization (the one written in brackets after it, else made by `romanize`) and the English after a dash or "=", or
+ *  in the brackets ("마시다 (to drink)"); null when there's none. The apps show each on its own line. A lead-in before the sentence ("하고 works after any
  *  noun: 동생하고 식당에 갔어요. — …") is `lead`, shown on a line above it; then the English is required. Null when
  *  the line isn't that shape: a heading, a line that starts in English with no such lead-in, Korean shorter than two
  *  syllables, or something else after the Korean ("씻었어요 [씨서써요] means washed"); those show as they are, with
@@ -237,22 +245,33 @@ export function noteLineParts(block: NoteBlock, romanize: (korean: string) => st
   return { ...rest, lead: sliceSpans(block.spans, 0, colon + 1) };
 }
 
+/** The bracket after a line's Korean (`korean`, up to character `at` of the text): its romanization, or else where its
+ *  meaning is inside it ("마시다 (to drink)"). `end` is where the text goes on after it (`at` without a bracket). */
+function bracketAfter(text: string, at: number, korean: string): { roman: string | null; meaning: [number, number] | null; end: number } {
+  const m = text.slice(at).match(ROMAN_BRACKET);
+  if (!m) return { roman: null, meaning: null, end: at };
+  const end = at + m[0].length;
+  if (isRomanization(m[1], korean, ENGLISH_DASH.test(text.slice(end)))) return { roman: m[1].trim(), meaning: null, end };
+  return { roman: null, meaning: [end - 1 - m[1].length, end - 1], end };
+}
+
 function exampleParts(spans: NoteSpan[], romanize: (korean: string) => string): NoteLineParts | null {
   const text = spans.map((s) => s.text).join("");
   if (!/^[가-힣]/.test(text)) return null;
   const found = koreanStop(text);
-  let at = found < 0 ? text.length : found;
-  const koreanEnd = text.slice(0, at).replace(/\s+$/, "").length;
-  let roman: string | null = null;
-  const written = text.slice(at).match(/^\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]/);
-  if (written) { roman = written[1].trim(); at += written[0].length; }
+  const stop = found < 0 ? text.length : found;
+  const koreanEnd = text.slice(0, stop).replace(/\s+$/, "").length;
+  const { roman, meaning, end: at } = bracketAfter(text, stop, text.slice(0, koreanEnd));
   let english: NoteSpan[] | null = null;
-  const dash = text.slice(at).match(/^\s*(?:[—–-]|=)\s+/);
+  const dash = text.slice(at).match(ENGLISH_DASH);
   if (dash) {
-    const start = at + dash[0].length;
+    // A meaning in brackets before the dash is where the English starts: "우리 (we, our) — used for family".
+    const start = meaning ? meaning[0] - 1 : at + dash[0].length;
     english = start < text.length ? sliceSpans(spans, start, text.length) : null;
   } else if (text.slice(at).trim()) {
     return null;
+  } else if (meaning) {
+    english = sliceSpans(spans, ...meaning);
   }
   const korean = sliceSpans(spans, 0, koreanEnd);
   const spoken = korean.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim();
@@ -291,7 +310,6 @@ export function noteMeaning(form: string, block: NoteBlock, romanize: (korean: s
 // Days the connector saved from version 1.15 on show their example lines with Listen, split a line that teaches
 // more than one sentence, and fold long notes into their sections. Older days keep noteLineParts' single example.
 
-const ROMAN_BRACKET = /^\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]/;
 /** Where one example's English may end and another example start: after a full stop, ? or !, before Korean. */
 const NEXT_EXAMPLE = /[.!?。？！…~]["'”’)）]?\s+(?=[가-힣])/g;
 
@@ -304,8 +322,8 @@ function startsExample(text: string): boolean {
 }
 
 /** A line's Korean examples, one after another: each Korean, then its (romanization) or one made by `romanize`, then
- *  its English after a dash or "=". A new example starts after an example's (romanization), or after a sentence of
- *  its English when Korean with its own romanization or English follows. Null when the line isn't only examples. */
+ *  its English after a dash or "=", or in the brackets. A new example starts after an example's bracket, or after a
+ *  sentence of its English when Korean with its own romanization or English follows. Null when the line isn't only examples. */
 function examplesFrom(spans: NoteSpan[], romanize: (korean: string) => string): NoteLineParts[] | null {
   const text = spans.map((s) => s.text).join("");
   const out: NoteLineParts[] = [];
@@ -316,26 +334,26 @@ function examplesFrom(spans: NoteSpan[], romanize: (korean: string) => string): 
     const rest = text.slice(pos);
     if (!/^[가-힣]/.test(rest)) return null;
     const found = koreanStop(rest);
-    let at = found < 0 ? rest.length : found;
-    const koreanEnd = rest.slice(0, at).replace(/\s+$/, "").length;
-    let roman: string | null = null;
-    const written = rest.slice(at).match(ROMAN_BRACKET);
-    if (written) { roman = written[1].trim(); at += written[0].length; }
+    const stop = found < 0 ? rest.length : found;
+    const koreanEnd = rest.slice(0, stop).replace(/\s+$/, "").length;
+    const { roman, meaning, end: at } = bracketAfter(rest, stop, rest.slice(0, koreanEnd));
     let english: NoteSpan[] | null = null;
     let next: number;
-    const dash = rest.slice(at).match(/^\s*(?:[—–-]|=)\s+/);
+    const dash = rest.slice(at).match(ENGLISH_DASH);
     if (dash) {
-      const start = at + dash[0].length;
+      const after = at + dash[0].length;
+      const start = meaning ? meaning[0] - 1 : after;
       next = rest.length;
-      for (const m of rest.slice(start).matchAll(NEXT_EXAMPLE)) {
-        const cut = start + (m.index ?? 0) + m[0].length;
+      for (const m of rest.slice(after).matchAll(NEXT_EXAMPLE)) {
+        const cut = after + (m.index ?? 0) + m[0].length;
         if (startsExample(rest.slice(cut))) { next = cut; break; }
       }
       const end = rest.slice(0, next).replace(/\s+$/, "").length;
       english = end > start ? sliceSpans(spans, pos + start, pos + end) : null;
     } else {
       const after = rest.slice(at);
-      if (after.trim() && !(roman && /^\s*[가-힣]/.test(after))) return null;
+      if (after.trim() && !((roman || meaning) && /^\s*[가-힣]/.test(after))) return null;
+      if (meaning) english = sliceSpans(spans, pos + meaning[0], pos + meaning[1]);
       next = at;
     }
     const korean = sliceSpans(spans, pos, pos + koreanEnd);
@@ -365,18 +383,26 @@ export function noteExamples(block: NoteBlock, romanize: (korean: string) => str
   return rest;
 }
 
-/** Romanization written in brackets right after Korean (and its full stop or ?), for hiding it: "가요. (gayo.)". */
-const INLINE_ROMAN = /(?<=[가-힣][.?!,~…。？！]{0,3}["'”’]?)\s*[(（][^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*[)）]/g;
+/** A bracket of Latin letters right after Korean (and its full stop or ?): "가요. (gayo.)", "가요 (go)". */
+const INLINE_BRACKET = /(?<=[가-힣][.?!,~…。？！]{0,3}["'”’]?)\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]/g;
 
-/** Text without the romanization written after its Korean, for a guide with Romanization off in Edit Guide. */
+/** Where a text has romanization in brackets after its Korean, for hiding it. Brackets with a meaning aren't in it. */
+function romanizationCuts(text: string): [number, number][] {
+  return [...text.matchAll(INLINE_BRACKET)].filter((m) => isRomanization(m[1], text.slice(0, m.index)))
+    .map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
+}
+
+/** Text without the romanization written after its Korean, for a guide with Show Romanization off in Edit Guide. What
+ *  brackets say in English stays: "마시다 (to drink)". */
 export function withoutRomanizationText(text: string): string {
-  return text.replace(INLINE_ROMAN, "");
+  let out = "", at = 0;
+  for (const [from, to] of romanizationCuts(text)) { out += text.slice(at, from); at = to; }
+  return out + text.slice(at);
 }
 
 /** Spans without the romanization written after their Korean (empty spans dropped; the others keep their kind). */
 export function withoutRomanization(spans: NoteSpan[]): NoteSpan[] {
-  const text = spans.map((s) => s.text).join("");
-  const cuts = [...text.matchAll(INLINE_ROMAN)].map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
+  const cuts = romanizationCuts(spans.map((s) => s.text).join(""));
   if (!cuts.length) return spans;
   const out: NoteSpan[] = [];
   let at = 0;

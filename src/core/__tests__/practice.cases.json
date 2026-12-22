@@ -49,7 +49,9 @@
     { "option": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "romanization": true, "expect": { "text": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "romanization": null } },
     { "option": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "romanization": false, "expect": { "text": "마셔요 / 마셨어요", "romanization": null } },
     { "option": "갔어요 [가써요]", "romanization": true, "expect": { "text": "갔어요 [가써요]", "romanization": null } },
-    { "option": "yesterday", "romanization": true, "expect": { "text": "yesterday", "romanization": null } }
+    { "option": "yesterday", "romanization": true, "expect": { "text": "yesterday", "romanization": null } },
+    { "option": "마시다 (to drink)", "romanization": true, "expect": { "text": "마시다 (to drink)", "romanization": null } },
+    { "option": "마시다 (to drink)", "romanization": false, "expect": { "text": "마시다 (to drink)", "romanization": null } }
   ],
   "rows": [
     { "options": ["에", "에서"], "romanization": true, "expect": false },

@@ -320,8 +320,8 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-heading { margin: 6px 0 0; font-size: 0.98rem; font-weight: 700; }
 .note-heading:first-child { margin-top: 0; }
 .note-p { margin: 0; }
-/* The romanization the app adds under a Korean note line that came without one. */
-.note-roman { display: block; color: var(--text-2); font-size: 0.88em; }
+/* The romanization under a Korean note line or table cell, and a cell's meaning ("마시다 (to drink)"). */
+.note-roman, .note-meaning { display: block; color: var(--text-2); font-size: 0.88em; }
 /* A taught sentence: the Korean, its romanization, then the English, each on its own line. */
 .note-lead, .note-korean, .note-english { display: block; }
 .note-text { display: flex; flex-direction: column; gap: 6px; }
