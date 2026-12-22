@@ -7,9 +7,9 @@
 // main screens, checks what landed in the database, and checks that today's quiz syncs both ways.
 // Needs email sign-in enabled in Supabase and Playwright with Chromium installed.
 import { createClient } from "@supabase/supabase-js";
-import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { servePreview } from "./preview-server.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -19,6 +19,8 @@ const SUPABASE_URL = "https://nxlsnpzfbazwlccxtwpt.supabase.co";
 const KEY = "sb_publishable_9G82LPPiH9TnoSOfoQkxQg_4OWTAPtj";
 const { E2E_EMAIL, E2E_PASSWORD } = process.env;
 if (!E2E_EMAIL || !E2E_PASSWORD) throw new Error("Set E2E_EMAIL and E2E_PASSWORD");
+// Before anything touches the account, so a taken port stops the run with nothing changed there.
+const server = await servePreview(4175);
 
 const today = (() => { const d = new Date(); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
 const failures = [];
@@ -91,8 +93,6 @@ const added = await connector("add_words", { words: [
 ] });
 check(added.added + added.skipped_already_saved.length === 2, "connector added words");
 
-const server = spawn("npx", ["vite", "preview", "--port", "4175", "--strictPort"], { stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 2500));
 mkdirSync("screenshots/live", { recursive: true });
 const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: "localhost,127.0.0.1" } : undefined;
 const browser = await chromium.launch({ proxy });
@@ -203,7 +203,7 @@ try {
   }
 } finally {
   await browser.close();
-  server.kill();
+  await server.close();
 }
 if (failures.length) { console.error(`${failures.length} check(s) failed`); process.exit(1); }
 console.log("All live checks passed");

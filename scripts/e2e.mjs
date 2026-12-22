@@ -5,9 +5,9 @@
 // Supabase is replaced by an in-memory stand-in (requests are intercepted in the browser), so the
 // run needs no account and touches no real data. It checks the screens and exactly what the app
 // sends to the database; the real backend is exercised by signing in with Apple.
-import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { servePreview } from "./preview-server.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -296,8 +296,7 @@ const session = {
   user: { id: USER, aud: "authenticated", role: "authenticated", email: "test@example.invalid", app_metadata: {}, user_metadata: {}, created_at: stamp },
 };
 
-const server = spawn("npx", ["vite", "preview", "--port", "4173", "--strictPort"], { stdio: "ignore" });
-await new Promise((r) => setTimeout(r, 2500));
+const server = await servePreview(4173);
 mkdirSync("screenshots", { recursive: true });
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
@@ -3749,7 +3748,7 @@ try {
   }
 } finally {
   await browser.close();
-  server.kill();
+  await server.close();
 }
 if (failures.length) { console.error(`${failures.length} check(s) failed`); process.exit(1); }
 console.log("All end-to-end checks passed");
