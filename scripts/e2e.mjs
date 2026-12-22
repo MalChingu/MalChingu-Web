@@ -2657,7 +2657,14 @@ try {
       guide.show_romanization = false;
       row = await first();
       const prompt = await row(0, 0).innerText();
-      check(prompt.includes("많다") && !prompt.includes("manta"), `Show Romanization off: Practice prompts drop their romanization (${JSON.stringify(prompt)})`);
+      const hint = day.practice[0].items[0].hint;
+      day.practice[0].items[0].hint = "많다 (manta), 적다 (to be few)";
+      row = await first();
+      await row(0, 0).getByRole("button", { name: "Hint" }).click();
+      const shown = (await row(0, 0).locator(".practice-hint").innerText()).trim();
+      day.practice[0].items[0].hint = hint;
+      check(prompt.includes("많다") && !prompt.includes("manta") && shown === "많다, 적다 (to be few)",
+        `Show Romanization off: Practice prompts and hints drop their romanization and keep a meaning in brackets (${JSON.stringify([prompt, shown])})`);
       delete guide.show_romanization;
       await context.close();
     }
@@ -2691,6 +2698,7 @@ try {
       "> | Verb | -어요 |",
       "> |---|---|",
       "> | 덥다 (deopda) | 더워요 (deowoyo) |",
+      "> | 춥다 (to be cold) | 추워요 (chuwoyo) |",
     ].join("\n");
     day.notes_format = 2;
     day.day_type = "lesson";
@@ -2771,9 +2779,11 @@ try {
     await page.waitForTimeout(300);
     const hidden = await card.locator(".notes-panel").evaluate((p) => ({
       roman: p.querySelectorAll(".note-roman").length, text: p.textContent.includes("deopda") || p.textContent.includes("gayo"),
+      meanings: [...p.querySelectorAll(".note-cell")].filter((c) => c.querySelector(".note-meaning")).map((c) => c.innerText.replace(/\s+/g, " ").trim()),
     }));
-    check(guide.show_romanization === false && hidden.roman === 0 && !hidden.text,
-      `Show Romanization off is saved and hides the notes' romanization, tables and callouts included (${guide.show_romanization}, ${JSON.stringify(hidden)})`);
+    check(guide.show_romanization === false && hidden.roman === 0 && !hidden.text && hidden.meanings.join() === "춥다 to be cold",
+      `Show Romanization off is saved and hides the notes' romanization, tables and callouts included, and keeps a meaning in brackets (${guide.show_romanization}, ${JSON.stringify(hidden)})`);
+    await card.locator(".note-callout.irregular").screenshot({ path: "screenshots/notes-romanization-off.png" });
     guide.show_romanization = true;
     // The same notes on an older day: the older layout, no Listen on example lines.
     day.notes_format = null;

@@ -433,7 +433,8 @@ describe("note lines (shared cases)", () => {
   });
   it.each(noteLinesCases.cellParts)("cell $cell", (c) => {
     const parts = cellParts(noteBlocks(`| ${c.cell} |\n|---|`)[0].rows![0][0]);
-    expect({ korean: joined(parts.korean), romanization: parts.romanization }).toEqual({ korean: c.korean, romanization: c.romanization });
+    expect({ korean: joined(parts.korean), romanization: parts.romanization, english: parts.english })
+      .toEqual({ korean: c.korean, romanization: c.romanization, english: c.english ?? null });
   });
 });
 
@@ -524,6 +525,7 @@ describe("word levels (shared cases)", () => {
 });
 
 import { noteExamples, noteSections, noteWordCount, withoutRomanization, withoutRomanizationText } from "../noteMarkup";
+import { isRomanization } from "../romanized";
 import noteExtrasCases from "./noteExtras.cases.json";
 
 describe("newer guide days (shared cases)", () => {
@@ -540,6 +542,9 @@ describe("newer guide days (shared cases)", () => {
       const many = noteExamples(block, romanizeKorean);
       if (one && many?.length === 1) expect(many[0]).toEqual(one);
     }
+  });
+  it.each(noteExtrasCases.isRomanization)("$text after $korean", (c) => {
+    expect(isRomanization(c.text, c.korean, c.likely)).toBe(c.expect);
   });
   it.each(noteExtrasCases.withoutRomanization)("without romanization: $input", (c) => {
     expect(withoutRomanizationText(c.input)).toBe(c.expect);

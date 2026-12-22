@@ -86,3 +86,32 @@ export function soundsOut(text: string, korean: string): boolean {
   if (!typed || !heard) return false;
   return distance(typed, heard) <= Math.max(2, Math.floor(typed.length * 0.4));
 }
+
+/** Whether text in brackets after Korean is how it sounds ("masida" after 마시다), not what it means ("to drink"). It has
+ *  to be the romanization of the Korean's last words, k/g, t/d, p/b and r/l alike. A short one has to match exactly, as
+ *  a short English word can look like the Korean ("many" after 많이); from 9 letters on, fewer than one in four may differ
+ *  ("Paul ssi eodiyeyo" after 폴 씨 어디예요). After a numeral, which can be read two ways ("se si" after 3시), only what
+ *  follows it has to match. `likely` is for a bracket with "— English" after it: then a short one may differ as well.
+ *  Shared cases: noteExtras.cases.json (`isRomanization`). */
+export function isRomanization(text: string, korean: string, likely = false): boolean {
+  const written = loose(text);
+  if (!written) return false;
+  const numeral = korean.match(/[0-9] ?(?=[가-힣])[^0-9]*$/);
+  if (numeral && !/[0-9]/.test(text)) {
+    const rest = loose(romanize(numeral[0]));
+    if (rest.length > 1 && written.endsWith(rest)) return true;
+  }
+  const words = romanize(korean).split(/[^A-Za-z]+/).map(loose).filter(Boolean);
+  const spoken = words.join("");
+  // Edit distance to the Korean's end from the start of any of its words: leaving out the words before costs nothing.
+  let row = [...words.flatMap((w) => Array.from(w, (_, i) => i)), words[words.length - 1]?.length ?? 0];
+  for (let i = 1; i <= written.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= spoken.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (written[i - 1] === spoken[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  const off = row[spoken.length];
+  return off === 0 || ((likely || written.length >= 9) && off * 4 < written.length);
+}

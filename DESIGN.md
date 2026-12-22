@@ -434,9 +434,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   it; with the button beside the content, it keeps none and only scrolls when its days don't fit.
 - **Tables in guide notes (all apps):** a pipe table (a header row, then a `|---|` row) is drawn as a table of at
   most 5 columns: the header row tinted with the accent at 16% and bold, the other cells white, thin divider lines,
-  12pt corners. A cell is at most about 13em (190pt) wide and wraps; a cell's "(romanization)" after its Korean shows
-  as a muted second line (`cellParts`, shared). A table too wide for the card scrolls sideways inside its own box; the
-  page never scrolls sideways. A pipe line with no `|---|` row under it stays an ordinary line.
+  12pt corners. A cell is at most about 13em (190pt) wide and wraps; a cell's "(romanization)" or meaning ("마시다 (to
+  drink)") after its Korean shows as a muted second line (`cellParts`, shared). A table too wide for the card scrolls
+  sideways inside its own box; the page never scrolls sideways. A pipe line with no `|---|` row under it stays an
+  ordinary line.
 - **Right-click in a guide day (web):** Goals & Tasks, Notes, Practice and Vocabulary share one small menu: Add Note to
   that section, and Copy and Translate for what's selected. On an answer to tap (a chip, a row or a tile), whose text
   can't be selected, they take its Korean. A text box keeps the browser's own menu, and so does Shift + right-click.
@@ -498,7 +499,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   after the marker, else "Tip", "Common Mistake" or "Irregular". Inside are notes like the rest.
 - **Show Romanization (per guide, in Edit Guide):** on by default. When off, the "(romanization)" after Korean is
   hidden in that guide's notes, tables, dialogues, callouts and Practice prompts, hints and options, and the
-  romanization lines under examples go too (`withoutRomanization`, shared).
+  romanization lines under examples go too (`withoutRomanization`, shared). Only brackets that sound like the Korean
+  before them go (`isRomanization`, shared): a meaning ("마시다 (to drink)") always stays.
 - **Day types and minutes:** a homework, lesson or review day has a small tag beside TODAY: capitals, extra bold,
   a pill tinted 14% with its colour (homework orange, lesson accent, review green). A day with `minutes` shows
   " · 60 min" after its title, smaller, medium weight and muted. The web's Days list shows the minutes after the
@@ -566,11 +568,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     out, and the whole note opens it (its purple Korean isn't tappable in the list). A one-line preview drops the
     markers.
 - **Romanization in a guide's notes:** a line teaching a Korean sentence ("한국어 (romanization) — English") shows the
-  Korean, then its romanization (small and muted), then the English, each on a line of its own. A lead-in before the
+  Korean, then its romanization (small and muted), then the English, each on a line of its own. A meaning in the
+  brackets instead ("마시다 (to drink)") is the English, and the app makes the romanization. A lead-in before the
   sentence ("하고 works after any noun: 동생하고 식당에 갔어요. — …") goes on its own line above them, and a particle in
-  brackets right after a word (게임(을)) counts as part of the Korean. A note line with
-  Korean but no romanization in brackets gets one under it, small and muted, made by the app's romanizer. The connector asks for the romanization after every Korean sentence or
-  phrase.
+  brackets right after a word (게임(을)) counts as part of the Korean. A note line with Korean but no romanization in
+  brackets gets one under it, small and muted, made by the app's romanizer. The connector asks for the romanization
+  after every Korean sentence or phrase.
 - **Create Guide without a connector:** a card at the top: "Connect AI First" (link icon) with a glass Set Up button on
   the same line, which closes the sheet and opens Profile on its Settings part, scrolled to Connector, then "Guides are written
   by Claude or ChatGPT and saved to Korimal through a connector."
