@@ -68,6 +68,9 @@ async function selectAll<T>(table: string, order: string): Promise<T[]> {
 
 const now = () => new Date().toISOString();
 
+/** focus and visibilitychange events this close together are one return to the tab. */
+const SAME_RETURN_MS = 1000;
+
 /** Your own row of `public_profiles`: your username (for good once set) and level. */
 interface PublicCard { username: string | null; level: string }
 
@@ -385,13 +388,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void checkAccount();
     // Pick up changes made on other devices (e.g. today's quiz on the phone): on return to the
     // page, and every minute while it's visible.
-    const onFocus = () => { refresh(); void checkAccount(); };
-    const onVisible = () => { if (document.visibilityState === "visible") { refresh(); void checkAccount(); } };
-    window.addEventListener("focus", onFocus);
+    // Switching back to the tab fires both visibilitychange and focus, moments apart and in either order; a window that
+    // regains focus with the tab already showing fires focus alone. So the first one loads, and another within a second
+    // is the same return. Only these events are held back: refresh() itself loads every time it's called.
+    let returnedAt = 0;
+    const onReturn = () => {
+      // The wall clock: performance.now() can stop while the computer sleeps. (abs: the wall clock can be set back.)
+      const at = Date.now();
+      if (Math.abs(at - returnedAt) < SAME_RETURN_MS) return;
+      returnedAt = at;
+      refresh();
+      void checkAccount();
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") onReturn(); };
+    window.addEventListener("focus", onReturn);
     document.addEventListener("visibilitychange", onVisible);
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 60_000);
     return () => {
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", onReturn);
       document.removeEventListener("visibilitychange", onVisible);
       window.clearInterval(timer);
     };

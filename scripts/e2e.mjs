@@ -1286,6 +1286,63 @@ try {
     await context.close();
   }
 
+  // Coming back to the tab fires visibilitychange and focus together, in either order: everything loads once, not twice.
+  // Either one alone (focus, when the window regains it with the tab already showing) still loads everything. A load the
+  // app asks for itself isn't held back by a return just before it, and coming back signs out an account deleted on
+  // another device meanwhile.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    let asked = [];   // what the page asks Supabase for: tables, rpc/ functions, and user (the account check)
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", (route) => {
+      asked.push(new URL(route.request().url()).pathname.replace(/^\/(rest|auth)\/v1\//, ""));
+      return fakeSupabase(route);
+    });
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#profile");
+    await page.getByRole("radio", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Create Connector Link" }).waitFor({ timeout: 15000 });
+    // Over a second, so the next return isn't taken for this one, and until nothing more goes out.
+    const settle = async () => {
+      await page.waitForTimeout(1200);
+      for (let seen = 0; seen !== asked.length;) { seen = asked.length; await page.waitForTimeout(200); }
+    };
+    /** Fires the events in one go (then presses a button straight away, if given) and lists what the page asks for. */
+    const comeBack = async (events, button) => {
+      asked = [];
+      await page.evaluate(([names, label]) => {
+        for (const name of names) (name === "focus" ? window : document).dispatchEvent(new Event(name, { bubbles: true }));
+        if (label) [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === label).click();
+      }, [events, button]);
+      await settle();
+      return [...asked].sort();
+    };
+    await settle();
+    const focus = await comeBack(["focus"]);
+    const shown = await comeBack(["visibilitychange"]);
+    const everything = (paths) => new Set(paths).size === paths.length
+      && ["profiles", "guide_tasks", "practice_attempts", "rpc/my_friends", "user", "rpc/my_account_status"].every((p) => paths.includes(p));
+    check(everything(focus) && everything(shown), `focus or visibilitychange alone loads everything, once (${focus.length} and ${shown.length} requests)`);
+    for (const events of [["visibilitychange", "focus"], ["focus", "visibilitychange"]]) {
+      const both = await comeBack(events);
+      check(everything(both) && both.join() === focus.join(),
+        `${events.join(" and ")} together load everything once, not twice (${both.length} requests, ${new Set(both).size} different)`);
+    }
+    // Create Connector Link, refused because another device just made one, loads again to show it.
+    db.connector_tokens = [{ user_id: USER, token: "kt_otherdevice" }];
+    const refused = await comeBack(["visibilitychange", "focus"], "Create Connector Link");
+    check(refused.filter((p) => p === "guide_tasks").length === 2 && await page.getByText("kt_otherdevice").isVisible(),
+      "a load the app asks for itself still runs right after coming back to the tab");
+    db.connector_tokens = [];
+    USER_GONE = true;
+    await comeBack(["visibilitychange", "focus"]);
+    await page.getByRole("button", { name: "Sign in with Google" }).waitFor({ timeout: 8000 });
+    check(await page.evaluate(() => localStorage.getItem("sb-nxlsnpzfbazwlccxtwpt-auth-token")) === null && await page.locator(".toast").count() === 0,
+      "deleted on another device: coming back to the tab signs out, with no error");
+    USER_GONE = false;
+    await context.close();
+  }
+
   // My Words: select several words and delete them together.
   {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
