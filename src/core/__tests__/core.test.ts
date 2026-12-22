@@ -40,7 +40,12 @@ describe("progress recording", () => {
     expect(stats).toMatchObject({ dailyStreak: 1, daysStudied: 3 });
     // Right answers every day keep it going.
     stats = computeStats([], [day("2026-11-14", 1, 1), day("2026-11-15", 4, 1, 2), day("2026-11-16", 1, 1)], "2026-11-16");
-    expect(stats).toMatchObject({ dailyStreak: 3, daysStudied: 3 });
+    expect(stats).toMatchObject({ dailyStreak: 3, longestDayStreak: 3, daysStudied: 3 });
+    // The longest run stays after it's broken (here over a month's end), and wrong answers alone don't count for it either.
+    stats = computeStats([], [day("2026-11-16", 1, 1), day("2026-11-01", 2, 1), day("2026-10-31", 1, 1), day("2026-11-02", 1, 1),
+      day("2026-11-03", 2, 0), day("2026-11-15", 1, 1)], "2026-11-16");
+    expect(stats).toMatchObject({ dailyStreak: 2, longestDayStreak: 3, daysStudied: 6 });
+    expect(computeStats([], []).longestDayStreak).toBe(0);
   });
 });
 

@@ -365,9 +365,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   seal with a check, symmetrical, once mastered (5 in a row now).
 - Streak star (Today): 70 (px / dp / pt), the day count inside at 19% of the star's size
   (15% for three digits).
-- **The Day Streak** (the star, Stats' Day Streak, the practice reminder, the connector) counts days with at least one
-  right answer: Today's quiz, flashcards or a guide's flashcards. A wrong answer or "I don't know" alone doesn't
-  keep it, but still counts everywhere else in Stats (Days Studied, the last 14 days, words practised, accuracy).
+- **The Day Streak** (the star, the practice reminder, the connector) counts days with at least one right answer:
+  Today's quiz, flashcards or a guide's flashcards. A wrong answer or "I don't know" alone doesn't keep it, but still
+  counts everywhere else in Stats (Days Studied, the last 14 days, words practised, accuracy). Stats shows the
+  **Longest Day Streak** instead: the most such days in a row there have ever been, the current run included.
   A duel is a game with a friend: its answers count only for the duel, not for the Day Streak, a word's streak or
   Stats.
   Today's practice reminder stays on until today has a right answer.

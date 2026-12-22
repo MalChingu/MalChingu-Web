@@ -1131,7 +1131,7 @@ try {
       const probe = document.createElement("span"); probe.style.color = `var(${n})`; document.body.append(probe);
       const c = getComputedStyle(probe).color; probe.remove(); return [n, c];
     })));
-    const wanted = { "Day Streak": "--orange", "Days Studied": "--red", "Words Practiced": "--accent", "Words Mastered": "--green",
+    const wanted = { "Longest Day Streak": "--orange", "Days Studied": "--red", "Words Practiced": "--accent", "Words Mastered": "--green",
       "Accuracy": "--yellow", "Answers": "--text" };
     const wrong = Object.entries(wanted).filter(([name, token]) => tones[name] !== v[token]);
     check(wrong.length === 0, `${scheme}: stat icons are coloured${wrong.length ? " (" + wrong.map(([n]) => `${n}: ${tones[n]}`).join(", ") + ")" : ""}`);
