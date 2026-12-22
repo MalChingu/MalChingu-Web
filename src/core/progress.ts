@@ -105,8 +105,20 @@ export function dailyStreak(studied: Set<string>, today: string = dayString()): 
   return streak;
 }
 
+/** The most days in a row (with a right answer, see `keepsStreak`) there have ever been, the current run included. */
+export function longestDayStreak(studied: Set<string>): number {
+  let longest = 0, run = 0, previous = "";
+  for (const day of [...studied].sort()) {
+    run = previous && addDays(previous, 1) === day ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    previous = day;
+  }
+  return longest;
+}
+
 export interface Stats {
   dailyStreak: number;
+  longestDayStreak: number;
   daysStudied: number;
   wordsPracticed: number;
   wordsMastered: number;
@@ -130,6 +142,7 @@ export function computeStats(progress: WordProgress[], days: StudyDay[], today: 
     totalDontKnow,
     totalMissed: totalWrong - totalDontKnow,
     dailyStreak: dailyStreak(streakDays, today),
+    longestDayStreak: longestDayStreak(streakDays),
     daysStudied: studied.size,
     wordsPracticed: progress.filter((p) => attempts(p) > 0).length,
     wordsMastered: progress.filter(isMastered).length,
