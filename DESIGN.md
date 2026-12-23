@@ -150,8 +150,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   and opens that note again, also from another page or after the page or app was closed. The Guides page and My Notes
   have no Notes button of their own; they show it while a note waits. Saving clears it, and a note that couldn't be saved is
   kept too. ← in a note with unsaved text, opening another note, and My Notes' Discard Changes or Discard Note (a red
-  link under the note) ask "Discard Unsaved Note?" first (Discard, Keep Editing). There's one such note per account, on
-  that device only. Signing out deletes it, and the question before it says so.
+  link under the note) ask "Discard Unsaved Note?" first (Discard, Keep Editing). On iPhone and iPad, opening another note
+  shows the one that's waiting, with the question over it. There's one such note per account, on that device only. Signing
+  out deletes it, and the question before it says so.
 - **Upgrade to Pro popup (web):** Pro is sold through Stripe on the website and in the Android app, and through
   the App Store in the iPhone and iPad app.
   - what Pro adds (outlined green ✓ per line) first, then the price at the bottom, centred;
@@ -167,7 +168,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     show the App Store's price for the person's country;
   - the Pro badge on hover: just what Pro adds;
   - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
-    Custom Profile Photo. (Voice Summaries of Each Day goes before Custom Profile Photo once voice summaries are on.)
+    Offline Mode ("Offline Mode (iPhone & Android)" on the web, which hasn't got it), Custom Profile Photo. (Voice
+    Summaries of Each Day goes before Offline Mode once voice summaries are on.)
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
@@ -229,10 +231,25 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   account still exists when it opens or comes back to the front, before showing onboarding (onboarding waits for the
   answer), and when a save is refused by a foreign key on user_id. If it's gone, the app forgets its sign-in and local
   copy and shows the sign-in page, with no message. Offline counts as "still there".
+- **Offline Mode (Pro; iPhone, iPad and Android, not the website):** what the phone keeps a copy of works with no
+  connection (flashcards, quizzes, the word of the day, stats, guides, notes, words, Listen), and changes are sent once
+  it's back. Every page title has the Offline label meanwhile (Page headers, below).
+  - **On Free**, opening the app with no connection shows a page over everything, open sheets too: a crossed-out cloud in
+    the accent colour (Apple: crossed-out Wi-Fi, `wifi.slash`, as Apple's cloud symbols are only for iCloud), "You're
+    Offline", "Offline Mode is part of Korimal Pro." and Try Again (purple, filled). It goes by itself once there's a
+    connection, and what was open is as they left it. Opening is launching, or coming back after 5 minutes: a
+    connection that drops while they study never shuts them out.
+  - Only the phone itself having no connection counts, never our server being down.
+  - The plan is kept on the phone and trusted for 30 days after it was last checked, or until a cancelled subscription
+    ends. After 30 days the page says "Connect once so Korimal can check your plan." A plan the phone doesn't know yet
+    lets them in. (`OfflineAccess` and `offline-cases.json`, the same in both phone apps.)
+  - **Sign Out** with changes that haven't been sent says so first: "You're offline. Your latest changes haven't been
+    sent yet, and signing out deletes them."
 - **No technical errors on screen:** background syncing never shows its failures (they're logged and retried). What
   you did gets a short plain sentence ("Couldn't save the note. Please try again."), never database text; the
-  friends functions' own messages ("No one has that username.") still show. The sign-in page shows only sign-in
-  problems ("Sign-in didn't work. Please try again.").
+  friends functions' own messages ("No one has that username.") still show. On a phone with no connection, "You're
+  offline." takes the place of "Please try again." The sign-in page shows only sign-in problems ("Sign-in didn't work.
+  Please try again.").
 
 ## 6. Controls
 
@@ -394,6 +411,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   pinned. Behind the status bar is a strip of the page's own background (`washBackground()`, lined up with the
   window), so it can't be seen and scrolled cards disappear under the clock. Never a lighter or white band.
 - **Apple:** the system large title, which collapses into the navigation bar.
+- **Offline (iPhone, iPad, Android):** while the phone has no connection, a small muted capsule with a crossed-out cloud
+  (Apple: `wifi.slash`) and "Offline" stands beside the title, or centred under it where the title is centred (a guide's
+  page, Today). On iPhone and iPad it's under a large title, where a subtitle goes.
 - **Free accounts:** Upgrade to Pro, compact and centered right under the title, only on pages with a Pro limit (Study
   Guides, My Words). Not on My Notes. On the web's wide screens, it's in the sidebar instead (above the
   profile), compact and centred: the same size as Start Free Trial.
@@ -429,7 +449,11 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - **An AI translation** shows the translation, then, when there is one, a muted line "Dictionary form: **가다** ·
     to go" and a one-line note on what the ending or particle adds, then a small muted "AI translation" label
     (0.75rem, Text 2), so learners know it can now and then be wrong.
-  - When neither can translate: "Couldn't translate this right now."
+  - When neither can translate: "Couldn't translate this right now." (on a phone with no connection, "Couldn't
+    translate this. You're offline.").
+  - **Offline (phones):** your words answer as always, else the phone's own translator once it has Korean. For Pro,
+    Android downloads it by itself on Wi-Fi; on iPhone and iPad, where Apple's translator asks first, Pro has Download
+    for Offline at the bottom of Translate until then.
 - **Word pop-up in the notes (all apps):** a purple form that is a line's whole example sentence shows the English the
   line already gives, with a small muted "From the notes" under it, and no Translate (`noteMeaning`, shared). Any
   other purple form not in your words shows Not in your words and Translate.
@@ -485,8 +509,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     and "Say It"; once heard, "You said: …" in green with ✓ and Listen, or in red with ✗ and "Answer: …" under it.
     Saying it again tries again. What was heard is compared by `normalizeAnswer` (shared): one Unicode form,
     "(romanization)" dropped, case, punctuation and every space ignored (speech recognition often spaces Korean
-    wrongly). Where the device can't listen, or the microphone isn't allowed, it works like a reveal item. Older
-    typed items (mode `type`) are Say It items.
+    wrongly). Where the device can't listen (a phone with no connection, say), or the microphone isn't allowed, it
+    works like a reveal item. Older typed items (mode `type`) are Say It items.
   - **Reveal items:** "Tap to Show Answer", then the answer in the accent colour with Listen, and two round buttons
     at its right, ✓ (Got It, green) and ✗ (Missed, red), 34 px, faded to 35% until chosen; either can be changed.
   - **Free items:** a white text box ("Write or say your answer") with a microphone under it that fills the box, and
@@ -563,7 +587,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (`list.number`, `FormatListNumbered`), a small gap, then **Decrease Indent** and **Increase Indent**
   (`decrease.indent` / `increase.indent`, `FormatIndentDecrease` / `FormatIndentIncrease`), dimmed unless the line is
   a list item that can move. Title, Bulleted List and Numbered List turn the line(s) back to normal text when
-  pressed again.
+  pressed again. On the phones the text box grows with the note; on iPhone and iPad only as far as the keyboard, and the
+  text then scrolls inside it.
   - Lists have three levels: • ◦ ▪ by level, and numbers 1., 2., 3. counted separately at each level and put right
     after every change. Tab and Shift-Tab change an item's level on a keyboard.
   - Enter in a list starts the next item at the same level; Enter on an empty item moves it back a level, or ends the
