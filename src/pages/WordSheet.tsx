@@ -4,7 +4,6 @@ import type { Word } from "../core/models";
 import { giveUp, newQuiz, revealHint, submit, type QuizSession } from "../core/quiz";
 import { romanize } from "../core/romanizer";
 import { QuizPanel, QuizResult } from "../components/QuizPanel";
-import { SayWord } from "../components/SayWord";
 import { Card, ExampleView, KoreanHeadline, PosTag, SectionTitle, Sheet, SpeakButton } from "../components/ui";
 import { useStore } from "../lib/store";
 
@@ -25,7 +24,7 @@ export function WordSheet({ word, startInQuiz, onClose }: { word: Word; startInQ
         <div className="center stack">
           <PosTag pos={word.pos} />
           <KoreanHeadline word={word} mode={revealed ? "both" : settings.display} />
-          <SayWord key={word.id} hangul={word.hangul} />
+          <SpeakButton text={word.hangul} size={24} />
           {revealed && <div className="meaning-line">{displayMeanings(word.meanings).join(", ")}</div>}
         </div>
       </Card>
