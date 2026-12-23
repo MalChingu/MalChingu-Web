@@ -311,6 +311,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - ? yellow: Didn't Know.
 - A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect) with the
   practice mic on the right; line 2 is the answer. Never "The answer is …".
+- **Listen** is a speaker in the accent purple in all three apps, like the microphone. In a phone's row of round buttons
+  (My Notes) it matches the buttons beside it.
 - **The practice mic** says whether you said the word right, as often as you like: each try shows a green ✓ or a red ✗
   beside it. It uses the device's own speech recognition, and nothing is saved or scored. It hides where the device can't
   listen.
