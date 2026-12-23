@@ -309,8 +309,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - ✓ green: Correct!, right;
   - ✕ red: Incorrect, wrong, decline or cancel;
   - ? yellow: Didn't Know.
-- A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect) with the
-  practice mic on the right; line 2 is the answer. Never "The answer is …".
+- A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect); line 2 is the
+  answer. Never "The answer is …".
+- **Under a word** (Today's word of the day and a word's sheet): Listen and a microphone, side by side and centred,
+  before and after its quiz. The microphone is for practice, as often as you like: what was heard shows under them,
+  "You said: 가다", in green with ✓ or in red with ✗. It uses the device's own speech recognition, and nothing is saved
+  or scored. It hides where the device can't listen.
 - **A friends row** (Profile, the top of a friend's page, and the friend pickers): each friend is a 52 picture with a
   caption under it in the main text colour (black, not grey), 68 wide, with 4 between friends. The caption is the first name (or @username) whole up to 12 characters, else 11 and "…",
   in a size that fits: 12 for up to 7 letters, 11 for 8, 10 for 9–10, 9 for 11–12, 8 beyond (Hangul and other wide
@@ -659,3 +663,18 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   open shows as a banner and refreshes friends (the badge).
 - **Permission:** asked once, when the main app first shows after sign-in. Android has two channels, Friend Requests
   and Challenges, so each can be turned off.
+
+## 12. Widget (iPhone, iPad, Android)
+
+The word of the day on the home screen. Tapping it opens the word, to guess it or to see it.
+
+- **Two round accent buttons, Listen and a microphone** (white icons), 6–8 pt apart. iPhone and iPad: 36 pt, at the
+  bottom right of the small and medium widgets, across from the part of speech. Android: 44–48 dp, centred under the
+  word, or at its right in a wide, short widget. Lock-screen widgets and Android's smallest sizes show only the word.
+- **Listen** says the word without opening the app. With no good Korean voice on the phone, it opens the app at the steps
+  to get one.
+- **The microphone** opens the app at the word, already listening (section 7, Under a word).
+- **Android fits the lines to the room there is:** the word as large as it can be (a long phrase on two lines), then its
+  romanization and its meaning once the quiz is over. The caption, "Tap to guess" and an example only show where there's
+  room left. No line is ever cut off by a button.
+- **On a tinted or clear iPhone home screen** the circles are see-through, so the icons still show.

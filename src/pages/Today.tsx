@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { QuizPanel, QuizResult } from "../components/QuizPanel";
 import { KoreanText } from "../components/KoreanText";
+import { SayWord } from "../components/SayWord";
 import { Icon } from "../components/Icon";
-import { Button, Card, ConfirmDialog, KoreanHeadline, Page, PosTag, SectionTitle, SpeakButton, StreakStar } from "../components/ui";
+import { Button, Card, ConfirmDialog, KoreanHeadline, Page, PosTag, SectionTitle, StreakStar } from "../components/ui";
 import { isFinished } from "../core/quiz";
 import type { GuideSessionRow, GuideTaskRow, StudyGuideRow } from "../core/models";
 import { useStore } from "../lib/store";
@@ -37,7 +38,7 @@ export function Today({ openGuide }: { openGuide: (id: string) => void }) {
               </div>
               <div className="center stack wotd-word">
                 <KoreanHeadline word={quiz.word} mode={isFinished(quiz) ? "both" : settings.display} size={60} />
-                <SpeakButton text={quiz.word.hangul} size={24} />
+                <SayWord key={quiz.word.id} hangul={quiz.word.hangul} />
               </div>
               {isFinished(quiz) ? (
                 <div className="stack">
