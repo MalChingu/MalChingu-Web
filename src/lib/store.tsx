@@ -16,6 +16,7 @@ import { readChallengeSettings } from "../core/challengeSettings";
 import { readSubscription, type Interval, type Subscription } from "./subscription";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
+import { keepNote } from "./keptNote";
 import { SUSPENDED_MESSAGE, bannedRedirect, isBannedResponse, isGoneUserResponse, isMissingUserError } from "./accountGone";
 
 // App state for a signed-in learner: everything is read from and written straight to Supabase,
@@ -117,7 +118,8 @@ interface Store {
   refresh: () => Promise<void>;
   updateSettings: (change: Partial<Settings>) => Promise<void>;
   deleteWord: (row: CustomWordRow) => Promise<void>;
-  saveNote: (note: Pick<UserNoteRow, "body" | "guide_id" | "day_number" | "section"> & { id?: string }) => Promise<void>;
+  /** False when it couldn't be saved. */
+  saveNote: (note: Pick<UserNoteRow, "body" | "guide_id" | "day_number" | "section"> & { id?: string }) => Promise<boolean>;
   deleteNote: (id: string) => Promise<void>;
   saveTranslation: (t: Pick<SavedTranslationRow, "source" | "source_lang" | "translation" | "guide_id" | "day_number">) => Promise<void>;
   deleteTranslation: (id: string) => Promise<void>;
@@ -240,6 +242,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /** The account was deleted (on another device, or here): sign this browser out and show sign-in, with nothing to
    *  report. */
   const accountGone = useCallback(async () => {
+    keepNote(userRef.current ?? undefined, null);
     await supabase.auth.signOut({ scope: "local" });
     setData(EMPTY);
     setConnectorKey(null);
@@ -249,6 +252,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /** The account was suspended (3 different friends reported it): sign this browser out, and the sign-in page says
    *  why. */
   const suspended = useCallback(async () => {
+    keepNote(userRef.current ?? undefined, null);
     await supabase.auth.signOut({ scope: "local" });
     setData(EMPTY);
     setConnectorKey(null);
@@ -466,10 +470,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const stamp = now();
     const day = dayString();
     try {
-      const [{ data: wp }, { data: sd }] = await Promise.all([
+      const [{ data: wp, error: noWord }, { data: sd, error: noDay }] = await Promise.all([
         supabase.from("word_progress").select("*").eq("word_id", wordID).maybeSingle(),
         supabase.from("study_days").select("*").eq("day", day).maybeSingle(),
       ]);
+      // A failed read isn't "nothing yet": saving after one would start the word's and the day's counts again from zero.
+      if (noWord || noDay) throw noWord ?? noDay;
       const progress = recordOnWord((wp as WordProgress | null) ?? emptyProgress(wordID, stamp), answer, stamp);
       const studyDay = recordOnDay((sd as StudyDay | null) ?? emptyDay(day, stamp), answer, stamp);
       if (quiz) {
@@ -624,7 +630,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     edit("notes");
     setData((d) => ({ ...d, notes: existing ? d.notes.map((n) => n.id === row.id ? row : n) : [...d.notes, row] }));
     const { error } = await supabase.from("user_notes").upsert(row, { onConflict: "id" });
-    if (error) failed(error, "save the note");
+    if (error) {
+      // The list goes back to what's really saved.
+      setData((d) => ({ ...d, notes: existing ? d.notes.map((n) => n.id === row.id ? existing : n) : d.notes.filter((n) => n.id !== row.id) }));
+      failed(error, "save the note");
+    }
+    return !error;
   }, [data.notes]);
 
   const deleteNote = useCallback(async (id: string) => {
@@ -829,6 +840,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       + friendsState.challenges.filter(challengeNeedsMe).length, [friendsState]);
 
   const signOut = useCallback(async () => {
+    keepNote(userRef.current ?? undefined, null);
     await supabase.auth.signOut();
     setData(EMPTY);
     setConnectorKey(null);
@@ -843,6 +855,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return message;
     }
     localStorage.removeItem(`malchingu.connectorKey.${userID}`);
+    keepNote(userID, null);
     // The account is gone, so only this browser's session is cleared.
     await supabase.auth.signOut({ scope: "local" });
     setData(EMPTY);

@@ -120,6 +120,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Sheets:** one at a time; never open a sheet from a sheet. Anything that lists things to open becomes its own page
   (Friend Requests) so the item opens as the only sheet. A sheet has a header with ✕ on the left, a centered title,
   and any button on the right (Done) as wide as its text, never clipped.
+  On iPhone, iPad and Android, Profile → Settings → Blocked is a page of its own too (back, the title, the list in a
+  card; its empty state in a card); the web shows it as a sheet.
+  A sheet's background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system
+  sheet's glass), never a flat colour.
   **Feedback** (a sheet titled "Feedback"): a text box (up to 2,000 characters, placeholder "What do you like, what's
   not working, or what would you add?"), then a full-width prominent Send Feedback under it, faded until something's
   written; after sending, "Thanks for your feedback!" and Done. It's saved to the feedback table. On the web's wide
@@ -135,14 +139,19 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   content's right edge. A window with room beside the content (1536 px and up at 100%) puts them just beside it
   instead, 20 px from its right edge and level with the bottom of the sidebar and a guide's side column, never over
   the content. Notes and Translate
-  open their panel and close it when pressed again; a click anywhere else on the page closes it too, except a new or
-  edited note with unsaved text, which only ✕, the Notes button, Esc or ✓ closes. Translate's Saved Translations
+  open their panel and close it when pressed again; a click anywhere else on the page closes it too (a note with
+  unsaved text is kept, see below). Translate's Saved Translations
   closes Translate and opens the Notes panel on Translations (iPhone and iPad: the guide's Notes sheet on
-  Translations).
-  On iPhone, iPad and Android, Profile → Settings → Blocked is a page of its own too (back, the title, the list in a
-  card; its empty state in a card); the web shows it as a sheet.
-  Its background is the page's wash over the base (web `.sheet`, Android `Modifier.sheetWash()`, Apple the system
-  sheet's glass), never a flat colour.
+  Translations). The panels are at most as tall as the window (16 px from its top). A note's panel has a grip on its
+  top edge (36 × 4 px, accent under the pointer): dragging it, or ↑ and ↓ on it, makes the note's text box taller or
+  shorter. The box's own corner does too, up to the window's height less 300 px. The height is remembered in this browser.
+- **Unsaved note (all apps):** closing the Notes panel or sheet any way (a click or tap outside, the Notes button, ✕,
+  Esc, a swipe down) keeps a note with unsaved text. The Notes button then has the red dot, reads "Open Unsaved Note",
+  and opens that note again, also from another page or after the page or app was closed. The Guides page and My Notes
+  have no Notes button of their own; they show it while a note waits. Saving clears it, and a note that couldn't be saved is
+  kept too. ← in a note with unsaved text, opening another note, and My Notes' Discard Changes or Discard Note (a red
+  link under the note) ask "Discard Unsaved Note?" first (Discard, Keep Editing). There's one such note per account, on
+  that device only. Signing out deletes it, and the question before it says so.
 - **Upgrade to Pro popup (web):** Pro is sold through Stripe on the website and in the Android app, and through
   the App Store in the iPhone and iPad app.
   - what Pro adds (outlined green ✓ per line) first, then the price at the bottom, centred;
@@ -426,6 +435,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   other purple form not in your words shows Not in your words and Translate.
   Translate asks the AI with the form's line as context (only the Korean of a bullet), then shows its translation with
   the same dictionary form, note and "AI translation" label; the device's translator is used when the AI can't answer.
+- **A guide's overview folds (all apps):** its points sit under an **Overview** row in the guide's card, with a list icon
+  (web `listBullet`, Apple `list.bullet`, Android `FormatListBulleted`) and the same arrow as a day's Notes and Practice.
+  It's open before the guide starts and on its first day, closed from Day 2 on, and that isn't remembered. The progress
+  bar, "x of y tasks · z words" and All Vocabulary Flashcards sit below it and always show.
 - **The guide's side column (web, wide screens):** Translate on top, then Days, always beside the page while it
   scrolls. The column always reaches down to 32 px above the window's bottom (under the title at first, the window's
   height less 64 px once it sticks) and never scrolls itself: Days fills the rest and its list scrolls inside the card;
@@ -544,7 +557,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   iPhone, Material filled tonal on Android (Delete on the error container), glass on the web. Wider screens keep them
   as plain icons at the end of the date's line.
 - **My notes' text:** the editor shows formatting as it's written, like a word processor, never the markers. Above
-  the text box, a row of icon buttons (40 × 36, the current line's style tinted purple): **Title** (web `heading`,
+  the text box, a row of icon buttons (40 × 36, no border, the current line's style tinted purple): **Title** (web `heading`,
   Apple `textformat.size`, Android `Title`), a small gap, **Bold** (`bold`, `FormatBold`) and **Underline**
   (`underline`, `FormatUnderlined`), tinted when the cursor is in bold or underlined text, a small gap, **Bulleted List** (`list.bullet`, `FormatListBulleted`), **Numbered List**
   (`list.number`, `FormatListNumbered`), a small gap, then **Decrease Indent** and **Increase Indent**

@@ -6,6 +6,7 @@ import { Button, Copyright } from "../components/ui";
 import { supabase } from "../lib/supabase";
 import { ProviderButtons } from "./SignIn";
 import { VOICE_SUMMARIES } from "../lib/features";
+import { keepNote } from "../lib/keptNote";
 
 // The Privacy Policy (/privacy), Terms of Service (/terms) and the Delete Account page (/delete-account, the link
 // Google Play asks for), on Korimal's own site and in its design. They open without signing in.
@@ -325,6 +326,7 @@ function DeleteAccount() {
       return;
     }
     try { localStorage.removeItem(`malchingu.connectorKey.${userID}`); } catch { /* nothing to clear */ }
+    keepNote(userID, null);
     await supabase.auth.signOut({ scope: "local" });
     setDeleting(false);
     setDeleted(true);

@@ -400,20 +400,24 @@ export function NotePreview({ text }: { text: string }) {
 }
 
 /** A guide day's section: an icon and title that open and close it, the section's own actions, and an
- *  arrow at the right that turns down when it opens. Closed by default; the content slides open. */
-export function GuideSection({ icon, title, actions, below, section, children }: {
+ *  arrow at the right that turns down when it opens. Closed by default; the content slides open. The guide's own Overview
+ *  is one too, without the rule above it (`rule`). */
+export function GuideSection({ icon, title, actions, below, section, startOpen = false, rule = true, children }: {
   icon: IconName; title: string; actions?: (open: boolean) => ReactNode;
   /** Always shown under the header, open or closed (Vocabulary's flashcard buttons). */
   below?: ReactNode;
   /** Which part of the day it is, for "Add Note Here" on right-click. */
   section?: NoteSection;
+  /** Open when it first shows. */
+  startOpen?: boolean;
+  rule?: boolean;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const toggle = () => setOpen(!open);
   const menu = useNoteMenu();
   return (
-    <section className="guide-section top-rule" onContextMenu={section && menu ? (e) => menu.open(e, section) : undefined}>
+    <section className={`guide-section ${rule ? "top-rule" : ""}`} onContextMenu={section && menu ? (e) => menu.open(e, section) : undefined}>
       <div className="row">
         <button type="button" className="section-toggle grow" aria-expanded={open} onClick={toggle}>
           <Icon name={icon} size={18} className="accent" />

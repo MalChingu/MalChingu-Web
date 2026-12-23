@@ -13,6 +13,7 @@ import { initials } from "../lib/settings";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
 import { speak, useKoreanVoice } from "../lib/speech";
 import { useStore } from "../lib/store";
+import { keptNote } from "../lib/keptNote";
 
 /** The policy pages (on this site) and RezPoint's. */
 const DISPLAY_MODES: DisplayMode[] = ["korean", "romanization", "both"];
@@ -233,7 +234,8 @@ export function Profile() {
           onConfirm={() => { setConfirming(null); run(store.revokeConnectorLink); }} />
       )}
       {confirming === "signOut" && (
-        <ConfirmDialog title="Sign Out?" message="Your words, stats and guides stay in your account and come back when you sign in again."
+        <ConfirmDialog title="Sign Out?" message={"Your words, stats and guides stay in your account and come back when you sign in again."
+            + (keptNote(store.session?.user.id) ? " The note you haven't saved is deleted." : "")}
           confirmLabel="Sign Out" onCancel={() => setConfirming(null)} onConfirm={() => { setConfirming(null); store.signOut(); }} />
       )}
     </Page>
