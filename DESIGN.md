@@ -316,8 +316,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **The practice mic** says whether you said the word right, as often as you like: each try shows a green ✓ or a red ✗
   beside it. It uses the device's own speech recognition, and nothing is saved or scored. It hides where the device can't
   listen.
-- **Under a word** (Today's word of the day and a word's sheet): Listen, centred, on its own. Only when the widget's
-  microphone opens a word that hasn't been guessed yet does the practice mic show beside it, until you leave the app.
+- **Under a word** (Today's word of the day and a word's sheet): Listen, centred, on its own.
 - **A friends row** (Profile, the top of a friend's page, and the friend pickers): each friend is a 52 picture with a
   caption under it in the main text colour (black, not grey), 68 wide, with 4 between friends. The caption is the first name (or @username) whole up to 12 characters, else 11 and "…",
   in a size that fits: 12 for up to 7 letters, 11 for 8, 10 for 9–10, 9 for 11–12, 8 beyond (Hangul and other wide
@@ -677,14 +676,14 @@ The word of the day on the home screen. Tapping it opens the word, to guess it o
   end of a line: only the medium iPhone widget puts the finished word and its romanization on one line, when they fit
   ("산책하다 · sanchaekada").
 - **All its text is centred,** the caption (WORD OF THE DAY) too. Lock-screen widgets keep theirs at the left.
-- **Two round accent buttons along the bottom** (white icons): Listen at the left edge, the microphone at the right.
-  iPhone and iPad: 36 pt, on the small and medium widgets, with "Tap to guess the meaning" between them on the medium one
-  until the quiz is over. Android: 44–48 dp; a wide, short widget has no room under the word, so there the text sits
-  between them. Lock-screen widgets and Android's smallest sizes have no buttons.
-- **Listen** says the word without opening the app. With no good Korean voice on the phone, it opens the app at the steps
-  to get one.
-- **The microphone** opens the app at the word, with the practice mic already listening (section 7).
+- **Listen** is a round accent button (white icon) in the middle, under the word. It says the word without opening the
+  app or, with no good Korean voice on the phone, opens the app at the steps to get one. iPhone and iPad: 36 pt, on the
+  small and medium widgets. Android: 44–48 dp; a wide widget that's one row high has no room under the word, so there
+  it's at the left edge. Lock-screen widgets and Android's smallest sizes don't have it.
+- **No microphone:** a widget can't listen without opening the app. The practice mic is on the quiz's result (section 7).
+- **"Tap to guess the meaning"** is under the word on the medium iPhone widget until the quiz is over, where the meaning
+  will be.
 - **Android fits the lines to the room there is.** Where the Korean and the meaning would be under 12 sp, the word is as
   large as fits instead, with smaller lines under it. The caption, "Tap to guess" and an example only show where there's
-  room left. No line is ever cut off by a button.
-- **On a tinted or clear iPhone home screen** the circles are see-through, so the icons still show.
+  room left. No line is ever cut off by the button.
+- **On a tinted or clear iPhone home screen** the circle is see-through, so the icon still shows.
