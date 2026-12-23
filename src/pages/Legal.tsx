@@ -26,7 +26,7 @@ const HEADING: Record<LegalKind, string> = {
 /** Signing in from the Delete Account page comes back to it (see main.tsx, if sign-in lands on the home page). */
 export const AFTER_SIGN_IN_KEY = "korimal.afterSignIn";
 const DELETE_PHRASE = "delete my account";
-const UPDATED = "Dec 16, 2026";
+const UPDATED = "Dec 23, 2026";
 const CONTACT = "atinderpaulk@rezpoint.xyz";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -139,8 +139,8 @@ function Privacy() {
         <p>
           Your data is sent over encrypted connections and stored by Supabase in the United States, so if you live
           elsewhere it is stored and processed there. Each account can read and change only its
-          own data, apart from what it shares with friends as described above. The apps also keep a copy on your device so they work offline, and the home-screen widgets read your
-          words from that copy.
+          own data, apart from what it shares with friends as described above. The phone apps also keep a copy on your
+          device, which Offline Mode (Korimal Pro) and the home-screen widgets use.
         </p>
       </Section>
       <Section title="Data Retention and Deletion">

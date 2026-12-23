@@ -6,7 +6,7 @@ import { VOICE_SUMMARIES } from "./features";
 
 /** What Pro adds: one line each, with a green ✓. */
 export const PRO_BENEFITS: readonly string[] = ["Unlimited Study Guides", "Unlimited Guide Timeframes", "Unlimited “My Words”",
-  ...(VOICE_SUMMARIES ? ["Voice Summaries of Each Day"] : []), "Custom Profile Photo"];
+  ...(VOICE_SUMMARIES ? ["Voice Summaries of Each Day"] : []), "Offline Mode (iPhone & Android)", "Custom Profile Photo"];
 
 /** "upgrade": what Pro adds and the price (and, clicked open, checkout). "pro": a Pro account's own badge, just what Pro
  *  adds. */

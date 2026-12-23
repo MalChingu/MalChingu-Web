@@ -1434,16 +1434,16 @@ try {
     const priceText = (await upgrade.locator(".upgrade-price").innerText()).replace(/\s+/g, " ").replace(/ \//g, "/").trim();
     check(priceText === "$5.99/mo or $59.99/yr" && (await upgrade.locator(".upgrade-trial").innerText()).trim() === "7-day free trial"
       && await upgrade.getByText("Coming Soon").count() === 0
-      && await upgrade.locator(".upgrade-benefits li").count() === 4 && await upgrade.getByRole("button").count() === 0
+      && await upgrade.locator(".upgrade-benefits li").count() === 5 && await upgrade.getByRole("button").count() === 0
       && order.below && order.centred && order.last,
-      `Upgrade to Pro on hover: four things Pro adds, then both prices and the trial centred at the bottom, no button (${priceText}, ${JSON.stringify(order)})`);
+      `Upgrade to Pro on hover: five things Pro adds, then both prices and the trial centred at the bottom, no button (${priceText}, ${JSON.stringify(order)})`);
     check(modalBox.y + modalBox.height <= buttonBox.y + 1, "Upgrade to Pro floats up above the button that opened it");
     const sideBox = await page.locator(".tabs").boundingBox();
     const lines = await upgrade.locator(".upgrade-benefits li").allInnerTexts();
     check(modalBox.x >= sideBox.x && modalBox.x + modalBox.width <= sideBox.x + sideBox.width
-      && await upgrade.locator(".upgrade-check").count() === 4 && await upgrade.getByText("Free:").count() === 0
+      && await upgrade.locator(".upgrade-check").count() === 5 && await upgrade.getByText("Free:").count() === 0
       && JSON.stringify(lines) === JSON.stringify(["Unlimited Study Guides", "Unlimited Guide Timeframes", "Unlimited “My Words”",
-        "Custom Profile Photo"])
+        "Offline Mode (iPhone & Android)", "Custom Profile Photo"])
       && await upgrade.locator(".pro-badge").count() === 0 && await upgrade.getByText("Korimal Pro").count() === 0,
       `Upgrade to Pro fits inside the sidebar: a ✓ and the feature per line, then the price, no badge or Korimal Pro title (${lines.join(" | ")})`);
     const unselectable = await page.evaluate(() => ["upgrade-modal", "tabs"].map((c) => getComputedStyle(document.querySelector(`.${c}`)).userSelect));
@@ -1534,7 +1534,7 @@ try {
     await features.waitFor();
     await page.waitForTimeout(350);
     const [side, card] = [await page.locator(".tabs").boundingBox(), await features.boundingBox()];
-    check(await features.locator(".upgrade-benefits li").count() === 4 && await features.locator(".upgrade-check").count() === 4
+    check(await features.locator(".upgrade-benefits li").count() === 5 && await features.locator(".upgrade-check").count() === 5
       && await features.locator(".upgrade-price-block, .upgrade-checkout, .upgrade-price").count() === 0
       && await features.getByRole("button").count() === 0 && await features.getByText("Free:").count() === 0
       && await features.locator(".pro-badge").count() === 0 && await features.getByText("Korimal Pro").count() === 0,
@@ -1614,7 +1614,7 @@ try {
     SUBSCRIPTION = { source: "stripe", status: "trialing", interval: "year", renews_at: "2026-12-04T12:00:00Z", trial_end: "2026-12-04T12:00:00Z",
       trial_available: false };
     await welcome.getByText("Your 7-day free trial has started. It ends Dec 4, then $59.99/year.").waitFor({ timeout: 8000 });
-    check(await welcome.locator(".upgrade-benefits li").count() === 4 && await welcome.getByText("Setting up Pro…").count() === 0,
+    check(await welcome.locator(".upgrade-benefits li").count() === 5 && await welcome.getByText("Setting up Pro…").count() === 0,
       "once the plan says Pro: the welcome gives the trial's end and the price, then what Pro adds");
     await page.screenshot({ path: "screenshots/checkout-welcome.png" });
     await welcome.getByRole("button", { name: "Done" }).click();
@@ -3233,6 +3233,29 @@ try {
     await ask.getByRole("button", { name: "Discard", exact: true }).click();
     await note.waitFor({ timeout: 5000 });
     check(await text(note) === "" && db.user_notes.some((n) => n.body === "An older note"), "Discard opens the new one, and the saved note is as it was");
+
+    // The guide it's for is deleted while the note is tucked away: it's saved without one.
+    await typing();
+    await page.keyboard.type("For a guide that's gone");
+    await heading.click();
+    await gone(note);
+    const rows = [db.study_guides, db.guide_sessions, db.guide_tasks];
+    [db.study_guides, db.guide_sessions, db.guide_tasks] = [[], [], []];
+    await page.goto("http://localhost:4173/#guides");
+    await page.reload();
+    await waiting.click();
+    await Promise.all([page.waitForResponse((r) => r.url().includes("/user_notes") && r.request().method() === "POST"),
+      note.getByRole("button", { name: "Save Note" }).click()]);
+    await list.getByText("For a guide that's gone").waitFor({ timeout: 5000 });
+    const orphan = db.user_notes.find((n) => n.body === "For a guide that's gone");
+    check(orphan?.guide_id === null && orphan.day_number === null && orphan.section === null && await waiting.count() === 0,
+      "a note for a guide that's been deleted since is saved without one");
+    [db.study_guides, db.guide_sessions, db.guide_tasks] = rows;
+    await page.reload();
+    await guideCard.click();
+    await heading.waitFor({ timeout: 5000 });
+    await page.keyboard.press("Alt+KeyN");
+    await note.waitFor({ timeout: 5000 });
     await typing();
     await page.keyboard.type("Gone at sign-out");
     await heading.click();

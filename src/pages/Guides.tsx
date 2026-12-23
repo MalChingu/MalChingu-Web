@@ -97,7 +97,9 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   const saveNote = async (draft: NoteDraft, single: boolean) => {
     keepNote(userID, null);
     setNotesPanel((p) => (single || !p ? null : { ...p, draft: null }));
-    if (!(await store.saveNote(tidyNote(draft))) && !keptNote(userID)) keepNote(userID, draft);
+    // Its guide may have been deleted while the note was tucked away: it's saved without one.
+    const note = tidyNote(store.data.guides.some((g) => g.id === draft.guide_id) ? draft : { ...draft, guide_id: null });
+    if (!(await store.saveNote(note)) && !keptNote(userID)) keepNote(userID, draft);
   };
   const leaveNote = (single: boolean) => setNotesPanel((p) => (single || !p ? null : { ...p, draft: null }));
   // Alt+N: a new note. Inside a guide, GuideDetail starts it on the day you're reading; elsewhere it starts blank.
