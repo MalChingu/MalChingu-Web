@@ -637,6 +637,7 @@ try {
       // The side column (Days, Translate) stays beside the page while it scrolls, whatever its height.
       const aside = page.locator(".guide-side");
       check(await aside.evaluate((el) => getComputedStyle(el).position) === "sticky", "desktop: the side column is sticky");
+      check(await aside.evaluate((el) => getComputedStyle(el).overflowY) === "visible", "desktop: it doesn't cut off its cards' shadows");
       // Translate on top, then Days; the column always ends 32px above the window's bottom (at rest under the title,
       // and stuck at the top once scrolled), doesn't scroll itself, and Days fills it to the bottom.
       const column = () => aside.evaluate((el) => {

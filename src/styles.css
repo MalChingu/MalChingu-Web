@@ -831,8 +831,9 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
   .guide-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-width); gap: 20px; align-items: start; }
   /* Stays beside the page while it scrolls and always reaches down to 32px above the window's bottom (its height is set
      as the page scrolls: useWindowHighColumn), never scrolling itself: Translate at the top, then Days filling the
-     rest, its list scrolling inside the card. A long translation scrolls inside Translate, so Days keeps room. */
-  .guide-side { position: sticky; top: 32px; height: calc(100dvh / var(--zoom, 1) - 64px); overflow: hidden; }
+     rest, its list scrolling inside the card. A long translation scrolls inside Translate, so Days keeps room. (No
+     overflow: hidden here: it cuts off the cards' shadows, which leaves a darker strip behind them.) */
+  .guide-side { position: sticky; top: 32px; height: calc(100dvh / var(--zoom, 1) - 64px); }
   .guide-side .translate-card { flex: 0 1 auto; min-height: 0; max-height: 60%; overflow-y: auto; overscroll-behavior: contain; }
   /* The last days can scroll clear of the floating Notes button over the card's corner. With room beside the content
      the button sits there instead (data-beside), and the list only scrolls when its days don't fit. No scrollbar, like
