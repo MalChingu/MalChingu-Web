@@ -256,15 +256,15 @@ button:disabled { cursor: default; opacity: 0.45; }
 .quiz-result.right { color: var(--green); }
 .quiz-result.unknown { color: var(--yellow); }
 .quiz-result.wrong { color: var(--red); }
-/* After the quiz: the microphone on the right of the result, then ✓ or ✗ for each try at saying the word. */
-.say-practice { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-/* After each try: an outlined check or x in a circle, the same size as Correct's check on the left. */
-.say-mark { display: grid; place-items: center; animation: say-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
-.say-mark.right { color: var(--green); }
-.say-mark.wrong { color: var(--red); }
+/* Under a word: Listen and the microphone side by side, then what was heard, in green with ✓ or in red with ✗. */
+.say-word { display: flex; justify-content: center; gap: 8px; }
+.say-word-heard { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.say-word-heard svg { flex: none; animation: say-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.say-word-heard.right { color: var(--green); font-weight: 700; }
+.say-word-heard.wrong { color: var(--red); }
+.say-word-problem { margin: 0; }
 @keyframes say-pop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .say-mark { animation: none; } }
-.say-problem { margin: 4px 0 0; }
+@media (prefers-reduced-motion: reduce) { .say-word-heard svg { animation: none; } }
 
 .tasks { display: flex; flex-direction: column; gap: 8px; }
 .task { display: flex; align-items: flex-start; gap: 10px; padding: 2px 0; text-align: left; }

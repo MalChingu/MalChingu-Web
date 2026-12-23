@@ -464,8 +464,8 @@ try {
       await usage.getByRole("button", { name: "Close" }).click();
       await usage.waitFor({ state: "detached" });
 
-      // Once the guess is done: a microphone on the right of the result line to practice saying the word, as often
-      // as you like, with ✓ or ✗ beside it. (A stand-in recogniser "hears" window.__say.)
+      // Under the word: a microphone beside Listen to practice saying it, as often as you like, with what was heard under
+      // it in green with ✓ or in red with ✗. (A stand-in recogniser "hears" window.__say, and a Korean voice is there.)
       await page.addInitScript(() => {
         class FakeRecognition {
           start() { setTimeout(() => { this.onresult?.({ results: [[{ transcript: window.__say ?? "" }]] }); this.onend?.(); }, 50); }
@@ -473,27 +473,45 @@ try {
         }
         window.SpeechRecognition = FakeRecognition;
         window.webkitSpeechRecognition = FakeRecognition;
+        const voice = { name: "Google 한국의", lang: "ko-KR", localService: true, default: false, voiceURI: "ko" };
+        Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
+          getVoices: () => [voice], cancel() {}, speak() {}, addEventListener() {}, removeEventListener() {},
+        } });
       });
       await page.reload();
-      const mic = page.locator(".quiz-result .say-practice .mic");
+      const mic = page.locator(".wotd .say-word .mic");
       await mic.waitFor({ timeout: 15000 });
       const word = (await mic.getAttribute("aria-label")).replace("Practice Saying ", "");
-      const [line, micBox] = [await page.locator(".quiz-result").boundingBox(), await mic.boundingBox()];
-      check(micBox.x + micBox.width > line.x + line.width - 40 && micBox.y < line.y + line.height && micBox.y + micBox.height > line.y,
-        "after the guess, a microphone sits on the right of the result line");
+      const [listen, micBox, wordCard] = [await page.locator(".wotd .say-word").getByRole("button", { name: "Listen" }).boundingBox(),
+        await mic.boundingBox(), await page.locator(".wotd").boundingBox()];
+      check(Math.abs(listen.y - micBox.y) < 1 && micBox.x > listen.x + listen.width
+        && Math.abs((listen.x + micBox.x + micBox.width) / 2 - (wordCard.x + wordCard.width / 2)) < 2
+        && await page.locator(".quiz-result .mic").count() === 0,
+        "Listen and a microphone sit side by side in the middle under the word, and the quiz's result has none");
+      const heardLine = page.locator(".wotd .say-word-heard");
+      const say = async (text) => {
+        await page.evaluate((w) => { window.__say = w; }, text);
+        await mic.click();
+        await heardLine.getByText(`You said: ${text}`).waitFor({ timeout: 5000 });
+        return heardLine.evaluate((el) => [el.className.split(" ").pop(), getComputedStyle(el).color]);
+      };
+      const tries = [await say(word), await say("바나나우유"), await say(word)];
+      check(tries.map((t) => t[0]).join() === "right,wrong,right" && tries[0][1] === "rgb(21, 128, 61)" && tries[1][1] === "rgb(198, 40, 40)",
+        `saying ${word} shows "You said: ${word}" in green, something else in red, again and again (${JSON.stringify(tries)})`);
+      await page.locator(".wotd").screenshot({ path: `screenshots/say-word-${label}.png` });
+      await page.evaluate(() => { window.__say = ""; });
+      await mic.click();
+      await page.locator(".wotd .say-word-problem").waitFor({ timeout: 5000 });
+      check(await heardLine.count() === 0, "hearing nothing clears the last try and says so");
+      // The same two buttons on the word's own sheet.
+      await page.getByRole("button", { name: "Usage and Tenses" }).click();
+      const sheetMic = page.getByRole("dialog", { name: "Usage and Tenses" }).locator(".say-word .mic");
       await page.evaluate((w) => { window.__say = w; }, word);
-      await mic.click();
-      await page.locator(".say-mark.right").waitFor({ timeout: 5000 });
-      const mark = await page.locator(".say-mark.right").evaluate((el) => [getComputedStyle(el).backgroundColor, el.querySelector("svg")?.getAttribute("width"), el.querySelector("svg path")?.getAttribute("d")?.startsWith("M12 21a9")]);
-      check(mark[0] === "rgba(0, 0, 0, 0)" && mark[1] === "20" && mark[2], `the ✓ after a try is an outlined check in a circle, 20px, no disc (${mark})`);
-      await page.evaluate(() => { window.__say = "바나나우유"; });
-      await mic.click();
-      await page.locator(".say-mark.wrong").waitFor({ timeout: 5000 });
-      await page.evaluate((w) => { window.__say = w; }, word);
-      await mic.click();
-      await page.locator(".say-mark.right").waitFor({ timeout: 5000 });
-      check(true, `saying ${word} shows ✓, something else ✗, and it can be tried again and again`);
-      await page.locator(".quiz-result").screenshot({ path: "screenshots/say-practice.png" });
+      await sheetMic.click();
+      await page.getByRole("dialog", { name: "Usage and Tenses" }).locator(".say-word-heard.right").waitFor({ timeout: 5000 });
+      check(true, "a word's sheet has the microphone beside Listen too");
+      await page.getByRole("dialog", { name: "Usage and Tenses" }).getByRole("button", { name: "Close" }).click();
+      await page.getByRole("dialog", { name: "Usage and Tenses" }).waitFor({ state: "detached" });
 
       // Guide task toggles.
       await page.getByRole("checkbox", { name: "Read the greetings list" }).click();
