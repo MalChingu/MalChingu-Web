@@ -34,6 +34,13 @@ export function keepNote(userID: string | undefined, note: NoteDraft | null) {
   listeners.forEach((changed) => changed());
 }
 
+/** The account leaves this browser (signed out, deleted or suspended): what only this browser keeps for it goes, the
+ *  unsaved note and the connector link's key. */
+export function forgetAccount(userID: string | undefined) {
+  keepNote(userID, null);
+  try { localStorage.removeItem(`malchingu.connectorKey.${userID}`); } catch { /* storage is blocked: nothing was kept */ }
+}
+
 const subscribe = (changed: () => void) => { listeners.add(changed); return () => { listeners.delete(changed); }; };
 
 export const useKeptNote = (userID: string | undefined): NoteDraft | null =>

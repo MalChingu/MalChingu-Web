@@ -16,7 +16,7 @@ import { readChallengeSettings } from "../core/challengeSettings";
 import { readSubscription, type Interval, type Subscription } from "./subscription";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
-import { keepNote } from "./keptNote";
+import { forgetAccount } from "./keptNote";
 import { SUSPENDED_MESSAGE, bannedRedirect, isBannedResponse, isGoneUserResponse, isMissingUserError } from "./accountGone";
 
 // App state for a signed-in learner: everything is read from and written straight to Supabase,
@@ -242,7 +242,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /** The account was deleted (on another device, or here): sign this browser out and show sign-in, with nothing to
    *  report. */
   const accountGone = useCallback(async () => {
-    keepNote(userRef.current ?? undefined, null);
+    forgetAccount(userRef.current ?? undefined);
     await supabase.auth.signOut({ scope: "local" });
     setData(EMPTY);
     setConnectorKey(null);
@@ -252,7 +252,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /** The account was suspended (3 different friends reported it): sign this browser out, and the sign-in page says
    *  why. */
   const suspended = useCallback(async () => {
-    keepNote(userRef.current ?? undefined, null);
+    forgetAccount(userRef.current ?? undefined);
     await supabase.auth.signOut({ scope: "local" });
     setData(EMPTY);
     setConnectorKey(null);
@@ -840,7 +840,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       + friendsState.challenges.filter(challengeNeedsMe).length, [friendsState]);
 
   const signOut = useCallback(async () => {
-    keepNote(userRef.current ?? undefined, null);
+    forgetAccount(userRef.current ?? undefined);
     await supabase.auth.signOut();
     setData(EMPTY);
     setConnectorKey(null);
@@ -854,8 +854,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       try { message = (await (error as { context?: Response })?.context?.json())?.error ?? message; } catch { /* keep the default */ }
       return message;
     }
-    localStorage.removeItem(`malchingu.connectorKey.${userID}`);
-    keepNote(userID, null);
+    forgetAccount(userID);
     // The account is gone, so only this browser's session is cleared.
     await supabase.auth.signOut({ scope: "local" });
     setData(EMPTY);
