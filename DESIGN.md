@@ -309,12 +309,13 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - ✓ green: Correct!, right;
   - ✕ red: Incorrect, wrong, decline or cancel;
   - ? yellow: Didn't Know.
-- A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect); line 2 is the
-  answer. Never "The answer is …".
-- **Under a word** (Today's word of the day and a word's sheet): Listen and a microphone, side by side and centred,
-  before and after its quiz. The microphone is for practice, as often as you like: what was heard shows under them,
-  "You said: 가다", in green with ✓ or in red with ✗. It uses the device's own speech recognition, and nothing is saved
-  or scored. It hides where the device can't listen.
+- A quiz result is two lines: line 1 is the mark and the status (Correct! / Didn't Know / Incorrect) with the
+  practice mic on the right; line 2 is the answer. Never "The answer is …".
+- **The practice mic** says whether you said the word right, as often as you like: each try shows a green ✓ or a red ✗
+  beside it. It uses the device's own speech recognition, and nothing is saved or scored. It hides where the device can't
+  listen.
+- **Under a word** (Today's word of the day and a word's sheet): Listen, centred, on its own. Only when the widget's
+  microphone opens a word that hasn't been guessed yet does the practice mic show beside it, until you leave the app.
 - **A friends row** (Profile, the top of a friend's page, and the friend pickers): each friend is a 52 picture with a
   caption under it in the main text colour (black, not grey), 68 wide, with 4 between friends. The caption is the first name (or @username) whole up to 12 characters, else 11 and "…",
   in a size that fits: 12 for up to 7 letters, 11 for 8, 10 for 9–10, 9 for 11–12, 8 beyond (Hangul and other wide
@@ -673,12 +674,14 @@ The word of the day on the home screen. Tapping it opens the word, to guess it o
   the small iPhone widget. A long one makes them all smaller, so they stay in step. No part of speech, and no "·" at the
   end of a line: only the medium iPhone widget puts the finished word and its romanization on one line, when they fit
   ("산책하다 · sanchaekada").
+- **All its text is centred,** the caption (WORD OF THE DAY) too. Lock-screen widgets keep theirs at the left.
 - **Two round accent buttons along the bottom** (white icons): Listen at the left edge, the microphone at the right.
-  iPhone and iPad: 36 pt, on the small and medium widgets. Android: 44–48 dp; a wide, short widget has no room under the
-  word, so both sit at its right, 8 dp apart. Lock-screen widgets and Android's smallest sizes have no buttons.
+  iPhone and iPad: 36 pt, on the small and medium widgets, with "Tap to guess the meaning" between them on the medium one
+  until the quiz is over. Android: 44–48 dp; a wide, short widget has no room under the word, so there the text sits
+  between them. Lock-screen widgets and Android's smallest sizes have no buttons.
 - **Listen** says the word without opening the app. With no good Korean voice on the phone, it opens the app at the steps
   to get one.
-- **The microphone** opens the app at the word, already listening (section 7, Under a word).
+- **The microphone** opens the app at the word, with the practice mic already listening (section 7).
 - **Android fits the lines to the room there is.** Where the Korean and the meaning would be under 12 sp, the word is as
   large as fits instead, with smaller lines under it. The caption, "Tap to guess" and an example only show where there's
   room left. No line is ever cut off by a button.
