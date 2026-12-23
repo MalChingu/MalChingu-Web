@@ -3259,6 +3259,7 @@ try {
     await note.waitFor({ timeout: 5000 });
     await typing();
     await page.keyboard.type("Gone at sign-out");
+    await page.evaluate((id) => localStorage.setItem(`malchingu.connectorKey.${id}`, "kt_e2etestkey"), USER);
     await heading.click();
     await gone(note);
     await page.getByRole("button", { name: /Profile/ }).first().click();
@@ -3267,7 +3268,8 @@ try {
     check((await leaving.innerText()).includes("The note you haven't saved is deleted."), "Sign Out says an unsaved note goes");
     await leaving.getByRole("button", { name: "Sign Out" }).click();
     await page.getByRole("button", { name: "Sign in with Apple" }).waitFor({ timeout: 10000 });
-    check(await page.evaluate(() => Object.keys(localStorage).every((k) => !k.startsWith("korimal.keptNote"))), "and it does");
+    check(await page.evaluate(() => Object.keys(localStorage).every((k) => !/keptNote|connectorKey/.test(k))),
+      "and it does, along with the connector link this browser kept");
     await context.close();
     db.user_notes = notesBefore;
   }
@@ -3755,6 +3757,13 @@ try {
     const policy = await p1.locator(".legal-body").innerText();
     check(!/invite|add someone by email|email address with no/i.test(policy) && policy.includes("Friends are added by username only."),
       "the privacy policy no longer mentions email invites");
+    // What the app does: the link is kept with the account, and Practice saves the words it heard.
+    check(!/one-way hash|or what you said/.test(policy) && policy.includes("kept with your account") && policy.includes("in Practice they are saved as your answer"),
+      "the privacy policy says how the connector link and spoken answers are kept");
+    await p1.goto("http://localhost:4173/terms");
+    const terms = await p1.locator(".legal-card").innerText();
+    check(terms.includes("What Changed:") && terms.includes("Your 2 newest study guides and the 50 newest words in My Words stay."),
+      "the terms say what changed, and what goes when Pro ends");
     await out.close();
 
     // Signed in: the typed confirmation, then the delete-account function, once.

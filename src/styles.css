@@ -1070,7 +1070,8 @@ button.achievement { cursor: pointer; }
 }
 .legal-card { padding: 32px 24px; gap: 0; }
 .legal-card h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); font-weight: 800; text-align: center; letter-spacing: -0.02em; }
-.legal-updated { text-align: center; color: var(--text-2); font-size: 0.9rem; margin: 10px 0 28px; }
+.legal-updated { display: grid; gap: 4px; justify-items: center; text-align: center; color: var(--text-2); font-size: 0.9rem; margin: 10px 0 28px; }
+.legal-updated p { margin: 0; max-width: 60ch; text-wrap: balance; }
 .legal-body { display: flex; flex-direction: column; gap: 26px; line-height: 1.65; overflow-wrap: anywhere; }
 .legal-body p { margin: 0; }
 .legal-section { display: flex; flex-direction: column; gap: 8px; }

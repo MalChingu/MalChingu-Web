@@ -6,7 +6,7 @@ import { Button, Copyright } from "../components/ui";
 import { supabase } from "../lib/supabase";
 import { ProviderButtons } from "./SignIn";
 import { VOICE_SUMMARIES } from "../lib/features";
-import { keepNote } from "../lib/keptNote";
+import { forgetAccount } from "../lib/keptNote";
 
 // The Privacy Policy (/privacy), Terms of Service (/terms) and the Delete Account page (/delete-account, the link
 // Google Play asks for), on Korimal's own site and in its design. They open without signing in.
@@ -27,6 +27,11 @@ const HEADING: Record<LegalKind, string> = {
 export const AFTER_SIGN_IN_KEY = "korimal.afterSignIn";
 const DELETE_PHRASE = "delete my account";
 const UPDATED = "Dec 23, 2026";
+/** What this version changed, under the date. It's the only notice of a change, so keep it in step with the text. */
+const CHANGED: Partial<Record<LegalKind, string>> = {
+  privacy: "Practice and spoken answers, how your connector link is kept, how reports are reviewed, and Offline Mode.",
+  terms: "What happens when Korimal Pro ends, Offline Mode, and mistakes in AI translations and answer checks.",
+};
 const CONTACT = "atinderpaulk@rezpoint.xyz";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -59,7 +64,7 @@ function Privacy() {
           <li>Your account: you sign in with Apple or Google. We receive an account identifier and the email address the provider shares, which may be a private relay address, and your name if you choose to share it.</li>
           <li>Your profile: the display name, title and username you choose, and your profile picture: one of Korimal's pictures or, on Korimal Pro, a photo you upload (kept as a small 128-pixel image).</li>
           <li>Your plan: whether your account is free or Korimal Pro, and for a subscription its status, whether it is monthly or yearly, and when it renews or its trial ends. Stripe (on korimal.com and in the Android app) or Apple (in the iPhone and iPad app) holds your payment details; we never see or store your card number.</li>
-          <li>Your study data: the words you add, your progress on each word, quiz and flashcard answers, daily study totals and streaks, the word of the day quiz, study guides and their tasks, your notes and the translations you save.</li>
+          <li>Your study data: the words you add, your progress on each word, quiz and flashcard answers, daily study totals and streaks, the word of the day quiz, study guides and their tasks, your answers in Practice (what you picked, arranged, wrote or said, and whether it was right), your notes and the translations you save.</li>
           <li>Your settings, such as your flashcard setup and notification times.</li>
           <li>Your friends: the friend requests you send and receive, your friendships, the people you block, and the challenges you play with friends and their results.</li>
           <li>Reports: if you report a friend, the reason, when, and the name, username and picture they had at that moment, so it can be reviewed. If you are reported, the same about you; you aren't told who reported you.</li>
@@ -86,9 +91,10 @@ function Privacy() {
       <Section title="The Connector (Claude and ChatGPT)">
         <p>
           You can connect Korimal to Claude, an AI assistant made by Anthropic, or ChatGPT, made by OpenAI, so it can write
-          study guides and add words for you. The app creates a personal connector link for your account; we store only a
-          one-way hash of its key. When you ask the assistant to use Korimal, it can read your study progress, guides and
-          notes on guides and save guides and words to your account, only through that link.
+          study guides and add words for you. The app creates a personal connector link, which is kept with your account so
+          all your devices can show it. When you ask the assistant to use Korimal, it can read your plan, study progress,
+          guides and the notes you added to them, add words, and save or change guides, only through that link. Anyone who
+          has the link can do the same, so keep it private.
         </p>
         <p>
           Anything you share in a chat, such as your tutor's notes or screenshots, is handled by the assistant's maker:
@@ -99,12 +105,12 @@ function Privacy() {
       </Section>
       <Section title="Speech, Voice and Translation">
         <ul>
-          <li>Listen uses the Korean voice on your device. The text is not sent to us.</li>
+          <li>Listen uses a Korean voice on your device or in your browser, and the text is not sent to us. Some browsers' voices work online, as in Chrome, so the browser's maker receives the text.</li>
           <li>When you translate something that isn't in your words (in Translate, or a word in the notes), the text, and for a word in the notes the line it's in, is sent through Korimal's server to Groq, which translates it with an AI model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. Korimal keeps the translation in a shared cache, without who asked, so the same text isn't sent again; it is never stored with your account unless you save it.</li>
           <li>When that can't be used, translators that run on your device are used instead: Apple Translation, Google ML Kit on Android, or your browser's built-in translator. ML Kit may download its Korean language model once.</li>
           <li>When you tap the microphone, what you say is turned into text by your device's or browser's speech recogniser (from Apple, Google or your browser's maker), which may process the audio on their servers under their own policies.</li>
-          <li>When you answer a Past Form card by speaking, your answer (a few seconds of audio) is also recorded and sent through Korimal's server to Groq, which turns it into text with the Whisper speech model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. On Android, the app asks for the microphone the first time.</li>
-          <li>Korimal receives only the text and does not store or log recordings or what you said.</li>
+          <li>When you answer by speaking, on a Past Form card or in Practice, your answer (a few seconds of audio) is also recorded and sent through Korimal's server to Groq, along with the expected answer. Groq turns it into text with the Whisper speech model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. On Android, the app asks for the microphone the first time.</li>
+          <li>Korimal never stores or logs recordings. The words heard are used to check your answer, and in Practice they are saved as your answer.</li>
           {VOICE_SUMMARIES && <li>Voice summaries (Korimal Pro): the spoken summary that Claude or ChatGPT writes for each day of a guide is sent through Korimal's server to Google Cloud Text-to-Speech, which reads it aloud under the <External href="https://cloud.google.com/terms/cloud-privacy-notice">Google Cloud Privacy Notice</External>. The audio is stored with your account, so it plays again without being made again, and is deleted with the guide or your account.</li>}
         </ul>
       </Section>
@@ -112,10 +118,11 @@ function Privacy() {
         <ul>
           <li>To create your account and sign you in</li>
           <li>To save your study data and keep it in sync across your devices</li>
-          <li>To show your progress, streaks, level and achievements, and to pick the words you need to practise</li>
+          <li>To check your answers, show your progress, streaks, level and achievements, and pick the words you need to practise</li>
           <li>To send the reminders you turn on, which are scheduled on your device</li>
           <li>To send notifications about friend requests, challenges and duel results, if you allow them</li>
           <li>To run the connector when you use it with Claude or ChatGPT</li>
+          <li>To review reports and read the feedback you send</li>
           <li>To keep the service working and secure</li>
         </ul>
       </Section>
@@ -125,9 +132,9 @@ function Privacy() {
           <li>Stripe processes Korimal Pro payments and subscriptions on korimal.com and in the Android app (its checkout opens in your browser) under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
           <li>Apple processes Korimal Pro bought in the iPhone and iPad app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
           <li>Apple and Google provide sign-in, and on their devices the voice, translation and speech features described above. Apple Push Notification service and Google's Firebase Cloud Messaging deliver notifications to your device; they receive the device token and the notification's text.</li>
-          <li>Groq turns spoken answers into text and translates text that isn't in your words (see Speech, Voice and Translation); it receives only the recording or the text, not your account details.</li>
+          <li>Groq turns spoken answers into text and translates text that isn't in your words (see Speech, Voice and Translation); it receives only the recording and the expected answer, or the text, not your account details.</li>
           {VOICE_SUMMARIES && <li>Google Cloud Text-to-Speech reads Pro voice summaries aloud (see Speech, Voice and Translation); it receives only the summary's text, not your account details.</li>}
-          <li>Anthropic provides Claude, and OpenAI provides ChatGPT, only if you connect them.</li>
+          <li>Anthropic provides Claude, and OpenAI provides ChatGPT, only if you connect them. We also use Claude to review reported accounts: it receives what a report shows (the reported name, username and picture, the reason, when, and the username of the person who reported it).</li>
           <li>Vercel hosts this website and the web app and counts anonymous page views with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
           <li>Google Fonts provides the website's font, so your browser contacts Google when the web app loads, which shares your IP address with Google.</li>
         </ul>
@@ -140,16 +147,23 @@ function Privacy() {
           Your data is sent over encrypted connections and stored by Supabase in the United States, so if you live
           elsewhere it is stored and processed there. Each account can read and change only its
           own data, apart from what it shares with friends as described above. The phone apps also keep a copy on your
-          device, which Offline Mode (Korimal Pro) and the home-screen widgets use.
+          device, which Offline Mode (Korimal Pro) and the home-screen widgets use. A note you haven't saved stays on the
+          device or in the browser where you wrote it, until you save it, discard it or sign out.
         </p>
       </Section>
       <Section title="Data Retention and Deletion">
-        <p>We keep your data while your account exists. You can delete your words, study guides and notes in the app at any time.</p>
+        <p>
+          We keep your data while your account exists, except that when Korimal Pro ends, what's over the free plan's limits
+          is deleted (see Korimal Pro in the <a href="/terms">Terms of Service</a>). You can delete your words, study
+          guides and notes in the app at any time.
+        </p>
         <p>
           To delete your account and all of its data, open Profile, then Settings, then Delete Account in any Korimal app
           or on the web, or go to <a href="/delete-account">korimal.com/delete-account</a>. This removes your account,
-          words, progress, guides, notes, translations and connector link from
-          our servers straight away, along with your username, friendships, blocks, challenges and notification tokens. If you can't sign in,
+          words, progress, guides, Practice answers, notes, translations and connector link from
+          our servers straight away, along with your username, friendships, blocks, challenges and notification tokens.
+          Feedback you've sent stays, without your name or account. Stripe and Apple keep their own records of your
+          payments. If you can't sign in,
           email us at the address below and we will delete your account within 30 days. Signing out removes your study
           data from that device and stops its notifications.
         </p>
@@ -167,7 +181,7 @@ function Privacy() {
         <p>Korimal is not directed to children under 13, and we do not knowingly collect information from them. If you believe a child has given us information, contact us and we will delete it.</p>
       </Section>
       <Section title="Changes to This Policy">
-        <p>We may update this policy as Korimal changes. We will change the date above, and for significant changes we will let you know in the app.</p>
+        <p>We may update this policy as Korimal changes. When we do, we change the date at the top and say there what changed.</p>
       </Section>
       <Section title="Contact">
         <Contact lead="For privacy questions or requests, email:" />
@@ -189,21 +203,21 @@ function Terms() {
       </Section>
       <Section title="The Service">
         <p>
-          Korimal helps you study Korean with a word of the day, quizzes, flashcards, study guides, notes and home-screen
-          widgets. It is a study aid: it does not replace a teacher, and we do not promise any particular learning result.
+          Korimal helps you study Korean with a word of the day, quizzes, flashcards, study guides with Practice, notes,
+          translation, challenges with friends and home-screen widgets. It is a study aid: it does not replace a teacher, and we do not promise any particular learning result.
         </p>
       </Section>
       <Section title="Your Account">
         <ul>
           <li>You sign in with Apple or Google, and you are responsible for the security of that account.</li>
           <li>You must be at least 13 years old, or the minimum age to use online services where you live.</li>
-          <li>Keep your connector link private: anyone who has it can add to your Korimal account. You can turn it off and create a new one in Profile.</li>
+          <li>Keep your connector link private: anyone who has it can read your plan, progress, guides and the notes on them, add words, and add or change guides. You can turn it off and create a new one in Profile.</li>
         </ul>
       </Section>
       <Section title="Your Content">
         <p>
           The words, notes, study guides and other content you add stay yours. Your username, profile picture, name and
-          level are shown to other people as described in the Privacy Policy, and your challenge results to the friend you
+          level are shown to other people as described in the Privacy Policy, and your challenge results to the friends you
           play with. You give us permission to store, process
           and show that content only as needed to run Korimal for you, such as syncing it across your devices. Please
           add only content you have the right to use.
@@ -213,7 +227,8 @@ function Terms() {
         <p>
           Korimal can connect to Claude, an AI assistant provided by Anthropic, or ChatGPT, provided by OpenAI. Study
           guides, explanations, translations and words written by them are generated automatically and can contain
-          mistakes, so check anything important with a teacher or another trusted source. Your use of Claude is also
+          mistakes, so check anything important with a teacher or another trusted source. The same goes for the AI Korimal
+          uses itself, to translate text and to turn what you say into words. Your use of Claude is also
           governed by <External href="https://www.anthropic.com/legal/consumer-terms">Anthropic's terms</External>, and
           your use of ChatGPT by <External href="https://openai.com/policies/terms-of-use">OpenAI's terms</External>.
         </p>
@@ -229,7 +244,7 @@ function Terms() {
         </ul>
       </Section>
       <Section title="Third-Party Services">
-        <p>Korimal relies on services from others, including Apple, Google, Supabase, Vercel and Anthropic. Their own terms apply to your use of them, and we are not responsible for them.</p>
+        <p>Korimal relies on services from others, including Apple, Google, Supabase, Vercel, Stripe, Groq, Anthropic and OpenAI. Their own terms apply to your use of them, and we are not responsible for them.</p>
       </Section>
       <Section title="Availability and Changes">
         <p>
@@ -242,6 +257,8 @@ function Terms() {
           <li>Korimal Pro costs $5.99 a month or $59.99 a year (US dollars) on korimal.com and in the Android app, where Stripe handles the payment. In the iPhone and iPad app you can buy it through the App Store instead, at the price the App Store shows for your country. Either way, it works in every Korimal app you sign in to.</li>
           <li>Each account can have one 7-day free trial on korimal.com, and the App Store gives each Apple Account one free trial. You give a payment method when it starts, and you are charged when it ends unless you cancel before then.</li>
           <li>Pro renews automatically every month or year until you cancel. Cancel anytime in Profile → Settings → Cancel Subscription. Bought in the App Store, it's cancelled in your Apple Account's subscription settings, which Cancel Subscription in the iPhone or iPad app opens. Either way, you keep Pro until the end of the period you have paid for, and a free trial ends without a charge.</li>
+          <li>When Pro or a free trial ends, your account goes back to the free plan. Your 2 newest study guides and the 50 newest words in My Words stay. The rest are deleted for good, along with the notes, translations and Practice answers saved in those guides. A photo you uploaded is replaced with one of our pictures.</li>
+          <li>Offline Mode is part of Korimal Pro in the iPhone, iPad and Android apps, not on the website. Connect at least once every 30 days to keep using it, so the app can check your plan.</li>
           <li>If the price changes, we will tell you before your next renewal, and you can cancel before it applies.</li>
           <li>Payments on korimal.com aren't refundable except where the law requires, but if you think something went wrong, email us and we will look into it. Refunds for App Store purchases are handled by Apple, under Apple's terms.</li>
           <li>Deleting your account cancels a korimal.com subscription straight away. It can't cancel an App Store subscription: cancel that in your Apple Account's settings first.</li>
@@ -274,7 +291,7 @@ function Terms() {
         <p>These terms are governed by the laws of the Province of Ontario and the federal laws of Canada that apply there, without regard to conflict-of-law rules.</p>
       </Section>
       <Section title="Changes to These Terms">
-        <p>We may update these terms. We will change the date above, and for significant changes we will let you know in the app. If you keep using Korimal after a change, you accept the updated terms.</p>
+        <p>We may update these terms. When we do, we change the date at the top and say there what changed. If you keep using Korimal after a change, you accept the updated terms.</p>
       </Section>
       <Section title="Contact">
         <Contact lead="For questions about these terms, email:" />
@@ -325,8 +342,7 @@ function DeleteAccount() {
       setDeleting(false);
       return;
     }
-    try { localStorage.removeItem(`malchingu.connectorKey.${userID}`); } catch { /* nothing to clear */ }
-    keepNote(userID, null);
+    forgetAccount(userID);
     await supabase.auth.signOut({ scope: "local" });
     setDeleting(false);
     setDeleted(true);
@@ -374,10 +390,10 @@ function DeleteAccount() {
       <Section title="What's Deleted">
         <ul>
           <li>Your account and its Apple or Google sign-in, your name, username and profile picture.</li>
-          <li>Your words, progress, stats, quiz answers, study guides and their tasks, notes and saved translations.</li>
+          <li>Your words, progress, stats, quiz and Practice answers, study guides and their tasks, notes and saved translations.</li>
           <li>Your connector link, friends, friend requests, blocks and challenges, and the reports you made or that were made about you.</li>
         </ul>
-        <p>They are removed from our servers straight away. Nothing linked to your account is kept.</p>
+        <p>They are removed from our servers straight away. Nothing linked to your account is kept. Feedback you've sent stays, without your name or account.</p>
       </Section>
     </>
   );
@@ -398,7 +414,10 @@ export function Legal({ kind }: { kind: LegalKind }) {
       </header>
       <main className="glass card legal-card">
         <h1>{HEADING[kind]}</h1>
-        <p className="legal-updated">Last Updated: {UPDATED}</p>
+        <div className="legal-updated">
+          <p>Last Updated: {UPDATED}</p>
+          {CHANGED[kind] && <p>What Changed: {CHANGED[kind]}</p>}
+        </div>
         <div className="legal-body">{kind === "privacy" ? <Privacy /> : kind === "terms" ? <Terms /> : <DeleteAccount />}</div>
       </main>
       <footer className="legal-footer">
