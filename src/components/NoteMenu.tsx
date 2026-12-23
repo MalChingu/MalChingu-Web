@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import type { NoteSection } from "../core/models";
+import type { NoteSection, UserNoteRow } from "../core/models";
 import { useStore } from "../lib/store";
 import { pageZoom } from "../lib/zoom";
 import { Icon } from "./Icon";
@@ -109,13 +109,14 @@ export function NoteMenuProvider({ onAddNote, children }: { onAddNote: (section:
 /** The new-note shortcut as this keyboard shows it. */
 const NEW_NOTE_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌥N" : "Alt+N";
 
-/** The round button at the bottom right: on Guides it opens your notes ("notes"); on My Notes, which already lists
- *  them, it starts a new one ("add"). */
-export function NoteFab({ onClick, kind = "notes" }: { onClick: () => void; kind?: "notes" | "add" }) {
-  const label = kind === "notes" ? "Open Notes" : "Add Note";
+/** The round button at the bottom right of a guide: it opens your notes and closes them again. While a note with unsaved
+ *  text is tucked away (`waiting`) it has a red dot, shows on the Guides page and My Notes too, and opens that note. */
+export function NoteFab({ onClick, waiting = false }: { onClick: () => void; waiting?: boolean }) {
+  const label = waiting ? "Open Unsaved Note" : "Open Notes";
   return (
-    <button type="button" className="fab" aria-label={label} title={`${label} (${NEW_NOTE_KEYS} for a new note)`} onClick={onClick}>
-      <Icon name={kind === "notes" ? "notes" : "pencil"} size={24} strokeWidth={2.2} />
+    <button type="button" className="fab" aria-label={label} title={waiting ? label : `${label} (${NEW_NOTE_KEYS} for a new note)`} onClick={onClick}>
+      <Icon name="notes" size={24} strokeWidth={2.2} />
+      {waiting && <span className="fab-dot" />}
     </button>
   );
 }
@@ -125,19 +126,36 @@ export function NoteFab({ onClick, kind = "notes" }: { onClick: () => void; kind
 const formatWhen = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 /** What a note being written says, keeping its guide, day and section only where they apply. */
-const tidy = (draft: NoteDraft): NoteDraft => ({
+export const tidyNote = (draft: NoteDraft): NoteDraft => ({
   ...draft, body: draft.body.trim(),
   day_number: draft.guide_id ? draft.day_number : null,
   section: draft.guide_id && draft.day_number ? draft.section : null,
 });
 
+/** Whether a note being written has something to save: a new one once it says something, an edited one once something in
+ *  it has changed. Such a note is kept when the panel closes (see lib/keptNote). */
+export function unsavedNote(draft: NoteDraft, notes: UserNoteRow[]): boolean {
+  const note = tidyNote(draft);
+  if (!note.body) return false;
+  const saved = draft.id ? notes.find((n) => n.id === draft.id) : undefined;
+  return !saved || note.body !== saved.body || note.guide_id !== saved.guide_id || note.day_number !== saved.day_number
+    || note.section !== saved.section;
+}
+
 /** The Notes panel from the Notes button: your notes and saved translations (this guide's inside a guide, otherwise
  *  all of them), newest first, on two tabs (swipe between them on a phone), with + in the header for a new note. A note opens in the same panel, with ← back to the list; ✓ or Ctrl/⌘ + Enter saves it.
- *  On a desktop it floats above the button so the guide stays readable and scrollable; on a phone it's a sheet.
+ *  On a desktop it floats above the button so the guide stays readable and scrollable, and a note's top edge drags to
+ *  make it taller; on a phone it's a sheet. Closing it any way tucks a note with unsaved text away.
  *  `draft` is the note being written (null for the list). */
-export function NotesPanel({ guideID, dayNumber, draft, setDraft, onClose, openAll, single, startTab = "notes" }: {
+export function NotesPanel({ guideID, dayNumber, draft, onWrite, onOpenNote, onBack, onSave, onClose, openAll, single, startTab = "notes" }: {
   guideID: string | null; dayNumber: number | null; draft: NoteDraft | null;
-  setDraft: (draft: NoteDraft | null) => void; onClose: () => void; openAll?: () => void;
+  /** The note being written changed. */
+  onWrite: (draft: NoteDraft) => void;
+  /** + or a note in the list: opens it. */
+  onOpenNote: (draft: NoteDraft) => void;
+  /** ← (or Discard, in the modal): leaves the note without saving it, after asking if it has unsaved text. */
+  onBack: () => void;
+  onSave: (draft: NoteDraft) => void; onClose: () => void; openAll?: () => void;
   /** The tab to open on: Translations from Translate's Saved Translations. */
   startTab?: "notes" | "translations";
   /** Opened from My Notes for one note: a modal with no ← (My Notes already lists them), closed by a click outside
@@ -156,31 +174,24 @@ export function NotesPanel({ guideID, dayNumber, draft, setDraft, onClose, openA
   /** The note or translation waiting for Delete to be confirmed. */
   const [deleting, setDeleting] = useState<{ kind: "note" | "translation"; id: string } | null>(null);
   const swipe = useSwipe(() => setTab("notes"), () => setTab("translations"));
-  // An edited note can be saved once something in it has changed; a new one once it says something.
-  const saved = draft?.id ? store.data.notes.find((n) => n.id === draft.id) : undefined;
-  const changed = !!draft && (!saved || (() => {
-    const t = tidy(draft);
-    return t.body !== saved.body || t.guide_id !== saved.guide_id || t.day_number !== saved.day_number || t.section !== saved.section;
-  })());
-  const canSave = !!draft && draft.body.trim().length > 0 && changed;
-  const save = async () => {
-    if (!draft || !canSave) return;
-    if (single) onClose(); else setDraft(null);   // back to the list, where it shows up
-    await store.saveNote(tidy(draft));
-  };
 
   if (draft) {
+    const canSave = unsavedNote(draft, store.data.notes);
+    const save = () => { if (canSave) onSave(draft); };
     return (
-      <Frame title={draft.id ? "Edit Note" : "New Note"} onClose={onClose} onOutside={changed ? undefined : onClose}
-        leading={single ? undefined : <RoundButton icon="chevronLeft" tint="glass" label="Back to Notes" onClick={() => setDraft(null)} size={36} />}
+      <Frame title={draft.id ? "Edit Note" : "New Note"} onClose={onClose} onOutside={onClose} stretch=".note-rich"
+        leading={single ? undefined : <RoundButton icon="chevronLeft" tint="glass" label="Back to Notes" onClick={onBack} size={36} />}
         trailing={<RoundButton icon="check" tint="green" label="Save Note" onClick={save} disabled={!canSave} size={36} />}>
-        <NoteFields draft={draft} onChange={setDraft} onSave={save} />
+        <NoteFields draft={draft} onChange={onWrite} onSave={save} />
+        {single && canSave && (
+          <button type="button" className="link small center bad" onClick={onBack}>{draft.id ? "Discard Changes" : "Discard Note"}</button>
+        )}
       </Frame>
     );
   }
   // On My Notes the page itself is the list: the modal is only ever one note, never a second list.
   if (single) return null;
-  const addNote = () => setDraft({ body: "", guide_id: guideID, day_number: guideID ? dayNumber : null, section: null });
+  const addNote = () => onOpenNote({ body: "", guide_id: guideID, day_number: guideID ? dayNumber : null, section: null });
   const tag = (guide: string | null, day: number | null, section: NoteSection | null, created: string) =>
     [noteTags(guideID ? null : guide ? titles.get(guide) ?? "Deleted guide" : null, day, section), formatWhen(created)].filter(Boolean).join(" · ");
   return (
@@ -197,7 +208,7 @@ export function NotesPanel({ guideID, dayNumber, draft, setDraft, onClose, openA
             {notes.map((n) => (
               <div key={n.id} className="glass card note-item note-row">
                 <button type="button" className="note-open" aria-label={`Edit note: ${n.body.slice(0, 60)}`}
-                  onClick={() => setDraft({ id: n.id, body: n.body, guide_id: n.guide_id, day_number: n.day_number, section: n.section })}>
+                  onClick={() => onOpenNote({ id: n.id, body: n.body, guide_id: n.guide_id, day_number: n.day_number, section: n.section })}>
                   <span className="note-body note-clamp"><NotePreview text={n.body} /></span>
                   <span className="small muted">{tag(n.guide_id, n.day_number, n.section, n.created_at)}</span>
                 </button>

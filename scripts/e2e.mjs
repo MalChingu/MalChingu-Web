@@ -1806,8 +1806,17 @@ try {
     await page.mouse.click(40, 840);
     await editor.waitFor({ state: "detached" });
     check(db.user_notes[0].body === "Ask about 에서", "a click outside closes it without saving");
+    check(await page.getByRole("button", { name: "Open Unsaved Note" }).isVisible(), "the Notes button shows while a note is unsaved");
     await page.getByRole("button", { name: "Edit Note" }).click();
     await editor.waitFor();
+    check((await editor.getByRole("textbox", { name: "Note" }).innerText()).trim() === "Ask about 에서 and 에", "Edit opens it again with what was typed");
+    await editor.getByRole("button", { name: "Discard Changes" }).click();
+    await page.getByRole("alertdialog", { name: "Discard Unsaved Note?" }).getByRole("button", { name: "Discard", exact: true }).click();
+    await editor.waitFor({ state: "detached" });
+    check(await page.getByRole("button", { name: "Open Unsaved Note" }).count() === 0, "Discard Changes asks, then drops them and the Notes button goes");
+    await page.getByRole("button", { name: "Edit Note" }).click();
+    await editor.waitFor();
+    check((await editor.getByRole("textbox", { name: "Note" }).innerText()).trim() === "Ask about 에서", "Edit then starts from the saved note");
     await page.keyboard.press("Escape");
     await editor.waitFor({ state: "detached" });
     check(true, "Esc closes it too");
@@ -2935,7 +2944,8 @@ try {
   // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass with +) sits at
   // the bottom left. The floating buttons are a little bigger than the page's back button (48px against 40px, zoomed) and sit in the middle of the space
   // between the content and the window's edge. Notes and Translate open and close their panels, a click elsewhere
-  // closes them (not a note with unsaved text), and Saved Translations opens the Notes panel on Translations.
+  // closes them (a note with unsaved text is kept, and the Notes button opens it again), and Saved Translations opens the
+  // Notes panel on Translations.
   {
     const context = await browser.newContext({ viewport: { width: 1512, height: 982 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
@@ -2991,10 +3001,28 @@ try {
     await newNote.waitFor();
     await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Note", null, { timeout: 5000 });
     await page.keyboard.type("Half a thought");
+    // The top edge follows the pointer at any Text Size (in a taller window: in this one the note already fills it).
+    await page.setViewportSize({ width: 1512, height: 1400 });
+    const edge = await newNote.getByRole("separator", { name: "Height" }).boundingBox();
+    const tallAt = (await newNote.boundingBox()).height;
+    await page.mouse.move(edge.x + edge.width / 2, edge.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(edge.x + edge.width / 2, edge.y - 56, { steps: 4 });
+    await page.mouse.up();
+    const grown = (await newNote.boundingBox()).height - tallAt;
+    check(Math.abs(grown - 60) <= 2, `at 150%: dragging a note's top edge up 60px makes it 60px taller (${Math.round(grown)})`);
+    await page.evaluate(() => localStorage.removeItem("korimal.noteHeight"));
+    await page.setViewportSize({ width: 1512, height: 982 });
     await heading.click();
-    check(!(await gone(newNote)), "a click on the page leaves a new note with unsaved text open");
+    check(await gone(newNote), "a click on the page closes a new note with unsaved text");
+    await page.getByRole("button", { name: "Open Unsaved Note" }).click();
+    await newNote.waitFor({ timeout: 5000 });
+    check((await newNote.getByRole("textbox", { name: "Note" }).innerText()).trim() === "Half a thought", "and the Notes button opens it again, text and all");
+    await newNote.getByRole("button", { name: "Back to Notes" }).click();
+    await page.getByRole("alertdialog", { name: "Discard Unsaved Note?" }).getByRole("button", { name: "Discard", exact: true }).click();
+    await notes.waitFor({ timeout: 5000 });
     await notesFab.click();
-    check(await gone(newNote), "the Notes button still closes it");
+    check(await gone(notes), "← asks, then goes back to the list, and the Notes button closes it");
     await translateFab.click();
     await translate.waitFor();
     await translateFab.click();
@@ -3023,6 +3051,226 @@ try {
       && (await page.locator(".tab.text-size").innerText()).includes("100%"),
       "back at 100%: the sidebar returns with Text Size at 100%, and the button goes");
     await context.close();
+  }
+
+  // A guide's Overview folds: open on the guide's first day, closed after it, with the progress and the flashcards button
+  // always there. Closing a section leaves no empty page below, however many Practice answers and days there are.
+  {
+    const guide = db.study_guides[0];
+    const day = db.guide_sessions[0];
+    const [guideBefore, sessionsBefore] = [{ ...guide }, db.guide_sessions];
+    const shift = (days) => { const d = new Date(`${today}T12:00:00`); d.setDate(d.getDate() + days); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+    day.practice = [{ title: "Choose", items: Array.from({ length: 12 }, (_, i) => ({ prompt: `집__ 가요. (${i + 1})`, mode: "choice", options: ["에", "에서"], answer: "에" })) }];
+    db.practice_attempts = day.practice[0].items.map((_, i) => ({ user_id: USER, session_id: day.id, item_key: `1.${i + 1}`,
+      answer: i % 2 ? "에서" : "에", correct: i % 2 === 0, tries: 1, updated_at: stamp }));
+    const context = await browser.newContext({ viewport: { width: 1512, height: 827 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    const open = async () => {
+      await page.goto("http://localhost:4173/#guides");
+      await page.reload();
+      await page.getByRole("button", { name: /Travel Basics/ }).click();
+      await page.locator(".day-card").first().waitFor({ timeout: 10000 });
+    };
+    const overview = page.getByRole("button", { name: "Overview", exact: true });
+    const height = () => page.locator(".points").evaluate((ul) => Math.round(ul.closest(".collapsible").getBoundingClientRect().height));
+    for (const [name, start, expanded] of [["before it starts", shift(3), true], ["on its first day", today, true], ["on Day 2", shift(-1), false]]) {
+      guide.start_date = start;
+      await open();
+      check(await overview.getAttribute("aria-expanded") === String(expanded) && (await height() > 40) === expanded,
+        `a guide's Overview is ${expanded ? "open" : "closed"} ${name}`);
+      check(await page.locator(".guide-main progress").first().isVisible() && await page.getByText(/^\d+ of \d+ tasks · \d+ words?$/).isVisible()
+        && await page.getByRole("button", { name: "All Vocabulary Flashcards" }).isVisible(), `the progress and the flashcards button show ${name}`);
+    }
+    await overview.click();
+    await page.waitForFunction(() => document.querySelector(".points").closest(".collapsible").getBoundingClientRect().height > 40);
+    check(await overview.getAttribute("aria-expanded") === "true", "a click opens it");
+    /** How far the page scrolls past its content, in pixels. */
+    const past = () => page.evaluate(() => Math.round(document.documentElement.scrollHeight
+      - Math.max(window.innerHeight, document.querySelector(".app").getBoundingClientRect().bottom + window.scrollY)));
+    guide.start_date = today;
+    for (const days of [2, 28]) {
+      guide.total_days = days;
+      db.guide_sessions = [...sessionsBefore, ...Array.from({ length: days - 2 }, (_, i) => ({ ...sessionsBefore[1],
+        id: `66666666-6666-4666-8666-${String(700000000000 + i)}`, day_number: i + 3, title: `Day ${i + 3}` }))];
+      await open();
+      const closed = await past();
+      const practice = page.getByRole("button", { name: /^Practice · 12/ });
+      await practice.click();
+      await page.waitForTimeout(400);
+      const opened = await past();
+      await practice.click();
+      await page.waitForTimeout(400);
+      check(closed <= 1 && opened <= 1 && await past() <= 1,
+        `a ${days}-day guide with 12 saved answers has no empty page below it (closed ${closed}, open ${opened}, closed again ${await past()})`);
+    }
+    await context.close();
+    Object.assign(guide, guideBefore);
+    db.guide_sessions = sessionsBefore;
+    delete day.practice;
+    db.practice_attempts = [];
+  }
+
+  // A note with unsaved text is never lost: closing it any way tucks it away, a red dot on the Notes button says one is
+  // waiting, and the button opens it again, also from another page or after a reload. Its top edge drags to make it taller.
+  {
+    const notesBefore = db.user_notes;
+    db.user_notes = [{ id: "99999999-9999-4999-8999-999999999992", user_id: USER, guide_id: GUIDE, day_number: 1, section: "notes",
+      body: "An older note", created_at: stamp, updated_at: stamp }];
+    const context = await browser.newContext({ viewport: { width: 1512, height: 827 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    const guideCard = page.getByRole("button", { name: /Travel Basics/ });
+    const fab = page.getByRole("button", { name: "Open Notes" });
+    const waiting = page.getByRole("button", { name: "Open Unsaved Note" });
+    const list = page.getByRole("dialog", { name: "Notes" });
+    const note = page.getByRole("dialog", { name: "New Note" });
+    const edited = page.getByRole("dialog", { name: "Edit Note" });
+    const ask = page.getByRole("alertdialog", { name: "Discard Unsaved Note?" });
+    const heading = page.getByRole("heading", { name: "Greetings", exact: true });
+    const text = async (dialog) => (await dialog.getByRole("textbox", { name: "Note" }).innerText()).trim();
+    const gone = (locator) => locator.waitFor({ state: "detached", timeout: 3000 }).then(() => true, () => false);
+    const typing = () => page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Note", null, { timeout: 5000 });
+    await page.goto("http://localhost:4173/#guides");
+    await guideCard.click();
+    await fab.click();
+    await list.getByRole("button", { name: "Add Note" }).click();
+    await typing();
+    check(await page.locator(".note-tool").first().evaluate((b) => getComputedStyle(b).borderTopWidth) === "0px", "the note's toolbar buttons have no raised border");
+    await heading.click();
+    check(await gone(note) && await fab.isVisible(), "an empty note just closes");
+    await fab.click();
+    await list.getByRole("button", { name: "Add Note" }).click();
+    await typing();
+    await page.keyboard.type("Ask the tutor about 에서");
+
+    // Taller, by its top edge or the text box's own corner.
+    const box = () => note.locator(".note-rich").evaluate((b) => Math.round(b.getBoundingClientRect().height));
+    const grip = note.getByRole("separator", { name: "Height" });
+    const drag = async (by) => {
+      const at = await grip.boundingBox();
+      await page.mouse.move(at.x + at.width / 2, at.y + 4);
+      await page.mouse.down();
+      await page.mouse.move(at.x + at.width / 2, at.y + 4 - by, { steps: 5 });
+      await page.mouse.up();
+      return box();
+    };
+    const [boxBefore, bottom] = [await box(), (await note.boundingBox()).y + (await note.boundingBox()).height];
+    const boxAfter = await drag(150);
+    const panel = await note.boundingBox();
+    check(boxAfter - boxBefore === 150 && Math.abs(panel.y + panel.height - bottom) <= 1,
+      `dragging a note's top edge up 150px gives its text box 150px more, and the panel's bottom stays (${boxBefore} → ${boxAfter})`);
+    await page.screenshot({ path: "screenshots/note-stretched.png" });
+    const tallest = await drag(2000);
+    check(Math.abs((await note.boundingBox()).y - 16) <= 1, `it stops 16px from the window's top (${tallest}px of text box, panel at ${Math.round((await note.boundingBox()).y)})`);
+    const corner = await note.locator(".note-rich").boundingBox();
+    await page.mouse.move(corner.x + corner.width - 5, corner.y + corner.height - 5);
+    await page.mouse.down();
+    await page.mouse.move(corner.x + corner.width - 5, corner.y + corner.height + 180, { steps: 5 });
+    await page.mouse.up();
+    check(await box() > 827 / 2 + 50, `its corner takes the text box past half the window (${await box()}px of 827)`);
+    await page.screenshot({ path: "screenshots/note-corner.png" });
+    const smallest = await drag(-2000);
+    check(smallest === 120, `and goes back to its smallest (${smallest}px)`);
+    await grip.press("ArrowUp");
+    check(await box() === 160, `↑ on the edge adds 40px (${await box()})`);
+
+    await heading.click();
+    check(await gone(note), "a click on the page closes a note with unsaved text");
+    check(await waiting.locator(".fab-dot").isVisible(), "the Notes button gets a red dot");
+    await page.screenshot({ path: "screenshots/note-waiting.png" });
+    await waiting.click();
+    await note.waitFor({ timeout: 5000 });
+    check(await text(note) === "Ask the tutor about 에서" && await box() === 160, "and opens the note again, as tall as it was");
+    await page.keyboard.press("Escape");
+    check(await gone(note) && await waiting.isVisible(), "Esc tucks it away too");
+    await page.getByRole("button", { name: "Back to Study Guides" }).first().click();
+    await guideCard.waitFor();
+    check(await waiting.isVisible(), "the button shows on the Guides page while a note waits");
+    await page.getByRole("button", { name: "Stats" }).first().click();
+    await page.getByRole("button", { name: "Guides" }).first().click();
+    await page.reload();
+    await guideCard.click();
+    await waiting.click();
+    await note.waitFor({ timeout: 5000 });
+    check(await text(note) === "Ask the tutor about 에서" && await note.locator("select").nth(1).inputValue() === "1",
+      "after another page and a reload it's still there, with its day");
+    await note.getByRole("button", { name: "Back to Notes" }).click();
+    await ask.getByRole("button", { name: "Keep Editing" }).click();
+    check(await gone(ask) && await text(note) === "Ask the tutor about 에서", "← asks first, and Keep Editing stays in the note");
+
+    // Couldn't be saved: the text stays, instead of going with the failed save.
+    const refuse = (route) => (route.request().method() === "POST" ? route.fulfill({ status: 500, contentType: "application/json", body: '{"message":"down"}' }) : route.fallback());
+    await context.route("**/rest/v1/user_notes*", refuse);
+    await note.getByRole("button", { name: "Save Note" }).click();
+    await page.getByText("Couldn't save the note. Please try again.").waitFor({ timeout: 10000 });
+    check(db.user_notes.length === 1 && await list.locator(".note-row").count() === 1 && await waiting.isVisible(),
+      "a note that couldn't be saved stays unsaved, not lost, and isn't in the list");
+    await context.unroute("**/rest/v1/user_notes*", refuse);
+    await waiting.click();
+    await note.waitFor({ timeout: 5000 });
+    await note.getByRole("button", { name: "Save Note" }).click();
+    await list.getByText("Ask the tutor about 에서").waitFor({ timeout: 5000 });
+    check(db.user_notes.length === 2 && await page.locator(".fab-dot").count() === 0, "saved, it's in the list and the dot goes");
+
+    // Another note while one waits: asks, and either answer opens a note.
+    await list.getByRole("button", { name: /Edit note: An older note/ }).click();
+    await edited.waitFor();
+    await typing();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type(", changed");
+    await heading.click();
+    await gone(edited);
+    await page.keyboard.press("Alt+KeyN");
+    await ask.getByRole("button", { name: "Keep Editing" }).click();
+    await edited.waitFor({ timeout: 5000 });
+    check(await text(edited) === "An older note, changed", "a new note while one waits asks first, and Keep Editing opens the one that waits");
+    await heading.click();
+    await gone(edited);
+    await page.keyboard.press("Alt+KeyN");
+    await ask.getByRole("button", { name: "Discard", exact: true }).click();
+    await note.waitFor({ timeout: 5000 });
+    check(await text(note) === "" && db.user_notes.some((n) => n.body === "An older note"), "Discard opens the new one, and the saved note is as it was");
+    await typing();
+    await page.keyboard.type("Gone at sign-out");
+    await heading.click();
+    await gone(note);
+    await page.getByRole("button", { name: /Profile/ }).first().click();
+    await page.getByRole("button", { name: "Sign Out" }).click();
+    const leaving = page.getByRole("alertdialog", { name: "Sign Out?" });
+    check((await leaving.innerText()).includes("The note you haven't saved is deleted."), "Sign Out says an unsaved note goes");
+    await leaving.getByRole("button", { name: "Sign Out" }).click();
+    await page.getByRole("button", { name: "Sign in with Apple" }).waitFor({ timeout: 10000 });
+    check(await page.evaluate(() => Object.keys(localStorage).every((k) => !k.startsWith("korimal.keptNote"))), "and it does");
+    await context.close();
+    db.user_notes = notesBefore;
+  }
+
+  // A flashcard answer on a shaky connection: when the word's saved progress can't be read, nothing is saved over it.
+  {
+    const day = db.guide_sessions[0];
+    const [vocabulary, progressBefore, daysBefore] = [day.vocabulary, db.word_progress, db.study_days];
+    day.vocabulary = ["바다"];
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    const saves = [];
+    page.on("request", (r) => { if (r.method() === "POST" && /rest\/v1\/(word_progress|study_days)/.test(r.url())) saves.push(r.url()); });
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("button", { name: /Travel Basics/ }).click();
+    await page.getByRole("button", { name: "Meaning", exact: true }).click();
+    await page.locator(".flashcard-input").waitFor({ timeout: 10000 });
+    await context.route(/rest\/v1\/word_progress\?.*word_id=eq/, (route) => route.fulfill({ status: 400, contentType: "application/json", body: '{"message":"no answer"}' }));
+    await page.locator(".flashcard-input").fill("sea");
+    await page.keyboard.press("Enter");
+    await page.getByText("Couldn't save your answer. Please try again.").waitFor({ timeout: 10000 });
+    check(saves.length === 0, `an answer whose saved progress can't be read is reported, and nothing is saved over it (${saves.length} saves)`);
+    await context.close();
+    day.vocabulary = vocabulary;
+    [db.word_progress, db.study_days] = [progressBefore, daysBefore];
   }
 
   // The word pop-up on a whole example sentence shows the English its line already gives ("From the notes"), with no

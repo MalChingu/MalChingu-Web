@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode, type TouchEvent as ReactTouchEvent, useLayoutEffect } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { posLabel, type DisplayMode, type Example, type PartOfSpeech, type Word } from "../core/models";
 import type { HintWord } from "../core/hints";
@@ -188,8 +188,9 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
  *  it covers the window even when opened from inside a card (a glass card's blur would otherwise hold it). */
 export function Sheet({ title, onClose, children, trailing, leading }: {
   title: string; onClose: () => void; children: ReactNode; trailing?: ReactNode; leading?: ReactNode;
-  /** Unused: a sheet's own backdrop closes it (here so a sheet and a FloatingPanel take the same props). */
-  onOutside?: () => void;
+  /** Unused: a sheet's own backdrop closes it, and it's as tall as it needs to be (here so a sheet and a FloatingPanel
+   *  take the same props). */
+  onOutside?: () => void; stretch?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -260,8 +261,11 @@ export const useWide = (): boolean => useMediaQuery("(min-width: 900px)");
 
 /** A small window floating above the bottom-right button, with the same header as a sheet. It doesn't block the
  *  page: you can still scroll, click and select behind it. Escape closes it while you're in it. */
-export function FloatingPanel({ title, onClose, children, trailing, leading, onOutside }: {
+export function FloatingPanel({ title, onClose, children, trailing, leading, onOutside, stretch }: {
   title: string; onClose: () => void; children: ReactNode; trailing?: ReactNode; leading?: ReactNode;
+  /** The box inside (a selector) that gets taller when the panel's top edge is dragged up, or moved with ↑ and ↓, until the
+   *  panel reaches the window's top. */
+  stretch?: string;
   /** A click anywhere else on the page: not in this panel, a floating button (which opens or closes it itself), a
    *  dialog or sheet above it, the word pop-up or the right-click menu. */
   onOutside?: () => void;
@@ -278,13 +282,62 @@ export function FloatingPanel({ title, onClose, children, trailing, leading, onO
     document.addEventListener("pointerdown", down);
     return () => document.removeEventListener("pointerdown", down);
   }, []);
+  const panel = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(0);
+  /** The box and its height: now, the least, and the most that keeps the whole panel in the window. */
+  const boxSizes = () => {
+    const outer = panel.current!, box = outer.querySelector<HTMLElement>(stretch!)!;
+    const px = (value: string) => parseFloat(value) || 0;
+    const now = px(getComputedStyle(box).height);
+    // Everything else in the panel, with what's scrolled out of sight.
+    const rest = px(getComputedStyle(outer).height) + outer.scrollHeight - outer.clientHeight - now;
+    box.style.minHeight = "";   // the height it had last time (see NoteEditor)
+    const least = px(getComputedStyle(box).minHeight), most = px(getComputedStyle(outer).maxHeight) - rest;
+    return { box, now: Math.min(now, most), least, most };
+  };
+  const stretchTo = (wanted: number, { box, least, most }: ReturnType<typeof boxSizes>) => {
+    const next = Math.round(Math.min(most, Math.max(least, wanted)));
+    box.style.height = `${next}px`;
+    setHeight(next);
+  };
+  const drag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();   // no text selected on the way
+    const grip = e.currentTarget, from = e.clientY;
+    let start: ReturnType<typeof boxSizes> | null = null;
+    grip.setPointerCapture(e.pointerId);
+    const move = (m: PointerEvent) => {
+      if (!start && Math.abs(m.clientY - from) < 3) return;   // only a click
+      start ??= boxSizes();
+      // The pointer moves in screen pixels, the box's height is in page pixels.
+      stretchTo(start.now + (from - m.clientY) / pageZoom(), start);
+    };
+    const end = () => {
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", end);
+      grip.removeEventListener("pointercancel", end);
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
+  };
   return (
-    <div className="floating-panel glass" role="dialog" aria-label={title}
+    <div ref={panel} className="floating-panel glass" role="dialog" aria-label={title}
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
       <div className="sheet-header">
         {leading ?? <RoundButton icon="x" tint="glass" label="Close" onClick={onClose} size={36} />}
         <h2>{title}</h2>
         <div className="sheet-trailing">{trailing}</div>
+        {stretch && (
+          <div className="panel-grip" role="separator" aria-orientation="horizontal" aria-label="Height" aria-valuenow={height}
+            aria-valuetext={height ? `${height} pixels` : "Fits the text"} tabIndex={0} title="Drag to make it taller" onPointerDown={drag}
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+              e.preventDefault();
+              const sizes = boxSizes();
+              stretchTo(sizes.now + (e.key === "ArrowUp" ? 40 : -40), sizes);
+            }} />
+        )}
       </div>
       <div className="sheet-body">{children}</div>
     </div>

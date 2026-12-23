@@ -313,7 +313,9 @@ button:disabled { cursor: default; opacity: 0.45; }
 .collapsible { display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: -10px;
   transition: grid-template-rows 0.25s ease, opacity 0.2s ease, margin-top 0.25s ease; }
 .collapsible.open { grid-template-rows: 1fr; opacity: 1; margin-top: 0; }
-.collapsible > div { overflow: hidden; min-height: 0; }
+/* (Positioned, so that it also cuts off what's placed absolutely inside, like the text read out only by a screen reader:
+   otherwise a closed section's would stretch the page.) */
+.collapsible > div { position: relative; overflow: hidden; min-height: 0; }
 @media (prefers-reduced-motion: reduce) { .chev, .collapsible { transition: none; } }
 .notes-panel { background: var(--accent-soft); border-radius: 16px; padding: 14px 16px; line-height: 1.6;
   display: flex; flex-direction: column; gap: 8px; user-select: text; }
@@ -958,12 +960,15 @@ button.achievement { cursor: pointer; }
 /* My Notes. */
 /* The floating buttons are a little bigger than a page's back and ⋯ buttons (48px against 40px), grown with the Text
    Size like them. */
-:root { --fab: calc(48px * var(--zoom, 1)); }
+:root { --fab: calc(48px * var(--zoom, 1)); --panel-bottom: calc((56px + var(--fab)) / var(--zoom, 1)); }
 .fab { position: fixed; z-index: 30; right: 20px; bottom: calc(100px + env(safe-area-inset-bottom)); width: var(--fab); height: var(--fab);
   border-radius: 50%; border: 0; display: grid; place-items: center; color: var(--on-fill); background: var(--accent-fill);
   box-shadow: 0 10px 28px rgba(60, 40, 180, 0.35); cursor: pointer; }
 .fab:hover { filter: brightness(1.08); }
 .fab svg { width: calc(22px * var(--zoom, 1)); height: calc(22px * var(--zoom, 1)); }
+/* A note with unsaved text is waiting (the same dot as a friend's). */
+.fab-dot { position: absolute; top: 0; right: 0; width: calc(13px * var(--zoom, 1)); height: calc(13px * var(--zoom, 1)); border-radius: 50%;
+  background: var(--red-fill); border: calc(2px * var(--zoom, 1)) solid var(--base); }
 /* Drawn at the window's own scale, so their size (--fab) and offsets are screen pixels. */
 .fab { zoom: calc(1 / var(--zoom, 1)); }
 /* Wide screens: the buttons line up under the page's ⋯ button, at the right edge of the centred content (the
@@ -977,15 +982,20 @@ button.achievement { cursor: pointer; }
 :root[data-beside] { --fab-right: calc((100vw - 1440px * var(--zoom, 1)) / 2 + 20px * var(--zoom, 1) - var(--fab)); }
 :root[data-beside] .fab { bottom: calc(32px * var(--zoom, 1)); }
 :root[data-beside] .fab-translate { bottom: calc(32px * var(--zoom, 1) + 16px + var(--fab)); }
-:root[data-beside] .floating-panel { bottom: calc((32px * var(--zoom, 1) + 16px + var(--fab)) / var(--zoom, 1)); }
-/* Desktop: a note floats just above the Note button, beside the guide, without blocking it. */
+:root[data-beside] { --panel-bottom: calc((32px * var(--zoom, 1) + 16px + var(--fab)) / var(--zoom, 1)); }
+/* Desktop: a note floats just above the Note button, beside the guide, without blocking it, and is at most as tall as
+   the window (16px from its top). */
 .floating-panel {
-  position: fixed; z-index: 35; right: calc(var(--fab-right) / var(--zoom, 1)); bottom: calc((56px + var(--fab)) / var(--zoom, 1)); width: min(400px, calc(100vw / var(--zoom, 1) - 80px));
-  max-height: calc(100dvh / var(--zoom, 1) - 150px); overflow-y: auto; border-radius: 24px;
+  position: fixed; z-index: 35; right: calc(var(--fab-right) / var(--zoom, 1)); bottom: var(--panel-bottom); width: min(400px, calc(100vw / var(--zoom, 1) - 80px));
+  max-height: calc((100dvh - 16px) / var(--zoom, 1) - var(--panel-bottom)); overflow-y: auto; border-radius: 24px;
   background: var(--wash), var(--base); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28); animation: rise 0.2s ease-out;
 }
 .floating-panel .sheet-header { border-radius: 24px 24px 0 0; }
 .floating-panel .note-input { min-height: 120px; }
+/* A floating note's top edge: drag it up and the text box takes the extra height. */
+.panel-grip { position: absolute; inset: 0 0 auto; height: 14px; border-radius: 24px 24px 0 0; outline: none; cursor: ns-resize; touch-action: none; }
+.panel-grip::before { content: ""; position: absolute; top: 5px; left: calc(50% - 18px); width: 36px; height: 4px; border-radius: 2px; background: var(--divider); }
+.panel-grip:hover::before, .panel-grip:focus-visible::before { background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .floating-panel { animation: none; } }
 .note-menu { position: fixed; z-index: 1000; min-width: 220px; padding: 6px; border-radius: 14px; display: flex; flex-direction: column;
   background: var(--popover); border: 1px solid var(--glass-border); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22); }
@@ -1000,7 +1010,7 @@ button.achievement { cursor: pointer; }
 .note-editor { display: flex; flex-direction: column; gap: 10px; }
 /* The note editor: a toolbar of icons, like a word processor's, over a box that shows the formatting itself. */
 .note-tools { display: flex; gap: 4px; flex-wrap: wrap; }
-.note-tool { width: 40px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--text); background: transparent; }
+.note-tool { width: 40px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; color: var(--text); background: transparent; }
 .note-tool:hover:not(:disabled) { background: var(--glass); }
 .note-tool.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .note-tool:disabled { opacity: 0.35; }
@@ -1010,7 +1020,12 @@ button.achievement { cursor: pointer; }
 .ne-b { font-weight: 700; }
 .ne-u { text-decoration: underline; text-underline-offset: 0.15em; }
 .note-u, .note-key.note-u[role="button"] { text-decoration: underline; text-underline-offset: 0.15em; }
-.note-rich { white-space: pre-wrap; overflow-wrap: anywhere; outline: none; cursor: text; line-height: 1.5; overflow-y: auto; max-height: 50vh; }
+.note-rich { flex: none; white-space: pre-wrap; overflow-wrap: anywhere; outline: none; cursor: text; line-height: 1.5; overflow-y: auto;
+  max-height: calc(50dvh / var(--zoom, 1)); }
+/* It grows with its text to half the window; dragged (the style then starts with its height), to as much of the window as
+   leaves room for the note's header and buttons. (flex: none above, or the height it's dragged to is ignored.) */
+:root { --note-most: calc(100dvh / var(--zoom, 1) - 300px); }
+.note-rich[style^="height"] { max-height: var(--note-most); }
 .note-rich[data-empty="true"]::before { content: attr(data-placeholder); color: var(--muted); position: absolute; pointer-events: none; }
 .ne-line { --indent: 1.5em; }
 .ne-line[data-style="title"] { font-weight: 700; font-size: 1.15em; margin: 2px 0; }
@@ -1268,8 +1283,8 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 @media (min-width: 900px) { .fab-translate { bottom: calc(56px + var(--fab)); } }
 @media (prefers-reduced-motion: reduce) { :root[data-compact] .tabs { transition: none; } }
 /* Both floating panels sit above both buttons when zoomed in on a laptop. */
-:root[data-compact] .floating-panel { right: calc(var(--fab-side) / var(--zoom, 1)); bottom: calc((72px + 2 * var(--fab)) / var(--zoom, 1));
-  max-height: calc((100dvh - 200px) / var(--zoom, 1)); }
+:root[data-compact] { --panel-bottom: calc((72px + 2 * var(--fab)) / var(--zoom, 1)); }
+:root[data-compact] .floating-panel { right: calc(var(--fab-side) / var(--zoom, 1)); }
 .translate-card.in-panel { padding: 16px; }
 /* A note in the Notes panel: tap it to edit, the bin deletes it (after asking). */
 .note-row { flex-direction: row !important; align-items: flex-start; gap: 8px; }

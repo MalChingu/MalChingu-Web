@@ -228,6 +228,10 @@ function inlineAt(text: string, at: number): Record<InlineStyle, boolean> {
  *  lines the cursor is on (Bold and Underline for the selected text). Enter carries a list on, Tab and Shift-Tab
  *  change an item's level, Backspace at the start of an item takes its bullet off, Ctrl/⌘ + B and U make text bold
  *  and underlined, and Ctrl/⌘ + Enter saves. */
+/** The text box's height as it was last dragged to, by its corner or a floating note's top edge, in page pixels:
+ *  remembered in this browser, like Text Size. */
+const HEIGHT_KEY = "korimal.noteHeight";
+
 export function NoteEditor({ value, onChange, onSave }: { value: string; onChange: (value: string) => void; onSave: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   /** The text as last drawn or sent up, so a new `value` from outside is drawn and our own isn't drawn again. */
@@ -242,6 +246,22 @@ export function NoteEditor({ value, onChange, onSave }: { value: string; onChang
     shown.current = value;
     draw(root, toLines(value));
   }, [value]);
+
+  // It opens at least as tall as it was last dragged to, and still grows with its text. A height it's dragged to now is
+  // exact.
+  useLayoutEffect(() => {
+    const root = box.current!;
+    let last = 0;
+    try { last = Number(localStorage.getItem(HEIGHT_KEY)) || 0; } catch { /* storage is blocked */ }
+    if (last) root.style.minHeight = `min(${last}px, var(--note-most))`;
+    const dragged = new MutationObserver(() => {
+      if (!root.style.height) return;
+      root.style.minHeight = "";
+      try { localStorage.setItem(HEIGHT_KEY, String(Math.round(parseFloat(getComputedStyle(root).height)))); } catch { /* storage is blocked */ }
+    });
+    dragged.observe(root, { attributes: true, attributeFilter: ["style"] });
+    return () => dragged.disconnect();
+  }, []);
 
   /** The text and selection as the page shows them now. */
   const now = (): [string, number, number] => {

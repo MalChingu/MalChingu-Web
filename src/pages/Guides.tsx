@@ -20,7 +20,8 @@ import { formatDay, guideDate, guideDayNumber } from "./guideDates";
 import { TaskList } from "./Today";
 import { KoreanText } from "../components/KoreanText";
 import { pageZoom } from "../lib/zoom";
-import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
+import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, tidyNote, unsavedNote, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
+import { keepNote, keptNote, useKeptNote } from "../lib/keptNote";
 import { useCompact } from "../lib/zoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
 import { Notebook } from "./Notebook";
@@ -55,21 +56,50 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   const open = guides.find((g) => g.id === openGuideID);
   const noteCount = store.data.notes.length + store.data.savedTranslations.length;
   const blank: NoteDraft = { body: "", guide_id: null, day_number: null, section: null };
-  /** The Notes button: opens the list, or closes the panel when it's open. */
+  // A note with unsaved text is kept as it's typed: closing the panel any way (a click outside, the Notes button, ✕ or
+  // Esc) only tucks it away, and the Notes button then opens it again, also from another page or after a reload.
+  const userID = store.session?.user.id;
+  const typed = useKeptNote(userID);
+  const kept = typed && unsavedNote(typed, store.data.notes) ? typed : null;
+  const waiting = !!kept && !notesPanel?.draft;
+  /** What Discard Unsaved Note? is asking about: the note to open instead, or null for ← (back to the list). */
+  const [asking, setAsking] = useState<{ next: NoteDraft | null; fromList?: boolean } | null>(null);
+  /** The Notes button: opens the note that's tucked away or else the list, or closes the panel when it's open. */
   const toggleNotes = (guideID: string | null, day: number | null) =>
-    setNotesPanel((p) => (p ? null : { guideID, day, draft: null }));
+    setNotesPanel((p) => (p && !waiting ? null : { ...(p ?? { guideID, day }), draft: kept }));
   /** Translate's Saved Translations: Translate closes and the Notes panel opens on Translations. */
   const openSavedTranslations = (guideID: string | null, day: number | null) => {
     setTranslatePanel(null);
     setNotesPanel((p) => ({ guideID, day, draft: null, tab: "translations", opened: (p?.opened ?? 0) + 1 }));
   };
-  /** A new note (Add Note Here, or + on My Notes) or one to edit. A new note already being written keeps its text and
-   *  takes the new place. */
-  const addNote = (draft: NoteDraft) => setNotesPanel((p) => ({
-    guideID: draft.guide_id, day: draft.day_number,
-    draft: p?.draft && !p.draft.id && p.draft.body.trim() && !draft.id
-      ? { ...p.draft, guide_id: draft.guide_id, day_number: draft.day_number, section: draft.section } : draft,
-  }));
+  /** Shows a note in the panel. The list behind it (← and +) is for the guide and day `asked` for, or stays as it is when
+   *  the note was opened from there. */
+  const showNote = (draft: NoteDraft, asked: NoteDraft, fromList = false) => setNotesPanel((p) =>
+    fromList && p ? { ...p, draft } : { guideID: asked.guide_id, day: asked.day_number, draft });
+  /** A new note (Add Note Here, Alt+N or +) or one to edit. A new note being written in the panel keeps its text and takes
+   *  the new place. Any other note with unsaved text is asked about before it makes way. */
+  const openNote = (draft: NoteDraft, fromList = false) => {
+    if (!kept) return showNote(draft, draft, fromList);
+    if (draft.id && draft.id === kept.id) return showNote(kept, draft, fromList);
+    if (notesPanel?.draft && !kept.id && !draft.id) {
+      const moved = { ...kept, guide_id: draft.guide_id, day_number: draft.day_number, section: draft.section };
+      keepNote(userID, moved);
+      return showNote(moved, moved);
+    }
+    setAsking({ next: draft, fromList });
+  };
+  const addNote = (draft: NoteDraft) => openNote(draft);
+  const writeNote = (draft: NoteDraft) => {
+    setNotesPanel((p) => p && { ...p, draft });
+    keepNote(userID, unsavedNote(draft, store.data.notes) ? draft : null);
+  };
+  /** ✓: back to the list, where it shows up (My Notes' modal closes). One that couldn't be saved is kept, not lost. */
+  const saveNote = async (draft: NoteDraft, single: boolean) => {
+    keepNote(userID, null);
+    setNotesPanel((p) => (single || !p ? null : { ...p, draft: null }));
+    if (!(await store.saveNote(tidyNote(draft))) && !keptNote(userID)) keepNote(userID, draft);
+  };
+  const leaveNote = (single: boolean) => setNotesPanel((p) => (single || !p ? null : { ...p, draft: null }));
   // Alt+N: a new note. Inside a guide, GuideDetail starts it on the day you're reading; elsewhere it starts blank.
   const handlesNewNote = !open || !!notebook;
   useEffect(() => {
@@ -83,10 +113,26 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
 
   /** My Notes, from anywhere: an open notes panel closes, since My Notes lists the same notes. */
   const goNotebook = (tab: "notes" | "translations") => { setNotesPanel(null); setNotebook(tab); };
-  const panel = (inNotebook: boolean) => notesPanel && (
-    <NotesPanel key={notesPanel.opened ?? 0} startTab={notesPanel.tab} guideID={notesPanel.guideID} dayNumber={notesPanel.day} draft={notesPanel.draft}
-      setDraft={(draft) => setNotesPanel((p) => p && { ...p, draft })} onClose={() => setNotesPanel(null)}
-      openAll={inNotebook ? undefined : () => goNotebook("notes")} single={inNotebook} />
+  const panel = (inNotebook: boolean) => (
+    <>
+      {notesPanel && (
+        <NotesPanel key={notesPanel.opened ?? 0} startTab={notesPanel.tab} guideID={notesPanel.guideID} dayNumber={notesPanel.day} draft={notesPanel.draft}
+          onWrite={writeNote} onOpenNote={(draft) => openNote(draft, true)} onSave={(draft) => void saveNote(draft, inNotebook)}
+          onBack={() => (kept ? setAsking({ next: null }) : leaveNote(inNotebook))} onClose={() => setNotesPanel(null)}
+          openAll={inNotebook ? undefined : () => goNotebook("notes")} single={inNotebook} />
+      )}
+      {/* On a page without the Notes button, it shows while a note is tucked away. */}
+      {waiting && (inNotebook || !open) && <NoteFab waiting onClick={() => toggleNotes(null, null)} />}
+      {asking && (
+        <ConfirmDialog title="Discard Unsaved Note?" message="What you wrote hasn't been saved." confirmLabel="Discard" cancelLabel="Keep Editing"
+          onConfirm={() => {
+            setAsking(null);
+            keepNote(userID, null);
+            if (asking.next) showNote(asking.next, asking.next, asking.fromList); else leaveNote(inNotebook);
+          }}
+          onCancel={() => { setAsking(null); if (asking.next && kept) showNote(kept, asking.next, asking.fromList); }} />
+      )}
+    </>
   );
 
   if (notebook) {
@@ -101,7 +147,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
     return (
       <>
         <GuideDetail guide={open} onBack={() => setOpenGuideID(null)} practice={practice} addNote={addNote}
-          openNotes={(day) => toggleNotes(open.id, day)} compact={compact}
+          openNotes={(day) => toggleNotes(open.id, day)} noteWaiting={waiting} compact={compact}
           openSaved={(day) => openSavedTranslations(open.id, day)}
           openTranslate={() => { setNotesPanel(null); setTranslatePanel((p) => (p ? null : {})); }}
           translatePanel={translatePanel} closeTranslate={() => setTranslatePanel(null)} />
@@ -177,9 +223,11 @@ function useFloatingTranslate(compact: boolean) {
   return useMediaQuery("(max-width: 1179px)") || compact;
 }
 
-function GuideDetail({ guide, onBack, practice, addNote, openNotes, openSaved, compact, openTranslate, translatePanel, closeTranslate }: {
+function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting, openSaved, compact, openTranslate, translatePanel, closeTranslate }: {
   guide: StudyGuideRow; onBack: () => void; practice: Practice;
   addNote: (draft: NoteDraft) => void; openNotes: (day: number | null) => void;
+  /** A note with unsaved text is tucked away: the Notes button has a dot and opens it. */
+  noteWaiting: boolean;
   /** Translate's Saved Translations: the Notes panel on Translations. */
   openSaved: (day: number | null) => void;
   /** Zoomed in on a laptop: no side column; Translate is a button above Notes that opens a floating panel (as it is on
@@ -230,7 +278,12 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openSaved, c
       <div className="guide-layout">
         <div className="guide-main">
           <Card>
-            {points.length > 0 && <ul className="points">{points.map((p, i) => <li key={i}>{p}</li>)}</ul>}
+            {/* Open until the guide's first day is over; after that the day itself comes first. */}
+            {points.length > 0 && (
+              <GuideSection icon="listBullet" title="Overview" rule={false} startOpen={dayString() <= guide.start_date}>
+                <ul className="points">{points.map((p, i) => <li key={i}>{p}</li>)}</ul>
+              </GuideSection>
+            )}
             <progress value={done} max={Math.max(tasks.length, 1)} />
             <div className="row overview-row">
               <span className="small muted grow">{done} of {tasks.length} tasks · {vocabulary.length} words</span>
@@ -304,7 +357,7 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, openSaved, c
         return phone ? <Sheet title="Translate" onClose={closeTranslate}>{card}</Sheet>
           : <FloatingPanel title="Translate" onClose={closeTranslate} onOutside={closeTranslate}>{card}</FloatingPanel>;
       })()}
-      <NoteFab onClick={() => openNotes(session?.day_number ?? null)} />
+      <NoteFab waiting={noteWaiting} onClick={() => openNotes(session?.day_number ?? null)} />
       {confirmingDelete && (
         <ConfirmDialog title="Delete This Guide?"
           message="Its days, tasks, notes, saved translations and the words it added are deleted on all your devices. Built-in words and words another guide uses stay."
