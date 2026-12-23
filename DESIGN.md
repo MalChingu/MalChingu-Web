@@ -668,13 +668,18 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
 The word of the day on the home screen. Tapping it opens the word, to guess it or to see it.
 
-- **Two round accent buttons, Listen and a microphone** (white icons), 6–8 pt apart. iPhone and iPad: 36 pt, at the
-  bottom right of the small and medium widgets, across from the part of speech. Android: 44–48 dp, centred under the
-  word, or at its right in a wide, short widget. Lock-screen widgets and Android's smallest sizes show only the word.
+- **The word:** the Korean, its romanization and, once the quiz is over, the meaning, each on its own line (two for a
+  long one). The romanization is the largest. The Korean and the meaning share a size, a sixth smaller: 24 and 20 pt on
+  the small iPhone widget. A long one makes them all smaller, so they stay in step. No part of speech, and no "·" at the
+  end of a line: only the medium iPhone widget puts the finished word and its romanization on one line, when they fit
+  ("산책하다 · sanchaekada").
+- **Two round accent buttons along the bottom** (white icons): Listen at the left edge, the microphone at the right.
+  iPhone and iPad: 36 pt, on the small and medium widgets. Android: 44–48 dp; a wide, short widget has no room under the
+  word, so both sit at its right, 8 dp apart. Lock-screen widgets and Android's smallest sizes have no buttons.
 - **Listen** says the word without opening the app. With no good Korean voice on the phone, it opens the app at the steps
   to get one.
 - **The microphone** opens the app at the word, already listening (section 7, Under a word).
-- **Android fits the lines to the room there is:** the word as large as it can be (a long phrase on two lines), then its
-  romanization and its meaning once the quiz is over. The caption, "Tap to guess" and an example only show where there's
+- **Android fits the lines to the room there is.** Where the Korean and the meaning would be under 12 sp, the word is as
+  large as fits instead, with smaller lines under it. The caption, "Tap to guess" and an example only show where there's
   room left. No line is ever cut off by a button.
 - **On a tinted or clear iPhone home screen** the circles are see-through, so the icons still show.
