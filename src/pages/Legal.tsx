@@ -29,8 +29,8 @@ const DELETE_PHRASE = "delete my account";
 const UPDATED = "Dec 23, 2026";
 /** What this version changed, under the date. It's the only notice of a change, so keep it in step with the text. */
 const CHANGED: Partial<Record<LegalKind, string>> = {
-  privacy: "Practice and spoken answers, how your connector link is kept, how reports are reviewed, and Offline Mode.",
-  terms: "What happens when Korimal Pro ends, Offline Mode, and mistakes in AI translations and answer checks.",
+  privacy: "Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs.",
+  terms: "What happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs.",
 };
 const CONTACT = "atinderpaulk@rezpoint.xyz";
 
@@ -55,8 +55,8 @@ function Privacy() {
     <>
       <p>
         Korimal (코리말, formerly Malchingu) is a Korean study app made by RezPoint Inc. ("we", "our") for the web, iPhone,
-        iPad and Android. This policy explains what Korimal stores about you, why, and the choices you have.
-        Korimal has no ads and does not sell or rent your information.
+        iPad and Android. The iPad app also runs on Macs with an Apple chip. This policy covers all of them: what Korimal
+        stores about you, why, and the choices you have. Korimal has no ads and does not sell or rent your information.
       </p>
       <Section title="Information We Collect">
         <p>When you use Korimal, we store:</p>
@@ -146,9 +146,9 @@ function Privacy() {
         <p>
           Your data is sent over encrypted connections and stored by Supabase in the United States, so if you live
           elsewhere it is stored and processed there. Each account can read and change only its
-          own data, apart from what it shares with friends as described above. The phone apps also keep a copy on your
-          device, which Offline Mode (Korimal Pro) and the home-screen widgets use. A note you haven't saved stays on the
-          device or in the browser where you wrote it, until you save it, discard it or sign out.
+          own data, apart from what it shares with friends as described above. The iPhone, iPad and Android apps also keep
+          a copy on the device or Mac they're on, which Offline Mode (Korimal Pro) and the widgets use. A note you haven't
+          saved stays on the device or in the browser where you wrote it, until you save it, discard it or sign out.
         </p>
       </Section>
       <Section title="Data Retention and Deletion">
@@ -195,7 +195,8 @@ function Terms() {
     <>
       <p>
         These terms are an agreement between you and RezPoint Inc. ("we", "our") for your use of Korimal, our Korean
-        study app for the web, iPhone, iPad and Android ("the app"). Please read them together with the{" "}
+        study app for the web, iPhone, iPad and Android ("the app"), including the iPad app on a Mac. Please read them
+        together with the{" "}
         <a href="/privacy">Korimal Privacy Policy</a>.
       </p>
       <Section title="Acceptance of These Terms">
