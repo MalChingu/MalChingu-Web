@@ -2,15 +2,20 @@
 // also gives the dictionary form and what an ending adds; then the browser's own translator (Chrome and Edge on a
 // computer, on-device) when Groq can't be used. Other browsers without it then show only what the app knows itself.
 
+import { currentLanguage } from "./language";
 import { supabase } from "./supabase";
 
+/** Korean, or the learner's own language: "en" stands for it, whichever it is, as in saved_translations. */
 type Language = "ko" | "en";
 type Availability = "unavailable" | "downloadable" | "downloading" | "available";
 interface BrowserTranslator { translate(text: string): Promise<string> }
+interface Pair { sourceLanguage: string; targetLanguage: string }
 interface TranslatorAPI {
-  availability(options: { sourceLanguage: Language; targetLanguage: Language }): Promise<Availability>;
-  create(options: { sourceLanguage: Language; targetLanguage: Language }): Promise<BrowserTranslator>;
+  availability(options: Pair): Promise<Availability>;
+  create(options: Pair): Promise<BrowserTranslator>;
 }
+const nameOf = (language: Language) => (language === "ko" ? "ko" : currentLanguage().translator);
+const pair = (from: Language, to: Language): Pair => ({ sourceLanguage: nameOf(from), targetLanguage: nameOf(to) });
 
 const api = (): TranslatorAPI | undefined => (globalThis as { Translator?: TranslatorAPI }).Translator;
 
@@ -19,7 +24,7 @@ export async function canTranslate(from: Language, to: Language): Promise<boolea
   const T = api();
   if (!T) return false;
   try {
-    return await within(5_000, T.availability({ sourceLanguage: from, targetLanguage: to })) !== "unavailable";
+    return await within(5_000, T.availability(pair(from, to))) !== "unavailable";
   } catch {
     return false;
   }
@@ -37,11 +42,12 @@ const translators = new Map<string, Promise<BrowserTranslator>>();
 export async function translate(text: string, from: Language, to: Language): Promise<string | null> {
   const T = api();
   if (!T) return null;
-  const key = `${from}>${to}`;
+  const languages = pair(from, to);
+  const key = `${languages.sourceLanguage}>${languages.targetLanguage}`;
   if (!translators.has(key)) {
     translators.set(key, (async () => {
-      if (await T.availability({ sourceLanguage: from, targetLanguage: to }) === "unavailable") throw new Error("unavailable");
-      return T.create({ sourceLanguage: from, targetLanguage: to });
+      if (await T.availability(languages) === "unavailable") throw new Error("unavailable");
+      return T.create(languages);
     })());
   }
   try {
@@ -53,8 +59,8 @@ export async function translate(text: string, from: Language, to: Language): Pro
   }
 }
 
-/** An AI translation: the translation, plus, when useful, the Korean (for English input, including romanized Korean
- *  like "haetgo"), the dictionary form with its meaning, and a one-line note on what a particle or ending adds. */
+/** An AI translation: the translation, plus, when useful, the Korean (for text in their own language, including romanized
+ *  Korean like "haetgo"), the dictionary form with its meaning, and a one-line note on what a particle or ending adds. */
 export type AITranslation = {
   translation: string;
   korean: string | null;
@@ -69,12 +75,13 @@ const asked = new Map<string, Promise<AITranslation | null>>();
  *  the browser's translator. `context` is the sentence a word is in, so it's translated as used there. Gives up after
  *  10 seconds; answers are kept for the session. */
 export function translateAI(text: string, from: Language, context = ""): Promise<AITranslation | null> {
-  const key = `${from}|${text}|${context}`;
+  const language = currentLanguage().code;
+  const key = `${language}|${from}|${text}|${context}`;
   const known = asked.get(key);
   if (known) return known;
   const answer = (async (): Promise<AITranslation | null> => {
     try {
-      const body: Record<string, string> = { text, from };
+      const body: Record<string, string> = { text, from, language };
       if (context && context !== text) body.context = context;
       const request = supabase.functions.invoke("translate", { body });
       const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 10_000));

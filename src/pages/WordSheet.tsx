@@ -6,6 +6,9 @@ import { romanize } from "../core/romanizer";
 import { QuizPanel, QuizResult } from "../components/QuizPanel";
 import { Card, ExampleView, KoreanHeadline, PosTag, SectionTitle, Sheet, SpeakButton } from "../components/ui";
 import { useStore } from "../lib/store";
+import { commas, msg, t } from "../core/text";
+
+const TENSE = { past: msg("Past"), present: msg("Present"), future: msg("Future") };
 
 /** A word's page: meaning, sentences and tenses. In quiz mode those stay hidden until the meaning is guessed. */
 export function WordSheet({ word, startInQuiz, onClose }: { word: Word; startInQuiz: boolean; onClose: () => void }) {
@@ -19,13 +22,13 @@ export function WordSheet({ word, startInQuiz, onClose }: { word: Word; startInQ
   };
 
   return (
-    <Sheet title={revealed ? "Usage and Tenses" : "What Does It Mean?"} onClose={onClose}>
+    <Sheet title={revealed ? t("Usage and Tenses") : t("What Does It Mean?")} onClose={onClose}>
       <Card padding={24}>
         <div className="center stack">
           <PosTag pos={word.pos} />
           <KoreanHeadline word={word} mode={revealed ? "both" : settings.display} />
           <SpeakButton text={word.hangul} size={24} />
-          {revealed && <div className="meaning-line">{displayMeanings(word.meanings).join(", ")}</div>}
+          {revealed && <div className="meaning-line">{commas(...displayMeanings(word.meanings))}</div>}
         </div>
       </Card>
 
@@ -46,7 +49,7 @@ export function WordSheet({ word, startInQuiz, onClose }: { word: Word; startInQ
           {startInQuiz && quiz.state !== "answering" && <Card padding={14}><QuizResult session={quiz} /></Card>}
           {word.examples.length > 0 && (
             <Card>
-              <SectionTitle>In a Sentence</SectionTitle>
+              <SectionTitle>{t("In a Sentence")}</SectionTitle>
               <div className="divided">
                 {word.examples.map((example, i) => <ExampleView key={i} example={example} />)}
               </div>
@@ -54,11 +57,11 @@ export function WordSheet({ word, startInQuiz, onClose }: { word: Word; startInQ
           )}
           {word.tenses && (
             <Card>
-              <SectionTitle>Tenses</SectionTitle>
+              <SectionTitle>{t("Tenses")}</SectionTitle>
               <div className="divided">
                 {(["past", "present", "future"] as const).map((tense) => (
                   <div key={tense} className="tense-row">
-                    <span className="muted tense-name">{tense[0].toUpperCase() + tense.slice(1)}</span>
+                    <span className="muted tense-name">{t(TENSE[tense])}</span>
                     <span className="tense-form">
                       <span className="example-korean" lang="ko">{word.tenses![tense]}</span>
                       <span className="muted">{romanize(word.tenses![tense])}</span>

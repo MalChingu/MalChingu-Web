@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { displayMeanings, isCorrectAnswer } from "../core/answerChecker";
+import { displayMeanings } from "../core/answerChecker";
 import { LEVELS, PARTS_OF_SPEECH, posPlural, type Level, type PartOfSpeech, type Word } from "../core/models";
 import { levelLabel } from "../core/progress";
 import { buildDeck } from "../core/progress";
-import { BUILT_IN } from "../core/wordBank";
+import { builtInWords } from "../core/wordBank";
 import { Icon } from "../components/Icon";
 import { Button, Card, ConfirmDialog, GlossedKorean, KoreanHeadline, Page, PosTag, RoundButton, Segmented, Sheet, SpeakButton, Stepper, Toggle, WordRow, useMediaQuery } from "../components/ui";
 import { hintHasEnglish, hintWords, type HintWord } from "../core/hints";
-import { formAnswerRight, formsFor, shownForForm, type CardForm } from "../core/englishForms";
+import type { CardForm } from "../core/englishForms";
+import { answerRight, askableForms, shownAnswers } from "../core/learner";
 import { flashcardHint, type FlashcardHint } from "../core/flashcardHint";
+import { isEnter } from "../lib/keys";
 import type { FlashcardSource } from "../lib/settings";
 import { speak } from "../lib/speech";
 import { useStore, type Duel } from "../lib/store";
@@ -20,6 +22,8 @@ import { formInSentence, pastFormRight } from "../core/koreanWords";
 import { romanize } from "../core/romanizer";
 import { KoreanText, MicButton, heardNothing } from "../components/KoreanText";
 import type { Example } from "../core/models";
+import { commas, msg, sentences, t, textLanguage } from "../core/text";
+import { Rich } from "../components/Rich";
 
 /** Meaning: what the dictionary form means, in English. Past form: the polite past (맛있다 → 맛있었어요). */
 export type PracticeMode = "meaning" | "past";
@@ -38,21 +42,31 @@ export function Flashcards() {
 }
 
 const SOURCES: { value: FlashcardSource; label: string }[] = [
-  { value: "builtIn", label: "Built-in" }, { value: "mine", label: "My Words" }, { value: "mix", label: "Mix" },
+  { value: "builtIn", label: msg("Built-in") }, { value: "mine", label: msg("My Words") }, { value: "mix", label: msg("Mix") },
 ];
-const FORM_LABEL: Record<CardForm, string> = { dictionary: "Dictionary", past: "Past", present: "Present" };
+/** What a card asks for, by the form it shows, and the same for screen readers. */
+const FORM_MEANING: Record<CardForm, string> = {
+  dictionary: msg("Meaning of the dictionary form"), past: msg("Meaning of the past form"), present: msg("Meaning of the present form"),
+};
+const FORM_ANSWER: Record<CardForm, string> = {
+  dictionary: msg("Meaning of the dictionary form, in English|own"), past: msg("Meaning of the past form, in English|own"),
+  present: msg("Meaning of the present form, in English|own"),
+};
+const FORM_LABEL: Record<CardForm, string> = {
+  dictionary: msg("Dictionary|a verb's form"), past: msg("Past"), present: msg("Present"),
+};
 
 /** The round setup. Every choice is saved with the account, so the next round (and the iPhone/iPad app) starts the same way. */
 function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWords: () => void }) {
   const store = useStore();
   const { flashcardSource: source, flashcardTypes: types, flashcardLevels: levels, flashcardForms: forms, flashcardSeconds: seconds, deckSize } = store.settings;
-  const mine = store.allWords.slice(BUILT_IN.length);
-  const words = source === "builtIn" ? BUILT_IN : source === "mine" ? mine : store.allWords;
+  const mine = store.allWords.slice(builtInWords().length);
+  const words = source === "builtIn" ? builtInWords() : source === "mine" ? mine : store.allWords;
   // Past and Present only use verbs and adjectives with their tenses.
   // A picked level leaves out My Words that have none.
   const pool = (types.length ? words.filter((w) => types.includes(w.pos)) : words)
     .filter((w) => !levels.length || (w.level != null && levels.includes(w.level)))
-    .filter((w) => formsFor(w, forms).length > 0);
+    .filter((w) => askableForms(w, forms).length > 0);
 
   const toggle = (pos: PartOfSpeech) =>
     store.updateSettings({ flashcardTypes: types.includes(pos) ? types.filter((p) => p !== pos) : [...types, pos] });
@@ -68,63 +82,63 @@ function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWord
   const begin = () => {
     const deck = buildDeck(pool, store.progressMap, deckSize);
     const cardForms = deck.map((w) => {
-      const options = formsFor(w, forms);
+      const options = askableForms(w, forms);
       return options[Math.floor(Math.random() * options.length)];
     });
     start({ words: deck, forms: cardForms, seconds });
   };
 
   return (
-    <Page title="Flashcards">
+    <Page title={t("Flashcards")}>
       <Card padding={20}>
         <div className="stack">
-          <h3>New Round</h3>
-          <Segmented label="Words From" value={source} onChange={(v) => store.updateSettings({ flashcardSource: v })} options={SOURCES} />
-          <div className="small muted">Word Types</div>
+          <h3>{t("New Round")}</h3>
+          <Segmented label={t("Words From")} value={source} onChange={(v) => store.updateSettings({ flashcardSource: v })} options={SOURCES.map((s) => ({ value: s.value, label: t(s.label) }))} />
+          <div className="small muted">{t("Word Types")}</div>
           <div className="chips">
-            <button type="button" className={`chip ${types.length === 0 ? "on" : ""}`} onClick={() => store.updateSettings({ flashcardTypes: [] })}>All</button>
+            <button type="button" className={`chip ${types.length === 0 ? "on" : ""}`} onClick={() => store.updateSettings({ flashcardTypes: [] })}>{t("All")}</button>
             {PARTS_OF_SPEECH.map((pos) => (
               <button key={pos} type="button" className={`chip ${types.includes(pos) ? "on" : ""}`} aria-pressed={types.includes(pos)}
-                onClick={() => toggle(pos)}>{posPlural(pos)}</button>
+                onClick={() => toggle(pos)}>{t(posPlural[pos])}</button>
             ))}
           </div>
-          <div className="small muted">Word Level</div>
-          <div className="chips" role="group" aria-label="Word Level">
+          <div className="small muted">{t("Word Level")}</div>
+          <div className="chips" role="group" aria-label={t("Word Level")}>
             <button type="button" className={`chip ${levels.length === 0 ? "on" : ""}`} aria-pressed={levels.length === 0}
-              onClick={() => store.updateSettings({ flashcardLevels: [] })}>All</button>
+              onClick={() => store.updateSettings({ flashcardLevels: [] })}>{t("All")}</button>
             {LEVELS.map((level) => (
               <button key={level} type="button" className={`chip ${levels.includes(level) ? "on" : ""}`} aria-pressed={levels.includes(level)}
-                onClick={() => toggleLevel(level)}>{levelLabel[level]}</button>
+                onClick={() => toggleLevel(level)}>{t(levelLabel[level])}</button>
             ))}
           </div>
-          <div className="small muted">Forms</div>
-          <div className="chips" role="group" aria-label="Forms">
+          <div className="small muted">{t("Forms")}</div>
+          <div className="chips" role="group" aria-label={t("Forms")}>
             {(["dictionary", "past", "present"] as CardForm[]).map((f) => (
               <button key={f} type="button" className={`chip ${forms.includes(f) ? "on" : ""}`} aria-pressed={forms.includes(f)}
-                onClick={() => toggleForm(f)}>{FORM_LABEL[f]}</button>
+                onClick={() => toggleForm(f)}>{t(FORM_LABEL[f])}</button>
             ))}
           </div>
-          <div className="small muted">Timer</div>
-          <Segmented label="Timer" value={String(seconds)} onChange={(v) => store.updateSettings({ flashcardSeconds: Number(v) })}
-            options={[{ value: "0", label: "Off" }, { value: "10", label: "10 s" }, { value: "20", label: "20 s" }, { value: "30", label: "30 s" }]} />
-          <Toggle label="Hints: One per Card" checked={store.settings.flashcardHints}
+          <div className="small muted">{t("Timer")}</div>
+          <Segmented label={t("Timer")} value={String(seconds)} onChange={(v) => store.updateSettings({ flashcardSeconds: Number(v) })}
+            options={[{ value: "0", label: t("Off") }, { value: "10", label: t("{n} s", { n: 10 }) }, { value: "20", label: t("{n} s", { n: 20 }) }, { value: "30", label: t("{n} s", { n: 30 }) }]} />
+          <Toggle label={t("Hints: One per Card")} checked={store.settings.flashcardHints}
             onChange={(on) => store.updateSettings({ flashcardHints: on })} />
           <div className="row">
-            <span className="grow">Cards per Round: {deckSize}</span>
-            <Stepper minusLabel="Fewer cards" plusLabel="More cards" minusDisabled={deckSize <= 5} plusDisabled={deckSize >= 40}
+            <span className="grow">{t("Cards per Round: {n}", { n: deckSize })}</span>
+            <Stepper minusLabel={t("Fewer cards")} plusLabel={t("More cards")} minusDisabled={deckSize <= 5} plusDisabled={deckSize >= 40}
               onMinus={() => store.updateSettings({ deckSize: deckSize - 5 })} onPlus={() => store.updateSettings({ deckSize: deckSize + 5 })} />
           </div>
           {pool.length === 0 && (
             <p className="small muted">{source === "mine" && mine.length === 0
-              ? "You haven't added any words yet. Ask Claude to add them; My Words explains how."
-              : "No words match these filters."}</p>
+              ? t("You haven't added any words yet. Ask Claude to add them; My Words explains how.")
+              : t("No words match these filters.")}</p>
           )}
-          <Button kind="prominent" icon="play" full large disabled={pool.length === 0} onClick={begin}>Start</Button>
+          <Button kind="prominent" icon="play" full large disabled={pool.length === 0} onClick={begin}>{t("Start")}</Button>
         </div>
       </Card>
       <button type="button" className="glass card nav-row" onClick={openMyWords}>
         <Icon name="textBook" size={20} className="accent" />
-        <span className="grow">My Words</span>
+        <span className="grow">{t("My Words")}</span>
         <span className="muted">{store.myWords.length}</span>
         <Icon name="chevron" size={16} className="muted" />
       </button>
@@ -158,7 +172,7 @@ function ExampleLine({ word, prefer }: { word: Word; prefer?: string }) {
 
 /** One round. Swipe (or drag) right to submit, left if you don't know; then right again to move on. Enter submits,
  *  then moves on. `doneLabel` is the last button: New Round, or Back to Guide when it came from a guide. */
-export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round", forms, seconds = 0, duel }: {
+export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seconds = 0, duel }: {
   words: Word[]; onClose: () => void; mode?: PracticeMode; doneLabel?: string;
   /** The form each card shows (from the Flashcards setup); the dictionary form when not given. */
   forms?: CardForm[];
@@ -262,8 +276,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
 
   const check = (given: string) => mode === "past"
     ? pastFormRight(given, word?.tenses?.past ?? "")
-    : word && form !== "dictionary" ? formAnswerRight(given, word, form)
-    : isCorrectAnswer(given, word?.meanings ?? []);
+    : !!word && answerRight(given, word, form);
 
   const submitAnswer = (given: string, spoken = false) => {
     if (!word) return;
@@ -278,8 +291,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
     if (!answering) { advance(); return; }
     const typed = answer.trim();
     if (!typed) {
-      setNudge(mode === "past" ? "Type or say the past form first, or swipe left if you don't know"
-        : "Type the meaning first, or swipe left if you don't know");
+      setNudge(mode === "past" ? t("Type or say the past form first, or swipe left if you don't know")
+        : t("Type the meaning first, or swipe left if you don't know"));
       return;
     }
     submitAnswer(typed, typed === heard);   // "You said" when it's still what was heard
@@ -346,7 +359,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
       if (e.key === "ArrowLeft") swipeLeft();
       if (e.key === "Escape") close();
       // (A focused button handles its own Enter.)
-      if (e.key === "Enter" && !answering && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); advance(); }
+      if (isEnter(e) && !answering && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); advance(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -367,13 +380,13 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
     setDragX(0);
   };
 
-  const title = word ? `${index + 1} / ${words.length}` : "Round Complete";
+  const title = word ? `${index + 1} / ${words.length}` : t("Round Complete");
   const header = (
     <header className="page-header centered with-close">
-      <RoundButton icon="x" tint="glass" label={duel ? "Leave Duel" : "Close"} onClick={close} size={38} />
+      <RoundButton icon="x" tint="glass" label={duel ? t("Leave Duel") : t("Close")} onClick={close} size={38} />
       <h1 className="inline-title">{title}</h1>
       {word && !duel
-        ? <span className="round-help"><RoundButton icon="question" tint="glass" label="Keyboard Shortcuts" onClick={() => setHelpOpen(true)} size={38} /></span>
+        ? <span className="round-help"><RoundButton icon="question" tint="glass" label={t("Keyboard Shortcuts")} onClick={() => setHelpOpen(true)} size={38} /></span>
         : <span style={{ width: 38 }} />}
     </header>
   );
@@ -386,7 +399,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
           <Card padding={24}>
             <div className="center stack">
               <div className="big-number">{right} / {results.length}</div>
-              <div className="muted">{right === results.length ? "Perfect round!" : "Missed words will come up more often."}</div>
+              <div className="muted">{right === results.length ? t("Perfect round!") : t("Missed words will come up more often.")}</div>
             </div>
           </Card>
           {duel && <DuelResult duel={duel} error={duelError} />}
@@ -403,27 +416,27 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
               ))}
             </div>
           </Card>
-          <Button kind="prominent" icon={doneLabel === "New Round" ? "refresh" : "chevronLeft"} full large onClick={onClose}>{doneLabel}</Button>
+          <Button kind="prominent" icon={doneLabel ? "chevronLeft" : "refresh"} full large onClick={onClose}>{doneLabel ?? t("New Round")}</Button>
         </div>
       </div>
     );
   }
 
-  const badge = dragX > 8 ? (answering ? ["Submit", "green"] : [last ? "Finish" : "Next", "accent"])
-    : dragX < -8 ? (answering ? ["Don't Know", "yellow"] : [last ? "Finish" : "Next", "accent"]) : null;
+  const badge = dragX > 8 ? (answering ? [t("Submit"), "green"] : [last ? t("Finish") : t("Next"), "accent"])
+    : dragX < -8 ? (answering ? [t("Don't Know"), "yellow"] : [last ? t("Finish") : t("Next"), "accent"]) : null;
 
   return (
     <div className="page round">
       {header}
       <div className="round-body">
-        <div className="segments" aria-label={`Card ${index + 1} of ${words.length}`}>
+        <div className="segments" aria-label={t("Card {n} of {total}", { n: index + 1, total: words.length })}>
           {words.map((_, i) => (
             <span key={i} className={`segment ${i < results.length ? (results[i].correct ? "good" : results[i].dontKnow ? "unknown" : "bad") : i === index ? "current" : ""}`} />
           ))}
         </div>
         {seconds > 0 && (
           <div className={`timer-bar ${answering && remaining <= 3000 ? "low" : ""}`} role="timer"
-            aria-label={answering ? `${Math.ceil(remaining / 1000)} seconds left` : "Timer stopped"}>
+            aria-label={answering ? t("{n} seconds left", { n: Math.ceil(remaining / 1000) }) : t("Timer stopped")}>
             <span style={{ width: `${answering ? (remaining / (seconds * 1000)) * 100 : 0}%` }} />
           </div>
         )}
@@ -440,7 +453,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
             <div className="flashcard-top">
               <div className="row center-row">
                 <PosTag pos={word.pos} />
-                {form !== "dictionary" && <span className="pos-tag form-tag">{form.toUpperCase()}</span>}
+                {form !== "dictionary" && <span className="pos-tag form-tag">{t(FORM_LABEL[form]).toUpperCase()}</span>}
               </div>
               <KoreanHeadline word={form === "dictionary" ? word : { ...word, hangul: shown, romanization: romanize(shown) }} mode="both" size={54} />
               <SpeakButton text={shown} size={24} />
@@ -448,24 +461,24 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
             <div className="flashcard-bottom">
               {phase.kind === "answering" ? (
                 <div className="answer-stack">
-                  <span className="small muted">{mode === "past" ? "Past form (polite)" : `Meaning of the ${form === "dictionary" ? "dictionary" : form} form`}</span>
+                  <span className="small muted">{mode === "past" ? t("Past form (polite)") : t(FORM_MEANING[form])}</span>
                   <div className="answer-row">
-                    <input ref={inputRef} className="flashcard-input" value={answer} lang={mode === "past" ? "ko" : "en"} autoFocus={typing}
-                      placeholder={mode === "past" ? "In Korean or English letters" : "Meaning in English"}
+                    <input ref={inputRef} className="flashcard-input" value={answer} lang={mode === "past" ? "ko" : textLanguage()} autoFocus={typing}
+                      placeholder={mode === "past" ? t("In Korean or English letters") : t("Meaning in English|own")}
                       autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
-                      aria-label={mode === "past" ? "Past form in Korean" : `Meaning of the ${form === "dictionary" ? "dictionary" : form} form, in English`}
+                      aria-label={mode === "past" ? t("Past form in Korean") : t(FORM_ANSWER[form])}
                       onChange={(e) => setAnswer(e.target.value)}
                       // On a phone the keyboard covers the bottom of the screen: keep the box in sight once it's up.
                       onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300); }}
-                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); swipeRight(); } }} />
+                      onKeyDown={(e) => { if (isEnter(e)) { e.preventDefault(); swipeRight(); } }} />
                     {mode === "past" && (
-                      <MicButton lang="ko-KR" label="Say the Past Form" expected={word.tenses?.past ? [word.tenses.past] : []} whisper onHeard={(heard) => {
+                      <MicButton lang="ko-KR" label={t("Say the Past Form")} expected={word.tenses?.past ? [word.tenses.past] : []} whisper onHeard={(heard) => {
                         // What was heard goes in the box to check (and fix) before submitting.
                         const said = heard.said.find((s) => check(s)) ?? heard.said[0];
                         if (said) {
                           setAnswer(said);
                           setHeard(said);
-                          setNudge("Check what was heard, then submit");
+                          setNudge(t("Check what was heard, then submit"));
                           if (typing) inputRef.current?.focus();
                         } else setNudge(heardNothing(heard));
                       }} />
@@ -475,7 +488,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
                     glossed={hint.kind === "example" && word && hintHasEnglish(store.level, 0, 1)
                       ? hintWords(hint.example.korean, word, store.allWords) : null} /> : (
                     <button type="button" className="link small hint-button" onClick={() => { setHintShown(true); if (typing) inputRef.current?.focus(); }}>
-                      <Icon name="bulb" size={16} /> Show Hint
+                      <Icon name="bulb" size={16} /> {t("Show Hint")}
                     </button>
                   ))}
                 </div>
@@ -491,19 +504,22 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
                     </>
                   ) : form !== "dictionary" ? (
                     <>
-                      <div className="meaning-line">{shownForForm(word, form).join(", ")}</div>
-                      <span className="small muted"><span lang="ko">{shown}</span> is the {form} of <span lang="ko">{word.hangul}</span> · {displayMeanings(word.meanings)[0]}</span>
+                      <div className="meaning-line">{commas(...shownAnswers(word, form))}</div>
+                      <span className="small muted">
+                        <Rich text={form === "past" ? t("{form} is the past of {word}") : t("{form} is the present of {word}")}
+                          parts={{ form: <span lang="ko">{shown}</span>, word: <span lang="ko">{word.hangul}</span> }} /> · {displayMeanings(word.meanings)[0]}
+                      </span>
                     </>
                   ) : (
-                    <div className="meaning-line">{displayMeanings(word.meanings).join(", ")}</div>
+                    <div className="meaning-line">{commas(...displayMeanings(word.meanings))}</div>
                   )}
                   {phase.correct
-                    ? <span className="good strong"><Icon name="checkCircle" size={16} /> Correct!{phase.spoken && phase.given ? ` You said “${phase.given}”.` : ""}</span>
+                    ? <span className="good strong"><Icon name="checkCircle" size={16} /> {sentences(t("Correct!"), phase.spoken && phase.given && t("You said “{answer}”.", { answer: phase.given }))}</span>
                     : phase.given
-                      ? <span className="bad"><Icon name="x" size={14} /> {phase.spoken ? "You said" : "Your answer:"} “{phase.given}”</span>
+                      ? <span className="bad"><Icon name="x" size={14} /> {phase.spoken ? t("You said “{answer}”", { answer: phase.given }) : t("Your answer: “{answer}”", { answer: phase.given })}</span>
                       : phase.timedOut
-                        ? <span className="bad"><Icon name="x" size={14} /> Time's up.</span>
-                        : <span className="unknown-text"><Icon name="question" size={14} /> You didn't know this one.</span>}
+                        ? <span className="bad"><Icon name="x" size={14} /> {t("Time's up.")}</span>
+                        : <span className="unknown-text"><Icon name="question" size={14} /> {t("You didn't know this one.")}</span>}
                   <ExampleLine word={word} prefer={mode === "past" ? word.tenses?.past : form !== "dictionary" ? shown : undefined} />
                 </div>
               )}
@@ -512,19 +528,19 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
           <div ref={ghosts} className="deck-ghosts" />
           </div>
           <p className="small muted center">
-            {nudge ?? (answering ? "Swipe right to submit · left if you don't know"
-              : last ? "Swipe right to finish the round" : "Swipe right for the next card")}
+            {nudge ?? (answering ? t("Swipe right to submit · left if you don't know")
+              : last ? t("Swipe right to finish the round") : t("Swipe right for the next card"))}
           </p>
           <div className="round-controls">
             {answering ? (
               <>
-                <RoundButton icon="questionMark" tint="yellow" label="I don't know" onClick={swipeLeft} size={56} />
-                <RoundButton icon="check" tint="green" label="Submit answer" onClick={swipeRight} size={56} disabled={!answer.trim()} />
+                <RoundButton icon="questionMark" tint="yellow" label={t("I don't know")} onClick={swipeLeft} size={56} />
+                <RoundButton icon="check" tint="green" label={t("Submit answer")} onClick={swipeRight} size={56} disabled={!answer.trim()} />
               </>
             ) : (
               <>
                 <span />
-                <RoundButton icon={last ? "flag" : "arrowRight"} tint="accent" label={last ? "Finish round" : "Next card"}
+                <RoundButton icon={last ? "flag" : "arrowRight"} tint="accent" label={last ? t("Finish round") : t("Next card")}
                   onClick={() => advance()} size={56} />
               </>
             )}
@@ -533,8 +549,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel = "New Round
       </div>
       {helpOpen && <ShortcutsSheet onClose={() => setHelpOpen(false)} />}
       {leaving && (
-        <ConfirmDialog title="Leave the Duel?" confirmLabel="Leave"
-          message={`A duel is played once, so your score is sent now: ${right} / ${words.length}, with the cards you haven't answered counted as wrong.`}
+        <ConfirmDialog title={t("Leave the Duel?")} confirmLabel={t("Leave")}
+          message={t("A duel is played once, so your score is sent now: {right} / {total}, with the cards you haven't answered counted as wrong.", { right, total: words.length })}
           onCancel={() => setLeaving(false)}
           onConfirm={async () => { setLeaving(false); await sendDuel(); onClose(); }} />
       )}
@@ -552,11 +568,12 @@ function DuelResult({ duel, error }: { duel: Duel; error: string | null }) {
     <Card>
       <div className="center stack small-gap" role="status">
         <Icon name={winner ? "trophy" : "bolt"} size={26} className="accent" />
-        <span className="strong">Flashcard Duel with {duel.friend}</span>
-        {error ? <span className="error small">Couldn't send your score: {error}</span>
-          : !c?.my_done ? <span className="muted small">Sending your score…</span>
+        <span className="strong">{t("Flashcard Duel with {friend}", { friend: duel.friend })}</span>
+        {error ? <span className="error small">{t("Couldn't send your score: {error}", { error })}</span>
+          : !c?.my_done ? <span className="muted small">{t("Sending your score…")}</span>
           : winner ? <span>{standingsLine(c)}</span>
-          : <span className="muted small">Your score is in. You'll see who won once {duel.group ? "everyone has played" : `${first} plays`}.</span>}
+          : <span className="muted small">{duel.group ? t("Your score is in. You'll see who won once everyone has played.")
+            : t("Your score is in. You'll see who won once {name} plays.", { name: first })}</span>}
       </div>
     </Card>
   );
@@ -566,25 +583,25 @@ function DuelResult({ duel, error }: { duel: Duel; error: string | null }) {
 const ALT = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌥" : "Alt";
 
 const SHORTCUTS: { keys: string[]; action: string }[] = [
-  { keys: ["Enter"], action: "Submit your answer, then go to the next card" },
-  { keys: ["Ctrl", "L"], action: "Listen" },
-  { keys: ["Ctrl", "D"], action: "I don't know" },
-  { keys: [ALT, "H"], action: "Show the hint" },
-  { keys: [ALT, "L"], action: "Listen to the hint" },
-  { keys: ["→"], action: "Submit, or the next card (when not typing)" },
-  { keys: ["←"], action: "I don't know, or the next card (when not typing)" },
-  { keys: ["Esc"], action: "Close the round" },
+  { keys: ["Enter"], action: msg("Submit your answer, then go to the next card") },
+  { keys: ["Ctrl", "L"], action: msg("Listen") },
+  { keys: ["Ctrl", "D"], action: msg("I don't know") },
+  { keys: [ALT, "H"], action: msg("Show the hint") },
+  { keys: [ALT, "L"], action: msg("Listen to the hint") },
+  { keys: ["→"], action: msg("Submit, or the next card (when not typing)") },
+  { keys: ["←"], action: msg("I don't know, or the next card (when not typing)") },
+  { keys: ["Esc"], action: msg("Close the round") },
 ];
 
 /** The round's keyboard shortcuts, from the ? button. */
 function ShortcutsSheet({ onClose }: { onClose: () => void }) {
   return (
-    <Sheet title="Keyboard Shortcuts" onClose={onClose}>
+    <Sheet title={t("Keyboard Shortcuts")} onClose={onClose}>
       <div className="shortcut-list">
         {SHORTCUTS.map((s) => (
           <div key={s.action} className="shortcut-row">
             <span className="shortcut-keys">{s.keys.map((k) => <kbd key={k}>{k}</kbd>)}</span>
-            <span>{s.action}</span>
+            <span>{t(s.action)}</span>
           </div>
         ))}
       </div>
@@ -595,7 +612,7 @@ function ShortcutsSheet({ onClose }: { onClose: () => void }) {
 /** The card's hint: an example sentence in Korean with its romanization (not the English, which would give the answer
  *  away; up to Intermediate, each other word's English shows under it), or the answer's first letter. */
 function HintView({ hint, glossed }: { hint: FlashcardHint; glossed: HintWord[] | null }) {
-  if (hint.kind === "start") return <p className="hint small" role="status">Starts with “<strong>{hint.text}</strong>…”</p>;
+  if (hint.kind === "start") return <p className="hint small" role="status"><Rich text={t("Starts with “{letter}…”")} parts={{ letter: <strong>{hint.text}</strong> }} /></p>;
   const { example } = hint;
   return (
     <div className="hint" role="status">

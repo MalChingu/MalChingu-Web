@@ -29,7 +29,7 @@ function variants(meaning: string): string[] {
 }
 
 /** Levenshtein distance, giving up early once it must exceed `limit`. */
-function distance(a: string, b: string, limit: number): number {
+export function distance(a: string, b: string, limit: number): number {
   const x = Array.from(a), y = Array.from(b);
   if (Math.abs(x.length - y.length) > limit) return limit + 1;
   if (x.length === 0) return y.length;

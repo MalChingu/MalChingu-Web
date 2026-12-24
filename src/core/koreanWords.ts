@@ -10,6 +10,11 @@ import { romanize } from "./romanizer";
 const HANGUL = /[ᄀ-ᇿ㄰-㆏ꥠ-꥿가-힯ힰ-퟿]/;
 const isHangul = (c: string | undefined) => c !== undefined && HANGUL.test(c);
 
+/** The learner's own language, for a pattern (with the u flag): one of its letters, and what is surely its writing and not
+ *  a letter in a Korean sentence, two Latin letters in a row or one Chinese or Japanese character. */
+export const OWN_LETTER = String.raw`[\p{Script=Latin}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]`;
+export const OWN_WRITING = String.raw`(?:\p{Script=Latin}{2,}|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])`;
+
 /** The spaces between two Korean words: a Hangul letter right before and right after. "먹었어요?, 뭐" has
  *  none, since punctuation already separates it. */
 export function koreanWordGaps(text: string): number[] {
@@ -26,20 +31,21 @@ export function koreanLetters(text: string): string {
 }
 
 /** An answer without the explanation after it: the sentences before the first one (after the first)
- *  written in English. "어제. 오늘, 내일, 어제 and 올해 never take 에." → "어제." */
+ *  written in English (or the learner's own language). "어제. 오늘, 내일, 어제 and 올해 never take 에." → "어제." */
 function answerOnly(answer: string): string {
-  const sentences = answer.split(/(?<=[.!?])\s+/);
-  const english = sentences.findIndex((s, i) => i > 0 && /[A-Za-z]/.test(s));
+  const sentences = answer.split(/(?<=[.!?])\s+|(?<=[。？！])\s*/);
+  const english = sentences.findIndex((s, i) => i > 0 && EXPLAINS.test(s));
   return english > 0 ? sentences.slice(0, english).join(" ") : answer;
 }
+const EXPLAINS = new RegExp(OWN_LETTER, "u");
 
-const withoutNotes = (text: string) => text.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ");
+const withoutNotes = (text: string) => text.replace(/[(（][^)）]*[)）]/g, " ").replace(/\[[^\]]*\]/g, " ");
 
 /** The parts of an answer, as written (with their spaces): each part between "·", "/", ",", ";", "…"
  *  or ":" (a label: "에: 집에 있어요." is "에" and "집에 있어요."). Notes in (parentheses), pronunciations in
  *  [brackets] and an explanation after it are left out, and so is a label with no Korean ("Leave it empty:"). */
 function answerParts(answer: string): string[] {
-  return withoutNotes(answerOnly(answer)).split(/[·/,;…:]/).map((p) => p.trim()).filter((p) => koreanLetters(p).length > 0);
+  return withoutNotes(answerOnly(answer)).split(/[·/,;…:，、；：]/).map((p) => p.trim()).filter((p) => koreanLetters(p).length > 0);
 }
 
 /** A question's Korean words (and its blank), as written. */

@@ -5,6 +5,7 @@ import { APPLE_CANCEL_STEPS, cancelMessage, deleteNotice, hasSubscription, price
 import { hideProFeatures, showProFeatures, showUpgrade, upgradeToPro } from "../lib/upgrade";
 import { Icon } from "./Icon";
 import { Button, ConfirmDialog } from "./ui";
+import { t } from "../core/text";
 
 // Free accounts hold 2 study guides at a time; Pro has no limit. Wide screens show the plan at the bottom of the
 // sidebar, phones in Profile → About, and free accounts also on the Guides page.
@@ -24,10 +25,10 @@ export function PlanCard({ className = "" }: { className?: string }) {
           {/* The price is Stripe's; the App Store charges in each country's own currency, so its line goes without. */}
           <span className="small muted">
             {(sub && subscriptionLine(sub, sub.source === "stripe" && sub.interval ? priceText(sub.interval) : null))
-              ?? "No limit on study guides."}
+              ?? t("No limit on study guides.")}
           </span>
           {sub?.source === "apple" && (
-            <span className="small muted">Subscribed through the App Store. Manage it on your iPhone or iPad.</span>
+            <span className="small muted">{t("Subscribed through the App Store. Manage it on your iPhone or iPad.")}</span>
           )}
         </div>
       </div>
@@ -37,7 +38,7 @@ export function PlanCard({ className = "" }: { className?: string }) {
   return (
     <div className={`glass card plan-card ${className}`}>
       <div className="plan-card-text">
-        <strong>Free</strong>
+        <strong>{t("Free")}</strong>
         <span className="small muted">{limit.message ?? limit.label}</span>
       </div>
       <UpgradeButton full={false} />
@@ -51,11 +52,11 @@ const canHover = () => window.matchMedia?.("(hover: hover)").matches ?? true;
 /** A Pro account's badge: pointed at (or focused), it shines and shows what Pro adds, which goes when the pointer
  *  leaves. On a touch screen a tap shows it instead. No price, nothing to buy. */
 export const ProBadge = () => (
-  <button type="button" className="pro-badge" aria-label="Korimal Pro: what Pro adds"
+  <button type="button" className="pro-badge" aria-label={t("Korimal Pro: what Pro adds")}
     onMouseEnter={(e) => showProFeatures(e.currentTarget, true)} onMouseLeave={hideProFeatures}
     onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showProFeatures(e.currentTarget, true); }} onBlur={hideProFeatures}
     onClick={(e) => { if (!canHover()) showProFeatures(e.currentTarget); }}>
-    <Icon name="seal" size={16} /> Pro
+    <Icon name="seal" size={16} /> {t("Pro")}
   </button>
 );
 
@@ -68,7 +69,7 @@ export function UpgradeButton({ full = true, compact = false }: { full?: boolean
       onMouseEnter={(e) => showUpgrade(e.currentTarget, true)} onMouseLeave={hideProFeatures}
       onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showUpgrade(e.currentTarget, true); }} onBlur={hideProFeatures}
       onClick={(e) => upgradeToPro(e.currentTarget)}>
-      <Icon name="bolt" size={compact ? 16 : 18} /><span>Upgrade to Pro</span>
+      <Icon name="bolt" size={compact ? 16 : 18} /><span>{t("Upgrade to Pro")}</span>
     </button>
   );
 }
@@ -111,16 +112,16 @@ export function SubscriptionSettings() {
   };
   const stripe = sub.source === "stripe";
   return (
-    <div className="subscription-settings" aria-label="Subscription">
+    <div className="subscription-settings" aria-label={t("Subscription")}>
       <Icon name="repeat" size={20} className="accent subscription-icon" />
       {/* The title, with what the subscription is doing under it, lined up with the title's text. */}
       <div className="subscription-text">
-        <span className="subscription-title">Subscription</span>
+        <span className="subscription-title">{t("Subscription")}</span>
         <p className="small muted subscription-line">
           {subscriptionLine(sub, stripe && sub.interval ? priceText(sub.interval) : null)}
         </p>
         {/* An App Store subscription is managed (or resumed) in the Apple Account, also once it's set to end. */}
-        {!stripe && <p className="small muted subscription-apple">{APPLE_CANCEL_STEPS}</p>}
+        {!stripe && <p className="small muted subscription-apple">{t(APPLE_CANCEL_STEPS)}</p>}
         {error && <p className="small error" role="alert">{error}</p>}
       </div>
       {/* Beside the text on a wide screen, centred under it on a phone. */}
@@ -128,32 +129,32 @@ export function SubscriptionSettings() {
         <div className="subscription-buttons">
           {stripe && (
             <Button compact disabled={busy !== null} onClick={() => run("manage", store.manageSubscription)}>
-              {busy === "manage" ? "Opening…" : "Manage"}
+              {busy === "manage" ? t("Opening…") : t("Manage")}
             </Button>
           )}
           {/* A new subscription, at the same price; checkout leaves the page on success. */}
           <Button compact disabled={busy !== null} onClick={() => run("manage", () => store.startCheckout(sub.interval ?? "month"))}>
-            {busy === "manage" ? "Opening…" : "Resume"}
+            {busy === "manage" ? t("Opening…") : t("Resume")}
           </Button>
         </div>
       ) : stripe && (
         <div className="subscription-buttons">
           <Button compact disabled={busy !== null} onClick={() => run("manage", store.manageSubscription)}>
-            {busy === "manage" ? "Opening…" : "Manage"}
+            {busy === "manage" ? t("Opening…") : t("Manage")}
           </Button>
           {sub.cancelAtPeriodEnd ? (
             <Button compact disabled={busy !== null} onClick={() => run("resume", store.resumeSubscription)}>
-              {busy === "resume" ? "Resuming…" : "Resume"}
+              {busy === "resume" ? t("Resuming…") : t("Resume")}
             </Button>
           ) : (
             <Button compact disabled={busy !== null} onClick={() => setConfirming(true)}>
-              {busy === "cancel" ? "Cancelling…" : "Cancel"}
+              {busy === "cancel" ? t("Cancelling…") : t("Cancel")}
             </Button>
           )}
         </div>
       )}
       {confirming && (
-        <ConfirmDialog title="Cancel Korimal Pro?" message={cancelMessage(sub)} confirmLabel="Cancel Pro" cancelLabel="Keep Pro"
+        <ConfirmDialog title={t("Cancel Korimal Pro?")} message={cancelMessage(sub)} confirmLabel={t("Cancel Pro")} cancelLabel={t("Keep Pro")}
           onCancel={() => setConfirming(false)}
           onConfirm={() => { setConfirming(false); run("cancel", store.cancelSubscription); }} />
       )}
@@ -169,7 +170,7 @@ export function DeleteSubscriptionNotice({ sub }: { sub: Subscription | null }) 
   return (
     <div className="delete-subscription-notice" role="note">
       <p className="strong">{notice}</p>
-      {sub?.source === "apple" && <p className="small muted">{APPLE_CANCEL_STEPS}</p>}
+      {sub?.source === "apple" && <p className="small muted">{t(APPLE_CANCEL_STEPS)}</p>}
     </div>
   );
 }

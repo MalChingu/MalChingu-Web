@@ -3,6 +3,8 @@
 // comes from Stripe (the website) or Apple (the app's in-app purchase); prices are passed in as text ("$4.99/month"),
 // because the App Store shows each country its own.
 
+import { msg, t, textLanguage, textLocale, tn } from "./text";
+
 export type Interval = "month" | "year";
 
 export const TRIAL_DAYS = 7;
@@ -26,23 +28,24 @@ export const NO_SUBSCRIPTION: Subscription = {
   source: null, status: null, interval: null, renewsAt: null, trialEnd: null, cancelAtPeriodEnd: false, trialAvailable: true,
 };
 
-const text = (v: unknown) => (typeof v === "string" && v ? v : null);
+const string = (v: unknown) => (typeof v === "string" && v ? v : null);
 
 export function readSubscription(raw: unknown): Subscription {
   const r = (raw ?? {}) as Record<string, unknown>;
   return {
-    source: text(r.source),
-    status: text(r.status),
+    source: string(r.source),
+    status: string(r.status),
     interval: r.interval === "month" || r.interval === "year" ? r.interval : null,
-    renewsAt: text(r.renews_at),
-    trialEnd: text(r.trial_end),
+    renewsAt: string(r.renews_at),
+    trialEnd: string(r.trial_end),
     cancelAtPeriodEnd: r.cancel_at_period_end === true,
     trialAvailable: r.trial_available !== false,
   };
 }
 
-/** "Dec 4", in the device's own time zone. */
-export const shortDate = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+/** "Dec 4", in the device's own time zone and the learner's language. */
+export const shortDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(textLanguage() === "en" ? "en-US" : textLocale(), { month: "short", day: "numeric" });
 
 /** Stripe's and Apple's statuses for a subscription that is over (cancelled to the end, or never paid). */
 const ENDED = new Set(["canceled", "unpaid", "incomplete_expired"]);
@@ -51,41 +54,41 @@ const ENDED = new Set(["canceled", "unpaid", "incomplete_expired"]);
  *  `price` is what it costs each period ("$4.99/month"), or null when it isn't known. Null for Pro given by hand. */
 export function subscriptionLine(sub: Subscription, price: string | null): string | null {
   if (sub.source !== "stripe" && sub.source !== "apple") return null;
-  if (subscriptionEnded(sub)) return sub.renewsAt ? `Ended ${shortDate(sub.renewsAt)}.` : "Your subscription has ended.";
+  if (subscriptionEnded(sub)) return sub.renewsAt ? t("Ended {date}.", { date: shortDate(sub.renewsAt) }) : t("Your subscription has ended.");
   if (sub.status === "past_due") {
     return sub.source === "apple"
-      ? "Your last payment didn't go through. Update your payment method in your Apple Account settings."
-      : "Your last payment didn't go through. Update your card in Manage Subscription.";
+      ? t("Your last payment didn't go through. Update your payment method in your Apple Account settings.")
+      : t("Your last payment didn't go through. Update your card in Manage Subscription.");
   }
   if (sub.status === "trialing" && sub.trialEnd) {
     const end = shortDate(sub.trialEnd);
-    if (sub.cancelAtPeriodEnd) return `Free trial, ends ${end}. It won't renew.`;
-    return price ? `Free trial until ${end}, then ${price}.` : `Free trial until ${end}.`;
+    if (sub.cancelAtPeriodEnd) return t("Free trial, ends {date}. It won't renew.", { date: end });
+    return price ? t("Free trial until {date}, then {price}.", { date: end, price }) : t("Free trial until {date}.", { date: end });
   }
   if (sub.renewsAt) {
     const date = shortDate(sub.renewsAt);
-    if (sub.cancelAtPeriodEnd) return `Ends ${date}. It won't renew.`;
-    return price ? `${price}, renews ${date}.` : `Renews ${date}.`;
+    if (sub.cancelAtPeriodEnd) return t("Ends {date}. It won't renew.", { date });
+    return price ? t("{price}, renews {date}.", { price, date }) : t("Renews {date}.", { date });
   }
   return null;
 }
 
 /** The checkout button: Start Free Trial while the trial is there, otherwise Upgrade to Pro. */
-export const checkoutLabel = (trial: boolean) => (trial ? "Start Free Trial" : "Upgrade to Pro");
+export const checkoutLabel = (trial: boolean) => (trial ? t("Start Free Trial") : t("Upgrade to Pro"));
 
 /** Checkout's terms, around the price: above it, the free trial ("Free for 7 days, then"), or nothing once the trial
  *  has been used. */
-export const checkoutLead = (trial: boolean): string | null => (trial ? `Free for ${TRIAL_DAYS} days, then` : null);
+export const checkoutLead = (trial: boolean): string | null => (trial ? t("Free for {n} days, then", { n: TRIAL_DAYS }) : null);
 
 /** Checkout's terms, under the price: that it can be cancelled, and without a trial that it renews. */
-export const checkoutNote = (trial: boolean) => (trial ? "Cancel anytime." : "Renews automatically. Cancel anytime.");
+export const checkoutNote = (trial: boolean) => (trial ? t("Cancel anytime.") : t("Renews automatically. Cancel anytime."));
 
 /** What paying yearly saves, in months ("2 months free": $49.99 a year against $4.99 a month), or null when it saves
  *  less than about a month. */
 export function yearlySaving(monthly: number, yearly: number): string | null {
   if (!(monthly > 0) || !(yearly > 0)) return null;
   const months = Math.round(12 - yearly / monthly);
-  return months >= 1 ? `${months} ${months === 1 ? "month" : "months"} free` : null;
+  return months >= 1 ? tn(months, "{n} month free", "{n} months free") : null;
 }
 
 /** A subscription that's running: bought on the website or in the App Store, and not ended. */
@@ -99,32 +102,34 @@ export const subscriptionEnded = (sub: Subscription | null): boolean =>
 
 /** Cancel Subscription's confirmation: when Pro ends, and that nothing more is charged. */
 export function cancelMessage(sub: Subscription): string {
-  if (sub.status === "trialing" && sub.trialEnd) return `Your free trial ends ${shortDate(sub.trialEnd)} and you won't be charged.`;
+  if (sub.status === "trialing" && sub.trialEnd) return t("Your free trial ends {date} and you won't be charged.", { date: shortDate(sub.trialEnd) });
   if (sub.renewsAt) {
-    return `You keep Pro until ${shortDate(sub.renewsAt)}, then your account goes back to free. You won't be charged again.`;
+    return t("You keep Pro until {date}, then your account goes back to free. You won't be charged again.", { date: shortDate(sub.renewsAt) });
   }
-  return "Your subscription ends and you won't be charged again.";
+  return t("Your subscription ends and you won't be charged again.");
 }
 
 /** Delete Account: what happens to the subscription. A website subscription is cancelled with the account; an App Store
  *  one isn't (only the person can cancel it, in Apple's settings), so it says so while it's still set to renew. */
 export function deleteNotice(sub: Subscription | null): string | null {
   if (!hasSubscription(sub)) return null;
-  if (sub.source === "stripe") return "Your Korimal Pro subscription is cancelled straight away, and you won't be charged again.";
+  if (sub.source === "stripe") return t("Your Korimal Pro subscription is cancelled straight away, and you won't be charged again.");
   return sub.cancelAtPeriodEnd
     ? null
-    : "Deleting your account doesn't cancel your App Store subscription or free trial. Apple keeps billing until you cancel it.";
+    : t("Deleting your account doesn't cancel your App Store subscription or free trial. Apple keeps billing until you cancel it.");
 }
 
 /** Welcome to Korimal Pro, once the plan says Pro: when the free trial ends (and what it costs after), or a thank-you.
  *  `price` is what one period costs, or null when it isn't known. */
 export function welcomeMessage(sub: Subscription, price: string | null): string {
   if (sub.status === "trialing" && sub.trialEnd) {
-    return `Your ${TRIAL_DAYS}-day free trial has started. It ends ${shortDate(sub.trialEnd)}${price ? `, then ${price}` : ""}.`;
+    const date = shortDate(sub.trialEnd);
+    return price ? t("Your {n}-day free trial has started. It ends {date}, then {price}.", { n: TRIAL_DAYS, date, price })
+      : t("Your {n}-day free trial has started. It ends {date}.", { n: TRIAL_DAYS, date });
   }
-  return "You're on Korimal Pro. Thank you!";
+  return t("You're on Korimal Pro. Thank you!");
 }
 
 /** Where an App Store subscription is managed or cancelled (shown on the web and Android; Apple devices have a Manage
  *  button instead). */
-export const APPLE_CANCEL_STEPS = "Manage through Apple Account";
+export const APPLE_CANCEL_STEPS = msg("Manage through Apple Account");

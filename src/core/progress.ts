@@ -1,5 +1,6 @@
 import { addDays, dayString } from "./wordOfDay";
 import type { Level, Word } from "./models";
+import { msg } from "./text";
 
 // Practice history and stats. Port of Shared/Progress.swift.
 
@@ -154,7 +155,7 @@ export function computeStats(progress: WordProgress[], days: StudyDay[], today: 
 
 export type { Level };
 export const levelLabel: Record<Level, string> = {
-  beginner: "Beginner", upperBeginner: "Upper Beginner", intermediate: "Intermediate", advanced: "Advanced",
+  beginner: msg("Beginner"), upperBeginner: msg("Upper Beginner"), intermediate: msg("Intermediate"), advanced: msg("Advanced"),
 };
 
 /** Estimated from how many words have been answered correctly three times in a row (same rule as the app and connector). */

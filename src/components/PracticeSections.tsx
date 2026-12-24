@@ -11,7 +11,9 @@ import { GuideSection } from "./GuideNotes";
 import { Icon } from "./Icon";
 import { KoreanText, MicButton, heardNothing, koreanToSay } from "./KoreanText";
 import { sendToTranslate } from "./NoteMenu";
+import { Rich } from "./Rich";
 import { Button, RoundButton, SpeakButton } from "./ui";
+import { t } from "../core/text";
 
 type Recorder = (answer: string, correct: boolean | null) => void;
 type AnswerProps = { item: PracticeItem; attempt: PracticeAttemptRow | undefined; record: Recorder; seed: string };
@@ -32,7 +34,7 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
   const record = (key: string, answer: string, correct: boolean | null) =>
     void store.recordPractice(session.id, key, answer, correct);
   return (
-    <GuideSection icon="target" title={`Practice · ${items}`} section="practice"
+    <GuideSection icon="target" title={t("Practice · {n}", { n: items })} section="practice"
       actions={() => total > 0 && <span className={`practice-score ${right === total ? "done" : ""}`}>{right} / {total}</span>}>
       <div className="practice">
         {sections.map((section, s) => (
@@ -41,7 +43,7 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
               <strong className="grow"><KoreanText text={section.title} /></strong>
               {scores[s].total > 0 && (
                 <span className={`practice-score ${scores[s].correct === scores[s].total ? "done" : ""}`}>
-                  {scores[s].correct} / {scores[s].total} correct
+                  {t("{correct} / {total} correct", { correct: scores[s].correct, total: scores[s].total })}
                 </span>
               )}
             </div>
@@ -78,7 +80,7 @@ function PracticeRow({ n, item, attempt, record, seed, romanization }: AnswerPro
   const picked = pick ? optionParts(pick.answer, false).text : "";
   const prompt: ReactNode = blank
     ? <><KoreanText text={blank[0]} /><span className={`practice-blank ${picked ? (pick?.correct ? "right" : "wrong") : ""}`}
-      aria-label={picked ? undefined : "blank"}>{picked || "\u2003\u2003"}</span><KoreanText text={blank[1]} /></>
+      aria-label={picked ? undefined : t("blank")}>{picked || "\u2003\u2003"}</span><KoreanText text={blank[1]} /></>
     : <KoreanText text={item.prompt} />;
   return (
     <div className={`check-row practice-row ${mode}`}>
@@ -87,7 +89,7 @@ function PracticeRow({ n, item, attempt, record, seed, romanization }: AnswerPro
         <span className="check-text">{prompt}</span>
         {item.hint && (
           <button type="button" className="link small practice-hint-toggle" aria-expanded={hint} onClick={() => setHint(!hint)}>
-            {hint ? "Hide Hint" : "Hint"}
+            {hint ? t("Hide Hint") : t("Hint")}
           </button>
         )}
       </div>
@@ -103,10 +105,10 @@ function PracticeRow({ n, item, attempt, record, seed, romanization }: AnswerPro
 }
 
 /** The right answer on its own line, in the accent colour, with Listen: after a wrong try, or once shown. */
-function AnswerLine({ text, say, label = "Answer: " }: { text: string; say: string; label?: string }) {
+function AnswerLine({ text, say, bare = false }: { text: string; say: string; /** Only the answer, with no "Answer:". */ bare?: boolean }) {
   return (
     <div className="check-a">
-      <span className="grow">{label}<KoreanText text={text} /></span>
+      <span className="grow">{bare ? <KoreanText text={text} /> : <Rich text={t("Answer: {answer}")} parts={{ answer: <KoreanText text={text} /> }} />}</span>
       <SpeakButton text={koreanToSay(say)} size={18} />
     </div>
   );
@@ -133,8 +135,8 @@ function ChoiceAnswer({ item, attempt, record, seed, romanization, tryAgain }: A
           <KoreanText text={shown.text} />
           {shown.romanization && <span className="practice-roman" lang="ko-Latn">{shown.romanization}</span>}
         </span>
-        {(state === "right" || state === "answer") && <span className="sr-only">, the right answer</span>}
-        {state === "wrong" && <span className="sr-only">, not right</span>}
+        {(state === "right" || state === "answer") && <span className="sr-only">{t(", the right answer")}</span>}
+        {state === "wrong" && <span className="sr-only">{t(", not right")}</span>}
       </button>
     );
     return rows
@@ -143,12 +145,12 @@ function ChoiceAnswer({ item, attempt, record, seed, romanization, tryAgain }: A
   });
   return (
     <>
-      <div className={rows ? "practice-choices" : "practice-chips"} role="group" aria-label="Choose the answer">
+      <div className={rows ? "practice-choices" : "practice-chips"} role="group" aria-label={t("Choose the answer")}>
         {choices}
         {!rows && picked !== null && listen}
       </div>
       {attempt?.correct === false && (
-        <button type="button" className="link small practice-again" onClick={tryAgain}>Try Again</button>
+        <button type="button" className="link small practice-again" onClick={tryAgain}>{t("Try Again")}</button>
       )}
     </>
   );
@@ -160,7 +162,7 @@ function placedFrom(answer: string, tiles: string[]): number[] {
   const out: number[] = [];
   let rest = answer.trim();
   while (rest) {
-    const i = tiles.findIndex((t, j) => !out.includes(j) && (rest === t || rest.startsWith(`${t} `)));
+    const i = tiles.findIndex((tile, j) => !out.includes(j) && (rest === tile || rest.startsWith(`${tile} `)));
     if (i < 0) return [];
     out.push(i);
     rest = rest.slice(tiles[i].length).trim();
@@ -185,20 +187,20 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
   const answer = answerTiles(item).join(" ");
   return (
     <>
-      <div className={`practice-line ${state} ${placed.length ? "" : "empty"}`} aria-label="Your answer: tap the tiles in order">
+      <div className={`practice-line ${state} ${placed.length ? "" : "empty"}`} aria-label={t("Your answer: tap the tiles in order")}>
         {state === "right" && <Icon name="checkCircle" size={18} className="check-mark" />}
         {state === "wrong" && <Icon name="xCircle" size={18} className="check-mark" />}
         <span className="practice-line-tiles">
           {placed.map((i) => (
             <button key={i} type="button" className="practice-chip placed" disabled={checked} lang="ko" data-menu-text={tiles[i]}
-              aria-label={`Remove ${tiles[i]}`} onClick={() => setPlaced(placed.filter((j) => j !== i))}>{tiles[i]}</button>
+              aria-label={t("Remove {word}", { word: tiles[i] })} onClick={() => setPlaced(placed.filter((j) => j !== i))}>{tiles[i]}</button>
           ))}
         </span>
         {state === "right" ? <SpeakButton text={koreanToSay(item.answer ?? answer)} size={18} />
-          : !checked && <RoundButton icon="check" tint="accent" label="Check" size={36} onClick={check} disabled={placed.length === 0} />}
+          : !checked && <RoundButton icon="check" tint="accent" label={t("Check")} size={36} onClick={check} disabled={placed.length === 0} />}
       </div>
       {!checked && (
-        <div className="practice-chips" role="group" aria-label="Tiles">
+        <div className="practice-chips" role="group" aria-label={t("Tiles")}>
           {tiles.map((tile, i) => !placed.includes(i) && (
             <button key={i} type="button" className="practice-chip" lang="ko" data-menu-text={tile} onClick={() => setPlaced([...placed, i])}>{tile}</button>
           ))}
@@ -208,7 +210,7 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
         <>
           <AnswerLine text={item.answer ?? answer} say={item.answer ?? answer} />
           <button type="button" className="link small practice-again" onClick={() => { setPlaced([]); setChecked(false); }}>
-            Try Again
+            {t("Try Again")}
           </button>
         </>
       )}
@@ -255,14 +257,14 @@ function SpokenAnswer(props: AnswerProps) {
     <>
       <div className={`practice-say ${result === true ? "right" : result === false ? "wrong" : ""}`}>
         <button type="button" className={`round-button accent practice-mic ${listening ? "listening" : ""}`}
-          style={{ width: 36, height: 36 }} aria-label={listening ? "Stop listening" : "Say It"} aria-pressed={!!listening}
-          title={listening ? "Listening… tap to stop" : "Say It"} onClick={() => void start()}>
+          style={{ width: 36, height: 36 }} aria-label={listening ? t("Stop listening") : t("Say It")} aria-pressed={!!listening}
+          title={listening ? t("Listening… tap to stop") : t("Say It")} onClick={() => void start()}>
           <Icon name="mic" size={16} strokeWidth={2.4} />
         </button>
-        {attempt === undefined ? <span className="practice-say-label">{listening ? "Listening…" : "Say It"}</span>
+        {attempt === undefined ? <span className="practice-say-label">{listening ? t("Listening…") : t("Say It")}</span>
           : <span className="practice-said">
             {result === true ? <Icon name="checkCircle" size={18} /> : result === false ? <Icon name="xCircle" size={18} /> : null}
-            <span>{attempt.answer ? <>You said: <span lang="ko">{attempt.answer}</span></> : result ? "Got It" : "Missed"}</span>
+            <span>{attempt.answer ? <Rich text={t("You said: {answer}")} parts={{ answer: <span lang="ko">{attempt.answer}</span> }} /> : result ? t("Got It") : t("Missed")}</span>
           </span>}
         {result === true && <SpeakButton text={koreanToSay(answers[0] ?? "")} size={18} />}
       </div>
@@ -277,7 +279,7 @@ function SpokenAnswer(props: AnswerProps) {
 function RevealedAnswer({ item, attempt, record }: AnswerProps) {
   const [shown, setShown] = useState(!!attempt);
   if (!shown) {
-    return <button type="button" className="check-hint" onClick={() => setShown(true)}>Tap to Show Answer</button>;
+    return <button type="button" className="check-hint" onClick={() => setShown(true)}>{t("Tap to Show Answer")}</button>;
   }
   const mark = attempt?.correct;
   const text = itemAnswerText(item);
@@ -285,9 +287,9 @@ function RevealedAnswer({ item, attempt, record }: AnswerProps) {
     <div className="practice-reveal">
       <span className="grow check-a-text"><KoreanText text={text} /></span>
       <SpeakButton text={koreanToSay(item.answer ?? spokenAnswers(item)[0] ?? "")} size={18} />
-      <span className="practice-marks" role="group" aria-label="Did you get it?">
-        <RoundButton icon="check" tint="green" label="Got It" size={34} pressed={mark === true} onClick={() => record("", true)} />
-        <RoundButton icon="x" tint="red" label="Missed" size={34} pressed={mark === false} onClick={() => record("", false)} />
+      <span className="practice-marks" role="group" aria-label={t("Did you get it?")}>
+        <RoundButton icon="check" tint="green" label={t("Got It")} size={34} pressed={mark === true} onClick={() => record("", true)} />
+        <RoundButton icon="x" tint="red" label={t("Missed")} size={34} pressed={mark === false} onClick={() => record("", false)} />
       </span>
     </div>
   );
@@ -303,26 +305,26 @@ function FreeAnswer({ item, attempt, record }: AnswerProps) {
   const samples = spokenAnswers(item);
   return (
     <>
-      <textarea className="practice-free" lang="ko" rows={2} value={text} placeholder="Write or say your answer" aria-label="Your answer"
+      <textarea className="practice-free" lang="ko" rows={2} value={text} placeholder={t("Write or say your answer")} aria-label={t("Your answer")}
         onChange={(e) => setText(e.target.value)} />
       <div className="practice-free-row">
-        <MicButton lang="ko-KR" label="Say Your Answer" size={20} whisper onHeard={(heard) => {
+        <MicButton lang="ko-KR" label={t("Say Your Answer")} size={20} whisper onHeard={(heard) => {
           const said = heard.said[0];
           if (said) { setProblem(null); setText(said); } else setProblem(heardNothing(heard));
         }} />
         {samples.length > 0 && (
           <button type="button" className="link small" aria-expanded={sample} onClick={() => setSample(!sample)}>
-            {sample ? "Hide Sample" : "Sample Answer"}
+            {sample ? t("Hide Sample") : t("Sample Answer")}
           </button>
         )}
         <span className="grow" />
-        {checked && <span className="practice-checked"><Icon name="check" size={14} /> Checked</span>}
+        {checked && <span className="practice-checked"><Icon name="check" size={14} /> {t("Checked")}</span>}
         <Button compact icon="swap" disabled={!text.trim()} onClick={() => { record(text.trim(), null); sendToTranslate(text.trim()); }}>
-          Check in Translate
+          {t("Check in Translate")}
         </Button>
       </div>
       {problem && <p className="small muted practice-problem" role="status">{problem}</p>}
-      {sample && <AnswerLine text={samples.join(" · ")} say={samples[0] ?? ""} label="" />}
+      {sample && <AnswerLine text={samples.join(" · ")} say={samples[0] ?? ""} bare />}
     </>
   );
 }

@@ -13,14 +13,16 @@ function stripBullet(line: string): string {
   return s.trim();
 }
 
-/** Splits after ". ", "! " or "? " when the next sentence starts with a capital letter or digit. */
+/** Splits after ". ", "! " or "? " when the next sentence starts with a capital letter or digit, and after "。", "！" or
+ *  "？", which Chinese and Japanese write without a space. */
 function sentences(text: string): string[] {
   const result: string[] = [];
   let current = "";
   const chars = Array.from(text);
   chars.forEach((ch, i) => {
     current += ch;
-    if (".!?".includes(ch) && chars[i + 1] === " " && i + 2 < chars.length && /[\p{Lu}\p{N}]/u.test(chars[i + 2])) {
+    if (("。！？".includes(ch) && !"。！？」』）”".includes(chars[i + 1] ?? "。"))
+      || (".!?".includes(ch) && chars[i + 1] === " " && i + 2 < chars.length && /[\p{Lu}\p{N}]/u.test(chars[i + 2]))) {
       result.push(current.trim());
       current = "";
     }

@@ -8,20 +8,31 @@
 // (hintWords.json: everyday words and forms the sentences use that aren't study words, like 그 "that" or 더 "more"),
 // then the notes' gloss rules over the learner's words and the lexicon (so 봄에는 is 봄 "spring" + 에는).
 
-import { cleanForm, gloss } from "./gloss";
+import { cleanForm, GLOSS, gloss } from "./gloss";
 import lexicon from "./hintWords.json";
 import { formInSentence } from "./koreanWords";
 import type { Tenses, Word } from "./models";
 import type { Level } from "./progress";
+import { blanksOf, t, textLanguage } from "./text";
 
 /** Form → [English] or [English, the word it's a form of] (so a form of the word being asked about stays hidden).
  *  A key with its punctuation ("네," yes) is tried before the bare form ("네" four). */
 export const HINT_LEXICON: Record<string, string[]> = lexicon;
 
 /** The lexicon as words, for the gloss rules (particles after a lexicon word). */
-const LEXICON_WORDS: Word[] = Object.entries(HINT_LEXICON).map(([hangul, [english]]) => ({
-  id: `h-${hangul}`, hangul, romanization: "", meanings: [english], pos: "noun", examples: [], tenses: null,
+const asWords = (words: Record<string, string[]>): Word[] => Object.entries(words).map(([hangul, [meaning]]) => ({
+  id: `h-${hangul}`, hangul, romanization: "", meanings: [meaning], pos: "noun", examples: [], tenses: null,
 }));
+
+let shown = { lexicon: HINT_LEXICON, words: asWords(HINT_LEXICON) };
+
+/** Shows the lexicon in a language from now on: each form's meaning by its Korean (core/languages/<code>.words.json);
+ *  null is English. */
+export function setHintTexts(texts: Record<string, string> | null): void {
+  const own = !texts ? HINT_LEXICON
+    : Object.fromEntries(Object.entries(HINT_LEXICON).map(([form, [english, ...of]]) => [form, [texts[form] ?? english, ...of]]));
+  shown = { lexicon: own, words: asWords(own) };
+}
 
 /** "to meet" → "meet", "to be busy" → "busy". */
 const plainVerb = (meaning: string) => meaning.replace(/^to (be )?/, "");
@@ -46,21 +57,28 @@ export interface HintWord {
 /** A gloss's meaning, cut down to fit under a word: "커피 (coffee) + 는 · topic" → "coffee",
  *  "Past of 가다 · to go" → "to go (past)", "Not · 덥다 · to be hot" → "not hot", "I (polite, as the topic)" → "I". */
 export function shortMeaning(meaning: string): string {
-  let m: RegExpExecArray | null;
-  if ((m = /^\S+ \((.+?)\) \+ \S+ · .+$/.exec(meaning))) return m[1];
-  if ((m = /^Past of \S+ · (.+)$/.exec(meaning))) return `${m[1]} (past)`;
-  if ((m = /^Present of \S+ · (.+)$/.exec(meaning))) return m[1];
-  if ((m = /^Not( \(past\))? · \S+ · (.+?)( \+ .*)?$/.exec(meaning))) return `not ${m[2].replace(/^to (be )?/, "")}${m[1] ? " (past)" : ""}`;
-  // A table entry: "I (polite, as the topic)" → "I", "Not (before a verb)" → "not".
-  const plain = meaning.replace(/ \([^)]*\)$/, "");
-  return /^[A-Z][a-z]/.test(plain) ? plain[0].toLowerCase() + plain.slice(1) : plain;
+  const within = (sentence: string) => blanksOf(sentence, meaning)?.meaning;
+  const itself = within(GLOSS.particle) ?? within(GLOSS.present);
+  if (itself) return itself;
+  const past = within(GLOSS.past);
+  if (past) return t("{meaning} (past)", { meaning: past });
+  const notPast = within(GLOSS.notPast);
+  const not = notPast ?? within(GLOSS.not);
+  if (not) {
+    const said = plainVerb(not.replace(/ \+ .*$/, ""));
+    return notPast ? t("not {meaning} (past)", { meaning: said }) : t("not {meaning}", { meaning: said });
+  }
+  // A table entry: "I (polite, as the topic)" → "I", "Not (before a verb)" → "not". Only English starts its own with a
+  // capital: the other languages write them small, as they do meanings.
+  const plain = meaning.replace(/\s*[(（][^)）]*[)）]$/, "");
+  return textLanguage() === "en" && /^[A-Z][a-z]/.test(plain) ? plain[0].toLowerCase() + plain.slice(1) : plain;
 }
 
 /** The sentence's words, each with its English, the asked-about word (in any of its forms) left without. */
 export function hintWords(sentence: string, target: { hangul: string; tenses?: Tenses | null }, words: Word[]): HintWord[] {
   const span = formInSentence(sentence, target);
   const tokens = Array.from(sentence.matchAll(/\S+/g), (m) => ({ text: m[0], start: m.index ?? 0, end: (m.index ?? 0) + m[0].length }));
-  const known = [...words, ...LEXICON_WORDS];
+  const known = [...words, ...shown.words];
   const out: HintWord[] = [];
   for (let i = 0; i < tokens.length; i++) {
     const { text, start, end } = tokens[i];
@@ -78,12 +96,12 @@ export function hintWords(sentence: string, target: { hangul: string; tenses?: T
         const isTarget = verbs.some((v) => v.hangul === target.hangul);
         const english = [...new Set(verbs.map((v) => plainVerb(v.meanings[0] ?? "")))].join(" / ");
         out.push({ text, english: isTarget ? null : english, target: isTarget });
-        out.push({ text: next.text, english: isTarget ? null : "will", target: isTarget });
+        out.push({ text: next.text, english: isTarget ? null : t("will|the future, under a Korean word"), target: isTarget });
         i++;
         continue;
       }
     }
-    const lex = HINT_LEXICON[text] ?? HINT_LEXICON[cleanForm(text)];
+    const lex = shown.lexicon[text] ?? shown.lexicon[cleanForm(text)];
     if (lex) {
       const isTarget = lex[1] === target.hangul;
       out.push({ text, english: isTarget ? null : lex[0], target: isTarget });

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../lib/store";
 import { Sheet } from "./ui";
+import { t } from "../core/text";
 
 export const FEEDBACK_LIMIT = 2000;
 
@@ -23,21 +24,21 @@ export function FeedbackSheet({ onClose }: { onClose: () => void }) {
     if (failed) setError(failed); else setSent(true);
   };
   return (
-    <Sheet title="Feedback" onClose={onClose}>
+    <Sheet title={t("Feedback")} onClose={onClose}>
       {sent ? (
         <>
-          <p className="center" role="status">Thanks for your feedback!</p>
-          <button type="button" className="button prominent full" onClick={onClose}>Done</button>
+          <p className="center" role="status">{t("Thanks for your feedback!")}</p>
+          <button type="button" className="button prominent full" onClick={onClose}>{t("Done")}</button>
         </>
       ) : (
         <>
           <textarea className="text-input text-area feedback-text" rows={7} value={text} maxLength={FEEDBACK_LIMIT}
-            aria-label="Feedback" placeholder="What do you like, what's not working, or what would you add?" autoFocus
+            aria-label={t("Feedback")} placeholder={t("What do you like, what's not working, or what would you add?")} autoFocus
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } }} />
           {error && <p className="error small center" role="alert">{error}</p>}
           <button type="button" className="button prominent full" disabled={empty || busy} onClick={send}>
-            {busy ? "Sending…" : "Send Feedback"}
+            {busy ? t("Sending…") : t("Send Feedback")}
           </button>
         </>
       )}

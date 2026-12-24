@@ -2,6 +2,8 @@
 // empty and saves fail. These tell that apart from an ordinary failure, so the app signs out instead of showing
 // onboarding or an error. The iPhone/iPad and Android apps use the same rules.
 
+import { msg } from "../core/text";
+
 /** Supabase Auth's answer to "who am I?" (GET auth/v1/user) for an account or session that no longer exists. */
 export function isGoneUserResponse(error: { status?: number; code?: string; message?: string } | null | undefined): boolean {
   if (!error) return false;
@@ -11,7 +13,7 @@ export function isGoneUserResponse(error: { status?: number; code?: string; mess
 
 /** What a suspended account sees on the sign-in page: 3 different friends reported it, and it's locked out until
  *  it's reviewed. The iPhone/iPad and Android apps say the same. */
-export const SUSPENDED_MESSAGE = "Your account is suspended while we review reports about it.";
+export const SUSPENDED_MESSAGE = msg("Your account is suspended while we review reports about it.");
 
 /** Supabase Auth refusing a suspended account's sign-in (its sign-in is banned until it's reviewed). */
 export function isBannedResponse(error: { status?: number; code?: string; message?: string } | null | undefined): boolean {

@@ -9,9 +9,10 @@ import { NotePreview } from "./GuideNotes";
 import { NoteEditor } from "./NoteEditor";
 import { Card, ConfirmDialog, FloatingPanel, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, copyText, useSwipe, useWide } from "./ui";
 import { romanize } from "../core/romanizer";
+import { msg, t, textLocale } from "../core/text";
 
 export const SECTION_LABEL: Record<NoteSection, string> = {
-  notes: "Notes", practice: "Practice", vocabulary: "Vocabulary", tasks: "Goals & Tasks",
+  notes: msg("Notes"), practice: msg("Practice"), vocabulary: msg("Vocabulary"), tasks: msg("Goals & Tasks"),
 };
 
 /** What a new or edited note says and where it belongs. */
@@ -85,18 +86,18 @@ export function NoteMenuProvider({ onAddNote, children }: { onAddNote: (section:
     <NoteMenuContext.Provider value={controls}>
       {children}
       {menu && createPortal(
-        <div className="note-menu" role="menu" aria-label="Section"
+        <div className="note-menu" role="menu" aria-label={t("Section")}
           style={{ left: Math.min(menu.x, window.innerWidth / z - 230), top: Math.min(menu.y, window.innerHeight / z - 170) }}>
           <button type="button" role="menuitem" autoFocus onClick={() => { setMenu(null); add.current(menu.section); }}>
-            <Icon name="pencil" size={16} /> Add Note to {SECTION_LABEL[menu.section]}
+            <Icon name="pencil" size={16} /> {t("Add Note to {section}", { section: t(SECTION_LABEL[menu.section]) })}
           </button>
           <button type="button" role="menuitem" disabled={!menu.selection} onClick={() => { void copyText(menu.selection); setMenu(null); }}>
-            <Icon name="copy" size={16} /> Copy
+            <Icon name="copy" size={16} /> {t("Copy")}
           </button>
           <button type="button" role="menuitem" disabled={!menu.selection} onClick={() => { sendToTranslate(menu.selection); setMenu(null); }}>
-            <Icon name="swap" size={16} /> Translate
+            <Icon name="swap" size={16} /> {t("Translate")}
           </button>
-          <span className="note-menu-hint">Shift + right-click for the browser's menu</span>
+          <span className="note-menu-hint">{t("Shift + right-click for the browser's menu")}</span>
         </div>,
         document.body,
       )}
@@ -112,9 +113,9 @@ const NEW_NOTE_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌥N" : "Alt
 /** The round button at the bottom right of a guide: it opens your notes and closes them again. While a note with unsaved
  *  text is tucked away (`waiting`) it has a red dot, shows on the Guides page and My Notes too, and opens that note. */
 export function NoteFab({ onClick, waiting = false }: { onClick: () => void; waiting?: boolean }) {
-  const label = waiting ? "Open Unsaved Note" : "Open Notes";
+  const label = waiting ? t("Open Unsaved Note") : t("Open Notes");
   return (
-    <button type="button" className="fab" aria-label={label} title={waiting ? label : `${label} (${NEW_NOTE_KEYS} for a new note)`} onClick={onClick}>
+    <button type="button" className="fab" aria-label={label} title={waiting ? label : t("Open Notes ({keys} for a new note)", { keys: NEW_NOTE_KEYS })} onClick={onClick}>
       <Icon name="notes" size={24} strokeWidth={2.2} />
       {waiting && <span className="fab-dot" />}
     </button>
@@ -123,7 +124,7 @@ export function NoteFab({ onClick, waiting = false }: { onClick: () => void; wai
 
 // ---------------------------------------------------------------- Notes panel
 
-const formatWhen = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const formatWhen = (iso: string) => new Date(iso).toLocaleDateString(textLocale(), { month: "short", day: "numeric" });
 
 /** What a note being written says, keeping its guide, day and section only where they apply. */
 export const tidyNote = (draft: NoteDraft): NoteDraft => ({
@@ -168,7 +169,7 @@ export function NotesPanel({ guideID, dayNumber, draft, onWrite, onOpenNote, onB
   const titles = new Map(store.data.guides.map((g) => [g.id, g.title]));
   const notes = store.data.notes.filter((n) => (!guideID || n.guide_id === guideID))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const translations = store.data.savedTranslations.filter((t) => (!guideID || t.guide_id === guideID))
+  const translations = store.data.savedTranslations.filter((pair) => (!guideID || pair.guide_id === guideID))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
   const [tab, setTab] = useState<"notes" | "translations">(startTab);
   /** The note or translation waiting for Delete to be confirmed. */
@@ -179,12 +180,12 @@ export function NotesPanel({ guideID, dayNumber, draft, onWrite, onOpenNote, onB
     const canSave = unsavedNote(draft, store.data.notes);
     const save = () => { if (canSave) onSave(draft); };
     return (
-      <Frame title={draft.id ? "Edit Note" : "New Note"} onClose={onClose} onOutside={onClose} stretch=".note-rich"
-        leading={single ? undefined : <RoundButton icon="chevronLeft" tint="glass" label="Back to Notes" onClick={onBack} size={36} />}
-        trailing={<RoundButton icon="check" tint="green" label="Save Note" onClick={save} disabled={!canSave} size={36} />}>
+      <Frame title={draft.id ? t("Edit Note") : t("New Note")} onClose={onClose} onOutside={onClose} stretch=".note-rich"
+        leading={single ? undefined : <RoundButton icon="chevronLeft" tint="glass" label={t("Back to Notes")} onClick={onBack} size={36} />}
+        trailing={<RoundButton icon="check" tint="green" label={t("Save Note")} onClick={save} disabled={!canSave} size={36} />}>
         <NoteFields draft={draft} onChange={onWrite} onSave={save} />
         {single && canSave && (
-          <button type="button" className="link small center bad" onClick={onBack}>{draft.id ? "Discard Changes" : "Discard Note"}</button>
+          <button type="button" className="link small center bad" onClick={onBack}>{draft.id ? t("Discard Changes") : t("Discard Note")}</button>
         )}
       </Frame>
     );
@@ -193,26 +194,26 @@ export function NotesPanel({ guideID, dayNumber, draft, onWrite, onOpenNote, onB
   if (single) return null;
   const addNote = () => onOpenNote({ body: "", guide_id: guideID, day_number: guideID ? dayNumber : null, section: null });
   const tag = (guide: string | null, day: number | null, section: NoteSection | null, created: string) =>
-    [noteTags(guideID ? null : guide ? titles.get(guide) ?? "Deleted guide" : null, day, section), formatWhen(created)].filter(Boolean).join(" · ");
+    [noteTags(guideID ? null : guide ? titles.get(guide) ?? t("Deleted guide") : null, day, section), formatWhen(created)].filter(Boolean).join(" · ");
   return (
-    <Frame title="Notes" onClose={onClose} onOutside={onClose} trailing={tab === "notes"
-      ? <RoundButton icon="plus" tint="accent" label="Add Note" onClick={addNote} size={36} /> : undefined}>
-      <Segmented label="Show" value={tab} onChange={setTab}
-        options={[{ value: "notes", label: "Notes" }, { value: "translations", label: "Translations" }]} />
+    <Frame title={t("Notes")} onClose={onClose} onOutside={onClose} trailing={tab === "notes"
+      ? <RoundButton icon="plus" tint="accent" label={t("Add Note")} onClick={addNote} size={36} /> : undefined}>
+      <Segmented label={t("Show")} value={tab} onChange={setTab}
+        options={[{ value: "notes", label: t("Notes") }, { value: "translations", label: t("Translations") }]} />
       {/* On a phone, a sideways swipe switches between Notes and Translations. */}
       <div className="swipe-area" {...swipe}>
         {tab === "notes" && (notes.length === 0 ? (
-          <p className="muted center small">No notes yet</p>
+          <p className="muted center small">{t("No notes yet")}</p>
         ) : (
           <div className="notes-list">
             {notes.map((n) => (
               <div key={n.id} className="glass card note-item note-row">
-                <button type="button" className="note-open" aria-label={`Edit note: ${n.body.slice(0, 60)}`}
+                <button type="button" className="note-open" aria-label={t("Edit note: {text}", { text: n.body.slice(0, 60) })}
                   onClick={() => onOpenNote({ id: n.id, body: n.body, guide_id: n.guide_id, day_number: n.day_number, section: n.section })}>
                   <span className="note-body note-clamp"><NotePreview text={n.body} /></span>
                   <span className="small muted">{tag(n.guide_id, n.day_number, n.section, n.created_at)}</span>
                 </button>
-                <button type="button" className="icon-button bad" aria-label="Delete note" title="Delete Note"
+                <button type="button" className="icon-button bad" aria-label={t("Delete note")} title={t("Delete Note")}
                   onClick={() => setDeleting({ kind: "note", id: n.id })}>
                   <Icon name="trash" size={18} />
                 </button>
@@ -221,39 +222,39 @@ export function NotesPanel({ guideID, dayNumber, draft, onWrite, onOpenNote, onB
           </div>
         ))}
         {tab === "translations" && (translations.length === 0 ? (
-          <p className="muted center small">No translations yet</p>
+          <p className="muted center small">{t("No translations yet")}</p>
         ) : (
           <div className="notes-list">
-            {translations.map((t) => {
-              const korean = t.source_lang === "ko" ? t.source : t.translation;
+            {translations.map((pair) => {
+              const korean = pair.source_lang === "ko" ? pair.source : pair.translation;
               return (
-                <div key={t.id} className="glass card note-item">
+                <div key={pair.id} className="glass card note-item">
                   <div className="translate-line">
                     <span className="saved-pair grow">
-                      <span lang={t.source_lang} className="saved-source"><KoreanText text={t.source} /></span>
-                      <span lang={t.source_lang === "ko" ? "en" : "ko"} className="saved-translation"><KoreanText text={t.translation} /></span>
+                      <span lang={pair.source_lang === "ko" ? "ko" : pair.language ?? "en"} className="saved-source"><KoreanText text={pair.source} /></span>
+                      <span lang={pair.source_lang === "ko" ? pair.language ?? "en" : "ko"} className="saved-translation"><KoreanText text={pair.translation} /></span>
                       <span className="small muted">{romanize(korean)}</span>
                     </span>
                     <span className="item-tools">
-                      <button type="button" className="icon-button bad" aria-label="Delete translation" title="Delete Translation"
-                        onClick={() => setDeleting({ kind: "translation", id: t.id })}>
+                      <button type="button" className="icon-button bad" aria-label={t("Delete translation")} title={t("Delete Translation")}
+                        onClick={() => setDeleting({ kind: "translation", id: pair.id })}>
                         <Icon name="trash" size={18} />
                       </button>
                       <SpeakButton text={korean} size={18} />
                     </span>
                   </div>
-                  <span className="small muted">{tag(t.guide_id, t.day_number, null, t.created_at)}</span>
+                  <span className="small muted">{tag(pair.guide_id, pair.day_number, null, pair.created_at)}</span>
                 </div>
               );
             })}
           </div>
         ))}
       </div>
-      {openAll && <button type="button" className="link small center" onClick={openAll}>All Notes and Translations</button>}
+      {openAll && <button type="button" className="link small center" onClick={openAll}>{t("All Notes and Translations")}</button>}
       {deleting && (
-        <ConfirmDialog title={deleting.kind === "note" ? "Delete Note?" : "Delete Translation?"}
-          message={deleting.kind === "note" ? "The note is deleted on every device." : "The saved translation is deleted on every device."}
-          confirmLabel="Delete" onCancel={() => setDeleting(null)}
+        <ConfirmDialog title={deleting.kind === "note" ? t("Delete Note?") : t("Delete Translation?")}
+          message={deleting.kind === "note" ? t("The note is deleted on every device.") : t("The saved translation is deleted on every device.")}
+          confirmLabel={t("Delete")} onCancel={() => setDeleting(null)}
           onConfirm={() => {
             const gone = deleting;
             setDeleting(null);
@@ -276,27 +277,27 @@ function NoteFields({ draft, onChange, onSave }: { draft: NoteDraft; onChange: (
         <NoteEditor value={draft.body} onChange={(body) => onChange({ ...draft, body })} onSave={onSave} />
       </Card>
       <Card>
-        <SectionTitle>Where It Belongs</SectionTitle>
-        <label className="form-row"><span>Guide</span>
+        <SectionTitle>{t("Where It Belongs")}</SectionTitle>
+        <label className="form-row"><span>{t("Guide")}</span>
           <select value={draft.guide_id ?? ""} onChange={(e) => onChange({ ...draft, guide_id: e.target.value || null, day_number: null, section: null })}>
-            <option value="">None</option>
+            <option value="">{t("None")}</option>
             {guides.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
           </select>
         </label>
         {draft.guide_id && (
-          <label className="form-row"><span>Day</span>
+          <label className="form-row"><span>{t("Day")}</span>
             <select value={draft.day_number ?? ""}
               onChange={(e) => onChange({ ...draft, day_number: e.target.value ? Number(e.target.value) : null, section: e.target.value ? draft.section : null })}>
-              <option value="">Whole Guide</option>
-              {days.map((d) => <option key={d} value={d}>Day {d}</option>)}
+              <option value="">{t("Whole Guide")}</option>
+              {days.map((d) => <option key={d} value={d}>{t("Day {day}", { day: d })}</option>)}
             </select>
           </label>
         )}
         {draft.guide_id && draft.day_number && (
-          <label className="form-row"><span>Section</span>
+          <label className="form-row"><span>{t("Section")}</span>
             <select value={draft.section ?? ""} onChange={(e) => onChange({ ...draft, section: (e.target.value || null) as NoteSection | null })}>
-              <option value="">Whole Day</option>
-              {(Object.keys(SECTION_LABEL) as NoteSection[]).map((s) => <option key={s} value={s}>{SECTION_LABEL[s]}</option>)}
+              <option value="">{t("Whole Day")}</option>
+              {(Object.keys(SECTION_LABEL) as NoteSection[]).map((s) => <option key={s} value={s}>{t(SECTION_LABEL[s])}</option>)}
             </select>
           </label>
         )}
@@ -306,6 +307,6 @@ function NoteFields({ draft, onChange, onSave }: { draft: NoteDraft; onChange: (
 }
 
 export function noteTags(guideTitle: string | null, day: number | null, section: NoteSection | null): string {
-  return [guideTitle, day ? `Day ${day}` : null, section ? SECTION_LABEL[section] : null].filter(Boolean).join(" · ");
+  return [guideTitle, day ? t("Day {day}", { day }) : null, section ? t(SECTION_LABEL[section]) : null].filter(Boolean).join(" · ");
 }
 

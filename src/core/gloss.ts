@@ -5,53 +5,54 @@
 
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
+import { msg, t } from "./text";
 
 /** `word` is the word the form comes from (마셨어요 → 마시다), so its page can be opened; null for a bare ending or particle. */
 export interface Gloss { form: string; romanization: string; meaning: string; word: Word | null }
 
 const TABLE: Record<string, string> = {
-  "-았어요": "Past ending, after ㅏ or ㅗ",
-  "-었어요": "Past ending, after other vowels",
-  "-했어요": "Past of 하다 verbs",
-  "-아요": "Present ending, after ㅏ or ㅗ",
-  "-어요": "Present ending, after other vowels",
-  "-해요": "Present of 하다 verbs",
-  "-지 않아요": "Not (after a verb stem)",
-  "-지 않았어요": "Did not (after a verb stem)",
-  "-고": "And (links two verbs)",
-  "-는데": "But / and (sets the scene)",
-  "-(으)ㄹ 거예요": "Future ending",
-  "-ㄹ 거예요": "Future ending",
-  "-을 거예요": "Future ending",
-  "ㅆ": "Past marker",
-  "안": "Not (before a verb)",
-  "은/는": "Topic marker",
-  "은": "Topic marker (after a consonant)",
-  "는": "Topic marker (after a vowel)",
-  "이/가": "Subject marker",
-  "이": "Subject marker (after a consonant)",
-  "가": "Subject marker (after a vowel)",
-  "을/를": "Object marker",
-  "을": "Object marker (after a consonant)",
-  "를": "Object marker (after a vowel)",
-  "제가": "I (polite, as the subject)",
-  "내가": "I (casual, as the subject)",
-  "네가": "You (casual, as the subject)",
-  "니가": "You (casual, as the subject; spoken)",
-  "저는": "I (polite, as the topic)",
-  "나는": "I (casual, as the topic)",
+  "-았어요": msg("Past ending, after ㅏ or ㅗ"),
+  "-었어요": msg("Past ending, after other vowels"),
+  "-했어요": msg("Past of 하다 verbs"),
+  "-아요": msg("Present ending, after ㅏ or ㅗ"),
+  "-어요": msg("Present ending, after other vowels"),
+  "-해요": msg("Present of 하다 verbs"),
+  "-지 않아요": msg("Not (after a verb stem)"),
+  "-지 않았어요": msg("Did not (after a verb stem)"),
+  "-고": msg("And (links two verbs)"),
+  "-는데": msg("But / and (sets the scene)"),
+  "-(으)ㄹ 거예요": msg("Future ending"),
+  "-ㄹ 거예요": msg("Future ending"),
+  "-을 거예요": msg("Future ending"),
+  "ㅆ": msg("Past marker"),
+  "안": msg("Not (before a verb)"),
+  "은/는": msg("Topic marker"),
+  "은": msg("Topic marker (after a consonant)"),
+  "는": msg("Topic marker (after a vowel)"),
+  "이/가": msg("Subject marker"),
+  "이": msg("Subject marker (after a consonant)"),
+  "가": msg("Subject marker (after a vowel)"),
+  "을/를": msg("Object marker"),
+  "을": msg("Object marker (after a consonant)"),
+  "를": msg("Object marker (after a vowel)"),
+  "제가": msg("I (polite, as the subject)"),
+  "내가": msg("I (casual, as the subject)"),
+  "네가": msg("You (casual, as the subject)"),
+  "니가": msg("You (casual, as the subject; spoken)"),
+  "저는": msg("I (polite, as the topic)"),
+  "나는": msg("I (casual, as the topic)"),
 };
 
 /** Longest first, so 에서는 is tried before 에서 and 는, and 이랑 before 랑. */
 const PARTICLES: [string, string][] = [
-  ["에서는", "at / from (as the topic)"], ["에게는", "to (as the topic)"], ["한테는", "to (as the topic)"],
-  ["께서는", "topic (polite)"], ["에서도", "at / from, too"], ["에게서", "from"],
-  ["에서", "at / from"], ["에는", "at / in (as the topic)"], ["에도", "at / to, too"], ["에게", "to"], ["한테", "to"],
-  ["께서", "subject (polite)"], ["까지", "until / to"], ["부터", "from"], ["보다", "than"], ["처럼", "like"],
-  ["으로", "by / to"], ["이나", "or"], ["하고", "and / with"], ["이랑", "and / with"], ["랑", "and / with"],
-  ["은", "topic"], ["는", "topic"], ["이", "subject"], ["가", "subject"], ["을", "object"], ["를", "object"],
-  ["와", "and / with"], ["과", "and / with"], ["로", "by / to"], ["도", "also"], ["만", "only"], ["께", "to"],
-  ["에", "at / to"], ["의", "'s"], ["나", "or"],
+  ["에서는", msg("at / from (as the topic)|particle")], ["에게는", msg("to (as the topic)|particle")], ["한테는", msg("to (as the topic)|particle")],
+  ["께서는", msg("topic (polite)|particle")], ["에서도", msg("at / from, too|particle")], ["에게서", msg("from|particle")],
+  ["에서", msg("at / from|particle")], ["에는", msg("at / in (as the topic)|particle")], ["에도", msg("at / to, too|particle")], ["에게", msg("to|particle")], ["한테", msg("to|particle")],
+  ["께서", msg("subject (polite)|particle")], ["까지", msg("until / to|particle")], ["부터", msg("from|particle")], ["보다", msg("than|particle")], ["처럼", msg("like|particle")],
+  ["으로", msg("by / to|particle")], ["이나", msg("or|particle")], ["하고", msg("and / with|particle")], ["이랑", msg("and / with|particle")], ["랑", msg("and / with|particle")],
+  ["은", msg("topic|particle")], ["는", msg("topic|particle")], ["이", msg("subject|particle")], ["가", msg("subject|particle")], ["을", msg("object|particle")], ["를", msg("object|particle")],
+  ["와", msg("and / with|particle")], ["과", msg("and / with|particle")], ["로", msg("by / to|particle")], ["도", msg("also|particle")], ["만", msg("only|particle")], ["께", msg("to|particle")],
+  ["에", msg("at / to|particle")], ["의", msg("'s|particle")], ["나", msg("or|particle")],
 ];
 
 const OPENERS = new Set([..." \t\"'“”‘’([{"]);
@@ -67,6 +68,18 @@ export function cleanForm(form: string): string {
   return s.startsWith("~") || s.startsWith("～") ? "-" + s.slice(1) : s;
 }
 
+/** The sentences around a word's meaning. `shortMeaning` (hints.ts) reads the meaning back out of them. */
+export const GLOSS = {
+  past: msg("Past of {word} · {meaning}"),
+  present: msg("Present of {word} · {meaning}"),
+  future: msg("Future of {word} · {meaning}"),
+  not: msg("Not · {word} · {meaning}"),
+  notPast: msg("Not (past) · {word} · {meaning}"),
+  and: msg("{word} · {meaning} + -고 (and)"),
+  notAnd: msg("Not · {word} · {meaning} + -고 (and)"),
+  particle: msg("{word} ({meaning}) + {particle} · {name}"),
+};
+
 type Hit = { word: Word; tense: "past" | "present" | "future" | null };
 type Explained = { meaning: string; word: Word | null };
 
@@ -75,48 +88,44 @@ function find(s: string, words: Word[], tenses = true): Hit | null {
   if (word) return { word, tense: null };
   if (!tenses) return null;
   for (const w of words) {
-    const t = w.tenses;
-    if (!t) continue;
-    if (t.past === s) return { word: w, tense: "past" };
-    if (t.present === s) return { word: w, tense: "present" };
-    if (t.future === s) return { word: w, tense: "future" };
+    const { tenses: forms } = w;
+    if (!forms) continue;
+    if (forms.past === s) return { word: w, tense: "past" };
+    if (forms.present === s) return { word: w, tense: "present" };
+    if (forms.future === s) return { word: w, tense: "future" };
   }
   return null;
 }
 
 const first = (w: Word) => w.meanings[0] ?? "";
-const TENSE = { past: "Past", present: "Present", future: "Future" } as const;
+const say = (sentence: string, word: Word): Explained => ({ word, meaning: t(sentence, { word: word.hangul, meaning: first(word) }) });
 
-function describe(h: Hit): Explained {
-  return { word: h.word, meaning: h.tense ? `${TENSE[h.tense]} of ${h.word.hangul} · ${first(h.word)}` : first(h.word) };
-}
+const describe = (h: Hit): Explained => h.tense ? say(GLOSS[h.tense], h.word) : { word: h.word, meaning: first(h.word) };
 
-function negative(h: Hit, past = h.tense === "past"): Explained {
-  return { word: h.word, meaning: `${past ? "Not (past)" : "Not"} · ${h.word.hangul} · ${first(h.word)}` };
-}
+const negative = (h: Hit, past = h.tense === "past"): Explained => say(past ? GLOSS.notPast : GLOSS.not, h.word);
 
-/** 덥고 → 덥다 + -고. */
-function connective(s: string, words: Word[]): Explained | null {
+/** 덥고 → 덥다 + -고; `not` after 안. */
+function connective(s: string, words: Word[], not = false): Explained | null {
   if (s.length < 2 || !s.endsWith("고")) return null;
   const h = find(s.slice(0, -1) + "다", words, false);
-  return h ? { word: h.word, meaning: `${h.word.hangul} · ${first(h.word)} + -고 (and)` } : null;
+  return h ? say(not ? GLOSS.notAnd : GLOSS.and, h.word) : null;
 }
 
 function explain(s: string, words: Word[]): Explained | null {
   // The table's own entry ("는", "-했어요" with its dash; 제가 is a word too), then the word itself (했어요 is 하다's past:
   // "to do"), then a bare ending ("았어요" → "-았어요").
-  if (TABLE[s]) return { meaning: TABLE[s], word: find(s, words, false)?.word ?? null };
+  if (TABLE[s]) return { meaning: t(TABLE[s]), word: find(s, words, false)?.word ?? null };
   const hit = find(s, words);
   if (hit) return describe(hit);
   const ending = s.startsWith("-") ? undefined : TABLE["-" + s];
-  if (ending) return { meaning: ending, word: null };
+  if (ending) return { meaning: t(ending), word: null };
 
   if (s.startsWith("안 ")) {
     const rest = s.slice(2).trim();
     const h = find(rest, words);
     if (h) return negative(h);
-    const c = connective(rest, words);
-    if (c) return { ...c, meaning: `Not · ${c.meaning}` };
+    const c = connective(rest, words, true);
+    if (c) return c;
   }
   // 공부 안 해요: with 하다 verbs, 안 goes right before 해요.
   for (const [ending, past] of [[" 안 했어요", true], [" 안 해요", false]] as const) {
@@ -137,7 +146,7 @@ function explain(s: string, words: Word[]): Explained | null {
   for (const [particle, name] of PARTICLES) {
     if (s.length > particle.length && s.endsWith(particle)) {
       const h = find(s.slice(0, -particle.length), words, false);
-      if (h) return { word: h.word, meaning: `${h.word.hangul} (${first(h.word)}) + ${particle} · ${name}` };
+      if (h) return { word: h.word, meaning: t(GLOSS.particle, { word: h.word.hangul, meaning: first(h.word), particle, name: t(name) }) };
     }
   }
   return null;

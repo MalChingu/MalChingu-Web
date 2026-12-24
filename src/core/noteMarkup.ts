@@ -16,6 +16,7 @@
 // with ">", parsed as notes themselves; the next callout's first line starts a new one. Any other "> " line stays a
 // paragraph as it's written.
 
+import { OWN_WRITING } from "./koreanWords";
 import { isRomanization } from "./romanized";
 
 /** `underline` is set (true) only on underlined text or bold. */
@@ -43,7 +44,7 @@ export const TABLE_COLUMNS = 5;
 
 const HANGUL = /[ᄀ-ᇿ㄰-㆏ꥠ-꥿가-힯ힰ-퟿]/;
 /** A dialogue turn's speaker: up to 24 characters before the first ": " ("A", "지호", "Teacher"). */
-const SPEAKER = /^([^:：]{1,24}?)\s*[:：]\s+(.+)$/;
+const SPEAKER = /^([^:：]{1,24}?)\s*(?::\s+|：\s*)(.+)$/;
 /** A callout's first line: "> [!tip] Optional title". */
 const CALLOUT = /^>\s*\[!(tip|mistake|irregular)\]\s*(.*)$/i;
 
@@ -125,15 +126,18 @@ function tableCells(line: string): string[] | null {
   return cells;
 }
 
+const CELL_BRACKET = new RegExp(String.raw`^(.*[가-힣].*?)\s*[(（]([^()（）가-힣]*${OWN_WRITING}[^()（）가-힣]*)[)）]\s*$`, "u");
+const OTHER_BRACKET = new RegExp(String.raw`[(（][^()（）가-힣]*${OWN_WRITING}`, "u");
+
 /** A table cell split for showing: the Korean (its spans) and what's in brackets after it, shown muted under it: its
  *  `romanization`, or its meaning (`english`), which stays when the guide hides romanization. "마<u>셔</u>요 (masyeoyo)" →
  *  마셔요 (셔 underlined) and "masyeoyo"; "마시다 (to drink)" → 마시다 and "to drink". Both null when the cell isn't Korean
- *  followed by one bracket of Latin letters (a header, "ㅏ / ㅗ", English, two romanized forms). */
+ *  followed by one bracket of Latin, Chinese or Japanese writing (a header, "ㅏ / ㅗ", English, two romanized forms). */
 export function cellParts(spans: NoteSpan[]): { korean: NoteSpan[]; romanization: string | null; english: string | null } {
   const text = spans.map((s) => s.text).join("");
-  const m = text.match(/^(.*[가-힣].*?)\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]\s*$/);
+  const m = text.match(CELL_BRACKET);
   // Two romanized forms in one cell ("마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)") stay as written.
-  if (!m || /[(（][^()（）가-힣]*[A-Za-z]{2,}/.test(m[1])) return { korean: spans, romanization: null, english: null };
+  if (!m || OTHER_BRACKET.test(m[1])) return { korean: spans, romanization: null, english: null };
   const under = m[2].trim();
   const romanized = isRomanization(under, m[1]);
   return { korean: sliceSpans(spans, 0, m[1].length), romanization: romanized ? under : null, english: romanized ? null : under };
@@ -194,13 +198,14 @@ export function noteSpans(text: string): NoteSpan[] {
  *  ("강아지랑 고양이는 춤을 춰요. — The dog and the cat dance.") and nothing in it is romanized in brackets, the
  *  romanization of that Korean (up to the English: a dash, a bracket or a word in Latin letters). Null for headings,
  *  lines that start in English (grammar rules) or are already romanized, and Korean shorter than two syllables. */
-/** A bracket of Latin letters after Korean, and the dash or "=" before a line's English. */
-const ROMAN_BRACKET = /^\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]/;
-const ENGLISH_DASH = /^\s*(?:[—–-]|=)\s+/;
-/** Where a note line's Korean ends: at a dash or "=" before the English, a bracket, or a word in Latin letters. A
- *  bracket right after a syllable holding one or two syllables, like 게임(을), is an optional particle and part of the
- *  Korean. -1 when the Korean runs to the end. */
-const KOREAN_ENDS = /\s[—–-]\s|\s=\s|[(（]|[A-Za-z]{2,}/g;
+/** A bracket of Latin, Chinese or Japanese writing after Korean, and the dash or "=" before a line's English ("english"
+ *  here is the learner's own language; Chinese writes its dash double, without spaces). */
+const ROMAN_BRACKET = new RegExp(String.raw`^\s*[(（]([^()（）가-힣]*${OWN_WRITING}[^()（）가-힣]*)[)）]`, "u");
+const ENGLISH_DASH = /^\s*(?:(?:[—–-]|=)\s+|——\s*)/;
+/** Where a note line's Korean ends: at a dash or "=" before the English, a bracket, or a word of the learner's own
+ *  language. A bracket right after a syllable holding one or two syllables, like 게임(을), is an optional particle and
+ *  part of the Korean. -1 when the Korean runs to the end. */
+const KOREAN_ENDS = new RegExp(String.raw`\s[—–\-]\s|——|\s=\s|[(（]|${OWN_WRITING}`, "gu");
 function koreanStop(text: string): number {
   for (const m of text.matchAll(KOREAN_ENDS)) {
     const i = m.index ?? 0;
@@ -217,7 +222,7 @@ export function noteRomanization(block: NoteBlock, romanize: (korean: string) =>
   // Already romanized: "(jeoneun keopineun joahago)".
   if (/\([^()가-힣]*[a-z]{2,}[^()가-힣]*\)/.test(text)) return null;
   const end = koreanStop(text);
-  const korean = (end < 0 ? text : text.slice(0, end)).replace(/[\s→:,;]+$/, "").trim();
+  const korean = (end < 0 ? text : text.slice(0, end)).replace(/[\s→:,;：，；、]+$/, "").trim();
   if ((korean.match(/[가-힣]/g)?.length ?? 0) < 2) return null;
   return romanize(korean).trim();
 }
@@ -231,13 +236,16 @@ export function noteRomanization(block: NoteBlock, romanize: (korean: string) =>
  *  `noteRomanization` under them. */
 export interface NoteLineParts { lead: NoteSpan[] | null; korean: NoteSpan[]; romanization: string; english: NoteSpan[] | null }
 
+/** The colon after a lead-in, before the Korean example. */
+const LEAD_IN = /(?::\s+|：\s*)[가-힣]/;
+
 export function noteLineParts(block: NoteBlock, romanize: (korean: string) => string): NoteLineParts | null {
   if (block.kind === "heading") return null;
   const whole = exampleParts(block.spans, romanize);
   if (whole) return whole;
   // A lead-in: everything up to ": " before the Korean example.
   const text = block.spans.map((s) => s.text).join("");
-  const colon = text.search(/:\s+[가-힣]/);
+  const colon = text.search(LEAD_IN);
   if (colon < 0) return null;
   const start = colon + 1 + (text.slice(colon + 1).match(/^\s+/)?.[0].length ?? 0);
   const rest = exampleParts(sliceSpans(block.spans, start, text.length), romanize);
@@ -311,14 +319,14 @@ export function noteMeaning(form: string, block: NoteBlock, romanize: (korean: s
 // more than one sentence, and fold long notes into their sections. Older days keep noteLineParts' single example.
 
 /** Where one example's English may end and another example start: after a full stop, ? or !, before Korean. */
-const NEXT_EXAMPLE = /[.!?。？！…~]["'”’)）]?\s+(?=[가-힣])/g;
+const NEXT_EXAMPLE = /(?:[.!?…~]["'”’)）]?\s+|[。？！]["'”’」』)）]?\s*)(?=[가-힣])/g;
 
 /** Whether text starts a Korean example: Korean followed by its (romanization) or by "— English". */
 function startsExample(text: string): boolean {
   if (!/^[가-힣]/.test(text)) return false;
   const stop = koreanStop(text);
   if (stop < 0) return false;
-  return /^\s*(?:[(（][^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*[)）]|(?:[—–-]|=)\s)/.test(text.slice(stop));
+  return ROMAN_BRACKET.test(text.slice(stop)) || ENGLISH_DASH.test(text.slice(stop));
 }
 
 /** A line's Korean examples, one after another: each Korean, then its (romanization) or one made by `romanize`, then
@@ -374,7 +382,7 @@ export function noteExamples(block: NoteBlock, romanize: (korean: string) => str
   const whole = examplesFrom(block.spans, romanize);
   if (whole) return whole;
   const text = block.spans.map((s) => s.text).join("");
-  const colon = text.search(/:\s+[가-힣]/);
+  const colon = text.search(LEAD_IN);
   if (colon < 0) return null;
   const start = colon + 1 + (text.slice(colon + 1).match(/^\s+/)?.[0].length ?? 0);
   const rest = examplesFrom(sliceSpans(block.spans, start, text.length), romanize);
@@ -418,9 +426,12 @@ export function withoutRomanization(spans: NoteSpan[]): NoteSpan[] {
   return out;
 }
 
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/gu;
+
 /** How many words notes have, for their length limit (the connector's: 400 on a free account, 2,000 on Pro) and
  *  for folding long notes: every piece between spaces with a letter or digit in it (Korean, romanization, English),
- *  after list markers, "#", "**", "<u>", backticks, table pipes and rules, ":::" lines and "[!tip]" are left out. */
+ *  or every two characters of Chinese and Japanese, which have no spaces. List markers, "#", "**", "<u>", backticks,
+ *  table pipes and rules, ":::" lines and "[!tip]" are left out. */
 export function noteWordCount(text: string): number {
   let count = 0;
   for (const raw of text.split(/\r?\n/)) {
@@ -432,7 +443,10 @@ export function noteWordCount(text: string): number {
       line = line.replace(/^(?:>\s?|#{1,6}\s+|[-•*–]\s+|\d{1,3}[.)]\s+|\[![A-Za-z]+\]\s*)/, "").trimStart();
     }
     const body = line.replace(/\*\*|<\/?u>|`/g, "").replace(/\|/g, " ");
-    for (const word of body.split(/\s+/)) if (/[A-Za-z0-9가-힣]/.test(word)) count++;
+    for (const word of body.split(/\s+/)) {
+      const rest = word.replace(UNSPACED, "");
+      count += Math.ceil((word.length - rest.length) / 2) + (/[\p{Script=Latin}0-9가-힣]/u.test(rest) ? 1 : 0);
+    }
   }
   return count;
 }

@@ -516,6 +516,10 @@ progress::-moz-progress-bar { background: var(--accent-fill); }
 .show-word-in { flex-wrap: wrap; row-gap: 6px; }
 .show-word-in select { max-width: 100%; }
 .show-word-in > span { white-space: nowrap; }
+/* Your Language and Language to Learn: the label stays on one line, and a select that doesn't fit beside it goes under it. */
+.language-row { flex-wrap: wrap; row-gap: 6px; }
+.language-row select { max-width: 100%; }
+.language-row > span { white-space: nowrap; }
 /* Every select in the app, now and later: the arrow sits as far in from the right edge as the text is from the left
    (--select-pad). Don't restyle a select's arrow on its own; change it here (see CLAUDE.md). */
 select {
@@ -527,6 +531,8 @@ select {
 }
 select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 select option { color: initial; }
+/* One that can't be changed (Language to Learn): no arrow, and the text in grey. */
+select:disabled { background-image: none; color: var(--text-2); opacity: 1; cursor: default; }
 
 .round { min-height: calc(100dvh / var(--zoom, 1) - 100px); display: flex; flex-direction: column; }
 .round-body { flex: 1; display: flex; flex-direction: column; max-width: 560px; width: 100%; margin: 0 auto; }
@@ -611,7 +617,12 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 
 /* Sign in */
 /* The intro and the sign-in button sit together as one group in the middle of the screen. */
-.sign-in { min-height: calc(100dvh / var(--zoom, 1)); display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 48px 24px 24px; text-align: center; }
+.sign-in { position: relative; min-height: calc(100dvh / var(--zoom, 1)); display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 48px 24px 24px; text-align: center; }
+/* The language, in the top right corner. */
+.language-corner { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.language-corner label { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.language-corner .error { max-width: 260px; text-align: right; }
+@media (min-width: 900px) { .language-corner { top: 24px; right: 24px; } }
 /* The page's content in the middle of the window; the Terms and Privacy footer at the very bottom. */
 .sign-in-main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 56px; }
 /* Home page footer: the copyright, centred. */
@@ -1313,7 +1324,7 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .profile-card { position: relative; }
 .profile-edit { position: absolute; top: 12px; right: 12px; }
 .profile-name { margin: 4px 0 0; font-size: var(--text-h2); font-weight: var(--weight-strong); text-align: center; }
-/* First sign-in: name, username, picture. */
+/* First sign-in: languages, name, username, picture. */
 .onboarding { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
 .onboarding-card { position: relative; width: min(440px, 100%); padding: 28px 24px; border-radius: 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .onboarding-step { width: 100%; }
@@ -1323,6 +1334,7 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .onboarding-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); opacity: 0.4; }
 .onboarding-dots span.on { background: var(--accent); opacity: 1; width: 22px; border-radius: 4px; }
 .onboarding-dots span.done { background: var(--accent); opacity: 0.6; }
+.onboarding-languages { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
 .onboarding-avatar { display: grid; place-items: center; padding: 8px 0; }
 .onboarding-avatar .avatar { border-radius: 50%; overflow: hidden; }
 .caption-note { display: flex; align-items: center; gap: 6px; justify-content: center; color: var(--text-2); }

@@ -9,19 +9,22 @@ import {
   withoutRomanization, type CalloutTone, type NoteBlock, type NoteLineParts, type NoteSpan,
 } from "../core/noteMarkup";
 import { romanize } from "../core/romanizer";
-import { activeCustomWords, BUILT_IN } from "../core/wordBank";
+import { activeCustomWords, builtInWords } from "../core/wordBank";
 import { useStore } from "../lib/store";
+import { useLanguage } from "../lib/language";
 import { pageZoom } from "../lib/zoom";
 import { translate, translateAI, type AITranslation } from "../lib/translator";
 import { Icon, type IconName } from "./Icon";
 import { SpeakButton } from "./ui";
+import { msg, t } from "../core/text";
 
 const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/;
 
 /** The learner's words for explanations: guide words and My Words first, then the built-in ones. */
 export function useKnownWords(): Word[] {
   const { data } = useStore();
-  return useMemo(() => [...activeCustomWords(data.customWords), ...BUILT_IN], [data.customWords]);
+  const language = useLanguage();
+  return useMemo(() => [...activeCustomWords(data.customWords), ...builtInWords()], [data.customWords, language]);
 }
 
 /** `line` is the note line the form is in, so the AI translates it as used there. */
@@ -60,7 +63,7 @@ function Spans({ spans }: { spans: NoteSpan[] }) {
             </strong>
           );
         }
-        if (s.kind === "pron") return <span key={i} className="note-pron" title="Pronunciation">{s.text}</span>;
+        if (s.kind === "pron") return <span key={i} className="note-pron" title={t("Pronunciation")}>{s.text}</span>;
         if (s.underline) return <u key={i} className="note-u"><KoreanText text={s.text} /></u>;
         return <Fragment key={i}><KoreanText text={s.text} /></Fragment>;
       })}
@@ -75,12 +78,12 @@ export function AIExtras({ ai }: { ai: AITranslation }) {
     <div className="ai-extras">
       {ai.dictionaryForm && (
         <span className="small">
-          <span className="muted">Dictionary form: </span><strong lang="ko">{ai.dictionaryForm}</strong>
+          <span className="muted">{t("Dictionary form:")}</span> <strong lang="ko">{ai.dictionaryForm}</strong>
           {ai.dictionaryMeaning && <span className="muted"> · {ai.dictionaryMeaning}</span>}
         </span>
       )}
       {ai.note && <span className="small muted">{ai.note}</span>}
-      <span className="ai-label">AI translation</span>
+      <span className="ai-label">{t("AI translation")}</span>
     </div>
   );
 }
@@ -128,15 +131,15 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
       </div>
       <span className="small muted">{known?.romanization ?? romanize(spoken)}</span>
       {known && <span className="gloss-meaning">{known.meaning}</span>}
-      {noted && <><span className="gloss-meaning">{noted}</span><span className="small muted">From the notes</span></>}
+      {noted && <><span className="gloss-meaning">{noted}</span><span className="small muted">{t("From the notes")}</span></>}
       {!known && !noted && translation && <span className="gloss-meaning">{translation}</span>}
       {!known && !noted && translation && ai && <AIExtras ai={ai} />}
       {!known && !noted && !translation && (
         <>
-          <span className="small muted">Not in your words.</span>
-          {state === "idle" && <button type="button" className="link small gloss-translate" onClick={run}>Translate</button>}
-          {state === "pending" && <span className="small muted">Translating…</span>}
-          {state === "failed" && <span className="small muted">Couldn't translate this right now.</span>}
+          <span className="small muted">{t("Not in your words.")}</span>
+          {state === "idle" && <button type="button" className="link small gloss-translate" onClick={run}>{t("Translate")}</button>}
+          {state === "pending" && <span className="small muted">{t("Translating…")}</span>}
+          {state === "failed" && <span className="small muted">{t("Couldn't translate this right now.")}</span>}
         </>
       )}
     </div>,
@@ -153,12 +156,12 @@ function GlossTips({ children }: { children: ReactNode }) {
   const keep = () => window.clearTimeout(timer.current);
   const leave = () => {
     keep();
-    timer.current = window.setTimeout(() => setTip((t) => (t?.pinned ? t : null)), 180);
+    timer.current = window.setTimeout(() => setTip((now) => (now?.pinned ? now : null)), 180);
   };
   const controls = useMemo<TipControls>(() => ({
-    hover: (form, el, block) => { window.clearTimeout(timer.current); setTip((t) => (t?.pinned ? t : { form, rect: el.getBoundingClientRect(), pinned: false, line: lineOf(el), block })); },
+    hover: (form, el, block) => { window.clearTimeout(timer.current); setTip((now) => (now?.pinned ? now : { form, rect: el.getBoundingClientRect(), pinned: false, line: lineOf(el), block })); },
     leave,
-    toggle: (form, el, block) => setTip((t) => (t?.pinned && t.form === form ? null : { form, rect: el.getBoundingClientRect(), pinned: true, line: lineOf(el), block })),
+    toggle: (form, el, block) => setTip((now) => (now?.pinned && now.form === form ? null : { form, rect: el.getBoundingClientRect(), pinned: true, line: lineOf(el), block })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
   useEffect(() => {
@@ -277,7 +280,7 @@ function NoteTable({ block }: { block: NoteBlock }) {
     );
   };
   return (
-    <div className="note-table-wrap" role="region" aria-label="Table" tabIndex={0}>
+    <div className="note-table-wrap" role="region" aria-label={t("Table")} tabIndex={0}>
       <table className="note-table">
         <thead><tr>{head.map((c, i) => <th key={i} scope="col">{cell(c)}</th>)}</tr></thead>
         <tbody>{rows.map((r, j) => <tr key={j}>{r.map((c, i) => <td key={i}>{cell(c)}</td>)}</tr>)}</tbody>
@@ -317,7 +320,7 @@ function NoteDialogue({ block }: { block: NoteBlock }) {
   let side: "left" | "right" = "left";
   return (
     <NoteOptions.Provider value={{ ...options, newer: true }}>
-      <div className="note-dialogue" role="group" aria-label="Dialogue">
+      <div className="note-dialogue" role="group" aria-label={t("Dialogue")}>
         {(block.lines ?? []).map((turn, i) => {
           if (turn.speaker) {
             if (!speakers.includes(turn.speaker)) speakers.push(turn.speaker);
@@ -336,9 +339,9 @@ function NoteDialogue({ block }: { block: NoteBlock }) {
 }
 
 const CALLOUTS: Record<CalloutTone, { icon: IconName; title: string }> = {
-  tip: { icon: "bulb", title: "Tip" },
-  mistake: { icon: "xCircle", title: "Common Mistake" },
-  irregular: { icon: "flame", title: "Irregular" },
+  tip: { icon: "bulb", title: msg("Tip") },
+  mistake: { icon: "xCircle", title: msg("Common Mistake") },
+  irregular: { icon: "flame", title: msg("Irregular") },
 };
 
 /** A tip, a common mistake or an irregular form, in a box tinted its colour (accent, red, orange) with its icon and
@@ -347,10 +350,10 @@ function NoteCallout({ block, romanized }: { block: NoteBlock; romanized: boolea
   const tone = block.tone ?? "tip";
   const { icon, title } = CALLOUTS[tone];
   return (
-    <aside className={`note-callout ${tone}`} aria-label={block.spans.length ? undefined : title}>
+    <aside className={`note-callout ${tone}`} aria-label={block.spans.length ? undefined : t(title)}>
       <div className="note-callout-title">
         <Icon name={icon} size={18} />
-        <strong>{block.spans.length ? <Spans spans={block.spans} /> : title}</strong>
+        <strong>{block.spans.length ? <Spans spans={block.spans} /> : t(title)}</strong>
       </div>
       {(block.children?.length ?? 0) > 0 && <div className="note-callout-body">{renderBlocks(block.children!, romanized)}</div>}
     </aside>
@@ -445,7 +448,7 @@ export function GuideNotes({ text, newer = false, romanization = true }: { text:
   const fold = newer && noteWordCount(text) > NOTE_FOLD_WORDS;
   const options = useMemo(() => ({ newer, romanization }), [newer, romanization]);
   return (
-    <GuideSection icon="book" title="Notes" section="notes">
+    <GuideSection icon="book" title={t("Notes")} section="notes">
       <NoteOptions.Provider value={options}>
         <GlossTips>
           <div className="notes-panel">

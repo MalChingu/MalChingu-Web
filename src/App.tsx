@@ -5,6 +5,7 @@ import { isNewNoteShortcut, requestNewNote, shortcutBlocked } from "./lib/newNot
 import type { Word } from "./core/models";
 import { Icon, type IconName } from "./components/Icon";
 import { LoadingSpinner, Logo, RoundButton } from "./components/ui";
+import { useLanguage } from "./lib/language";
 import { useStore } from "./lib/store";
 import { Flashcards, Round, type PracticeMode } from "./pages/Flashcards";
 import { Guides } from "./pages/Guides";
@@ -18,14 +19,15 @@ import { Stats } from "./pages/Stats";
 import { Today } from "./pages/Today";
 import { WordSheet } from "./pages/WordSheet";
 import { Onboarding, Tour } from "./components/Onboarding";
+import { msg, t } from "./core/text";
 
 type Tab = "today" | "flashcards" | "guides" | "stats" | "profile";
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: "today", label: "Today", icon: "sun" },
-  { id: "flashcards", label: "Flashcards", icon: "cards" },
-  { id: "guides", label: "Guides", icon: "book" },
-  { id: "stats", label: "Stats", icon: "chart" },
-  { id: "profile", label: "Profile", icon: "person" },
+  { id: "today", label: msg("Today"), icon: "sun" },
+  { id: "flashcards", label: msg("Flashcards"), icon: "cards" },
+  { id: "guides", label: msg("Guides"), icon: "book" },
+  { id: "stats", label: msg("Stats"), icon: "chart" },
+  { id: "profile", label: msg("Profile"), icon: "person" },
 ];
 
 const tabFromHash = (): Tab => {
@@ -42,7 +44,7 @@ function FeedbackTab() {
     <>
       <button type="button" className="tab feedback-tab" onClick={() => setOpen(true)}>
         <Icon name="feedback" size={22} />
-        <span>Feedback</span>
+        <span>{t("Feedback")}</span>
       </button>
       {open && <FeedbackSheet onClose={() => setOpen(false)} />}
     </>
@@ -56,7 +58,7 @@ function ZoomFab() {
   const next = nextZoom(zoom);
   return (
     <button type="button" className="fab fab-zoom" onClick={() => setZoom(next)}
-      aria-label={`Text Size ${zoom * 100}%. Change to ${next * 100}%`} title={`Text Size: change to ${next * 100}%`}>
+      aria-label={t("Text Size {size}%. Change to {next}%", { size: zoom * 100, next: next * 100 })} title={t("Text Size: change to {next}%", { next: next * 100 })}>
       <Icon name="zoomIn" size={24} strokeWidth={2.2} />
     </button>
   );
@@ -67,15 +69,16 @@ function TextSize() {
   const next = nextZoom(zoom);
   return (
     <button type="button" className="tab text-size" onClick={() => setZoom(next)}
-      aria-label={`Text Size ${zoom * 100}%. Change to ${next * 100}%`} title={`Change to ${next * 100}%`}>
+      aria-label={t("Text Size {size}%. Change to {next}%", { size: zoom * 100, next: next * 100 })} title={t("Change to {next}%", { next: next * 100 })}>
       <Icon name="textSize" size={22} />
-      <span>Text Size</span>
+      <span>{t("Text Size")}</span>
       <span className="text-size-value">{zoom * 100}%</span>
     </button>
   );
 }
 
 export function App() {
+  useLanguage();   // every text below, again, when it changes
   const store = useStore();
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [guideID, setGuideID] = useState<string | null>(null);
@@ -136,7 +139,7 @@ export function App() {
   // way): wait here instead of showing the app for a moment first. A check that fails (offline) falls back to the app.
   // No username can also mean the account was deleted on another device: onboarding waits until the server has said it
   // still exists (if not, it signs out to the sign-in page instead).
-  if ((store.username === undefined && !store.friendsLoaded) || (store.username === null && (!store.loaded || !store.accountChecked))) {
+  if ((store.username === undefined && !store.friendsLoaded) || (store.username === null && (!store.loaded || !store.accountChecked)) || !store.languageReady) {
     return <div className="app-background loading-screen checking-setup" aria-busy="true"><LoadingSpinner /></div>;
   }
   // First sign-in: name, username and picture before anything else.
@@ -149,7 +152,7 @@ export function App() {
       {compact && (
         <div className="compact-bar">
           <span className="menu-button">
-            <RoundButton icon="menu" tint="glass" label="Menu" onClick={() => setDrawer(true)} size={40} />
+            <RoundButton icon="menu" tint="glass" label={t("Menu")} onClick={() => setDrawer(true)} size={40} />
             {store.friendsWaiting > 0 && <span className="tab-dot" />}
           </span>
           <Logo size={30} blink="hover" className="brand-logo" /> <span className="compact-brand">Korimal</span>
@@ -157,21 +160,21 @@ export function App() {
       )}
       {compact && <ZoomFab />}
       {drawer && <div className="drawer-backdrop" onMouseDown={() => setDrawer(false)} />}
-      <nav className={`tabs glass ${drawer ? "open" : ""}`} aria-label="Sections" aria-hidden={compact && !drawer ? true : undefined}
+      <nav className={`tabs glass ${drawer ? "open" : ""}`} aria-label={t("Sections")} aria-hidden={compact && !drawer ? true : undefined}
         inert={compact && !drawer ? true : undefined}>
         <div className="tabs-brand"><Logo size={32} blink="hover" className="brand-logo" /> Korimal</div>
-        {TABS.map((t) => (
-          <button key={t.id} type="button"
-            className={`tab ${tab === t.id ? "on" : ""} ${t.id === "profile" ? `profile-tab level-${store.level}` : ""}`} aria-current={tab === t.id ? "page" : undefined}
-            onClick={() => go(t.id)}>
+        {TABS.map((item) => (
+          <button key={item.id} type="button"
+            className={`tab ${tab === item.id ? "on" : ""} ${item.id === "profile" ? `profile-tab level-${store.level}` : ""}`} aria-current={tab === item.id ? "page" : undefined}
+            onClick={() => go(item.id)}>
             <span className="tab-icon">
-              {t.id === "profile" && store.settings.profile.avatar
+              {item.id === "profile" && store.settings.profile.avatar
                 ? <AvatarImage className="tab-avatar" avatar={store.settings.profile.avatar} size={22} />
-                : <Icon name={t.icon} size={22} />}
+                : <Icon name={item.icon} size={22} />}
               {/* A friend request or a challenge is waiting. */}
-              {t.id === "profile" && store.friendsWaiting > 0 && <span className="tab-dot" aria-label="Something from a friend is waiting" />}
+              {item.id === "profile" && store.friendsWaiting > 0 && <span className="tab-dot" aria-label={t("Something from a friend is waiting")} />}
             </span>
-            <span>{t.label}</span>
+            <span>{t(item.label)}</span>
           </button>
         ))}
         {/* The plan sits at the bottom, above Text Size: a Pro badge, or Upgrade to Pro. */}
@@ -182,12 +185,12 @@ export function App() {
       {/* A Flashcard Duel covers the whole app until it's finished or left, so it's played (and scored) once. */}
       {store.duel && (
         <div className="duel-screen app-background">
-          <Round key={store.duel.id} words={store.duel.words} duel={store.duel} seconds={store.duel.seconds} doneLabel="Back to Friends"
+          <Round key={store.duel.id} words={store.duel.words} duel={store.duel} seconds={store.duel.seconds} doneLabel={t("Back to Friends")}
             onClose={store.endDuel} />
         </div>
       )}
       <main className="main" aria-hidden={store.duel ? true : undefined}>
-        {practice ? <Round words={practice.words} mode={practice.mode} doneLabel="Back to Guide" onClose={() => setPractice(null)} />
+        {practice ? <Round words={practice.words} mode={practice.mode} doneLabel={t("Back to Guide")} onClose={() => setPractice(null)} />
           : tab === "today" ? <Today openGuide={(id) => { go("guides"); setGuideID(id); }} />
           : tab === "flashcards" ? <Flashcards />
           : tab === "guides" ? <Guides openGuideID={guideID} setOpenGuideID={setGuideID} practice={(words, mode) => setPractice({ words, mode })} />
@@ -204,7 +207,7 @@ export function App() {
       {store.error && tab !== "profile" && (
         <div className="toast" role="alert">
           <span>{store.error}</span>
-          <button type="button" className="icon-button" aria-label="Dismiss" onClick={() => store.setError(null)}><Icon name="x" size={16} /></button>
+          <button type="button" className="icon-button" aria-label={t("Dismiss")} onClick={() => store.setError(null)}><Icon name="x" size={16} /></button>
         </div>
       )}
     </div>

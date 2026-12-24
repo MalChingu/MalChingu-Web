@@ -2,11 +2,13 @@ import { ContinueIn } from "../components/ContinueIn";
 import { useState } from "react";
 import { customToWord, matchesSearch } from "../core/wordBank";
 import { Icon } from "../components/Icon";
+import { KoreanText } from "../components/KoreanText";
 import { Card, ConfirmDialog, Page, RoundButton, Sheet, Steps, WordRow } from "../components/ui";
 import type { CustomWordRow } from "../core/models";
 import { useStore } from "../lib/store";
 import { wordLimit } from "../core/plan";
 import { LimitNote } from "../components/Plan";
+import { msg, t, tn } from "../core/text";
 
 /** Words and phrases the learner added through Claude. Delete one with its trash button,
  *  or several at once with Select. */
@@ -32,42 +34,42 @@ export function MyWords({ onBack }: { onBack: () => void }) {
   });
 
   return (
-    <Page title={selecting ? (chosen.length ? `${chosen.length} Selected` : "Select Words") : "My Words"}
-      back={selecting ? undefined : { label: "Back to Flashcards", onClick: onBack }} actions={selecting ? (
+    <Page title={selecting ? (chosen.length ? tn(chosen.length, "{n} Selected|one word", "{n} Selected|words") : t("Select Words")) : t("My Words")}
+      back={selecting ? undefined : { label: t("Back to Flashcards"), onClick: onBack }} actions={selecting ? (
         <>
           <button type="button" className="button glass" onClick={() => setSelected(allChosen ? new Set() : new Set(words.map((w) => w.id)))}>
-            {allChosen ? "Deselect All" : "Select All"}
+            {allChosen ? t("Deselect All") : t("Select All")}
           </button>
-          <RoundButton icon="x" tint="glass" label="Done Selecting" onClick={stop} size={38} />
+          <RoundButton icon="x" tint="glass" label={t("Done Selecting")} onClick={stop} size={38} />
         </>
       ) : (
         <>
-          {words.length > 0 && <RoundButton icon="select" tint="glass" label="Select Words" onClick={() => setSelecting(true)} size={38} />}
-          <RoundButton icon="question" tint="glass" label="How to Add Words" onClick={() => setHelp(true)} size={38} />
+          {words.length > 0 && <RoundButton icon="select" tint="glass" label={t("Select Words")} onClick={() => setSelecting(true)} size={38} />}
+          <RoundButton icon="question" tint="glass" label={t("How to Add Words")} onClick={() => setHelp(true)} size={38} />
         </>
       )}>
       {limit.full && <LimitNote label={limit.label ?? ""} message={limit.message ?? ""} full />}
       {store.myWords.length > 0 && (
         <label className="search-field glass">
           <Icon name="search" size={18} className="muted" />
-          <input type="search" value={query} placeholder="Search My Words" aria-label="Search My Words"
+          <input type="search" value={query} placeholder={t("Search My Words")} aria-label={t("Search My Words")}
             autoCapitalize="off" autoCorrect="off" spellCheck={false} onChange={(e) => setQuery(e.target.value)} />
-          {query && <button type="button" className="icon-button" aria-label="Clear Search" onClick={() => setQuery("")}><Icon name="x" size={16} /></button>}
+          {query && <button type="button" className="icon-button" aria-label={t("Clear Search")} onClick={() => setQuery("")}><Icon name="x" size={16} /></button>}
         </label>
       )}
       {store.myWords.length > 0 && words.length === 0 ? (
-        <p className="muted center">No words match “{query.trim()}”.</p>
+        <p className="muted center">{t("No words match “{query}”.", { query: query.trim() })}</p>
       ) : words.length === 0 ? (
         <Card padding={28}>
           <div className="center stack">
             <Icon name="textBook" size={36} className="muted" />
-            <h3>No Words Yet</h3>
-            <p className="muted">Words are added through Claude.</p>
+            <h3>{t("No Words Yet")}</h3>
+            <p className="muted">{t("Words are added through Claude.")}</p>
           </div>
         </Card>
       ) : (
         <Card>
-          <div className="divided" role={selecting ? "group" : undefined} aria-label={selecting ? "Words to delete" : undefined}>
+          <div className="divided" role={selecting ? "group" : undefined} aria-label={selecting ? t("Words to delete") : undefined}>
             {words.map((row) => {
               const word = customToWord(row);
               const on = selected.has(row.id);
@@ -75,14 +77,14 @@ export function MyWords({ onBack }: { onBack: () => void }) {
                 <div key={row.id} className={`row ${selecting && on ? "picked" : ""}`}>
                   {selecting && (
                     <button type="button" className={`select-mark ${on ? "on" : ""}`} role="checkbox" aria-checked={on}
-                      aria-label={`Select ${row.hangul}`} onClick={() => toggle(row.id)}>
+                      aria-label={t("Select {word}", { word: row.hangul })} onClick={() => toggle(row.id)}>
                       <Icon name={on ? "checkCircle" : "circle"} size={22} />
                     </button>
                   )}
                   <WordRow word={word} progress={store.progressFor(word.id)}
                     onClick={() => selecting ? toggle(row.id) : store.openWord(word)} />
                   {!selecting && (
-                    <button type="button" className="icon-button bad" aria-label={`Delete ${row.hangul}`}
+                    <button type="button" className="icon-button bad" aria-label={t("Delete {word}", { word: row.hangul })}
                       onClick={() => setDeleting(row)}>
                       <Icon name="trash" size={18} />
                     </button>
@@ -96,47 +98,47 @@ export function MyWords({ onBack }: { onBack: () => void }) {
       {selecting && (
         <div className="selection-bar">
           <button type="button" className="button full large destructive" disabled={chosen.length === 0} onClick={() => setConfirmingMany(true)}>
-            <Icon name="trash" size={18} /> {chosen.length ? `Delete ${chosen.length} ${chosen.length === 1 ? "Word" : "Words"}` : "Delete"}
+            <Icon name="trash" size={18} /> {chosen.length ? tn(chosen.length, "Delete {n} Word", "Delete {n} Words") : t("Delete")}
           </button>
         </div>
       )}
       {help && <AddWordsHelp onClose={() => setHelp(false)} />}
       {deleting && (
-        <ConfirmDialog title={`Delete ${deleting.hangul}?`} message="It's removed from My Words and flashcards on all your devices, with its progress."
-          confirmLabel="Delete" onCancel={() => setDeleting(null)} onConfirm={() => { store.deleteWord(deleting); setDeleting(null); }} />
+        <ConfirmDialog title={t("Delete {word}?", { word: deleting.hangul })} message={t("It's removed from My Words and flashcards on all your devices, with its progress.")}
+          confirmLabel={t("Delete")} onCancel={() => setDeleting(null)} onConfirm={() => { store.deleteWord(deleting); setDeleting(null); }} />
       )}
       {confirmingMany && (
-        <ConfirmDialog title={chosen.length === 1 ? "Delete 1 Word?" : `Delete ${chosen.length} Words?`}
-          message="They're removed from My Words and flashcards on all your devices, with their progress."
-          confirmLabel="Delete" onCancel={() => setConfirmingMany(false)}
+        <ConfirmDialog title={tn(chosen.length, "Delete {n} Word?", "Delete {n} Words?")}
+          message={t("They're removed from My Words and flashcards on all your devices, with their progress.")}
+          confirmLabel={t("Delete")} onCancel={() => setConfirmingMany(false)}
           onConfirm={() => { store.deleteWords(chosen); setConfirmingMany(false); stop(); }} />
       )}
     </Page>
   );
 }
 
-const REQUEST = "Add these words to Korimal: 도서관, 운동하다, 맛있다";
+const REQUEST = msg("Add these words to Korimal: 도서관, 운동하다, 맛있다");
 
 function AddWordsHelp({ onClose }: { onClose: () => void }) {
   const store = useStore();
   const [copied, setCopied] = useState(false);
   const connected = store.data.hasConnectorToken;
   return (
-    <Sheet title="How to Add Words" onClose={onClose}>
+    <Sheet title={t("How to Add Words")} onClose={onClose}>
       <Card>
-        <div className="section-title">Adding Words</div>
+        <div className="section-title">{t("Adding Words")}</div>
         <Steps steps={[
-          { title: "Connect Claude or ChatGPT Once", text: connected ? "Done. Your connector link is set up."
-            : "Create your connector link in Profile → Connector and add it in Claude or ChatGPT." },
-          { title: "Ask to Add Them", text: "In a Claude or ChatGPT chat, write \"Add these words to Korimal:\" followed by your words. It fills in the rest and can add many at once." },
-          { title: "Refresh Here", text: "When it says they are saved, come back to this page. They show up here and in flashcards. Words that are already built in or saved aren't added twice." },
+          { title: t("Connect Claude or ChatGPT Once"), text: connected ? t("Done. Your connector link is set up.")
+            : t("Create your connector link in Profile → Connector and add it in Claude or ChatGPT.") },
+          { title: t("Ask to Add Them"), text: t("In a Claude or ChatGPT chat, write \"Add these words to Korimal:\" followed by your words. It fills in the rest and can add many at once.") },
+          { title: t("Refresh Here"), text: t("When it says they are saved, come back to this page. They show up here and in flashcards. Words that are already built in or saved aren't added twice.") },
         ]} />
       </Card>
       <Card>
-        <div className="section-title">Example Request</div>
-        <p lang="ko">{REQUEST}</p>
-        <ContinueIn request={REQUEST} copied={copied} onCopied={() => setCopied(true)} />
-        <p className="small muted">Swap in your own words. The list can be in any form: separated by commas, in brackets, one per line, or a photo of your notes.</p>
+        <div className="section-title">{t("Example Request")}</div>
+        <p><KoreanText text={t(REQUEST)} /></p>
+        <ContinueIn request={t(REQUEST)} copied={copied} onCopied={() => setCopied(true)} />
+        <p className="small muted">{t("Swap in your own words. The list can be in any form: separated by commas, in brackets, one per line, or a photo of your notes.")}</p>
       </Card>
     </Sheet>
   );

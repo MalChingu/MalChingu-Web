@@ -6,6 +6,7 @@ import { upgradeToPro } from "../lib/upgrade";
 import { SILENCE, voiceSummaryURL } from "../lib/voiceSummary";
 import { Icon } from "./Icon";
 import { VOICE_SUMMARIES } from "../lib/features";
+import { t } from "../core/text";
 
 // Pro voice summaries: a guide day as a spoken lesson (an English and a Korean voice), to study by listening and
 // answering out loud on a walk or a drive. Claude writes the script when it saves a Pro guide; the voice-summary
@@ -25,9 +26,9 @@ export function VoiceSummary({ session, guideTitle }: { session: GuideSessionRow
   if (!VOICE_SUMMARIES) return null;
   if (store.plan === "free") {
     return (
-      <button type="button" className="button compact voice-locked" aria-label="Listen: a voice summary of this day, with Pro"
+      <button type="button" className="button compact voice-locked" aria-label={t("Listen: a voice summary of this day, with Pro")}
         onClick={(e) => upgradeToPro(e.currentTarget)}>
-        <Icon name="headphones" size={18} /> Listen <span className="voice-pro">Pro</span>
+        <Icon name="headphones" size={18} /> {t("Listen")} <span className="voice-pro">{t("Pro")}</span>
       </button>
     );
   }
@@ -45,7 +46,7 @@ function VoicePlayer({ session, guideTitle }: { session: GuideSessionRow; guideT
   const [failed, setFailed] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const title = `Day ${session.day_number} · ${session.title}`;
+  const title = `${t("Day {day}", { day: session.day_number })} · ${session.title}`;
 
   // A new script (Claude changed the day) needs a new link.
   useEffect(() => { link.current = null; }, [session.voice_summary]);
@@ -130,34 +131,34 @@ function VoicePlayer({ session, guideTitle }: { session: GuideSessionRow; guideT
   const real = () => !!link.current && audio.current?.src === link.current;
   const busy = state === "loading";
   return (
-    <div className="voice-summary" aria-label="Voice Summary" role="group">
+    <div className="voice-summary" aria-label={t("Voice Summary")} role="group">
       <div className="voice-head">
-        <span className="section-title"><Icon name="headphones" size={16} /> Voice Summary</span>
+        <span className="section-title"><Icon name="headphones" size={16} /> {t("Voice Summary")}</span>
         <span className="small muted voice-time" aria-live="off">{clock(time)} / {clock(duration)}</span>
       </div>
       <div className="voice-controls">
-        <button type="button" className="voice-skip" aria-label="Back 10 Seconds" title="Back 10 Seconds"
+        <button type="button" className="voice-skip" aria-label={t("Back 10 Seconds")} title={t("Back 10 Seconds")}
           disabled={!link.current} onClick={() => skip(-SKIP)}>
           <Icon name="back10" size={22} /><span aria-hidden="true">10</span>
         </button>
         <button type="button" className={`round-button accent voice-play ${busy ? "busy" : ""}`}
-          aria-label={state === "playing" ? "Pause" : busy ? "Getting the audio" : "Play"} disabled={busy}
+          aria-label={state === "playing" ? t("Pause") : busy ? t("Getting the audio") : t("Play")} disabled={busy}
           onClick={() => (state === "playing" ? audio.current?.pause() : void play())}>
           {busy ? <span className="spinner" aria-hidden="true" />
             : <Icon name={state === "playing" ? "pause" : "play"} size={20} strokeWidth={2.6} />}
         </button>
-        <button type="button" className="voice-skip" aria-label="Forward 10 Seconds" title="Forward 10 Seconds"
+        <button type="button" className="voice-skip" aria-label={t("Forward 10 Seconds")} title={t("Forward 10 Seconds")}
           disabled={!link.current} onClick={() => skip(SKIP)}>
           <Icon name="forward10" size={22} /><span aria-hidden="true">10</span>
         </button>
-        <input type="range" className="voice-seek" aria-label="Position" min={0} max={Math.max(1, Math.floor(duration))}
+        <input type="range" className="voice-seek" aria-label={t("Position")} min={0} max={Math.max(1, Math.floor(duration))}
           step={1} value={Math.min(Math.floor(time), Math.max(1, Math.floor(duration)))} disabled={!duration}
           onChange={(e) => {
             const el = audio.current;
             if (el && link.current) { el.currentTime = Number(e.target.value); setTime(el.currentTime); }
           }} />
       </div>
-      {failed && <p className="small muted">Audio isn't ready yet. Try again in a moment.</p>}
+      {failed && <p className="small muted">{t("Audio isn't ready yet. Try again in a moment.")}</p>}
       <audio ref={audio} preload="none"
         onPlay={() => { if (real()) { setState("playing"); lockScreen(); } }}
         onPause={() => { if (real()) setState("paused"); }}

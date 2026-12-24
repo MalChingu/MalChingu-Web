@@ -2,10 +2,14 @@ import { DEFAULT_AVATAR, isAvatarPreset, isPhotoAvatar } from "../core/avatars";
 import type { CardForm } from "../core/englishForms";
 import { readChallengeSettings, writeChallengeSettings, type ChallengeSettings } from "../core/challengeSettings";
 import { LEVELS, type DisplayMode, type Level, type PartOfSpeech } from "../core/models";
+import { isLanguage, isLearning, type LanguageCode, type LearningCode } from "./language";
 
 /** Your row of `profiles`: every setting is its own column (typed and checked by the database), shared with the
  *  iPhone/iPad and Android apps, which also use the notification and widget columns. */
 export interface ProfileRow {
+  /** The learner's own language and the one they learn (lib/language.ts). */
+  language?: string;
+  learning?: string;
   name?: string;
   avatar?: string | null;
   title?: string | null;
@@ -41,6 +45,8 @@ export const readAvatar = (value: unknown): string | null =>
 export type FlashcardSource = "builtIn" | "mine" | "mix";
 
 export interface Settings {
+  language: LanguageCode;
+  learning: LearningCode;
   display: DisplayMode;
   deckSize: number;
   /** The Flashcards round setup, saved with the account (shared with the iPhone/iPad app). */
@@ -69,6 +75,8 @@ const POS: PartOfSpeech[] = ["verb", "adjective", "noun", "adverb", "phrase"];
 export function readSettings(row: ProfileRow): Settings {
   const forms = FORMS.filter((f) => (row.flashcard_forms ?? []).includes(f));
   return {
+    language: isLanguage(row.language) ? row.language : "en",
+    learning: isLearning(row.learning) ? row.learning : "ko",
     display: (["korean", "romanization", "both"] as DisplayMode[]).find((d) => d === row.display) ?? "both",
     deckSize: typeof row.deck_size === "number" ? row.deck_size : 10,
     flashcardSource: (["builtIn", "mine", "mix"] as const).find((s) => s === row.flashcard_source) ?? "builtIn",
@@ -86,6 +94,8 @@ export function readSettings(row: ProfileRow): Settings {
 /** The columns a change touches (only those are sent, so two devices changing different settings don't clash). */
 export function settingsPatch(change: Partial<Settings>): ProfileRow {
   const patch: ProfileRow = {};
+  if (change.language !== undefined) patch.language = change.language;
+  if (change.learning !== undefined) patch.learning = change.learning;
   if (change.display !== undefined) patch.display = change.display;
   if (change.deckSize !== undefined) patch.deck_size = change.deckSize;
   if (change.flashcardSource !== undefined) patch.flashcard_source = change.flashcardSource;

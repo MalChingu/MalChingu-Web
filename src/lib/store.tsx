@@ -6,14 +6,16 @@ import { noteSection } from "../core/models";
 import { computeStats, emptyDay, emptyProgress, estimateLevel, recordOnDay, recordOnWord,
   type Answer, type StudyDay, type WordProgress } from "../core/progress";
 import { giveUp, newQuiz, revealHint, submit, isFinished, type Outcome, type QuizSession } from "../core/quiz";
-import { activeCustomWords, BUILT_IN, builtInWord } from "../core/wordBank";
+import { activeCustomWords, builtInWord, builtInWords } from "../core/wordBank";
 import { challengeNeedsMe, challengePlayers, friendLabel, isValidUsername, looksLikeEmail, namesLine, normalizeUsername, pickDuelWords,
   shortLabel,
   type BlockRow, type ChallengeRow, type DuelAnswer, type FriendStatsRow, type FriendRow, type ReportReason, type UserSearchRow } from "../core/friends";
 import { dayString, wordOfTheDay as pickWordOfTheDay } from "../core/wordOfDay";
 import { readPlan, type Plan } from "../core/plan";
+import { msg, serverText, t, textLanguage } from "../core/text";
 import { readChallengeSettings } from "../core/challengeSettings";
 import { readSubscription, type Interval, type Subscription } from "./subscription";
+import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage } from "./language";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
 import { forgetAccount } from "./keptNote";
@@ -69,6 +71,16 @@ async function selectAll<T>(table: string, order: string): Promise<T[]> {
 
 const now = () => new Date().toISOString();
 
+/** The reason an edge function gave for refusing (its replies are worded for people), else `fallback`. */
+async function functionMessage(error: unknown, fallback: string): Promise<string> {
+  try {
+    const said = (await (error as { context?: Response })?.context?.json())?.error;
+    return said ? serverText(String(said)) : t(fallback);
+  } catch {
+    return t(fallback);
+  }
+}
+
 /** focus and visibilitychange events this close together are one return to the tab. */
 const SAME_RETURN_MS = 1000;
 
@@ -79,7 +91,7 @@ interface PublicCard { username: string | null; level: string }
 interface FriendsState { rows: FriendRow[]; challenges: ChallengeRow[]; blocks: BlockRow[]; stats: FriendStatsRow[]; loaded: boolean; error: string | null }
 const NO_FRIENDS: FriendsState = { rows: [], challenges: [], blocks: [], stats: [], loaded: false, error: null };
 
-export const USERNAME_RULE = "Use 3–20 letters, numbers, dots or underscores, starting with a letter or number.";
+export const USERNAME_RULE = msg("Use 3–20 letters, numbers, dots or underscores, starting with a letter or number.");
 
 /** A Flashcard Duel being played: its words, the same for everyone, and its rules (from the host's challenge
  *  settings). `friend` names the others: "Ana", or "Ana and Ben". */
@@ -91,6 +103,9 @@ interface Store {
   loading: boolean;
   /** The account's data has been loaded at least once since the page opened. */
   loaded: boolean;
+  /** Whether the page is in the account's language. In a browser that hasn't shown one before it isn't until the account
+   *  has loaded, and the app waits for it instead of changing language a moment later. */
+  languageReady: boolean;
   /** Today's quiz has been loaded, so it shows its real state instead of changing a moment later. */
   todayLoaded: boolean;
   error: string | null;
@@ -213,6 +228,8 @@ export function useStore(): Store {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  // Everything below shows again when the language changes; what's kept with useMemo and holds words has it in its list.
+  const language = useLanguage();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -256,7 +273,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut({ scope: "local" });
     setData(EMPTY);
     setConnectorKey(null);
-    setError(SUSPENDED_MESSAGE);
+    setError(t(SUSPENDED_MESSAGE));
   }, []);
 
   /** Asks the server whether this account still exists and isn't suspended. Offline or any other failure counts as
@@ -276,19 +293,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setAccountChecked(true);
   }, [accountGone, suspended]);
 
-  /** Something didn't save or load. A deleted account signs out quietly; otherwise what you were doing (`what`) gets
-   *  a short message, and background work none. The details go to the console only. */
-  const failed = useCallback((error: unknown, what?: string) => {
+  /** Something didn't save or load. A deleted account signs out quietly; otherwise what you were doing gets a short
+   *  message (`message`, marked with msg()), and background work none. The details go to the console only. */
+  const failed = useCallback((error: unknown, message?: string) => {
     if (!error) return;
-    console.warn(`Korimal: couldn't ${what ?? "sync"}`, error);
+    console.warn(`Korimal: ${message ?? "couldn't sync"}`, error);
     if (isMissingUserError(error as { code?: string; message?: string })) { void checkAccount(); return; }
-    if (what) setError(`Couldn't ${what}. Please try again.`);
+    if (message) setError(t(message));
   }, [checkAccount]);
 
   useEffect(() => {
     // Back from a sign-in Supabase refused because the account is suspended: say so, and tidy the address.
     if (bannedRedirect(window.location.href)) {
-      setError(SUSPENDED_MESSAGE);
+      setError(t(SUSPENDED_MESSAGE));
       window.history.replaceState(null, "", window.location.pathname);
     }
     supabase.auth.getSession().then(({ data: { session } }) => { setSession(session); setReady(true); });
@@ -319,7 +336,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const error = f.error ?? c.error ?? me.error;
     if (error) {
       console.warn("Korimal: couldn't load friends", error);
-      setFriendsState((s) => ({ ...s, loaded: true, error: "Couldn't load your friends. Please try again." }));
+      setFriendsState((s) => ({ ...s, loaded: true, error: t("Couldn't load your friends. Please try again.") }));
       return;
     }
     setFriendsState({ rows: (f.data ?? []) as FriendRow[], challenges: (c.data ?? []) as ChallengeRow[],
@@ -416,12 +433,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [userID, refresh, checkAccount]);
 
   const settings = useMemo(() => readSettings(data.profile), [data.profile]);
+
+  // The page follows the account's language, unless one was just picked on the sign-in page: then the account takes that
+  // one. An account still signing up has none yet; it's asked, with the page's own filled in.
+  const username = card === undefined ? undefined : card?.username ?? null;
+  const accountLanguage = dataOK && username ? settings.language : null;
+  const [languageKnown, setLanguageKnown] = useState(() => rememberedLanguage() !== null);
+  useEffect(() => {
+    if (!accountLanguage) return;
+    if (takePickedLanguage() && currentLanguage().code !== accountLanguage) {
+      void updateSettings({ language: currentLanguage().code });
+      setLanguageKnown(true);
+    } else {
+      void showLanguage(accountLanguage).then(() => setLanguageKnown(true));
+    }
+  }, [accountLanguage]);   // eslint-disable-line react-hooks/exhaustive-deps
   const myWordsList = useMemo(() => activeCustomWords(data.customWords), [data.customWords]);
   const myWords = useMemo(() => [...data.customWords]
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)), [data.customWords]);
-  const allWords = useMemo(() => [...BUILT_IN, ...myWordsList], [myWordsList]);
+  const allWords = useMemo(() => [...builtInWords(), ...myWordsList], [myWordsList, language]);
   const findWord = useCallback((id: string) => builtInWord(id) ?? myWordsList.find((w) => w.id === id.toLowerCase()) ?? null,
-    [myWordsList]);
+    [myWordsList, language]);
   const progressMap = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress]);
   const earned = useMemo(() => {
     const guidesCompleted = data.guides.filter((g) => {
@@ -437,7 +469,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // The same built-in word each day for everyone at your level. A quiz already saved today keeps its word, so moving
   // up a level mid-day doesn't change it.
-  const wordOfTheDay = useMemo(() => pickWordOfTheDay(today, BUILT_IN, level, data.dailyQuiz), [today, level, data.dailyQuiz]);
+  const wordOfTheDay = useMemo(() => pickWordOfTheDay(today, builtInWords(), level, data.dailyQuiz), [today, level, data.dailyQuiz, language]);
 
   // Today's quiz comes from the shared daily_quiz row, so it matches the app.
   const quiz = useMemo<QuizSession | null>(() => {
@@ -498,7 +530,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (a.error || b.error) throw a.error ?? b.error;
       return true;
     } catch (e) {
-      failed(e, "save your answer");
+      failed(e, msg("Couldn't save your answer. Please try again."));
       return false;
     }
   }
@@ -575,7 +607,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!sending) return;   // an earlier save already sent this change
       pendingPatch.current = null;
       const { error } = await supabase.from("profiles").upsert({ user_id: userID, ...sending }, { onConflict: "user_id" });
-      if (error) failed(error, "save your settings");
+      if (error) failed(error, msg("Couldn't save your settings. Please try again."));
     });
     await settingsQueue.current;
   }, [userID]);
@@ -588,7 +620,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((d) => ({ ...d, customWords: d.customWords.filter((w) => !doomed.has(w.id)),
       progress: d.progress.filter((p) => !doomed.has(p.word_id)) }));
     const { error } = await supabase.from("custom_words").delete().in("id", ids);
-    if (error) failed(error, ids.length === 1 ? "delete the word" : "delete the words");
+    if (error) failed(error, ids.length === 1 ? msg("Couldn't delete the word. Please try again.") : msg("Couldn't delete the words. Please try again."));
   }, []);
   const deleteWord = useCallback((row: CustomWordRow) => deleteWords([row.id]), [deleteWords]);
 
@@ -597,7 +629,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     edit("tasks");
     setData((d) => ({ ...d, tasks: d.tasks.map((t) => t.id === task.id ? { ...t, done, updated_at: stamp } : t) }));
     const { error } = await supabase.from("guide_tasks").update({ done, updated_at: stamp }).eq("id", task.id);
-    if (error) failed(error, "update the task");
+    if (error) failed(error, msg("Couldn't update the task. Please try again."));
   }, []);
 
   const recordPractice = useCallback(async (sessionID: string, key: string, answer: string, correct: boolean | null) => {
@@ -609,14 +641,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...d.practiceAttempts.filter((a) => !(a.session_id === sessionID && a.item_key === key)), row] }));
     // The server fills in user_id; the next attempt at the item replaces this one.
     const { error } = await supabase.from("practice_attempts").upsert(row, { onConflict: "user_id,session_id,item_key" });
-    if (error) failed(error, "save your answer");
+    if (error) failed(error, msg("Couldn't save your answer. Please try again."));
   }, [data.practiceAttempts]);
 
   const removeTask = useCallback(async (task: GuideTaskRow) => {
     edit("tasks");
     setData((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== task.id) }));
     const { error } = await supabase.from("guide_tasks").delete().eq("id", task.id);
-    if (error) failed(error, "remove the task");
+    if (error) failed(error, msg("Couldn't remove the task. Please try again."));
   }, []);
 
   /** Adds a note, or saves changes to one (same id). */
@@ -633,7 +665,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (error) {
       // The list goes back to what's really saved.
       setData((d) => ({ ...d, notes: existing ? d.notes.map((n) => n.id === row.id ? existing : n) : d.notes.filter((n) => n.id !== row.id) }));
-      failed(error, "save the note");
+      failed(error, msg("Couldn't save the note. Please try again."));
     }
     return !error;
   }, [data.notes]);
@@ -642,23 +674,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     edit("notes");
     setData((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id) }));
     const { error } = await supabase.from("user_notes").delete().eq("id", id);
-    if (error) failed(error, "delete the note");
+    if (error) failed(error, msg("Couldn't delete the note. Please try again."));
   }, []);
 
   const saveTranslation = useCallback(async (t: Pick<SavedTranslationRow, "source" | "source_lang" | "translation" | "guide_id" | "day_number">) => {
     const stamp = now();
-    const row: SavedTranslationRow = { ...t, id: crypto.randomUUID(), created_at: stamp, updated_at: stamp };
+    const row: SavedTranslationRow = { ...t, language: textLanguage(), id: crypto.randomUUID(), created_at: stamp, updated_at: stamp };
     edit("savedTranslations");
     setData((d) => ({ ...d, savedTranslations: [...d.savedTranslations, row] }));
     const { error } = await supabase.from("saved_translations").insert(row);
-    if (error) failed(error, "save the translation");
+    if (error) failed(error, msg("Couldn't save the translation. Please try again."));
   }, []);
 
   const deleteTranslation = useCallback(async (id: string) => {
     edit("savedTranslations");
     setData((d) => ({ ...d, savedTranslations: d.savedTranslations.filter((t) => t.id !== id) }));
     const { error } = await supabase.from("saved_translations").delete().eq("id", id);
-    if (error) failed(error, "delete the translation");
+    if (error) failed(error, msg("Couldn't delete the translation. Please try again."));
   }, []);
 
   /** Deletes a guide with its days, tasks, notes, saved translations and the words it added (a word another
@@ -670,7 +702,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       notes: d.notes.filter((n) => n.guide_id !== guide.id),
       savedTranslations: d.savedTranslations.filter((t) => t.guide_id !== guide.id) }));
     const { error } = await supabase.rpc("delete_guide", { p_id: guide.id });
-    if (error) failed(error, "delete the guide");
+    if (error) failed(error, msg("Couldn't delete the guide. Please try again."));
     await refresh();
   }, [refresh]);
 
@@ -687,7 +719,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     edit("guides");
     setData((d) => ({ ...d, guides: d.guides.map((g) => g.id === guide.id ? { ...g, ...patch, updated_at: stamp } : g) }));
     const { error } = await supabase.from("study_guides").update({ ...patch, updated_at: stamp }).eq("id", guide.id);
-    if (error) failed(error, "save the guide");
+    if (error) failed(error, msg("Couldn't save the guide. Please try again."));
   }, []);
 
   // One link per account: a new one can only be made once the current one is turned off.
@@ -695,7 +727,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!userID || data.hasConnectorToken) return;
     const { data: key, error } = await supabase.rpc("rotate_connector_token");
     if (error || typeof key !== "string") {
-      failed(error ?? new Error("no key"), "create the connector link");
+      failed(error ?? new Error("no key"), msg("Couldn't create the connector link. Please try again."));
       refresh();   // most likely another device made one meanwhile; show it
       return;
     }
@@ -708,7 +740,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const revokeConnectorLink = useCallback(async () => {
     if (!userID) return;
     const { error } = await supabase.from("connector_tokens").delete().eq("user_id", userID);
-    if (error) { failed(error, "turn off the connector"); return; }
+    if (error) { failed(error, msg("Couldn't turn off the connector. Please try again.")); return; }
     localStorage.removeItem(`malchingu.connectorKey.${userID}`);
     setConnectorKey(null);
     edit("hasConnectorToken", "connectorToken");
@@ -720,7 +752,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       provider: "apple",
       options: { redirectTo: window.location.origin, scopes: "name email" },
     });
-    if (error) { console.warn("Korimal: sign-in", error); setError("Sign-in didn't work. Please try again."); }
+    if (error) { console.warn("Korimal: sign-in", error); setError(t("Sign-in didn't work. Please try again.")); }
   }, []);
 
   // Google: the same account as Apple's when both share a verified email address.
@@ -729,7 +761,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       provider: "google",
       options: { redirectTo: window.location.origin },
     });
-    if (error) { console.warn("Korimal: sign-in", error); setError("Sign-in didn't work. Please try again."); }
+    if (error) { console.warn("Korimal: sign-in", error); setError(t("Sign-in didn't work. Please try again.")); }
   }, []);
 
   // Your card holds your username and level; friends see your name and picture from your settings (kept once).
@@ -743,15 +775,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [userID, card, dataOK, cardFields]);
 
   const setUsername = useCallback(async (typed: string) => {
-    if (!userID) return "Sign in first.";
+    if (!userID) return t("Sign in first.");
     const username = normalizeUsername(typed);
-    if (!isValidUsername(username)) return USERNAME_RULE;
+    if (!isValidUsername(username)) return t(USERNAME_RULE);
     const { error } = await supabase.from("public_profiles")
       .upsert({ user_id: userID, username, ...cardFields, updated_at: now() }, { onConflict: "user_id" });
     if (error) {
-      if (error.code === "23505") return "That username is taken.";
+      if (error.code === "23505") return t("That username is taken.");
       failed(error);
-      return "Couldn't save your username. Please try again.";
+      return t("Couldn't save your username. Please try again.");
     }
     setCard({ username, ...cardFields });
     return null;
@@ -771,9 +803,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   /** A friends function's own message (raised in the database for the person to read: "That username isn't taken by
    *  anyone", …), or a plain one for anything technical. */
   const friendsMessage = useCallback((error: { code?: string; message: string }) => {
-    if (error.code === "P0001") return error.message;
+    if (error.code === "P0001") return serverText(error.message);
     failed(error);
-    return "Something went wrong. Please try again.";
+    return t("Something went wrong. Please try again.");
   }, [failed]);
 
   /** Runs one of the friends functions, then reloads friends and challenges. */
@@ -785,7 +817,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const requestFriend = useCallback(async (typed: string): Promise<{ error: string } | { result: "sent" | "friends" }> => {
     // Friends are added by username only.
-    if (looksLikeEmail(typed)) return { error: "Add friends by their username." };
+    if (looksLikeEmail(typed)) return { error: t("Add friends by their username.") };
     const { data: result, error } = await supabase.rpc("request_friend", { p_username: normalizeUsername(typed) });
     await loadFriends();
     return error ? { error: friendsMessage(error) } : { result: result === "friends" ? "friends" : "sent" };
@@ -798,7 +830,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.rpc("send_feedback", { p_body: text, p_platform: "web", p_version: __APP_VERSION__ });
     if (!error) return null;
     // The database's own messages ("Write your feedback first.", the daily limit) are worded for people.
-    return error.code === "P0001" || error.code === "22023" ? error.message : "Couldn't send your feedback. Try again.";
+    return error.code === "P0001" || error.code === "22023" ? serverText(error.message) : t("Couldn't send your feedback. Try again.");
   }, []);
   const reportUser = useCallback((id: string, reason: ReportReason) =>
     callFriends("report_user", { p_user: id, p_reason: reason }), [callFriends]);
@@ -809,9 +841,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     callFriends("submit_duel", { p_id: id, p_score: score, p_answers: answers }), [callFriends]);
 
   const challengeFriend = useCallback(async (friends: FriendRow[], kind: "duel" | "week") => {
-    if (friends.length === 0 || friends.some((f) => !f.user_id)) return "They haven't accepted yet.";
+    if (friends.length === 0 || friends.some((f) => !f.user_id)) return t("They haven't accepted yet.");
     const rules = settings.challenge;
-    const words = kind === "duel" ? pickDuelWords(BUILT_IN, rules.cards) : [];
+    const words = kind === "duel" ? pickDuelWords(builtInWords(), rules.cards) : [];
     const { data: id, error } = await supabase.rpc("start_challenge",
       { p_kind: kind, p_friends: friends.map((f) => f.user_id), p_words: kind === "duel" ? words.map((w) => w.id) : null });
     await loadFriends();
@@ -847,12 +879,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const deleteAccount = useCallback(async () => {
-    if (!userID) return "Sign in first.";
+    if (!userID) return t("Sign in first.");
     const { data: result, error } = await supabase.functions.invoke("delete-account", { method: "POST" });
     if (error || !(result as { deleted?: boolean } | null)?.deleted) {
-      let message = "Your account couldn't be deleted. Please try again.";
-      try { message = (await (error as { context?: Response })?.context?.json())?.error ?? message; } catch { /* keep the default */ }
-      return message;
+      return functionMessage(error, msg("Your account couldn't be deleted. Please try again."));
     }
     forgetAccount(userID);
     // The account is gone, so only this browser's session is cleared.
@@ -875,45 +905,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Calls billing/<route> and goes to the page it returns (Stripe's), or resolves to an error message. */
   const openBilling = useCallback(async (route: "checkout" | "portal", body: object, fallback: string) => {
-    if (!userID) return "Sign in first.";
+    if (!userID) return t("Sign in first.");
     const { data: result, error } = await supabase.functions.invoke(`billing/${route}`, { body });
     const url = (result as { url?: string } | null)?.url;
     if (error || !url) {
-      let message = fallback;
-      try { message = (await (error as { context?: Response })?.context?.json())?.error ?? message; } catch { /* keep the default */ }
-      return message;
+      return functionMessage(error, fallback);
     }
     window.location.assign(url);
     return null;
   }, [userID]);
   const startCheckout = useCallback((interval: Interval) =>
-    openBilling("checkout", { interval }, "Checkout couldn't open. Please try again."), [openBilling]);
+    openBilling("checkout", { interval }, msg("Checkout couldn't open. Please try again.")), [openBilling]);
   const manageSubscription = useCallback(() =>
-    openBilling("portal", {}, "Your subscription couldn't open. Please try again."), [openBilling]);
+    openBilling("portal", {}, msg("Your subscription couldn't open. Please try again.")), [openBilling]);
 
   /** billing/cancel or billing/resume, then the plan again. */
   const changeSubscription = useCallback(async (route: "cancel" | "resume", fallback: string) => {
-    if (!userID) return "Sign in first.";
+    if (!userID) return t("Sign in first.");
     const { error } = await supabase.functions.invoke(`billing/${route}`, { body: {} });
     if (error) {
-      let message = fallback;
-      try { message = (await (error as { context?: Response })?.context?.json())?.error ?? message; } catch { /* keep the default */ }
-      return message;
+      return functionMessage(error, fallback);
     }
     await refreshPlan();
     return null;
   }, [userID, refreshPlan]);
   const cancelSubscription = useCallback(() =>
-    changeSubscription("cancel", "Your subscription couldn't be cancelled. Please try again."), [changeSubscription]);
+    changeSubscription("cancel", msg("Your subscription couldn't be cancelled. Please try again.")), [changeSubscription]);
   const resumeSubscription = useCallback(() =>
-    changeSubscription("resume", "Your subscription couldn't be resumed. Please try again."), [changeSubscription]);
+    changeSubscription("resume", msg("Your subscription couldn't be resumed. Please try again.")), [changeSubscription]);
 
   // The shared key if there is one; otherwise the copy this browser kept when it made the link.
   const connectorShown = data.hasConnectorToken ? (data.connectorToken ?? connectorKey) : null;
 
   const store: Store = {
     session, ready, loading, error,
-    loaded: loadedFor?.user === userID, todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, accountChecked, data, settings, myWords, allWords, findWord,
+    loaded: loadedFor?.user === userID, languageReady: languageKnown || username === null || (loadedFor?.user === userID && !dataOK), todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, accountChecked, data, settings, myWords, allWords, findWord,
     progressFor: (id) => progressMap.get(id), progressMap, stats, level, earned, wordOfTheDay,
     dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, deleteWord, deleteWords,
     setTaskDone, recordPractice, removeTask, deleteGuide, editGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
@@ -923,7 +949,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     openedWord, closeWord: () => setOpenedWord(null),
     friends: friendsState.rows, challenges: friendsState.challenges, blocks: friendsState.blocks, blockUser, unblockUser, reportUser,
     sendFeedback, friendsLoaded: friendsState.loaded,
-    friendsError: friendsState.error, username: card === undefined ? undefined : card?.username ?? null, plan, friendsWaiting,
+    friendsError: friendsState.error, username, plan, friendsWaiting,
     subscription, refreshPlan, startCheckout, manageSubscription, cancelSubscription, resumeSubscription,
     setUsername, usernameAvailable, searchUsers, requestFriend, acceptFriend, removeFriend, challengeFriend, acceptChallenge,
     removeChallenge, cancelDuel, submitDuel, friendStats: friendsState.stats, playDuel, duel, endDuel: () => setDuel(null),
