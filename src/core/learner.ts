@@ -40,7 +40,7 @@ const list = (words: string) => words.split(" ");
 const LATIN: Partial<Record<string, Latin>> = {
   it: {
     articles: list("il lo la i gli le l un uno una"),
-    who: list("io tu lui lei egli ella esso essa noi voi loro essi mi ti si ci vi"),
+    who: list("io tu lui lei egli ella esso essa noi voi loro essi mi ti si ci vi gli le"),
     past: list("ho hai ha abbiamo avete hanno sono sei e siamo siete"),
     present: list("sono sei e siamo siete sto stai sta stiamo state stanno"),
     ending: /[oaei]$/,
@@ -48,7 +48,7 @@ const LATIN: Partial<Record<string, Latin>> = {
   },
   es: {
     articles: list("el la los las lo un una unos unas"),
-    who: list("yo tu el ella ello usted nosotros nosotras vosotros vosotras ellos ellas ustedes me te se nos os"),
+    who: list("yo tu el ella ello usted nosotros nosotras vosotros vosotras ellos ellas ustedes me te se nos os le les"),
     past: list("he has ha hemos habeis han"),
     present: list("soy eres es somos sois son estoy estas esta estamos estais estan"),
     ending: /[oae]s?$/,

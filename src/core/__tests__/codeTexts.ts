@@ -20,20 +20,23 @@ const readsLikeText = (s: string) => /^[A-Z“][\p{L}'’]*[ ,].*\p{L}/u.test(s)
 export interface CodeTexts {
   /** Each key and the first place it's used. */
   keys: Map<string, string>;
+  /** The keys only tn() uses, for one of something: a translation has it under the text for more ("{ one, other }"). */
+  ones: Set<string>;
   /** Visible text outside t(), tn() and msg(), with its place. */
   loose: string[];
 }
 
 export function textsIn(sources: Record<string, string>): CodeTexts {
   const keys = new Map<string, string>();
+  const ones = new Set<string>();
   const loose: string[] = [];
   for (const [file, code] of Object.entries(sources)) {
     const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
     const place = (node: ts.Node) => `${file}:${source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1}`;
-    const add = (node: ts.Node) => {
+    const add = (node: ts.Node, to: (key: string) => void = (key) => { if (!keys.has(key)) keys.set(key, place(node)); }) => {
       // t(short ? "One text" : "Another") has two keys.
-      if (ts.isStringLiteralLike(node)) { if (!keys.has(node.text)) keys.set(node.text, place(node)); }
-      else if (ts.isConditionalExpression(node)) { add(node.whenTrue); add(node.whenFalse); }
+      if (ts.isStringLiteralLike(node)) to(node.text);
+      else if (ts.isConditionalExpression(node)) { add(node.whenTrue, to); add(node.whenFalse, to); }
       else if (ts.isTemplateExpression(node)) loose.push(`${place(node)} a text put together: ${node.getText(source)}`);
     };
     const flag = (node: ts.Node, text: string) => {
@@ -58,7 +61,7 @@ export function textsIn(sources: Record<string, string>): CodeTexts {
       if (ts.isCallExpression(node)) {
         const name = ts.isIdentifier(node.expression) ? node.expression.text : node.expression.getText(source);
         if (name === "t" || name === "msg") add(node.arguments[0]);
-        if (name === "tn") { add(node.arguments[1]); add(node.arguments[2]); }
+        if (name === "tn") { add(node.arguments[1], (key) => ones.add(key)); add(node.arguments[2]); }
         if (/^(t|msg|tn)$/.test(name)) { node.arguments.slice(name === "tn" ? 3 : 1).forEach(visit); if (name !== "tn") visit(node.arguments[0]); return; }
         // What a console or a thrown error says is for developers.
         if (/^console\./.test(name)) return;
@@ -85,5 +88,5 @@ export function textsIn(sources: Record<string, string>): CodeTexts {
     };
     visit(source);
   }
-  return { keys, loose: [...new Set(loose)] };
+  return { keys, ones: new Set([...ones].filter((key) => !keys.has(key))), loose: [...new Set(loose)] };
 }

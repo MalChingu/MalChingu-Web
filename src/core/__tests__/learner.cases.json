@@ -15,6 +15,11 @@
       { "form": "past", "right": ["era bello", "era bella", "erano belli", "è stata bella", "era carina"], "wrong": ["bello", "è bello", "è bella"] },
       { "form": "present", "right": ["è bello", "è bella", "e bella", "bella", "sono belli"], "wrong": ["era bello", "è brutto"] }
     ] },
+    { "language": "it", "word": { "id": "b-좋아하다", "pos": "verb", "meanings": ["piacere", "amare"], "forms": { "dictionary": ["gradire"], "past": ["piaceva / ha amato", "è piaciuto", "piacevano"], "present": ["piace / ama", "piaccio", "piacciono"] } }, "cards": [
+      { "right": ["piacere", "amare", "gradire"], "wrong": ["piace", "odiare"] },
+      { "form": "past", "right": ["piaceva", "mi piaceva", "gli piaceva", "le piaceva", "gli piacevano", "ha amato", "mi è piaciuto", "gli è piaciuta"], "wrong": ["gli piace", "piacere", "gli"] },
+      { "form": "present", "right": ["piace", "mi piace", "gli piace", "le piacciono", "ama"], "wrong": ["gli piaceva", "piacere", "le"] }
+    ] },
     { "language": "it", "word": { "id": "b-할아버지", "pos": "noun", "meanings": ["nonno"] }, "cards": [
       { "right": ["nonno", "il nonno", "un nonno", "nonni", "nonn"], "wrong": ["nonna", "la nonna", "nonne", "zio"] }
     ] },
@@ -46,6 +51,11 @@
       { "right": ["ocupado", "ocupada", "ocupados", "ocupadas"], "wrong": ["cansado"] },
       { "form": "past", "right": ["estaba ocupado", "estaba ocupada", "estuve ocupada", "yo estaba ocupado"], "wrong": ["ocupado", "está ocupado"] },
       { "form": "present", "right": ["está ocupado", "esta ocupada", "estoy ocupada", "ocupado"], "wrong": ["estaba ocupado"] }
+    ] },
+    { "language": "es", "word": { "id": "b-좋아하다", "pos": "verb", "meanings": ["gustar"], "forms": { "dictionary": ["querer", "encantar"], "past": ["gustaba", "gustó", "gustaban", "ha gustado"], "present": ["gusta", "gusto", "gustan"] } }, "cards": [
+      { "right": ["gustar", "querer", "encantar"], "wrong": ["gustaba", "odiar"] },
+      { "form": "past", "right": ["gustaba", "me gustaba", "le gustaba", "le gustó", "les gustaban", "le ha gustado"], "wrong": ["le gusta", "gustar", "le"] },
+      { "form": "present", "right": ["gusta", "me gusta", "le gusta", "les gustan"], "wrong": ["le gustaba", "gustar", "les"] }
     ] },
     { "language": "es", "word": { "id": "b-할머니", "pos": "noun", "meanings": ["abuela"] }, "cards": [
       { "right": ["abuela", "la abuela", "abuelas", "abuella"], "wrong": ["abuelo", "el abuelo", "abuelos"] }
