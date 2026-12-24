@@ -675,7 +675,8 @@ The word of the day on the home screen. Tapping it opens the word, to guess it o
   the small iPhone widget. A long one makes them all smaller, so they stay in step. No part of speech, and no "·" at the
   end of a line: only the medium iPhone widget puts the finished word and its romanization on one line, when they fit
   ("산책하다 · sanchaekada").
-- **All its text is centred,** the caption (WORD OF THE DAY) too. Lock-screen widgets keep theirs at the left.
+- **The word's lines are at the left.** The caption (WORD OF THE DAY) is centred above them; lock-screen widgets keep it at
+  the left too.
 - **Listen** is a round accent button (white icon) in the middle, under the word. It says the word without opening the
   app or, with no good Korean voice on the phone, opens the app at the steps to get one. iPhone and iPad: 36 pt, on the
   small and medium widgets. Android: 44–48 dp; a wide widget that's one row high has no room under the word, so there
