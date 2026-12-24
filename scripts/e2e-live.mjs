@@ -109,7 +109,9 @@ async function open(viewport, colorScheme = "light") {
 try {
   const { context, page, errors } = await open({ width: 390, height: 844 });
   await page.goto("http://localhost:4175/#profile");
-  await page.getByLabel("Your name").waitFor({ timeout: 20000 });
+  await page.getByLabel("Your Language").waitFor({ timeout: 20000 });
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Your name").waitFor();
   await page.getByLabel("Your name").fill("Web Tester");
   await page.getByLabel("Your name").press("Enter");
   await page.waitForTimeout(800);

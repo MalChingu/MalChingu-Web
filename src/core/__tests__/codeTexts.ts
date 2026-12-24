@@ -7,13 +7,12 @@ import ts from "typescript";
 const SHOWN = new Set(["aria-label", "title", "placeholder", "data-placeholder", "label", "message", "alt", "confirmLabel", "cancelLabel",
   "minusLabel", "plusLabel", "doneLabel", "text", "detail"]);
 
-/** Text that is the same in every language: names, and the keys on a keyboard. */
-const SAME = new Set(["Korimal", "코리말", "RezPoint Inc.", "Claude:", "ChatGPT", "Claude", "Esc", "Enter", "Ctrl", "Alt", "Alt+N"]);
+/** Text that is the same in every language: names, and the keys on a keyboard. ("0" stands for a value in a template.) */
+const SAME = new Set(["Korimal", "Korimal Pro", "RezPoint Inc.", "0 RezPoint Inc.", "Claude:", "ChatGPT", "Claude", "Esc", "Enter", "Ctrl", "Alt",
+  "Alt+N"]);
 
-/** Strings that read like a sentence but are never shown. */
-const NOT_SHOWN = new Set(["Escape Artist"]);
-
-const letters = (s: string) => /\p{L}/u.test(s.replace(/&\w+;/g, ""));
+/** Whether text needs translating at all: Korean is the same for everyone. */
+const letters = (s: string) => /(?!\p{Script=Hangul})\p{L}/u.test(s.replace(/&\w+;/g, ""));
 
 /** Whether a string anywhere in the code reads like text for people: two words with a capital first, or a sentence. */
 const readsLikeText = (s: string) => /^[A-Z“][\p{L}'’]*[ ,].*\p{L}/u.test(s) || /\p{L} .*\p{L}[.!?…]$/u.test(s);
@@ -39,7 +38,7 @@ export function textsIn(sources: Record<string, string>): CodeTexts {
     };
     const flag = (node: ts.Node, text: string) => {
       const plain = text.trim();
-      if (letters(plain) && !SAME.has(plain) && !NOT_SHOWN.has(plain)) loose.push(`${place(node)} ${plain}`);
+      if (letters(plain) && !SAME.has(plain)) loose.push(`${place(node)} ${plain}`);
     };
     /** The strings a shown attribute can be: a literal, a template, either side of a condition. */
     const shown = (node: ts.Node): void => {

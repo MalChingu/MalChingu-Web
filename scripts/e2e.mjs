@@ -334,17 +334,30 @@ try {
     await page.goto("http://localhost:4173/#today");
 
     if (label === "phone") {
-      // First sign-in: name, then a username (for good), then a picture; then a tour of the four pages.
+      // First sign-in: your languages, your name, a username (for good), then a picture; then a tour of the four pages.
       const setup = page.getByRole("dialog", { name: "Set Up Your Profile" });
       await setup.waitFor({ timeout: 15000 });
       check(await page.evaluate(() => window.__sawApp) === false, "a new account goes straight to setting up, without the app showing first");
-      check(await setup.getByLabel("Your name").inputValue() === "" && await setup.getByRole("button", { name: "Continue" }).isDisabled(),
-        "onboarding starts with the name empty, for you to type");
+      // The first page: Your Language is filled in (the page's own), Language to Learn is Korean and can't be changed.
+      const yours = setup.getByRole("combobox", { name: "Your Language", exact: true });
+      const learning = setup.getByRole("combobox", { name: "Language to Learn", exact: true });
+      check(await setup.getByRole("heading", { name: "Welcome to Korimal" }).isVisible() && await yours.inputValue() === "en" && await yours.isEnabled()
+        && await learning.isDisabled() && await learning.locator("option").allInnerTexts().then((o) => o.join()) === "Korean",
+        "sign-up starts with Your Language filled in, and Language to Learn locked on Korean");
+      check((await yours.locator("option").allInnerTexts()).join() === "English,Italiano,Español,简体中文,日本語", "each language is listed by its own name");
+      const arrows = await Promise.all([yours, learning].map((el) => el.evaluate((s) => getComputedStyle(s).backgroundImage !== "none")));
+      check(arrows[0] && !arrows[1], `the locked select has no arrow (${arrows})`);
+      check(await setup.getByRole("button", { name: "Sign in with a Different Account" }).isVisible()
+        && await setup.getByRole("button", { name: "Back", exact: true }).count() === 0, "Sign in with a Different Account is under Continue on the first page");
       const look = await setup.locator(".onboarding-card").evaluate((el) => [getComputedStyle(el).backgroundColor, el.classList.contains("glass")]);
       check(look[0] === "rgba(0, 0, 0, 0)" && !look[1], `onboarding sits on the page, with no card (${look})`);
+      await page.screenshot({ path: "screenshots/onboarding-languages.png" });
+      await setup.getByRole("button", { name: "Continue" }).click();
+      await setup.getByRole("heading", { name: "Your Name" }).waitFor();
+      check(await setup.getByLabel("Your name").inputValue() === "" && await setup.getByRole("button", { name: "Continue" }).isDisabled(),
+        "the name starts empty, for you to type");
       check(await setup.getByText("Friends see your name", { exact: false }).count() === 0
-        && await setup.getByRole("button", { name: "Sign in with a Different Account" }).isVisible(),
-        "the name step has nothing under the field, and Sign in with a Different Account under Continue");
+        && await setup.getByRole("button", { name: "Sign in with a Different Account" }).count() === 0, "the name step has nothing under the field");
       await setup.getByLabel("Your name").fill("Test Learner");
       await setup.getByRole("button", { name: "Continue" }).click();
       await setup.getByText("Available").waitFor();
@@ -385,6 +398,7 @@ try {
       check(db.public_profiles[0]?.username === "testlearner", "the username is saved");
       const saved = db.profiles[0].avatar;
       check(saved === "Rocket", `the picture is saved by its preset key (${saved})`);
+      check(db.profiles[0].language === "en" && db.profiles[0].learning === "ko", "sign-up saves both languages");
       const tour = page.getByRole("dialog", { name: /^Tour:/ });
       await tour.waitFor();
       for (const stop of ["Today", "Flashcards", "Guides", "Stats"]) {
@@ -900,7 +914,7 @@ try {
       await page.locator(".show-word-in").screenshot({ path: "screenshots/show-word-in-390.png" });
     } else {
       check(await page.getByRole("radiogroup", { name: "Show Word In" }).getByRole("radio", { name: "Romanization" }).isVisible()
-        && await page.locator("select").count() === 0, "desktop: Show Word In is the segmented control");
+        && await page.getByRole("combobox", { name: "Show Word In" }).count() === 0, "desktop: Show Word In is the segmented control");
     }
     check(errors.length === 0, `${label}: no page errors${errors.length ? ": " + errors.join("; ") : ""}`);
     await page.waitForLoadState("networkidle");   // let the last saves finish before closing
@@ -1146,7 +1160,12 @@ try {
     const settingsPart = () => page.getByRole("radio", { name: "Settings", exact: true }).click();
     await settingsPart();
     await audit("Profile settings", "profile-settings");
-    check(selectsOnAbout === 0 && await page.locator("select").count() === 0, `${scheme}: no native select boxes`);
+    check(selectsOnAbout === 0 && await page.locator("select").count() === 2 && await page.locator(".language-row select").count() === 2,
+      `${scheme}: the only selects are the two languages, in Settings`);
+    check(await page.getByRole("combobox", { name: "Your Language", exact: true }).inputValue() === "en"
+      && await page.getByRole("combobox", { name: "Language to Learn", exact: true }).isDisabled()
+      && await page.locator(".card").first().getByText("Languages", { exact: true }).isVisible(),
+      `${scheme}: Settings starts with Languages: Your Language, and Language to Learn locked`);
 
     // Connector: one link per account. Creating shows it; the only way to a new one is to turn it off first.
     db.connector_tokens = [];
@@ -1258,7 +1277,7 @@ try {
     let page = await context.newPage();
     await page.goto("http://localhost:4173/#today");
     await page.getByRole("button", { name: "Sign in with Google" }).waitFor({ timeout: 15000 });
-    check(await page.getByText("What should we call you?").count() === 0 && await page.locator(".toast").count() === 0
+    check(await page.getByText("Welcome to Korimal").count() === 0 && await page.locator(".toast").count() === 0
       && await page.getByText(/violates|foreign key|Sync failed/i).count() === 0,
       "deleted on another device: opening the app goes to sign-in, not onboarding, with no error");
     check(await page.evaluate(() => localStorage.getItem("sb-nxlsnpzfbazwlccxtwpt-auth-token")) === null,
