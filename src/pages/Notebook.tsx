@@ -51,7 +51,7 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
   return (
     <Page title={t("My Notes")} back={{ label: t("Back to Study Guides"), onClick: onBack }}>
       <Segmented label={t("Show")} value={tab} onChange={setTab}
-        options={[{ value: "notes", label: t("Notes") }, { value: "translations", label: t("Translations") }]} />
+        options={[{ value: "notes", label: t("Notes|yours") }, { value: "translations", label: t("Translations") }]} />
       {/* On a phone, a sideways swipe switches between Notes and Translations. */}
       <div className="swipe-area" {...swipe}>
       <Card>

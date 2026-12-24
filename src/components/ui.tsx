@@ -9,7 +9,7 @@ import { useStore } from "../lib/store";
 import { streakHeat } from "../core/streak";
 import { Icon, type IconName } from "./Icon";
 import { pageZoom } from "../lib/zoom";
-import { t, textLanguage } from "../core/text";
+import { t, textLanguage, tn } from "../core/text";
 
 
 export function Card({ children, className = "", padding = 18, id }: { children: ReactNode; className?: string; padding?: number; id?: string }) {
@@ -115,7 +115,7 @@ export function WordRow({ word, progress, onClick, change }: {
 
 /** The daily streak: an outlined star (orange once there's a streak) with the number of days inside. */
 export function StreakStar({ days, size = 70 }: { days: number; size?: number }) {
-  const label = t("{n}-day streak", { n: days });
+  const label = tn(days, "{n}-day streak", "{n}-day streak");
   const heat = streakHeat(days);
   return (
     <span className={`streak-star heat-${heat}`} role="img" aria-label={label} title={label} style={{ width: size, height: size }}>

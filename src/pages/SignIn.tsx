@@ -6,7 +6,7 @@ import { commas, msg, t, textLanguage } from "../core/text";
 import { Rich } from "../components/Rich";
 
 /** What Korimal does, typed out one at a time on the home page. */
-const FEATURES = [msg("Word of the Day"), msg("Flashcards"), msg("Study Guides"), msg("Notes"), msg("Translator"), msg("Voice Mode")];
+const FEATURES = [msg("Word of the Day"), msg("Flashcards"), msg("Study Guides"), msg("Notes|yours"), msg("Translator"), msg("Voice Mode")];
 
 /** Types each phrase, holds it, backspaces it, then types the next, round and round. With reduced motion on, the
  *  phrases simply change every two seconds. */

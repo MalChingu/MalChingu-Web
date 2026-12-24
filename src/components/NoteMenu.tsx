@@ -196,10 +196,10 @@ export function NotesPanel({ guideID, dayNumber, draft, onWrite, onOpenNote, onB
   const tag = (guide: string | null, day: number | null, section: NoteSection | null, created: string) =>
     [noteTags(guideID ? null : guide ? titles.get(guide) ?? t("Deleted guide") : null, day, section), formatWhen(created)].filter(Boolean).join(" · ");
   return (
-    <Frame title={t("Notes")} onClose={onClose} onOutside={onClose} trailing={tab === "notes"
+    <Frame title={t("Notes|yours")} onClose={onClose} onOutside={onClose} trailing={tab === "notes"
       ? <RoundButton icon="plus" tint="accent" label={t("Add Note")} onClick={addNote} size={36} /> : undefined}>
       <Segmented label={t("Show")} value={tab} onChange={setTab}
-        options={[{ value: "notes", label: t("Notes") }, { value: "translations", label: t("Translations") }]} />
+        options={[{ value: "notes", label: t("Notes|yours") }, { value: "translations", label: t("Translations") }]} />
       {/* On a phone, a sideways swipe switches between Notes and Translations. */}
       <div className="swipe-area" {...swipe}>
         {tab === "notes" && (notes.length === 0 ? (

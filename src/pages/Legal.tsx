@@ -1,15 +1,12 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { DeleteSubscriptionNotice } from "../components/Plan";
-import { readSubscription, type Subscription } from "../lib/subscription";
-import type { Session } from "@supabase/supabase-js";
-import { Button, Copyright } from "../components/ui";
-import { supabase } from "../lib/supabase";
-import { ProviderButtons } from "./SignIn";
+import { useEffect, type ReactNode } from "react";
+import { Copyright } from "../components/ui";
 import { VOICE_SUMMARIES } from "../lib/features";
-import { forgetAccount } from "../lib/keptNote";
+import { msg, t, textLanguage, textLocale } from "../core/text";
+import { Contact, DeleteAccount, Section } from "./DeleteAccount";
 
 // The Privacy Policy (/privacy), Terms of Service (/terms) and the Delete Account page (/delete-account, the link
-// Google Play asks for), on Korimal's own site and in its design. They open without signing in.
+// Google Play asks for), on Korimal's own site and in its design. They open without signing in, in the language the page
+// opened in; the two documents themselves are only in English, and say so in the others.
 
 export type LegalKind = "privacy" | "terms" | "delete-account";
 
@@ -18,37 +15,20 @@ export function legalKind(pathname: string): LegalKind | null {
   return path === "/privacy" ? "privacy" : path === "/terms" ? "terms" : path === "/delete-account" ? "delete-account" : null;
 }
 
-const TITLE: Record<LegalKind, string> = { privacy: "Privacy Policy", terms: "Terms of Service", "delete-account": "Delete Your Account" };
-const LINK: Record<LegalKind, string> = { privacy: "Privacy Policy", terms: "Terms of Service", "delete-account": "Delete Account" };
+const TITLE: Record<LegalKind, string> = { privacy: msg("Privacy Policy"), terms: msg("Terms of Service"), "delete-account": msg("Delete Your Account") };
+const LINK: Record<LegalKind, string> = { privacy: msg("Privacy Policy"), terms: msg("Terms of Service"), "delete-account": msg("Delete Account") };
 const HEADING: Record<LegalKind, string> = {
-  privacy: "Korimal Privacy Policy", terms: "Korimal Terms of Service", "delete-account": "Delete Your Korimal Account",
+  privacy: "Korimal Privacy Policy", terms: "Korimal Terms of Service", "delete-account": msg("Delete Your Korimal Account"),
 };
-/** Signing in from the Delete Account page comes back to it (see main.tsx, if sign-in lands on the home page). */
-export const AFTER_SIGN_IN_KEY = "korimal.afterSignIn";
-const DELETE_PHRASE = "delete my account";
-const UPDATED = "Dec 23, 2026";
+const UPDATED: Record<LegalKind, string> = { privacy: "2026-12-24", terms: "2026-12-23", "delete-account": "2026-12-23" };
 /** What this version changed, under the date. It's the only notice of a change, so keep it in step with the text. */
 const CHANGED: Partial<Record<LegalKind, string>> = {
-  privacy: "Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs.",
+  privacy: "The languages you choose: where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs.",
   terms: "What happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs.",
 };
-const CONTACT = "atinderpaulk@rezpoint.xyz";
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="legal-section">
-      <h2>{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 const External = ({ href, children }: { href: string; children: ReactNode }) =>
   <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
-
-const Contact = ({ lead }: { lead: string }) => (
-  <p>{lead} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
-);
 
 function Privacy() {
   return (
@@ -65,7 +45,7 @@ function Privacy() {
           <li>Your profile: the display name, title and username you choose, and your profile picture: one of Korimal's pictures or, on Korimal Pro, a photo you upload (kept as a small 128-pixel image).</li>
           <li>Your plan: whether your account is free or Korimal Pro, and for a subscription its status, whether it is monthly or yearly, and when it renews or its trial ends. Stripe (on korimal.com and in the Android app) or Apple (in the iPhone and iPad app) holds your payment details; we never see or store your card number.</li>
           <li>Your study data: the words you add, your progress on each word, quiz and flashcard answers, daily study totals and streaks, the word of the day quiz, study guides and their tasks, your answers in Practice (what you picked, arranged, wrote or said, and whether it was right), your notes and the translations you save.</li>
-          <li>Your settings, such as your flashcard setup and notification times.</li>
+          <li>Your settings, such as your language and the language you're learning, your flashcard setup and notification times.</li>
           <li>Your friends: the friend requests you send and receive, your friendships, the people you block, and the challenges you play with friends and their results.</li>
           <li>Reports: if you report a friend, the reason, when, and the name, username and picture they had at that moment, so it can be reviewed. If you are reported, the same about you; you aren't told who reported you.</li>
           <li>Feedback: if you send feedback about the app, what you wrote, when, and which app (web, iPhone or Android) and version you sent it from.</li>
@@ -92,8 +72,8 @@ function Privacy() {
         <p>
           You can connect Korimal to Claude, an AI assistant made by Anthropic, or ChatGPT, made by OpenAI, so it can write
           study guides and add words for you. The app creates a personal connector link, which is kept with your account so
-          all your devices can show it. When you ask the assistant to use Korimal, it can read your plan, study progress,
-          guides and the notes you added to them, add words, and save or change guides, only through that link. Anyone who
+          all your devices can show it. When you ask the assistant to use Korimal, it can read your language, plan, study
+          progress, guides and the notes you added to them, add words, and save or change guides, only through that link. Anyone who
           has the link can do the same, so keep it private.
         </p>
         <p>
@@ -106,7 +86,7 @@ function Privacy() {
       <Section title="Speech, Voice and Translation">
         <ul>
           <li>Listen uses a Korean voice on your device or in your browser, and the text is not sent to us. Some browsers' voices work online, as in Chrome, so the browser's maker receives the text.</li>
-          <li>When you translate something that isn't in your words (in Translate, or a word in the notes), the text, and for a word in the notes the line it's in, is sent through Korimal's server to Groq, which translates it with an AI model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. Korimal keeps the translation in a shared cache, without who asked, so the same text isn't sent again; it is never stored with your account unless you save it.</li>
+          <li>When you translate something that isn't in your words (in Translate, or a word in the notes), the text, your language and, for a word in the notes, the line it's in are sent through Korimal's server to Groq, which translates it with an AI model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. Korimal keeps the translation in a shared cache, without who asked, so the same text isn't sent again; it is never stored with your account unless you save it.</li>
           <li>When that can't be used, translators that run on your device are used instead: Apple Translation, Google ML Kit on Android, or your browser's built-in translator. ML Kit may download its Korean language model once.</li>
           <li>When you tap the microphone, what you say is turned into text by your device's or browser's speech recogniser (from Apple, Google or your browser's maker), which may process the audio on their servers under their own policies.</li>
           <li>When you answer by speaking, on a Past Form card or in Practice, your answer (a few seconds of audio) is also recorded and sent through Korimal's server to Groq, along with the expected answer. Groq turns it into text with the Whisper speech model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. On Android, the app asks for the microphone the first time.</li>
@@ -132,7 +112,7 @@ function Privacy() {
           <li>Stripe processes Korimal Pro payments and subscriptions on korimal.com and in the Android app (its checkout opens in your browser) under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
           <li>Apple processes Korimal Pro bought in the iPhone and iPad app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
           <li>Apple and Google provide sign-in, and on their devices the voice, translation and speech features described above. Apple Push Notification service and Google's Firebase Cloud Messaging deliver notifications to your device; they receive the device token and the notification's text.</li>
-          <li>Groq turns spoken answers into text and translates text that isn't in your words (see Speech, Voice and Translation); it receives only the recording and the expected answer, or the text, not your account details.</li>
+          <li>Groq turns spoken answers into text and translates text that isn't in your words (see Speech, Voice and Translation); it receives only the recording and the expected answer, or the text and your language, not your account details.</li>
           {VOICE_SUMMARIES && <li>Google Cloud Text-to-Speech reads Pro voice summaries aloud (see Speech, Voice and Translation); it receives only the summary's text, not your account details.</li>}
           <li>Anthropic provides Claude, and OpenAI provides ChatGPT, only if you connect them. We also use Claude to review reported accounts: it receives what a report shows (the reported name, username and picture, the reason, when, and the username of the person who reported it).</li>
           <li>Vercel hosts this website and the web app and counts anonymous page views with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
@@ -301,122 +281,28 @@ function Terms() {
   );
 }
 
-/** Deleting your account without the app (Google Play asks every app with accounts for a page like this): the steps
- *  in the app, and here on the web, signed in with Apple or Google, the same typed confirmation as in Profile. */
-function DeleteAccount() {
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [typed, setTyped] = useState("");
-  const [deleting, setDeleting] = useState(false);
-  const [deleted, setDeleted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  /** The account's subscription, so the page can say what deleting does to it. */
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
-  useEffect(() => {
-    if (!session) { setSubscription(null); return; }
-    let current = true;
-    supabase.rpc("my_plan").then(({ data, error: failed }) => { if (current && !failed) setSubscription(readSubscription(data)); });
-    return () => { current = false; };
-  }, [session]);
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
-    return () => data.subscription.unsubscribe();
-  }, []);
-  const signIn = async (provider: "apple" | "google") => {
-    try { localStorage.setItem(AFTER_SIGN_IN_KEY, "/delete-account"); } catch { /* still signs in */ }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider, options: { redirectTo: `${window.location.origin}/delete-account`, ...(provider === "apple" ? { scopes: "name email" } : {}) },
-    });
-    if (error) { console.warn("Korimal: sign-in", error); setError("Sign-in didn't work. Please try again."); }
-  };
-  const confirmed = typed.trim().toLowerCase() === DELETE_PHRASE;
-  const remove = async () => {
-    if (!confirmed || deleting || !session) return;
-    setDeleting(true);
-    setError(null);
-    const userID = session.user.id;
-    const { data: result, error } = await supabase.functions.invoke("delete-account", { method: "POST" });
-    if (error || !(result as { deleted?: boolean } | null)?.deleted) {
-      let message = "Your account couldn't be deleted. Please try again, or email us.";
-      try { message = (await (error as { context?: Response })?.context?.json())?.error ?? message; } catch { /* keep the default */ }
-      setError(message);
-      setDeleting(false);
-      return;
-    }
-    forgetAccount(userID);
-    await supabase.auth.signOut({ scope: "local" });
-    setDeleting(false);
-    setDeleted(true);
-  };
-  return (
-    <>
-      <p>
-        This page is for deleting your account in Korimal (코리말), the Korean study app made by RezPoint Inc., on the web,
-        iPhone, iPad and Android. Deleting your account removes it and all of its data for good, on every device.
-      </p>
-      <Section title="In the App">
-        <ol className="legal-steps">
-          <li>Open <strong>Profile</strong>, then <strong>Settings</strong>.</li>
-          <li>Under <strong>Account</strong>, tap <strong>Delete Account</strong>.</li>
-          <li>Type <strong>{DELETE_PHRASE}</strong> and tap <strong>Delete Account</strong>.</li>
-        </ol>
-      </Section>
-      <Section title="Here on the Web">
-        {deleted ? (
-          <p className="strong" role="status">Your Korimal account and all of its data have been deleted.</p>
-        ) : session === undefined ? null : session ? (
-          <form className="stack delete-account-form" onSubmit={(e) => { e.preventDefault(); remove(); }}>
-            <p>Signed in{session.user.email ? <> as <strong>{session.user.email}</strong></> : null}. This can't be undone.</p>
-            <DeleteSubscriptionNotice sub={subscription} />
-            <label className="stack tiny-gap">
-              <span>Type <strong>{DELETE_PHRASE}</strong> to continue.</span>
-              <input className="text-input" value={typed} placeholder={DELETE_PHRASE} aria-label="Type delete my account"
-                autoCapitalize="off" autoCorrect="off" spellCheck={false} onChange={(e) => setTyped(e.target.value)} />
-            </label>
-            <Button type="submit" kind="destructive" full disabled={!confirmed || deleting}>{deleting ? "Deleting…" : "Delete My Account"}</Button>
-          </form>
-        ) : (
-          <div className="stack delete-account-form">
-            <p>Sign in with the account you use in Korimal, then confirm here.</p>
-            <div className="provider-row">
-              <ProviderButtons onApple={() => signIn("apple")} onGoogle={() => signIn("google")} />
-            </div>
-          </div>
-        )}
-        {error && <p className="error small" role="alert">{error}</p>}
-      </Section>
-      <Section title="Can't Sign In?">
-        <Contact lead="Email us from the address your account uses, and we will delete it within 30 days:" />
-      </Section>
-      <Section title="What's Deleted">
-        <ul>
-          <li>Your account and its Apple or Google sign-in, your name, username and profile picture.</li>
-          <li>Your words, progress, stats, quiz and Practice answers, study guides and their tasks, notes and saved translations.</li>
-          <li>Your connector link, friends, friend requests, blocks and challenges, and the reports you made or that were made about you.</li>
-        </ul>
-        <p>They are removed from our servers straight away. Nothing linked to your account is kept. Feedback you've sent stays, without your name or account.</p>
-      </Section>
-    </>
-  );
-}
-
 /** One of the documents, with Korimal's header and footer. */
 export function Legal({ kind }: { kind: LegalKind }) {
-  useEffect(() => { document.title = `Korimal | ${TITLE[kind]}`; }, [kind]);
+  useEffect(() => { document.title = `Korimal | ${t(TITLE[kind])}`; }, [kind]);
   // At the top: the other pages, Delete Account always among them (the link Google Play asks for).
   const others = (["privacy", "terms", "delete-account"] as LegalKind[]).filter((k) => k !== kind);
+  const english = textLanguage() === "en";
+  const own = kind === "delete-account";
+  const updated = new Date(`${UPDATED[kind]}T00:00:00`)
+    .toLocaleDateString(own && !english ? textLocale() : "en-US", { month: "short", day: "numeric", year: "numeric" });
   return (
     <div className="app-background legal">
       <header className="legal-bar">
         <span className="legal-brand"><img src="/icon-192.png" alt="" width={32} height={32} /> Korimal</span>
-        <nav className="legal-links" aria-label="Korimal pages">
-          {others.map((k) => <a key={k} className="legal-switch" href={`/${k}`}>{LINK[k]}</a>)}
+        <nav className="legal-links" aria-label={t("Korimal pages")}>
+          {others.map((k) => <a key={k} className="legal-switch" href={`/${k}`}>{t(LINK[k])}</a>)}
         </nav>
       </header>
-      <main className="glass card legal-card">
-        <h1>{HEADING[kind]}</h1>
+      {!own && !english && <p className="legal-english">{t("This page is only in English.")}</p>}
+      <main className="glass card legal-card" lang={own ? undefined : "en"}>
+        <h1>{own ? t(HEADING[kind]) : HEADING[kind]}</h1>
         <div className="legal-updated">
-          <p>Last Updated: {UPDATED}</p>
+          <p>{own ? t("Last Updated: {date}", { date: updated }) : `Last Updated: ${updated}`}</p>
           {CHANGED[kind] && <p>What Changed: {CHANGED[kind]}</p>}
         </div>
         <div className="legal-body">{kind === "privacy" ? <Privacy /> : kind === "terms" ? <Terms /> : <DeleteAccount />}</div>
