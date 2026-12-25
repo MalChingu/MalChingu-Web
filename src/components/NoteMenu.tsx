@@ -96,7 +96,7 @@ export function NoteMenuProvider({ onAddNote, children }: { onAddNote: (section:
             <Icon name="copy" size={16} /> {t("Copy")}
           </button>
           <button type="button" role="menuitem" disabled={!menu.selection} onClick={() => { sendToTranslate(menu.selection); setMenu(null); }}>
-            <Icon name="swap" size={16} /> {t("Translate")}
+            <Icon name="translate" size={16} /> {t("Translate")}
           </button>
           <span className="note-menu-hint">{t("Shift + right-click for the browser's menu")}</span>
         </div>,

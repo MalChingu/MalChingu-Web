@@ -3,6 +3,7 @@
   "texts": [
     { "language": "en", "key": "Day {day} of {total}", "blanks": { "day": "2", "total": "7" }, "expect": "Day 2 of 7" },
     { "language": "it", "key": "Day {day} of {total}", "blanks": { "day": "2", "total": "7" }, "expect": "Giorno 2 di 7" },
+    { "language": "ko", "key": "Day {day} of {total}", "blanks": { "day": "2", "total": "7" }, "expect": "7일 중 2일차" },
     { "language": "en", "key": "Start|a date", "blanks": {}, "expect": "Start" },
     { "language": "en", "key": "{name} wins", "blanks": { "name": "$1 {name}" }, "expect": "$1 {name} wins" },
     { "language": "ja", "key": "This text has no translation {n}", "blanks": { "n": "3" }, "expect": "This text has no translation 3" }
@@ -11,7 +12,8 @@
     { "language": "en", "one": "{n} word", "other": "{n} words", "expect": { "0": "0 words", "1": "1 word", "2": "2 words" } },
     { "language": "it", "one": "{n} word", "other": "{n} words", "expect": { "0": "0 parole", "1": "1 parola", "2": "2 parole" } },
     { "language": "es", "one": "{n} word", "other": "{n} words", "expect": { "0": "0 palabras", "1": "1 palabra", "2": "2 palabras" } },
-    { "language": "ja", "one": "{n} word", "other": "{n} words", "expect": { "0": "0語", "1": "1語", "2": "2語" } }
+    { "language": "ja", "one": "{n} word", "other": "{n} words", "expect": { "0": "0語", "1": "1語", "2": "2語" } },
+    { "language": "ko", "one": "{n} word", "other": "{n} words", "expect": { "0": "단어 0개", "1": "단어 1개", "2": "단어 2개" } }
   ],
   "server": [
     { "language": "en", "message": "No one has that username.", "expect": "No one has that username." },
@@ -29,24 +31,28 @@
     { "language": "es", "items": ["Ana", "Hielo"], "expect": "Ana y Hielo" },
     { "language": "zh-Hans", "items": ["Ana", "Ben", "Cal"], "expect": "Ana、Ben 和 Cal" },
     { "language": "zh-Hans", "items": ["小明", "小红"], "expect": "小明和小红" },
-    { "language": "ja", "items": ["Ana", "Ben", "Cal"], "expect": "Ana、Ben、Cal" }
+    { "language": "ja", "items": ["Ana", "Ben", "Cal"], "expect": "Ana、Ben、Cal" },
+    { "language": "ko", "items": ["Ana", "Ben", "Cal"], "expect": "Ana, Ben 및 Cal" }
   ],
   "sentences": [
     { "language": "en", "parts": ["One.", "", "Two."], "expect": "One. Two." },
     { "language": "es", "parts": ["Uno.", "Dos."], "expect": "Uno. Dos." },
     { "language": "zh-Hans", "parts": ["一。", "二。"], "expect": "一。二。" },
-    { "language": "ja", "parts": ["一。", "二。"], "expect": "一。二。" }
+    { "language": "ja", "parts": ["一。", "二。"], "expect": "一。二。" },
+    { "language": "ko", "parts": ["하나.", "둘."], "expect": "하나. 둘." }
   ],
   "commas": [
     { "language": "en", "parts": ["20 s a card", "hints on"], "expect": "20 s a card, hints on" },
     { "language": "zh-Hans", "parts": ["一", "", "二"], "expect": "一，二" },
-    { "language": "ja", "parts": ["一", "二"], "expect": "一、二" }
+    { "language": "ja", "parts": ["一", "二"], "expect": "一、二" },
+    { "language": "ko", "parts": ["하나", "둘"], "expect": "하나, 둘" }
   ],
   "dates": [
     { "language": "en", "date": "2026-12-04", "day": "Dec 4", "dayAndYear": "Dec 4, 2026", "weekdayAndDay": "Fri, Dec 4", "longWeekdayAndDay": "Friday, Dec 4", "weekday": "Fri", "letter": "F" },
     { "language": "it", "date": "2026-12-04", "day": "4 dic", "dayAndYear": "4 dic 2026", "weekdayAndDay": "ven 4 dic", "longWeekdayAndDay": "venerdì 4 dic", "weekday": "ven", "letter": "V" },
     { "language": "es", "date": "2026-12-04", "day": "4 dic", "dayAndYear": "4 dic 2026", "weekdayAndDay": "vie, 4 dic", "longWeekdayAndDay": "viernes, 4 dic", "weekday": "vie", "letter": "V" },
     { "language": "zh-Hans", "date": "2026-12-04", "day": "12月4日", "dayAndYear": "2026年12月4日", "weekdayAndDay": "12月4日周五", "longWeekdayAndDay": "12月4日星期五", "weekday": "周五", "letter": "五" },
-    { "language": "ja", "date": "2026-12-04", "day": "12月4日", "dayAndYear": "2026年12月4日", "weekdayAndDay": "12月4日(金)", "longWeekdayAndDay": "12月4日金曜日", "weekday": "金", "letter": "金" }
+    { "language": "ja", "date": "2026-12-04", "day": "12月4日", "dayAndYear": "2026年12月4日", "weekdayAndDay": "12月4日(金)", "longWeekdayAndDay": "12月4日金曜日", "weekday": "金", "letter": "金" },
+    { "language": "ko", "date": "2026-12-04", "day": "12월 4일", "dayAndYear": "2026년 12월 4일", "weekdayAndDay": "12월 4일 (금)", "longWeekdayAndDay": "12월 4일 금요일", "weekday": "금", "letter": "금" }
   ]
 }

@@ -319,7 +319,7 @@ function FreeAnswer({ item, attempt, record }: AnswerProps) {
         )}
         <span className="grow" />
         {checked && <span className="practice-checked"><Icon name="check" size={14} /> {t("Checked")}</span>}
-        <Button compact icon="swap" disabled={!text.trim()} onClick={() => { record(text.trim(), null); sendToTranslate(text.trim()); }}>
+        <Button compact icon="translate" disabled={!text.trim()} onClick={() => { record(text.trim(), null); sendToTranslate(text.trim()); }}>
           {t("Check in Translate")}
         </Button>
       </div>

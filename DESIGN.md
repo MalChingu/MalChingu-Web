@@ -102,7 +102,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 |---|---|---|---|---|---|
 | Prominent | Accent fill, white text | The one main action | `Button kind="prominent"` | `Button` (primary) | `.glassProminent` |
 | Glass (neutral) | White 82% glass, thin white edge, soft shadow, dark text | Everything else: Usage and Tenses, Decline, Cancel, Play Sample, the Continue with logo and copy buttons, Open Guide, Practice All Vocabulary | `Button` (default `glass`) | `GlassButton` | `.glass` |
-| Danger | Red text, red 1.5px outline, no fill | Delete Account, Cancel Request, Turn Off Connector, Change Language (in its question) | `kind="danger"`, `.delete-account`, `ConfirmDialog outlined` | `OutlinedRedButton` | red outlined capsule |
+| Danger | Red text, red 1.5px outline, no fill | Delete Account, Cancel Request, Turn Off Connector, Change Language (in its question) | `kind="danger"`, `.delete-account`, `ConfirmDialog outlined` | `OutlinedRedButton` | `.redOutline` |
 | Destructive | Red fill, white text | Sign Out, confirming a delete | `kind="destructive"`, `.sign-out` | `Button` with `colors.redFill` | `.borderedProminent` + `.red` / `role: .destructive` |
 | Compact | 36px tall, 16px sides, no shadow | In a row next to text (Unblock, Play Duel) | `compact` | `GlassButton(compact = true)` | `.controlSize(.small)` |
 | Large | 52px tall | Full-width actions under a card's content | `large full` | `GlassButton(large = true)`, 52dp min | `.controlSize(.large)` |
@@ -298,20 +298,22 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
 ## 5. Languages
 
-- **Your Language** is English, Italian, Spanish, Simplified Chinese or Japanese. Everything but the Korean is in it:
+- **Your Language** is English, Italian, Spanish, Simplified Chinese, Japanese or Korean. Everything but the Korean is in it:
   Korimal's own words, meanings, example sentences, hints, the answers they type, Translate, dates, and what Claude
   writes. Guides, notes and words saved before stay as they are. The Privacy Policy and the Terms are in English, with
   one line on top that says so in the reader's language.
 - **Language to Learn** is Korean, the only one for now. Its select is locked: grey text and no arrow, as there's
   nothing to pick.
+- **Never the same one twice.** The language they learn is faded in Your Language's list, and their own in Language to Learn's.
+  So 한국어 is listed everywhere, but nobody can pick it until there's a second language to learn. Korimal doesn't open in it
+  by itself either: with only Korean to learn, a Korean phone or browser gets its next language, or English.
 - **Where they're chosen.** Each language goes by its own name (Italiano, 简体中文), so everyone finds theirs, and the page
   changes in place:
   - **the sign-in page:** a globe and a select at the top right, Your Language only. It opens in the browser's or the
     phone's language if Korimal has it, else in English;
   - **sign-up**, now 4 steps: the first is "Welcome to Korimal" with Your Language, Language to Learn and Continue, then
     the name, the username and the picture;
-  - **Profile → Settings → Languages**, the first card: the same two, and one muted line, "Claude writes new guides and
-    words in your language. The ones you have stay as they are."
+  - **Profile → Settings → Languages**, the first card: the same two.
 - **On a phone** the widget, the notifications and Listen's and the microphone's names are in it too. iPhone and iPad: the
   app follows a language picked for Korimal in Apple's Settings, and what Apple shows itself (the widget's options, the
   question before the first use of the microphone) follows the app's from its next launch. Notifications from the server
@@ -345,8 +347,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     ("Translated from 도서관, Korean"), and one in our alphabet (Spanish) has no reading, as it would be the same again.
     Deleting a word deletes it only in the language they're in, and says so.
 - **Tone:** tu in Italian, tú in Spanish (Latin American, and answers from Spain count too), 你 in Chinese, です・ます in
-  Japanese.
-- **Every new text is in all five languages** and works in the longest: Italian and Spanish often need a third more room
+  Japanese, 해요 in Korean (and no particle after a blank that could end either way: "단어 카드 대결: {friend}").
+- **Every new text is in all six languages** and works in the longest: Italian and Spanish often need a third more room
   than English. Every app's tests fail while one is missing. The web's `scripts/e2e-languages.mjs` opens every screen in
   each language on two phone sizes and a laptop, and Android's `LanguageShotsTest` at 360 dp.
 
@@ -499,8 +501,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **A word's streak** (word lists, Best Streaks): a flame and the current streak, grey; orange (filled on iPhone, iPad
   and Android) once the word is known (right 3 times in a row at some point; it stays known after a miss); a green
   seal with a check, symmetrical, once mastered (5 in a row now).
-- Streak star (Today): 70 (px / dp / pt), the day count inside at 19% of the star's size
-  (15% for three digits).
+- Streak star (Today): 70 px on the web, the day count inside at 19% of the star's size (15% for three digits). In the apps'
+  top corner it's 52 dp and 48 pt, with the count at 22% (17%), so it's as easy to read.
 - **The Day Streak** (the star, the practice reminder, the connector) counts days with at least one right answer:
   Today's quiz, flashcards or a guide's flashcards. A wrong answer or "I don't know" alone doesn't keep it, but still
   counts everywhere else in Stats (Days Studied, the last 14 days, words practised, accuracy). Stats shows the
@@ -522,10 +524,13 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   window), so it can't be seen and scrolled cards disappear under the clock. Never a lighter or white band.
 - **Apple:** the system large title, which collapses into the navigation bar. One too long for its line gets just small
   enough to fit (`fitTitle`), never cut off.
+- **Today (iPhone, iPad, Android):** the greeting is its title, on the same line as every other page's, and the streak star is
+  at the top right, where they have their buttons. A name too long for that line goes on the next one, whole: "Welcome Back," and
+  under it "Maximilian-Alexander". The web's phones centre the greeting, with the star under it.
 - **A guide's centred title (Android, iPhone)** takes two lines between the buttons, getting smaller until they hold it.
 - **Offline (iPhone, iPad, Android):** while the phone has no connection, a small muted capsule with a crossed-out cloud
   (Apple: `wifi.slash`) and "Offline" stands beside the title, or centred under it where the title is centred (a guide's
-  page, Today). On iPhone and iPad it's under a large title, where a subtitle goes.
+  page). On iPhone and iPad it's under a large title, where a subtitle goes, and on Android under one that needs its line.
 - **Free accounts:** Upgrade to Pro, compact and centered right under the title, only on pages with a Pro limit (Study
   Guides, My Words). Not on My Notes. On the web's wide screens, it's in the sidebar instead (above the
   profile), compact and centred: the same size as Start Free Trial.
@@ -546,6 +551,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     bottom of the page), on iPhone/iPad a Translate button (`translate`) in the toolbar that opens a sheet (Done to
     close), on Android a round Translate button (`Translate`) before Guide Options that opens a bottom sheet. Each has
     your words, the AI translation, Listen and Save (to My Notes → Translations, tagged with the guide and day).
+  - **On Study Guides, with Pro and Max:** a round Translate button (the same sign, 文 and A) left of +, which opens the same
+    card in a sheet (a floating panel on a wide web page). What's saved from there has no guide.
   - A form's own meaning comes before its grammar note: 했어요 shows "Past of 하다" then **to do**.
   - **From Your Words opens the word**, in both directions: the explanation is a row at least 44 px (48 dp) high with a
     muted chevron at its right, and a tap opens Usage and Tenses for the word it comes from (마셨어요 opens 마시다). On
@@ -744,6 +751,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   the same line (on the web's phones under the text, across the card), which closes the sheet and opens Profile on its
   Settings part, scrolled to Connector, then "Guides are written by Claude or ChatGPT and saved to Korimal through a
   connector."
+- **The connector's link (Settings → Connector)** is in one box, with its key hidden: "…/mcp?key=kt_" and 12 asterisks. A copy
+  icon at the box's right end is the only way to copy it (a ✓ for 2 seconds after), so the text can't be selected, and Android
+  doesn't show it when it's copied. Under it, Turn Off Connector, outlined in red like Delete Account.
 - **Study days and rest days:** Claude or ChatGPT picks a guide's study days within its timeframe from how the learner
   studies on each weekday (the connector's `study_by_weekday`). A day with no lesson is a rest day: the guide's status
   reads "Rest Day · Day 3 of 14", the Days list skips it, and opening the guide shows the nearest study day (the later
@@ -800,9 +810,9 @@ The word of the day on the home screen. Tapping it opens the word, to guess it o
   ("산책하다 · sanchaekada").
 - **The word's lines are at the left.** The caption (WORD OF THE DAY) is centred above them; lock-screen widgets keep it at
   the left too.
-- **Listen** is a round accent button (white icon) in the middle, under the word. It says the word without opening the
-  app or, with no good Korean voice on the phone, opens the app at the steps to get one. iPhone and iPad: 36 pt, on the
-  small and medium widgets. Android: 44–48 dp; a wide widget that's one row high has no room under the word, so there
+- **Listen** is each system's own round button in the accent colour (white icon), in the middle, under the word. It says the
+  word without opening the app or, with no good Korean voice on the phone, opens the app at the steps to get one. iPhone and
+  iPad: `.borderedProminent` as a circle, on the small and medium widgets. Android: Glance's `CircleIconButton`, 44–48 dp; a wide widget that's one row high has no room under the word, so there
   it's at the left edge. Lock-screen widgets and Android's smallest sizes don't have it.
 - **No microphone:** a widget can't listen without opening the app. The practice mic is on the quiz's result (section 7).
 - **"Tap to guess the meaning"** is under the word on the medium iPhone widget until the quiz is over, where the meaning
