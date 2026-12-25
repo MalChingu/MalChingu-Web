@@ -521,6 +521,8 @@ async function prove(platforms, wanted) {
     const results = [], began = Date.now(), { bring, copies: most = 1 } = LIST.prove[platform], copies = Math.min(most, faults.length, Math.max(1, CPUS >> 1));
     say(`  ${PLATFORMS[platform]}: ${plural(faults.length, "fault")}…`);
     const waiting = [...faults];
+    // A test that always fails would notice everything, so first: is it all right as it is? (Copies wait for the first one.)
+    let ready, whole = new Promise((done) => { ready = done; });
     await Promise.all(Array.from({ length: copies }, async (_, n) => {
       // A copy of the files, with what's already built and installed, so it starts quickly.
       const copy = join(tmpdir(), "korimal-suite", `prove-${platform}-${n + 1}`);
@@ -529,14 +531,20 @@ async function prove(platforms, wanted) {
       git(copy, "init", "-q");   // the suite finds its files with git
       for (const file of filesOf(dir)) { mkdirSync(dirname(join(copy, file)), { recursive: true }); cpSync(join(dir, file), join(copy, file)); }
       for (const extra of bring) if (existsSync(join(dir, extra))) cpSync(join(dir, extra), join(copy, extra), { recursive: true, verbatimSymlinks: true });
+      // The copy's own runner, with logs of its own, and the real other repositories beside it.
+      const beside = { KORIMAL_WEB: REPOS.web ?? "", KORIMAL_IPHONE: REPOS.iphone ?? "", KORIMAL_ANDROID: REPOS.android ?? "", [`KORIMAL_${platform === "server" ? "IPHONE" : platform.toUpperCase()}`]: copy };
+      const suite = (name, words, cpus) => run(name, process.execPath, [join(copy, "suite.mjs"), ...words, platform], { cwd: copy, minutes: 30, env: { ...beside, KORIMAL_PROVING: "1", KORIMAL_CPUS: String(cpus), NO_COLOR: "1" } });
+      if (n === 0) {
+        const { code, out } = await suite(`prove-${platform}-unbroken`, [[...new Set(faults.map((f) => f.suite))].join(",")], CPUS);
+        if (code) { waiting.length = 0; results.push({ file: "unbroken", test: "the suites are all right before anything is broken", ok: false, message: out.split("\n").filter((l) => l.includes("✘")).slice(0, 6).join("\n") || out.trim().slice(-600) }); }
+        ready();
+      }
+      await whole;
       for (let fault; (fault = waiting.shift());) {
         const file = join(copy, fault.file), before = readFileSync(file, "utf8");
         if (before.split(fault.from).length !== 2) { results.push({ file: fault.suite, test: fault.what, ok: false, message: `${fault.file} no longer has this once, so it can't be broken: ${fault.from}` }); continue; }
         writeFileSync(file, before.replace(fault.from, () => fault.to));
-        // The copy's own runner, with logs of its own, and the real other repositories beside it.
-        const beside = { KORIMAL_WEB: REPOS.web ?? "", KORIMAL_IPHONE: REPOS.iphone ?? "", KORIMAL_ANDROID: REPOS.android ?? "", [`KORIMAL_${platform === "server" ? "IPHONE" : platform.toUpperCase()}`]: copy };
-        const { code, out } = await run(`prove-${platform}-${fault.suite}`, process.execPath, [join(copy, "suite.mjs"), fault.suite, platform, ...(fault.words ?? [])],
-          { cwd: copy, env: { ...beside, KORIMAL_PROVING: "1", KORIMAL_CPUS: String(Math.max(1, Math.floor(CPUS / copies))), NO_COLOR: "1" }, minutes: 20 });
+        const { code, out } = await suite(`prove-${platform}-${fault.suite}`, [fault.suite, ...(fault.words ?? [])], Math.max(1, Math.floor(CPUS / copies)));
         const noticed = code === 1 && !/· (vitest|gradle|swift|deno|build|types) · /.test(fault.compiles === false ? "" : out);
         const by = out.split("\n").filter((l) => l.includes("✘")).slice(0, 2).map((l) => l.trim()).join("\n");
         results.push({ file: fault.suite, test: fault.what, ok: noticed, message: noticed ? undefined : code === 0 ? (/nothing to run|Nothing to run/.test(out) ? "No test ran." : "Nothing noticed it.") : `It stopped for another reason:\n${out.trim().split("\n").slice(-14).join("\n")}` });
