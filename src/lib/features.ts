@@ -12,9 +12,8 @@ export const VOICE_SUMMARIES = false;
  *  Privacy Policy. Off, and nowhere to be seen, until there's a second language to change to. To put it on sale:
  *  - first update the iPhone and Android apps, and the connector (mcp/index.ts: word lookups and counts), to show and count
  *    only the language someone is in: today they'd mix My Words from every language;
- *  - put the Groq account on a paid plan: the free one allows 100 requests a day for everyone together, Translate included;
- *  - read a batch of carry-words' translations into the language (its x-push-hook check), and their readings: Japanese ones
- *    are sometimes wrong;
+ *  - put the Groq account on a paid plan: Translate shares the free one's daily limit;
+ *  - read a batch of carry-words' translations into the language, and their readings: Japanese ones are sometimes wrong;
  *  - add the language to LEARNING (lib/language.ts) with its words, and let the database take it (profiles_learning_check).
  *    Settings → Languages and sign-up then let people choose it, and scripts/e2e*.mjs check changing to it. Leave out the
  *    one they speak, and show its words as what they are: `lang`, the voice and past forms;
