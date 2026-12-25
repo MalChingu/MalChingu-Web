@@ -4,6 +4,8 @@ import { attempts, type WordProgress } from "../core/progress";
 import { addDays, dayString } from "../core/wordOfDay";
 import { Card, Page, RoundButton, SectionTitle, StatTile, WordRow, useSwipe } from "../components/ui";
 import { useStore } from "../lib/store";
+import { commas, t, tn } from "../core/text";
+import { formatDay } from "./guideDates";
 
 export function Stats() {
   const store = useStore();
@@ -18,34 +20,34 @@ export function Stats() {
   const best = practiced.filter((x) => x.progress.streak > 0).sort((a, b) => b.progress.streak - a.progress.streak);
 
   return (
-    <Page title="Stats">
+    <Page title={t("Stats")}>
       <div className="tiles">
-        <StatTile title="Longest Day Streak" value={String(stats.longestDayStreak)} icon="star" tone="orange" />
-        <StatTile title="Days Studied" value={String(stats.daysStudied)} icon="calendar" tone="red" />
-        <StatTile title="Words Practiced" value={String(stats.wordsPracticed)} icon="textBook" />
-        <StatTile title="Words Mastered" value={String(stats.wordsMastered)} icon="seal" tone="green" />
-        <StatTile title="Accuracy" value={stats.accuracy === null ? "–" : `${Math.round(stats.accuracy * 100)}%`} icon="scope" tone="yellow" />
-        <StatTile title="Answers" value={String(stats.totalCorrect + stats.totalWrong)} icon="keyboard" tone="text" />
+        <StatTile title={t("Longest Day Streak")} value={String(stats.longestDayStreak)} icon="star" tone="orange" />
+        <StatTile title={t("Days Studied")} value={String(stats.daysStudied)} icon="calendar" tone="red" />
+        <StatTile title={t("Words Practiced")} value={String(stats.wordsPracticed)} icon="textBook" />
+        <StatTile title={t("Words Mastered")} value={String(stats.wordsMastered)} icon="seal" tone="green" />
+        <StatTile title={t("Accuracy")} value={stats.accuracy === null ? "–" : `${Math.round(stats.accuracy * 100)}%`} icon="scope" tone="yellow" />
+        <StatTile title={t("Answers")} value={String(stats.totalCorrect + stats.totalWrong)} icon="keyboard" tone="text" />
       </div>
       {stats.totalCorrect + stats.totalWrong > 0 && <AnswersCard />}
       <Card>
-        <SectionTitle>Last 14 Days</SectionTitle>
+        <SectionTitle>{t("Last 14 Days")}</SectionTitle>
         <div className="chart">
           {days.map((d) => {
             const reviews = byDay.get(d)?.reviews ?? 0;
             return (
               <div key={d} className="bar-column" tabIndex={0}
-                aria-label={`${new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}: ${reviews} ${reviews === 1 ? "word" : "words"} practiced`}>
+                aria-label={tn(reviews, "{date}: {n} word practiced", "{date}: {n} words practiced", { date: formatDay(d, { weekday: "long", month: "short", day: "numeric" }) })}>
                 <div className={`bar ${reviews ? "filled" : ""}`} style={{ height: reviews ? Math.max(8, (90 * reviews) / peak) : 4 }}>
-                  <span className="bar-tip" aria-hidden="true">{reviews} {reviews === 1 ? "word" : "words"}</span>
+                  <span className="bar-tip" aria-hidden="true">{tn(reviews, "{n} word", "{n} words")}</span>
                 </div>
-                <span className="small muted">{new Date(d + "T00:00:00").toLocaleDateString(undefined, { weekday: "narrow" })}</span>
+                <span className="small muted">{formatDay(d, { weekday: "narrow" })}</span>
               </div>
             );
           })}
         </div>
       </Card>
-      {practiced.length === 0 && <Card><p className="muted">Answer a quiz or a flashcard and your streaks will show up here.</p></Card>}
+      {practiced.length === 0 && <Card><p className="muted">{t("Answer a quiz or a flashcard and your streaks will show up here.")}</p></Card>}
       {best.length > 0 && <BestStreaks items={best.map((x) => ({ word: x.word!, progress: x.progress }))} />}
     </Page>
   );
@@ -70,12 +72,12 @@ function BestStreaks({ items }: { items: { word: Word; progress: WordProgress }[
   return (
     <Card>
       <div className="best-head">
-        <SectionTitle>Best Streaks</SectionTitle>
+        <SectionTitle>{t("Best Streaks")}</SectionTitle>
         {pages > 1 && (
           <div className="best-pager">
-            <RoundButton icon="chevronLeft" tint="glass" label="Previous Page" size={34} disabled={current === 0} onClick={() => go(current - 1)} />
-            <span className="small muted best-page" aria-live="polite">{current + 1} of {pages}</span>
-            <RoundButton icon="chevron" tint="glass" label="Next Page" size={34} disabled={current === pages - 1} onClick={() => go(current + 1)} />
+            <RoundButton icon="chevronLeft" tint="glass" label={t("Previous Page")} size={34} disabled={current === 0} onClick={() => go(current - 1)} />
+            <span className="small muted best-page" aria-live="polite">{t("{n} of {total}", { n: current + 1, total: pages })}</span>
+            <RoundButton icon="chevron" tint="glass" label={t("Next Page")} size={34} disabled={current === pages - 1} onClick={() => go(current + 1)} />
           </div>
         )}
       </div>
@@ -91,14 +93,14 @@ function AnswersCard() {
   const { stats } = useStore();
   const total = stats.totalCorrect + stats.totalWrong;
   const parts = [
-    { key: "right", label: "Right", value: stats.totalCorrect, color: "var(--green)" },
-    { key: "wrong", label: "Wrong", value: stats.totalMissed, color: "var(--red)" },
-    { key: "unknown", label: "Didn't Know", value: stats.totalDontKnow, color: "var(--warning-fill)" },
+    { key: "right", label: t("Right"), value: stats.totalCorrect, color: "var(--green)" },
+    { key: "wrong", label: t("Wrong"), value: stats.totalMissed, color: "var(--red)" },
+    { key: "unknown", label: t("Didn't Know"), value: stats.totalDontKnow, color: "var(--warning-fill)" },
   ];
   return (
     <Card>
-      <SectionTitle>Answers</SectionTitle>
-      <div className="answer-bar" role="img" aria-label={parts.map((p) => `${p.label} ${p.value}`).join(", ")}>
+      <SectionTitle>{t("Answers")}</SectionTitle>
+      <div className="answer-bar" role="img" aria-label={commas(...parts.map((p) => `${p.label} ${p.value}`))}>
         {parts.map((p) => p.value > 0 && <span key={p.key} className={p.key} style={{ width: `${(100 * p.value) / total}%` }} />)}
       </div>
       <div className="answer-legend small">

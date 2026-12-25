@@ -12,6 +12,7 @@
 // - "free": open writing (typed or said), checked in Translate. Not scored; `answers` are sample answers.
 // A section's score ("X / Y correct") counts every item but free ones whose latest attempt was right.
 
+import { OWN_LETTER } from "./koreanWords";
 import { cellParts, withoutRomanizationText } from "./noteMarkup";
 
 export type PracticeMode = "choice" | "tiles" | "speak" | "reveal" | "free";
@@ -50,12 +51,14 @@ export function practiceKey(section: number, item: number): string {
   return `${section + 1}.${item + 1}`;
 }
 
+const IN_BRACKETS = new RegExp(String.raw`\s*[(（][^()（）가-힣]*${OWN_LETTER}[^()（）가-힣]*[)）]`, "gu");
+
 /** An answer as it's compared: one Unicode form (NFC), "(romanization)" in brackets dropped, lower case, and every
  *  punctuation mark (and ~) and space taken out, since speech recognition often gets Korean spacing wrong. */
 export function normalizeAnswer(text: string): string {
   return text
     .normalize("NFC")
-    .replace(/\s*[(（][^()（）가-힣]*[A-Za-z][^()（）가-힣]*[)）]/g, "")
+    .replace(IN_BRACKETS, "")
     .toLowerCase()
     .replace(/[\p{P}~～]/gu, "")
     .replace(/\s+/gu, "");

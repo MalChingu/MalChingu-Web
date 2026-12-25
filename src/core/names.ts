@@ -6,6 +6,8 @@
 // counts. A word in WHOLE_WORDS is refused only as a whole word (or with an s on the end), so class, Nazir and
 // Kshitij are fine.
 
+import { msg } from "./text";
+
 export const ANYWHERE_WORDS = [
   "fuck", "cunt", "nigger", "nigga", "faggot", "bitch", "whore", "pussy", "dildo", "jizz", "twat", "hitler",
   "shithead", "bullshit", "asshole",
@@ -33,5 +35,5 @@ export function nameAllowed(text: string): boolean {
   return !t.split(NOT_LETTER).some((token) => WHOLE_WORDS.some((w) => token === w || token === `${w}s`));
 }
 
-export const NAME_REFUSED = "Choose a different name.";
-export const USERNAME_REFUSED = "Choose a different username.";
+export const NAME_REFUSED = msg("Choose a different name.");
+export const USERNAME_REFUSED = msg("Choose a different username.");

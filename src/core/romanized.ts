@@ -1,7 +1,9 @@
 // Romanized Korean typed into Translate ("gayo", "yeohaeng"): the Korean it spells, when it's a form the app knows. The
 // same cases are in the iPhone/iPad app (romanized-cases.json).
+import { withoutAccents } from "./learner";
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
+import { textLanguage } from "./text";
 
 /** Lowercase letters only: what typed romanization is compared by. */
 const key = (text: string) => text.toLowerCase().replace(/[^a-z]/g, "");
@@ -10,15 +12,15 @@ const loose = (text: string) => key(text).replace(/k/g, "g").replace(/t/g, "d").
 
 const SYLLABLE = /[가-힣]/g;
 
-interface Index { exact: Map<string, string>; loose: Map<string, string>; english: Set<string> }
+interface Index { exact: Map<string, string>; loose: Map<string, string>; own: Set<string> }
 const indexes = new WeakMap<Word[], Index>();
 
 /** Every form the app knows, by its romanization (each word, and its present, past and future forms; the first word
- *  wins a tie), and every English word in their meanings. */
+ *  wins a tie), and every word of the learner's own language in their meanings. */
 function indexOf(words: Word[]): Index {
   const cached = indexes.get(words);
   if (cached) return cached;
-  const index: Index = { exact: new Map(), loose: new Map(), english: new Set() };
+  const index: Index = { exact: new Map(), loose: new Map(), own: new Set() };
   for (const w of words) {
     for (const form of [w.hangul, w.tenses?.present, w.tenses?.past, w.tenses?.future]) {
       if (!form || !containsHangul(form) || /[^가-힣\s]/.test(form)) continue;
@@ -26,7 +28,9 @@ function indexOf(words: Word[]): Index {
       if (!index.exact.has(key(romanized))) index.exact.set(key(romanized), form);
       if (!index.loose.has(loose(romanized))) index.loose.set(loose(romanized), form);
     }
-    for (const meaning of w.meanings) for (const part of meaning.toLowerCase().split(/[^a-z]+/)) if (part) index.english.add(part);
+    // In another language the example sentences count too: many of its words sound like Korean ("mani" is hands, and 많이).
+    const own = textLanguage() === "en" ? w.meanings : [...w.meanings, ...w.examples.map((e) => e.english)];
+    for (const text of own) for (const part of withoutAccents(text.toLowerCase()).split(/[^a-z]+/)) if (part) index.own.add(part);
   }
   indexes.set(words, index);
   return index;
@@ -34,15 +38,15 @@ function indexOf(words: Word[]): Index {
 
 /** The Korean that romanized text spells: the whole text as one form the app knows ("hal geoyeyo" → 할 거예요), else
  *  each word as one ("naeil gayo" → 내일 가요); an exact match first, then a looser one. Null when it isn't romanized
- *  Korean the app knows: Hangul or other characters, a word that doesn't match, text whose every word is English in
- *  the learner's words ("to go"), or a single syllable ("son" stays English, not 손). */
+ *  Korean the app knows: Hangul or other characters, a word that doesn't match, text whose every word is in the
+ *  meanings of the learner's words ("to go"), or a single syllable ("son" stays English, not 손). */
 export function readRomanized(text: string, words: Word[]): string | null {
   const trimmed = text.trim();
   if (!trimmed || containsHangul(trimmed) || !/^[A-Za-z\s'’\-.,!?]+$/.test(trimmed)) return null;
   const tokens = trimmed.split(/\s+/).map(key).filter(Boolean);
   if (!tokens.length) return null;
   const index = indexOf(words);
-  if (tokens.every((t) => index.english.has(t))) return null;
+  if (tokens.every((t) => index.own.has(t))) return null;
   const found =
     index.exact.get(key(trimmed)) ??
     each(tokens, (t) => index.exact.get(t)) ??

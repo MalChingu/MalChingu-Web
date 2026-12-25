@@ -7,6 +7,7 @@ import { isFinished } from "../core/quiz";
 import type { GuideSessionRow, GuideTaskRow, StudyGuideRow } from "../core/models";
 import { useStore } from "../lib/store";
 import { guideDayNumber } from "./guideDates";
+import { t } from "../core/text";
 
 export function Today({ openGuide }: { openGuide: (id: string) => void }) {
   const store = useStore();
@@ -24,14 +25,14 @@ export function Today({ openGuide }: { openGuide: (id: string) => void }) {
   return (
     // The streak star sits beside the greeting (under it, both centred, on phones). The word of the day and today's
     // guide sessions run full width.
-    <Page title={first ? `Welcome Back, ${first}` : "Welcome Back"} waiting={!store.todayLoaded} className="today-page"
+    <Page title={first ? t("Welcome Back, {name}", { name: first }) : t("Welcome Back")} waiting={!store.todayLoaded} className="today-page"
       actions={<StreakStar days={stats.dailyStreak} />}>
       <div className="today-layout">
         <div className="today-main">
           {quiz && (
             <div className="glass card wotd">
               <div className="row">
-                <SectionTitle>Word of the Day</SectionTitle>
+                <SectionTitle>{t("Word of the Day")}</SectionTitle>
                 <span className="grow" />
                 <PosTag pos={quiz.word.pos} />
               </div>
@@ -42,7 +43,7 @@ export function Today({ openGuide }: { openGuide: (id: string) => void }) {
               {isFinished(quiz) ? (
                 <div className="stack">
                   <QuizResult session={quiz} />
-                  <Button icon="textBook" full large onClick={() => store.openWord(quiz.word)}>Usage and Tenses</Button>
+                  <Button icon="textBook" full large onClick={() => store.openWord(quiz.word)}>{t("Usage and Tenses")}</Button>
                 </div>
               ) : (
                 <QuizPanel session={quiz} onSubmit={store.submitDaily} onGiveUp={store.giveUpDaily} onRevealHint={store.revealDailyHint} />
@@ -54,10 +55,10 @@ export function Today({ openGuide }: { openGuide: (id: string) => void }) {
           <div className="today-guides">
             {todays.map(({ guide, session }) => (
               <Card key={session.id}>
-                <SectionTitle>{guide.title} · Day {session.day_number} of {guide.total_days}</SectionTitle>
+                <SectionTitle>{t("{title} · Day {day} of {total}", { title: guide.title, day: session.day_number, total: guide.total_days })}</SectionTitle>
                 <h3>{session.title}</h3>
-                <TaskList tasks={store.data.tasks.filter((t) => t.session_id === session.id)} />
-                <div className="row center-row"><Button icon="book" onClick={() => openGuide(guide.id)}>Open Guide</Button></div>
+                <TaskList tasks={store.data.tasks.filter((task) => task.session_id === session.id)} />
+                <div className="row center-row"><Button icon="book" onClick={() => openGuide(guide.id)}>{t("Open Guide")}</Button></div>
               </Card>
             ))}
           </div>
@@ -89,15 +90,15 @@ export function TaskList({ tasks }: { tasks: GuideTaskRow[] }) {
           <span className="task-text" onClick={(e) => { if (!selectingIn(e.currentTarget)) setTaskDone(task, !task.done); }}>
             <KoreanText text={task.text} />
           </span>
-          <button type="button" className="icon-button task-remove" aria-label={`Remove task: ${task.text}`} title="Remove Task"
+          <button type="button" className="icon-button task-remove" aria-label={t("Remove task: {text}", { text: task.text })} title={t("Remove Task")}
             onClick={() => setRemoving(task)}>
             <Icon name="trash" size={18} />
           </button>
         </div>
       ))}
       {removing && (
-        <ConfirmDialog title="Remove This Task?" message={`“${removing.text}” is removed from this day on every device.`}
-          confirmLabel="Remove" onCancel={() => setRemoving(null)}
+        <ConfirmDialog title={t("Remove This Task?")} message={t("“{text}” is removed from this day on every device.", { text: removing.text })}
+          confirmLabel={t("Remove")} onCancel={() => setRemoving(null)}
           onConfirm={() => { const gone = removing; setRemoving(null); void removeTask(gone); }} />
       )}
     </div>

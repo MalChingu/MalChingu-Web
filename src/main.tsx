@@ -2,7 +2,9 @@ import { Analytics } from "@vercel/analytics/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { AFTER_SIGN_IN_KEY, Legal, legalKind } from "./pages/Legal";
+import { AFTER_SIGN_IN_KEY } from "./pages/DeleteAccount";
+import { Legal, legalKind } from "./pages/Legal";
+import { openLanguage } from "./lib/language";
 import { supabase } from "./lib/supabase";
 import { StoreProvider } from "./lib/store";
 import { applyZoom } from "./lib/zoom";
@@ -20,7 +22,8 @@ if (!legal) {
   if (back) supabase.auth.getSession().then(({ data }) => { if (data.session) window.location.replace(back!); });
 }
 
-createRoot(document.getElementById("root")!).render(
+// The language first, so the page doesn't show in another one for a moment.
+void openLanguage().then(() => createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {legal ? <Legal kind={legal} /> : (
       <StoreProvider>
@@ -30,4 +33,4 @@ createRoot(document.getElementById("root")!).render(
     {/* Page views for Vercel Web Analytics (enabled in the Vercel project). No cookies. */}
     <Analytics />
   </StrictMode>,
-);
+));

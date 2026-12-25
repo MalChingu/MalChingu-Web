@@ -7,6 +7,7 @@ import { MicButton, heardNothing } from "./KoreanText";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
 import { ExampleView, RoundButton } from "./ui";
+import { t, tn } from "../core/text";
 
 /** The guess box: red X to give up, the answer field, green ✓ to check, and three tap-to-reveal hints. */
 export function QuizPanel({ session, onSubmit, onGiveUp, onRevealHint }: {
@@ -32,30 +33,30 @@ export function QuizPanel({ session, onSubmit, onGiveUp, onRevealHint }: {
   return (
     <div className="quiz">
       <form className="quiz-row" onSubmit={(e) => { e.preventDefault(); check(); }}>
-        <RoundButton icon="x" tint="red" label="I don't know, show the answer" onClick={onGiveUp} />
-        <input ref={input} className={`answer-input ${shake ? "wrong" : ""}`} value={answer} placeholder="Meaning in English"
-          autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="Meaning in English"
+        <RoundButton icon="x" tint="red" label={t("I don't know, show the answer")} onClick={onGiveUp} />
+        <input ref={input} className={`answer-input ${shake ? "wrong" : ""}`} value={answer} placeholder={t("Meaning in English|own")}
+          autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label={t("Meaning in English|own")}
           onChange={(e) => setAnswer(e.target.value)} />
-        <RoundButton icon="check" tint="green" label="Check answer" onClick={check} disabled={!canSubmit} />
+        <RoundButton icon="check" tint="green" label={t("Check answer")} onClick={check} disabled={!canSubmit} />
       </form>
 
-      <div className="tries" aria-label={`${triesLeft(session)} tries left`}>
+      <div className="tries" aria-label={tn(triesLeft(session), "{n} try left", "{n} tries left")}>
         {Array.from({ length: MAX_MISTAKES }, (_, i) => (
           <span key={i} className={`dot ${i < session.mistakes ? "used" : ""}`} />
         ))}
         <span className={`small ${session.mistakes ? "bad" : "muted"}`}>
-          {session.mistakes === 0 ? `${MAX_MISTAKES} tries`
-            : triesLeft(session) === 1 ? "Not quite. Last try." : `Not quite. ${triesLeft(session)} tries left.`}
+          {session.mistakes === 0 ? t("{n} tries", { n: MAX_MISTAKES })
+            : triesLeft(session) === 1 ? t("Not quite. Last try.") : t("Not quite. {n} tries left.", { n: triesLeft(session) })}
         </span>
       </div>
 
       {Array.from({ length: HINT_SLOTS }, (_, i) => {
         const example = hintAt(session, i);
-        if (!example) return <div key={i} className="hint-empty small muted">No hint {i + 1} for this word</div>;
+        if (!example) return <div key={i} className="hint-empty small muted">{t("No hint {n} for this word", { n: i + 1 })}</div>;
         if (isHintRevealed(session, i)) {
           return (
             <div key={i} className="hint-open">
-              <div className="small muted strong">Hint {i + 1}</div>
+              <div className="small muted strong">{t("Hint {n}", { n: i + 1 })}</div>
               <ExampleView example={example} showEnglish={false}
                 glossed={hintHasEnglish(store.level, i, HINT_SLOTS) ? hintWords(example.korean, session.word, store.allWords) : null} />
             </div>
@@ -63,7 +64,7 @@ export function QuizPanel({ session, onSubmit, onGiveUp, onRevealHint }: {
         }
         return (
           <button key={i} type="button" className="hint-closed" onClick={() => onRevealHint(i)}>
-            <Icon name="bulb" size={16} /> Tap to Show Hint {i + 1}
+            <Icon name="bulb" size={16} /> {t("Tap to Show Hint {n}", { n: i + 1 })}
           </button>
         );
       })}
@@ -89,13 +90,13 @@ export function QuizResult({ session }: { session: QuizSession }) {
       <div className={`quiz-result ${solved ? "right" : unknown ? "unknown" : "wrong"}`}>
         <Icon name={solved ? "checkCircle" : unknown ? "question" : "xCircle"} size={20} />
         <span className="grow">{solved
-          ? session.mistakes === 0 ? "Correct!" : `Correct after ${session.mistakes} miss${session.mistakes === 1 ? "" : "es"}.`
-          : unknown ? "Didn't Know" : "Incorrect"}</span>
+          ? session.mistakes === 0 ? t("Correct!") : tn(session.mistakes, "Correct after {n} miss.", "Correct after {n} misses.")
+          : unknown ? t("Didn't Know") : t("Incorrect")}</span>
         <span className="say-practice">
-          <MicButton lang="ko-KR" label={`Practice Saying ${session.word.hangul}`} size={20} expected={[session.word.hangul]} onHeard={onHeard} />
+          <MicButton lang="ko-KR" label={t("Practice Saying {word}", { word: session.word.hangul })} size={20} expected={[session.word.hangul]} onHeard={onHeard} />
           {said && (
             <span key={said.n} className={`say-mark ${said.right ? "right" : "wrong"}`} role="status"
-              aria-label={said.right ? "You said it right" : "Not quite. Try again"}>
+              aria-label={said.right ? t("You said it right") : t("Not quite. Try again")}>
               <Icon name={said.right ? "checkCircle" : "xCircle"} size={20} />
             </span>
           )}

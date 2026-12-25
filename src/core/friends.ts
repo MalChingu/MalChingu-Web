@@ -6,6 +6,7 @@
 import type { Word } from "./models";
 import type { Level } from "./progress";
 import { romanize } from "./romanizer";
+import { listText, msg, t } from "./text";
 
 /** A row of `my_friends()`: a friend, or a request either way. An outgoing request by email has only `email`. */
 export interface FriendRow {
@@ -83,7 +84,7 @@ export interface FriendStatsRow {
 
 /** A record as shown on a friend's page: "3W · 1L · 1T", leaving out ties when there are none. */
 export function recordLine(wins: number, losses: number, ties: number): string {
-  return [`${wins}W`, `${losses}L`, ...(ties ? [`${ties}T`] : [])].join(" · ");
+  return [t("{n}W|wins, short", { n: wins }), t("{n}L|losses, short", { n: losses }), ...(ties ? [t("{n}T|ties, short", { n: ties })] : [])].join(" · ");
 }
 
 /** A row of `my_blocks()`: someone you blocked. */
@@ -173,10 +174,7 @@ export const challengeIncludes = (c: ChallengeRow, userID: string | null) =>
 export const duelFinished = (c: ChallengeRow) => challengePlayers(c).every((p) => p.done);
 
 /** The other players' names, for "with Ana, Ben and Cal". */
-export function namesLine(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? "";
-  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
+export const namesLine = (names: string[]): string => listText(names);
 
 /** Correct out of answered, as a whole percent; null with no answers. */
 export const percent = (correct: number, total: number): number | null =>
@@ -204,13 +202,13 @@ export function challengeNeedsMe(c: Pick<ChallengeRow, "kind" | "status" | "sent
 
 /** The name to show for a friend: their name, else @username, else the email a request went to. */
 export function friendLabel(f: Pick<FriendRow, "name" | "username" | "email">): string {
-  return f.name?.trim() || (f.username ? `@${f.username}` : f.email ?? "Friend");
+  return f.name?.trim() || (f.username ? `@${f.username}` : f.email ?? t("Friend"));
 }
 
 /** The first word of a friend's label, for the small caption under their picture. */
 export function shortLabel(f: Pick<FriendRow, "name" | "username" | "email">): string {
   const name = f.name?.trim();
-  return name ? name.split(/\s+/)[0] : f.username ? `@${f.username}` : f.email?.split("@")[0] ?? "Friend";
+  return name ? name.split(/\s+/)[0] : f.username ? `@${f.username}` : f.email?.split("@")[0] ?? t("Friend");
 }
 
 /** The longest name a friends row shows whole, in characters; a longer one is cut to 11 and "…". */
@@ -240,8 +238,8 @@ export function orderFriends<T extends Pick<FriendRow, "direction" | "status" | 
  *  same four, in this order. */
 export type ReportReason = "name" | "picture" | "harassment" | "other";
 export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
-  { value: "name", label: "Inappropriate name or username" },
-  { value: "picture", label: "Inappropriate picture" },
-  { value: "harassment", label: "Harassment or spam" },
-  { value: "other", label: "Something else" },
+  { value: "name", label: msg("Inappropriate name or username") },
+  { value: "picture", label: msg("Inappropriate picture") },
+  { value: "harassment", label: msg("Harassment or spam") },
+  { value: "other", label: msg("Something else") },
 ];

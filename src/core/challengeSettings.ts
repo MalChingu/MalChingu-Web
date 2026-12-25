@@ -10,6 +10,8 @@
 // copies, to the database's private.challenge_settings_for, bump CHALLENGE_RULES and `v`, and add cases to
 // challengeSettings.cases.json.
 
+import { t } from "./text";
+
 export interface ChallengeSettings {
   /** Hints on each duel card, like flashcards. */
   hints: boolean;
@@ -56,8 +58,8 @@ export function challengePlayable(raw: unknown): boolean {
 
 /** A duel's rules in a line: "10 cards · 20 s a card · hints". */
 export function duelRulesLine(s: Pick<ChallengeSettings, "cards" | "seconds" | "hints">): string {
-  return [`${s.cards} cards`, ...(s.seconds ? [`${s.seconds} s a card`] : []), ...(s.hints ? ["hints"] : [])].join(" · ");
+  return [t("{n} cards", { n: s.cards }), ...(s.seconds ? [t("{n} s a card", { n: s.seconds })] : []), ...(s.hints ? [t("hints")] : [])].join(" · ");
 }
 
 /** "3-Day Endurance Challenge", "7-Day Endurance Challenge" or "14-Day Endurance Challenge". */
-export const challengeTitle = (days: number) => `${days}-Day Endurance Challenge`;
+export const challengeTitle = (days: number) => t("{n}-Day Endurance Challenge", { n: days });

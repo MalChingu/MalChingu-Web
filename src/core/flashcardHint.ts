@@ -4,6 +4,7 @@
 // form's first syllable. A word with no examples gets the first letter of its meaning.
 
 import type { Example, Word } from "./models";
+import { unspaced } from "./text";
 
 export type FlashcardHint = { kind: "example"; example: Example } | { kind: "start"; text: string };
 
@@ -17,5 +18,6 @@ export function flashcardHint(word: Pick<Word, "hangul" | "meanings" | "examples
   const example = word.examples.find((e) => e.korean.includes(shown)) ?? word.examples[0];
   if (example) return { kind: "example", example };
   const meaning = (word.meanings[0] ?? "").replace(/^to\s+/i, "").trim();
-  return meaning ? { kind: "start", text: meaning[0] } : null;
+  // One character can be the whole answer in Chinese and Japanese.
+  return meaning.length > (unspaced() ? 1 : 0) ? { kind: "start", text: meaning[0] } : null;
 }

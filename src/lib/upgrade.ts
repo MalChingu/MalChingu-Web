@@ -3,10 +3,11 @@
 // account's badge shows the same modal, just what Pro adds, while the pointer is over it.
 
 import { VOICE_SUMMARIES } from "./features";
+import { msg } from "../core/text";
 
 /** What Pro adds: one line each, with a green ✓. */
-export const PRO_BENEFITS: readonly string[] = ["Unlimited Study Guides", "Unlimited Guide Timeframes", "Unlimited “My Words”",
-  ...(VOICE_SUMMARIES ? ["Voice Summaries of Each Day"] : []), "Offline Mode (iPhone & Android)", "Custom Profile Photo"];
+export const PRO_BENEFITS: readonly string[] = [msg("Unlimited Study Guides"), msg("Unlimited Guide Timeframes"), msg("Unlimited “My Words”"),
+  ...(VOICE_SUMMARIES ? [msg("Voice Summaries of Each Day")] : []), msg("Offline Mode (iPhone & Android)"), msg("Custom Profile Photo")];
 
 /** "upgrade": what Pro adds and the price (and, clicked open, checkout). "pro": a Pro account's own badge, just what Pro
  *  adds. */

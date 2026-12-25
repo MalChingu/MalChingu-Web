@@ -1,4 +1,4 @@
-import { isCorrectAnswer } from "./answerChecker";
+import { answerRight } from "./learner";
 import type { Example, Word } from "./models";
 
 // The "guess the meaning" quiz. Port of Shared/QuizSession.swift.
@@ -38,7 +38,7 @@ export function revealHint(q: QuizSession, index: number): QuizSession {
 
 export function submit(q: QuizSession, answer: string): [QuizSession, Outcome] {
   if (q.state !== "answering" || !answer.trim()) return [q, { kind: "ignored" }];
-  if (isCorrectAnswer(answer, q.word.meanings)) return [{ ...q, state: "solved" }, { kind: "correct" }];
+  if (answerRight(answer, q.word)) return [{ ...q, state: "solved" }, { kind: "correct" }];
   const mistakes = q.mistakes + 1;
   const next = q.word.examples.findIndex((_, i) => !q.revealedHints.includes(i));
   const revealedHints = next >= 0 ? [...q.revealedHints, next].sort((a, b) => a - b) : q.revealedHints;

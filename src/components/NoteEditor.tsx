@@ -4,6 +4,7 @@ import {
   toggleInline, type Edit, type InlineStyle, type LineInfo, type LineStyle,
 } from "../core/noteFormat";
 import { Icon, type IconName } from "./Icon";
+import { msg, t } from "../core/text";
 
 // A note's text box that shows its formatting the way a word processor does: titles, bulleted and numbered lists at
 // three levels, bold and underline, with no markers to see. Underneath, a note is still the plain text the apps share ("## ", "- ",
@@ -206,13 +207,13 @@ function select(root: HTMLElement, text: string, start: number, end: number) {
 }
 
 const TOOLS: { icon: IconName; label: string; action: "title" | "bold" | "underline" | "bullet" | "numbered" | "outdent" | "indent" }[] = [
-  { icon: "heading", label: "Title", action: "title" },
-  { icon: "bold", label: "Bold", action: "bold" },
-  { icon: "underline", label: "Underline", action: "underline" },
-  { icon: "listBullet", label: "Bulleted List", action: "bullet" },
-  { icon: "listNumber", label: "Numbered List", action: "numbered" },
-  { icon: "indentLess", label: "Decrease Indent", action: "outdent" },
-  { icon: "indentMore", label: "Increase Indent", action: "indent" },
+  { icon: "heading", label: msg("Title"), action: "title" },
+  { icon: "bold", label: msg("Bold"), action: "bold" },
+  { icon: "underline", label: msg("Underline"), action: "underline" },
+  { icon: "listBullet", label: msg("Bulleted List"), action: "bullet" },
+  { icon: "listNumber", label: msg("Numbered List"), action: "numbered" },
+  { icon: "indentLess", label: msg("Decrease Indent"), action: "outdent" },
+  { icon: "indentMore", label: msg("Increase Indent"), action: "indent" },
 ];
 
 /** Whether the cursor is in bold or underlined text. */
@@ -394,21 +395,21 @@ export function NoteEditor({ value, onChange, onSave }: { value: string; onChang
   const list = current.style === "bullet" || current.style === "numbered";
   return (
     <div className="note-editor">
-      <div className="note-tools" role="toolbar" aria-label="Formatting">
-        {TOOLS.map((t) => {
-          const pressed = t.action === "bold" || t.action === "underline" ? inline[t.action] : t.action === current.style;
-          const disabled = (t.action === "indent" && (!list || current.level >= 3)) || (t.action === "outdent" && (!list || current.level <= 1));
+      <div className="note-tools" role="toolbar" aria-label={t("Formatting")}>
+        {TOOLS.map((tool) => {
+          const pressed = tool.action === "bold" || tool.action === "underline" ? inline[tool.action] : tool.action === current.style;
+          const disabled = (tool.action === "indent" && (!list || current.level >= 3)) || (tool.action === "outdent" && (!list || current.level <= 1));
           return (
-            <button key={t.action} type="button" className={`note-tool ${pressed ? "on" : ""}`} title={t.label} aria-label={t.label}
-              aria-pressed={t.action === "indent" || t.action === "outdent" ? undefined : pressed} disabled={disabled}
-              onMouseDown={(e) => e.preventDefault()} onClick={() => run(t.action)}>
-              <Icon name={t.icon} size={20} />
+            <button key={tool.action} type="button" className={`note-tool ${pressed ? "on" : ""}`} title={t(tool.label)} aria-label={t(tool.label)}
+              aria-pressed={tool.action === "indent" || tool.action === "outdent" ? undefined : pressed} disabled={disabled}
+              onMouseDown={(e) => e.preventDefault()} onClick={() => run(tool.action)}>
+              <Icon name={tool.icon} size={20} />
             </button>
           );
         })}
       </div>
       <div ref={box} className="text-input text-area note-input note-rich" contentEditable suppressContentEditableWarning role="textbox"
-        aria-multiline="true" aria-label="Note" data-placeholder="What do you want to remember?" spellCheck
+        aria-multiline="true" aria-label={t("Note")} data-placeholder={t("What do you want to remember?")} spellCheck
         onInput={changed} onKeyDown={keys} />
     </div>
   );

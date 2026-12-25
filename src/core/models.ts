@@ -1,5 +1,6 @@
 // Data shapes shared with the Swift app and the Supabase tables.
 import type { PracticeSection } from "./practice";
+import { msg } from "./text";
 
 export type PartOfSpeech = "verb" | "adjective" | "noun" | "adverb" | "phrase";
 export const PARTS_OF_SPEECH: PartOfSpeech[] = ["verb", "adjective", "noun", "adverb", "phrase"];
@@ -11,23 +12,34 @@ export type Level = "beginner" | "upperBeginner" | "intermediate" | "advanced";
 export const LEVELS: Level[] = ["beginner", "upperBeginner", "intermediate", "advanced"];
 
 export const posLabel: Record<PartOfSpeech, string> = {
-  verb: "Verb", adjective: "Adjective", noun: "Noun", adverb: "Adverb", phrase: "Phrase",
+  verb: msg("Verb"), adjective: msg("Adjective"), noun: msg("Noun"), adverb: msg("Adverb"), phrase: msg("Phrase"),
 };
-export const posPlural = (pos: PartOfSpeech) => posLabel[pos] + "s";
+export const posPlural: Record<PartOfSpeech, string> = {
+  verb: msg("Verbs"), adjective: msg("Adjectives"), noun: msg("Nouns"), adverb: msg("Adverbs"), phrase: msg("Phrases"),
+};
 
 export type DisplayMode = "korean" | "romanization" | "both";
-export const displayLabel: Record<DisplayMode, string> = { korean: "Korean", romanization: "Romanization", both: "Both" };
+export const displayLabel: Record<DisplayMode, string> = {
+  korean: msg("Korean"), romanization: msg("Romanization"), both: msg("Both"),
+};
 
+/** `english` is the sentence in the learner's own language, whichever it is (the phone apps know it by this name). */
 export interface Example { korean: string; romanization: string; english: string }
 export interface Tenses { past: string; present: string; future: string }
+
+/** What counts as a word's answer in a language other than English, by the card's form (core/learner.ts; English works its
+ *  past and present out itself, englishForms.ts). In `past` and `present` the first is the one shown. `dictionary` has
+ *  other ways to write the meanings, never shown: a Japanese meaning in kana. */
+export interface MeaningForms { dictionary?: string[]; past?: string[]; present?: string[] }
 
 export interface Word {
   /** Built-in words use "b-" + hangul; custom words use their row id (lowercase uuid). */
   id: string;
   hangul: string;
   romanization: string;
-  /** Accepted English answers, most common first. */
+  /** Accepted answers in the learner's own language, most common first. */
   meanings: string[];
+  forms?: MeaningForms | null;
   pos: PartOfSpeech;
   examples: Example[];
   tenses?: Tenses | null;
@@ -45,6 +57,8 @@ export interface CustomWordRow {
   pos: PartOfSpeech;
   examples: Example[];
   tenses: Tenses | null;
+  /** Set by the connector for a word it writes in a language other than English. */
+  meaning_forms?: MeaningForms | null;
   level?: Level | null;
   source: string;
   guide_id: string | null;
@@ -126,8 +140,10 @@ export const noteSection = (stored: string | null): NoteSection | null =>
 export interface SavedTranslationRow {
   id: string;
   source: string;
+  /** "en" is the learner's own language, whichever it was then: `language` says which. */
   source_lang: "ko" | "en";
   translation: string;
+  language?: string;
   guide_id: string | null;
   day_number: number | null;
   created_at: string;

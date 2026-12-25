@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "../lib/store";
-import { PRICES, TRIAL_DAYS, YEARLY_SAVING, checkoutLabel, checkoutLead, checkoutNote, type Interval } from "../lib/subscription";
+import { PRICES, TRIAL_DAYS, checkoutLabel, checkoutLead, checkoutNote, yearlySaving, type Interval } from "../lib/subscription";
 import { PRO_BENEFITS, setUpgradeOpener, type UpgradeMode } from "../lib/upgrade";
 import { pageZoom } from "../lib/zoom";
 import { Icon } from "./Icon";
 import { Segmented } from "./ui";
+import { t } from "../core/text";
 
-/** The sidebar's width less its inset (--side-width, 300px), wherever it opens. */
-const WIDTH = 284;
+/** Opened anywhere but the sidebar: wide enough for the longest line of what Pro adds. */
+const WIDTH = 316;
 const GAP = 10;
 /** Inside the sidebar: this far in from its edges. */
 const INSET = 8;
@@ -59,7 +60,7 @@ export function UpgradeModal() {
     const z = pageZoom();
     const vw = window.innerWidth / z;
     const vh = window.innerHeight / z;
-    // From the sidebar: inside it, edge to edge less a small inset. Anywhere else: the same width, by the control.
+    // From the sidebar: inside it, edge to edge less a small inset. Anywhere else: a little wider, by the control.
     const inSide = anchor && sidebar ? { left: sidebar.left / z + INSET, width: sidebar.width / z - 2 * INSET } : null;
     const w = inSide ? inSide.width : Math.min(WIDTH, vw - 32);
     el.style.width = `${w}px`;
@@ -84,6 +85,7 @@ export function UpgradeModal() {
   const pro = mode === "pro";
   const sub = store.subscription;
   const trial = sub?.trialAvailable !== false;
+  const saving = yearlySaving(PRICES.month.value, PRICES.year.value);
   const checkout = async () => {
     setBusy(true);
     setError(null);
@@ -93,22 +95,22 @@ export function UpgradeModal() {
   };
   const body = (
       <div ref={card} className={`upgrade-modal glass ${hover ? "hovering" : ""}`} role="dialog" aria-modal={hover ? undefined : true}
-        aria-label={pro ? "Korimal Pro" : "Upgrade to Pro"} style={place}>
+        aria-label={pro ? "Korimal Pro" : t("Upgrade to Pro")} style={place}>
         {/* What Pro adds first, then (free accounts) the price at the bottom. A Pro account's badge shows just the list. */}
         <ul className="upgrade-benefits">
           {PRO_BENEFITS.map((b) => (
-            <li key={b}><Icon name="checkCircle" size={20} className="upgrade-check" /><span>{b}</span></li>
+            <li key={b}><Icon name="checkCircle" size={20} className="upgrade-check" /><span>{t(b)}</span></li>
           ))}
         </ul>
         {!pro && hover && (
           // Pointed at: both prices and the trial, nothing to press (it goes as the pointer leaves).
           <div className="upgrade-price-block">
             <div className="upgrade-price">
-              <strong>{PRICES.month.amount}</strong><span className="muted">/{PRICES.month.short}</span>
-              <span className="muted upgrade-or">or</span>
-              <strong>{PRICES.year.amount}</strong><span className="muted">/{PRICES.year.short}</span>
+              <strong>{PRICES.month.amount}</strong><span className="muted">/{t(PRICES.month.short)}</span>
+              <span className="muted upgrade-or">{t("or")}</span>
+              <strong>{PRICES.year.amount}</strong><span className="muted">/{t(PRICES.year.short)}</span>
             </div>
-            {trial && <div className="small muted upgrade-trial">{TRIAL_DAYS}-day free trial</div>}
+            {trial && <div className="small muted upgrade-trial">{t("{n}-day free trial", { n: TRIAL_DAYS })}</div>}
           </div>
         )}
         {!pro && !hover && (
@@ -119,18 +121,18 @@ export function UpgradeModal() {
             <div className="upgrade-offer">
               {checkoutLead(trial) && <p className="small muted upgrade-lead">{checkoutLead(trial)}</p>}
               <div className="upgrade-price">
-                <strong>{PRICES[billing].amount}</strong><span className="muted">/{PRICES[billing].per}</span>
+                <strong>{PRICES[billing].amount}</strong><span className="muted">/{t(PRICES[billing].per)}</span>
               </div>
-              {YEARLY_SAVING && (
-                <span className="upgrade-saving" style={billing === "year" ? undefined : { visibility: "hidden" }}>{YEARLY_SAVING}</span>
+              {saving && (
+                <span className="upgrade-saving" style={billing === "year" ? undefined : { visibility: "hidden" }}>{saving}</span>
               )}
               <p className="small muted upgrade-terms">{checkoutNote(trial)}</p>
             </div>
             <button type="button" className="button prominent compact upgrade-button upgrade-cta" disabled={busy} onClick={checkout}>
-              <Icon name="bolt" size={16} /><span>{busy ? "Opening Checkout…" : checkoutLabel(trial)}</span>
+              <Icon name="bolt" size={16} /><span>{busy ? t("Opening Checkout…") : checkoutLabel(trial)}</span>
             </button>
-            <Segmented label="Billing" value={billing} onChange={(v) => setBilling(v)}
-              options={[{ value: "month", label: "Monthly" }, { value: "year", label: "Yearly" }]} />
+            <Segmented label={t("Billing")} value={billing} onChange={(v) => setBilling(v)}
+              options={[{ value: "month", label: t("Monthly") }, { value: "year", label: t("Yearly") }]} />
             {error && <p className="small error upgrade-error" role="alert">{error}</p>}
           </div>
         )}

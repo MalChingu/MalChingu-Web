@@ -4,6 +4,7 @@ import { priceText, welcomeMessage } from "../lib/subscription";
 import { PRO_BENEFITS } from "../lib/upgrade";
 import { Icon } from "./Icon";
 import { Button, Card, LoadingSpinner, Sheet } from "./ui";
+import { t } from "../core/text";
 
 /** What the checkout page sent back (?checkout=success or cancel), read once and then taken out of the address. */
 function takeCheckoutResult(): "success" | "cancel" | null {
@@ -42,30 +43,29 @@ export function CheckoutReturn() {
   const sub = store.subscription;
   const price = sub?.interval ? priceText(sub.interval) : null;
   return (
-    <Sheet title="Welcome to Korimal Pro" onClose={() => setOpen(false)}>
+    <Sheet title={t("Welcome to Korimal Pro")} onClose={() => setOpen(false)}>
       <Card className="checkout-welcome">
         {pro ? (
           <>
             <p className="checkout-welcome-lead">
-              {sub ? welcomeMessage(sub, price) : "You're on Korimal Pro. Thank you!"}
+              {sub ? welcomeMessage(sub, price) : t("You're on Korimal Pro. Thank you!")}
             </p>
             <ul className="upgrade-benefits">
               {PRO_BENEFITS.map((b) => (
-                <li key={b}><Icon name="checkCircle" size={20} className="upgrade-check" /><span>{b}</span></li>
+                <li key={b}><Icon name="checkCircle" size={20} className="upgrade-check" /><span>{t(b)}</span></li>
               ))}
             </ul>
-            <p className="small muted">Pro works in every Korimal app. Manage or cancel it anytime in Profile.</p>
+            <p className="small muted">{t("Pro works in every Korimal app. Manage or cancel it anytime in Profile.")}</p>
           </>
         ) : waited ? (
           <p>
-            Your payment went through, and Pro is still being set up. It usually takes a moment: check Profile again soon,
-            or email us if it doesn't appear.
+            {t("Your payment went through, and Pro is still being set up. It usually takes a moment: check Profile again soon, or email us if it doesn't appear.")}
           </p>
         ) : (
-          <div className="checkout-waiting"><LoadingSpinner /><span className="muted">Setting up Pro…</span></div>
+          <div className="checkout-waiting"><LoadingSpinner /><span className="muted">{t("Setting up Pro…")}</span></div>
         )}
       </Card>
-      <Button kind="prominent" large full onClick={() => setOpen(false)}>Done</Button>
+      <Button kind="prominent" large full onClick={() => setOpen(false)}>{t("Done")}</Button>
     </Sheet>
   );
 }

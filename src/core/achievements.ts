@@ -3,7 +3,7 @@
 //
 // To add one, append it to ACHIEVEMENTS with a stable `id` (it is stored in the profile, so never
 // rename an id) and a rule that reads AchievementProgress. The app has the same list in
-// Shared/Achievements.swift; keep the two in step.
+// Shared/Achievements.swift; keep the two in step. msg() is from ./text: every language needs the title and detail too.
 import { KNOWN_STREAK, computeStats, estimateLevel, type Level, type Stats, type StudyDay, type WordProgress } from "./progress";
 
 export interface AchievementProgress {
@@ -30,7 +30,7 @@ export interface Achievement {
 /** The achievements, in the order they are listed. Empty until they are chosen. */
 export const ACHIEVEMENTS: Achievement[] = [
   // Example:
-  // { id: "words-100", title: "Word Collector", detail: "Practice 100 different words",
+  // { id: "words-100", title: msg("Word Collector"), detail: msg("Practice 100 different words"),
   //   isEarned: (p) => p.stats.wordsPracticed >= 100 },
 ];
 

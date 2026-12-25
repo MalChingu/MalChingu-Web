@@ -1,0 +1,169 @@
+{
+  "note": "Answers typed in the learner's own language (core/learner.ts). Each word has its meanings and forms as the language files write them; `right` and `wrong` are answers to its card in that form (dictionary when left out). Then what else reads or shows a language: guide notes (`noteLines`, `noteWords`, `points`, `practiceAnswers`), Korean typed in Latin letters (`typedKorean`) and the meanings under a hint's words (`underWords`, from the built-in words).",
+  "answers": [
+    { "language": "it", "word": { "id": "b-가다", "pos": "verb", "meanings": ["andare"], "forms": { "past": ["è andato", "sono andato", "andava", "andavo", "andò", "andai"], "present": ["va", "vado", "andando"] } }, "cards": [
+      { "right": ["andare", "Andare", " andare. ", "andre"], "wrong": ["", "venire", "vado", "andato"] },
+      { "form": "past", "right": ["è andato", "e andato", "sono andato", "sono andata", "andato", "andata", "lui è andato", "lei è andata", "siamo andati", "andava", "io andavo", "andò", "sono andati"], "wrong": ["va", "vado", "andare", "è venuto", "sta andando"] },
+      { "form": "present", "right": ["va", "vado", "io vado", "lei va", "sta andando", "sto andando"], "wrong": ["è andato", "andava", "andare", "viene"] }
+    ] },
+    { "language": "it", "word": { "id": "b-먹다", "pos": "verb", "meanings": ["mangiare"], "forms": { "past": ["ha mangiato", "ho mangiato", "mangiava", "mangiavo", "mangiò", "mangiai"], "present": ["mangia", "mangio", "mangiando"] } }, "cards": [
+      { "form": "past", "right": ["ha mangiato", "mangiato", "abbiamo mangiato", "mangiò"], "wrong": ["mangio", "mangia"] },
+      { "form": "present", "right": ["mangio", "mangia", "sta mangiando"], "wrong": ["mangiò", "ha mangiato"] }
+    ] },
+    { "language": "it", "word": { "id": "b-예쁘다", "pos": "adjective", "meanings": ["bello", "carino"], "forms": { "past": ["era bello / era carino", "è stato bello"], "present": ["è bello / è carino"] } }, "cards": [
+      { "right": ["bello", "bella", "belli", "carina"], "wrong": ["brutto", "era bello"] },
+      { "form": "past", "right": ["era bello", "era bella", "erano belli", "è stata bella", "era carina"], "wrong": ["bello", "è bello", "è bella"] },
+      { "form": "present", "right": ["è bello", "è bella", "e bella", "bella", "sono belli"], "wrong": ["era bello", "è brutto"] }
+    ] },
+    { "language": "it", "word": { "id": "b-좋아하다", "pos": "verb", "meanings": ["piacere", "amare"], "forms": { "dictionary": ["gradire"], "past": ["piaceva / ha amato", "è piaciuto", "piacevano"], "present": ["piace / ama", "piaccio", "piacciono"] } }, "cards": [
+      { "right": ["piacere", "amare", "gradire"], "wrong": ["piace", "odiare"] },
+      { "form": "past", "right": ["piaceva", "mi piaceva", "gli piaceva", "le piaceva", "gli piacevano", "ha amato", "mi è piaciuto", "gli è piaciuta"], "wrong": ["gli piace", "piacere", "gli"] },
+      { "form": "present", "right": ["piace", "mi piace", "gli piace", "le piacciono", "ama"], "wrong": ["gli piaceva", "piacere", "le"] }
+    ] },
+    { "language": "it", "word": { "id": "b-할아버지", "pos": "noun", "meanings": ["nonno"] }, "cards": [
+      { "right": ["nonno", "il nonno", "un nonno", "nonni", "nonn"], "wrong": ["nonna", "la nonna", "nonne", "zio"] }
+    ] },
+    { "language": "it", "word": { "id": "b-손", "pos": "noun", "meanings": ["mano"] }, "cards": [
+      { "right": ["mano", "la mano", "le mani", "mani"], "wrong": ["mana", "meno", "piede"] }
+    ] },
+    { "language": "it", "word": { "id": "b-해", "pos": "noun", "meanings": ["sole"] }, "cards": [
+      { "right": ["sole", "il sole"], "wrong": ["solo", "sala"] }
+    ] },
+    { "language": "it", "word": { "id": "b-물", "pos": "noun", "meanings": ["acqua"] }, "cards": [
+      { "right": ["acqua", "l'acqua", "l’acqua", "aqua"], "wrong": ["fuoco", "l"] }
+    ] },
+    { "language": "it", "word": { "id": "b-도시", "pos": "noun", "meanings": ["città"] }, "cards": [
+      { "right": ["città", "citta", "la città", "CITTÀ", "citta'"], "wrong": ["paese"] }
+    ] },
+    { "language": "it", "word": { "id": "b-형", "pos": "noun", "meanings": ["fratello maggiore (di un ragazzo)"] }, "cards": [
+      { "right": ["fratello maggiore", "il fratello maggiore"], "wrong": ["fratello minore", "sorella maggiore"] }
+    ] },
+    { "language": "es", "word": { "id": "b-가다", "pos": "verb", "meanings": ["ir"], "forms": { "past": ["fue", "fui", "ha ido", "iba"], "present": ["va", "voy", "yendo"] } }, "cards": [
+      { "right": ["ir"], "wrong": ["venir", "voy"] },
+      { "form": "past", "right": ["fue", "fui", "él fue", "yo fui", "ha ido", "he ido", "se ha ido", "ido", "iba", "ella iba"], "wrong": ["va", "voy", "ir", "vino"] },
+      { "form": "present", "right": ["va", "voy", "yo voy", "está yendo"], "wrong": ["fue", "iba", "viene"] }
+    ] },
+    { "language": "es", "word": { "id": "b-말하다", "pos": "verb", "meanings": ["hablar", "decir"], "forms": { "past": ["habló / dijo", "hablé / dije", "ha hablado / ha dicho", "hablaba / decía"], "present": ["habla / dice", "hablo / digo", "hablando / diciendo"] } }, "cards": [
+      { "form": "past", "right": ["habló", "hablé", "dijo", "yo hablé", "he hablado", "hablaba", "decia"], "wrong": ["hablo", "habla", "digo"] },
+      { "form": "present", "right": ["hablo", "habla", "dice", "estoy hablando"], "wrong": ["habló", "dijo"] }
+    ] },
+    { "language": "es", "word": { "id": "b-바쁘다", "pos": "adjective", "meanings": ["ocupado"], "forms": { "past": ["estaba ocupado", "estuvo ocupado"], "present": ["está ocupado"] } }, "cards": [
+      { "right": ["ocupado", "ocupada", "ocupados", "ocupadas"], "wrong": ["cansado"] },
+      { "form": "past", "right": ["estaba ocupado", "estaba ocupada", "estuve ocupada", "yo estaba ocupado"], "wrong": ["ocupado", "está ocupado"] },
+      { "form": "present", "right": ["está ocupado", "esta ocupada", "estoy ocupada", "ocupado"], "wrong": ["estaba ocupado"] }
+    ] },
+    { "language": "es", "word": { "id": "b-좋아하다", "pos": "verb", "meanings": ["gustar"], "forms": { "dictionary": ["querer", "encantar"], "past": ["gustaba", "gustó", "gustaban", "ha gustado"], "present": ["gusta", "gusto", "gustan"] } }, "cards": [
+      { "right": ["gustar", "querer", "encantar"], "wrong": ["gustaba", "odiar"] },
+      { "form": "past", "right": ["gustaba", "me gustaba", "le gustaba", "le gustó", "les gustaban", "le ha gustado"], "wrong": ["le gusta", "gustar", "le"] },
+      { "form": "present", "right": ["gusta", "me gusta", "le gusta", "les gustan"], "wrong": ["le gustaba", "gustar", "les"] }
+    ] },
+    { "language": "es", "word": { "id": "b-할머니", "pos": "noun", "meanings": ["abuela"] }, "cards": [
+      { "right": ["abuela", "la abuela", "abuelas", "abuella"], "wrong": ["abuelo", "el abuelo", "abuelos"] }
+    ] },
+    { "language": "es", "word": { "id": "b-형", "pos": "noun", "meanings": ["hermano mayor (de un chico)"] }, "cards": [
+      { "right": ["hermano mayor", "el hermano mayor", "hermanos mayores", "hermano maior"], "wrong": ["hermana mayor", "hermano menor"] }
+    ] },
+    { "language": "es", "word": { "id": "b-내일", "pos": "adverb", "meanings": ["mañana"] }, "cards": [
+      { "right": ["mañana", "manana"], "wrong": ["hoy"] }
+    ] },
+    { "language": "zh-Hans", "word": { "id": "b-가다", "pos": "verb", "meanings": ["去"], "forms": { "past": ["去了", "去过", "去"], "present": ["去"] } }, "cards": [
+      { "right": ["去", " 去 ", "去。"], "wrong": ["来", "去了", "回去"] },
+      { "form": "past", "right": ["去了", "去过", "我去了", "他们去了", "已经去了", "去"], "wrong": ["来了", "去吧"] },
+      { "form": "present", "right": ["去", "我去", "在去", "正在去"], "wrong": ["去了", "来"] }
+    ] },
+    { "language": "zh-Hans", "word": { "id": "b-예쁘다", "pos": "adjective", "meanings": ["漂亮", "好看"], "forms": { "past": ["当时很漂亮", "很漂亮", "漂亮", "漂亮了"], "present": ["很漂亮"] } }, "cards": [
+      { "right": ["漂亮", "漂亮的", "很漂亮", "好看"], "wrong": ["丑", "亮"] },
+      { "form": "past", "right": ["当时很漂亮", "很漂亮", "漂亮", "她以前很漂亮", "漂亮了"], "wrong": ["丑"] },
+      { "form": "present", "right": ["很漂亮", "漂亮", "她很漂亮"], "wrong": ["漂亮了"] }
+    ] },
+    { "language": "zh-Hans", "word": { "id": "b-학생", "pos": "noun", "meanings": ["学生"] }, "cards": [
+      { "right": ["学生"], "wrong": ["学", "先生", "大学生"] }
+    ] },
+    { "language": "ja", "word": { "id": "b-가다", "pos": "verb", "meanings": ["行く"], "forms": { "dictionary": ["いく"], "past": ["行った", "行きました", "いった", "いきました"], "present": ["行く", "行きます", "いく", "いきます"] } }, "cards": [
+      { "right": ["行く", "いく", "イク", "行きます", "いきます"], "wrong": ["来る", "行った", "い"] },
+      { "form": "past", "right": ["行った", "行きました", "いった", "私は行きました", "彼が行った"], "wrong": ["行く", "行きます", "来た"] },
+      { "form": "present", "right": ["行く", "行きます", "いく", "私は行きます"], "wrong": ["行った", "行きました"] }
+    ] },
+    { "language": "ja", "word": { "id": "b-깨끗하다", "pos": "adjective", "meanings": ["きれい", "清潔"], "forms": { "dictionary": ["せいけつ"], "past": ["きれいだった", "きれいでした"], "present": ["きれい", "清潔"] } }, "cards": [
+      { "right": ["きれい", "きれいだ", "きれいです", "きれいな", "清潔", "清潔な", "せいけつ", "キレイ"], "wrong": ["汚い"] },
+      { "form": "past", "right": ["きれいだった", "きれいでした", "彼女はきれいでした"], "wrong": ["きれい", "きれいです"] }
+    ] },
+    { "language": "ja", "word": { "id": "b-공부하다", "pos": "verb", "meanings": ["勉強する"], "forms": { "dictionary": ["べんきょうする"], "past": ["勉強した", "勉強しました"], "present": ["勉強する", "勉強します"] } }, "cards": [
+      { "right": ["勉強する", "勉強をする", "勉強", "べんきょうする", "勉強します"], "wrong": ["学ぶ", "勉"] },
+      { "form": "past", "right": ["勉強した", "勉強をした", "勉強しました", "勉強をしました"], "wrong": ["勉強する"] }
+    ] },
+    { "language": "ja", "word": { "id": "b-커피", "pos": "noun", "meanings": ["コーヒー"] }, "cards": [
+      { "right": ["コーヒー", "こーひー", "ｺｰﾋｰ"], "wrong": ["コヒ", "お茶"] }
+    ] },
+    { "language": "it", "word": { "id": "8b1c", "pos": "noun", "meanings": ["to apologize", "sorry"] }, "cards": [
+      { "right": ["apologize", "sorry"], "wrong": ["grazie"] }
+    ] },
+    { "language": "en", "word": { "id": "8b1d", "pos": "verb", "meanings": ["行く"], "forms": { "dictionary": ["いく"], "past": ["行った"], "present": ["行く"] } }, "cards": [
+      { "right": ["行く", "いく"], "wrong": ["go"] },
+      { "form": "past", "right": ["行った"], "wrong": ["行く"] }
+    ] }
+  ],
+  "meaningKeys": [
+    { "language": "en", "text": "to go (somewhere)", "key": "go" },
+    { "language": "it", "text": "la Città", "key": "citta" },
+    { "language": "it", "text": "l'acqua", "key": "acqua" },
+    { "language": "es", "text": "el niño (pequeño)", "key": "nino" },
+    { "language": "zh-Hans", "text": "漂亮（人）", "key": "漂亮" },
+    { "language": "ja", "text": "コーヒー", "key": "こーひー" }
+  ],
+  "askable": [
+    { "language": "en", "word": { "pos": "verb", "tenses": { "past": "갔어요", "present": "가요", "future": "갈 거예요" } }, "forms": ["dictionary", "past", "present"] },
+    { "language": "it", "word": { "pos": "verb", "tenses": { "past": "갔어요", "present": "가요", "future": "갈 거예요" } }, "forms": ["dictionary"] },
+    { "language": "it", "word": { "pos": "verb", "tenses": { "past": "갔어요", "present": "가요", "future": "갈 거예요" }, "forms": { "past": ["è andato"], "present": ["va"] } }, "forms": ["dictionary", "past", "present"] },
+    { "language": "ja", "word": { "pos": "noun", "tenses": null }, "forms": ["dictionary"] }
+  ],
+  "shown": [
+    { "language": "it", "word": { "id": "b-보다", "pos": "verb", "meanings": ["vedere", "guardare"], "forms": { "past": ["ha visto / ha guardato", "ho visto"], "present": ["vede / guarda"] } }, "form": "past", "answers": ["ha visto", "ha guardato"] },
+    { "language": "it", "word": { "id": "b-보다", "pos": "verb", "meanings": ["vedere", "guardare"] }, "form": "dictionary", "answers": ["vedere", "guardare"] },
+    { "language": "ja", "word": { "id": "b-가다", "pos": "verb", "meanings": ["行く"], "forms": { "dictionary": ["いく"] } }, "form": "dictionary", "answers": ["行く"] }
+  ],
+  "noteLines": [
+    { "language": "it", "line": "- 학교에 가요. (hakgyoe gayo.) — Vado a scuola.", "korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "own": "Vado a scuola." },
+    { "language": "es", "line": "- 마시다 (beber)", "korean": "마시다", "romanization": "masida", "own": "beber" },
+    { "language": "zh-Hans", "line": "- 학교에 가요. (hakgyoe gayo.) — 我去学校。", "korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "own": "我去学校。" },
+    { "language": "zh-Hans", "line": "- 학교에 가요.（hakgyoe gayo.）——我去学校。", "korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "own": "我去学校。" },
+    { "language": "zh-Hans", "line": "- 마시다（喝）", "korean": "마시다", "romanization": "masida", "own": "喝" },
+    { "language": "zh-Hans", "line": "- 하고 接在名词后面：동생하고 식당에 갔어요. — 我和弟弟去了餐厅。", "lead": "하고 接在名词后面：", "korean": "동생하고 식당에 갔어요.", "romanization": "dongsaenghago sikdange gasseoyo.", "own": "我和弟弟去了餐厅。" },
+    { "language": "ja", "line": "- 학교에 가요. (hakgyoe gayo.) — 学校に行きます。", "korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "own": "学校に行きます。" },
+    { "language": "ja", "line": "- 마시다（飲む）", "korean": "마시다", "romanization": "masida", "own": "飲む" },
+    { "language": "ja", "line": "- コーヒーはこう言います：커피를 마셔요. — コーヒーを飲みます。", "lead": "コーヒーはこう言います：", "korean": "커피를 마셔요.", "romanization": "keopireul masyeoyo.", "own": "コーヒーを飲みます。" }
+  ],
+  "noteWords": [
+    { "text": "Vado a scuola.", "count": 3 },
+    { "text": "È così", "count": 2 },
+    { "text": "我去学校。", "count": 2 },
+    { "text": "- **에** 表示目的地", "count": 4 },
+    { "text": "学校に行きます。", "count": 4 },
+    { "text": "| 가다 | 行く |\n|---|---|", "count": 2 }
+  ],
+  "points": [
+    { "text": "Una guida breve. Giorno 1: i saluti.", "points": ["Una guida breve.", "Giorno 1: i saluti."] },
+    { "text": "学习打招呼。第 1 天学习问候。第 2 天学习问路！", "points": ["学习打招呼。", "第 1 天学习问候。", "第 2 天学习问路！"] },
+    { "text": "「どこですか？」とたずねます。2日目は駅です。", "points": ["「どこですか？」とたずねます。", "2日目は駅です。"] }
+  ],
+  "practiceAnswers": [
+    { "answer": "어제. 어제, 오늘 e 내일 non prendono 에.", "accepted": ["어제"] },
+    { "answer": "어제。어제、오늘、내일 后面不加 에。", "accepted": ["어제"] },
+    { "answer": "집에（表示地点）", "accepted": ["집에"] },
+    { "answer": "갔어요、갔습니다", "accepted": ["갔어요", "갔습니다", "갔어요갔습니다"] }
+  ],
+  "typedKorean": [
+    { "language": "it", "text": "gayo", "korean": "가요" },
+    { "language": "it", "text": "naeil gayo", "korean": "내일 가요" },
+    { "language": "it", "text": "mani", "korean": null },
+    { "language": "es", "text": "gayo", "korean": "가요" },
+    { "language": "es", "text": "nada", "korean": null },
+    { "language": "ja", "text": "gayo", "korean": "가요" }
+  ],
+  "underWords": [
+    { "language": "it", "under": { "커피는": "caffè", "마셨어요": "bere (passato)", "마셔요": "bere", "안 마셔요": "non bere", "안 마셨어요": "non bere (passato)", "안": "non", "저는": "io" } },
+    { "language": "es", "under": { "커피는": "café", "마셨어요": "beber (pasado)", "마셔요": "beber", "안 마셔요": "no beber", "안 마셨어요": "no beber (pasado)", "안": "no", "저는": "yo" } },
+    { "language": "zh-Hans", "under": { "커피는": "咖啡", "마셨어요": "喝（过去）", "마셔요": "喝", "안 마셔요": "不喝", "안 마셨어요": "不喝（过去）", "안": "不", "저는": "我" } },
+    { "language": "ja", "under": { "커피는": "コーヒー", "마셨어요": "飲む（過去）", "마셔요": "飲む", "안 마셔요": "飲む（否定）", "안 마셨어요": "飲む（否定・過去）", "안": "〜ない", "저는": "私は" } }
+  ]
+}

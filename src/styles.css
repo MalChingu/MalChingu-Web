@@ -31,6 +31,8 @@
   /* Type: Montserrat for text, the system's rounded face for big numbers and Hangul headlines. */
   --font-body: "Montserrat", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: ui-rounded, "SF Pro Rounded", var(--font-body);
+  /* Korean wraps between words, not inside them. */
+  --wrap: keep-all;
   /* The sidebar and a guide's right-hand column share one width. */
   --side-width: 300px;
   --text-body: 16px;
@@ -56,11 +58,23 @@
   -webkit-font-smoothing: antialiased;
 }
 
+/* Chinese and Japanese use the system's own fonts, before the Korean ones, which draw the same characters differently.
+   They have no spaces, so they wrap anywhere, except in the Korean in them (KoreanText's .korean-word). */
+:root:lang(zh) { --font-body: "Montserrat", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC",
+  "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+:root:lang(ja) { --font-body: "Montserrat", "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP",
+  "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+:lang(zh), :lang(ja) { --wrap: normal; word-break: var(--wrap); }
+/* Japanese breaks between phrases where the browser can (Chrome), so a line doesn't end with half a word. */
+:lang(ja) { line-break: strict; }
+@supports (word-break: auto-phrase) { :lang(ja) { --wrap: auto-phrase; } }
+:lang(ko), .korean-word { word-break: keep-all; }
+
 * { box-sizing: border-box; }
 /* Links are purple, never underlined (like RezPoint Inc. in Profile). */
 a { color: var(--accent); text-decoration: none; }
 html, body { margin: 0; background: var(--base); color: var(--text); }
-body { font-size: var(--text-body); line-height: 1.4; }
+body { font-size: var(--text-body); line-height: 1.4; word-break: var(--wrap); }
 h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
 h3 { font-size: var(--text-h3); }
 p { margin: 0; }
@@ -88,7 +102,13 @@ button:disabled { cursor: default; opacity: 0.45; }
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
 }
-.connect-first { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* Create Guide without a connector: Set Up beside the title, and on phones under the text at full width. */
+.connect-first { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.connect-first p { grid-area: 2 / 1 / auto / -1; }
+@media (max-width: 599px) {
+  .connect-first { display: flex; flex-direction: column; align-items: stretch; }
+  .connect-first .button.compact { width: 100%; min-height: 44px; }
+}
 .card { border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; width: 100%; text-align: left; }
 
 /* Text helpers */
@@ -102,10 +122,11 @@ button:disabled { cursor: default; opacity: 0.45; }
 .warn { color: var(--orange); }
 .error { color: var(--red); }
 .center { text-align: center; align-items: center; }
+.small.center, .lead { text-wrap: balance; }   /* two even lines, not one with a word under it */
 .grow { flex: 1; }
 .flip { transform: rotate(180deg); }
 .measure { max-width: 420px; }
-.section-title { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); }
+.section-title { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-2); text-wrap: balance; }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .stack.small-gap { gap: 6px; }
 .row { display: flex; align-items: center; gap: 10px; }
@@ -123,8 +144,9 @@ button:disabled { cursor: default; opacity: 0.45; }
 }
 .tabs-brand { display: none; }
 .tab {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px;
-  border: 0; background: none; border-radius: 22px; color: var(--text-2); font-size: 0.68rem; font-weight: 500;
+  /* Equally wide, unless a label needs more: it keeps 6px on each side, so two never touch. */
+  flex: 1; min-width: max-content; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px;
+  border: 0; background: none; border-radius: 22px; color: var(--text-2); font-size: 0.68rem; font-weight: 500; white-space: nowrap;
 }
 /* Phones have no sidebar and no Text Size: they always show the page at 100%. */
 .tab.text-size, .tab.feedback-tab { display: none; }
@@ -215,7 +237,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .stat-value { font-size: 1.8rem; font-weight: 800; font-family: var(--font-display); }
 .stat-inline { font-weight: 800; font-size: 1.2rem; font-family: var(--font-display); }
 .chart { display: flex; align-items: flex-end; gap: 6px; height: 112px; }
-.bar-column { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; outline: none; }
+.bar-column { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; outline: none; }
 .bar { position: relative; width: 100%; border-radius: 4px; background: var(--divider); }
 .bar-tip {
   position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
@@ -295,8 +317,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 /* A lesson day: who the lesson is with, at the top of the day. */
 .lesson-card { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); }
 /* A guide day's sections: Notes, Practice, Vocabulary. */
-/* Korean wraps between words, not inside them. */
-.day-card { word-break: keep-all; overflow-wrap: break-word; }
+.day-card { overflow-wrap: break-word; }
 .day-top { display: flex; flex-direction: column; gap: 12px; }
 .guide-section { display: flex; flex-direction: column; gap: 10px; }
 .guide-section svg { flex: none; }
@@ -365,8 +386,14 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-table th { background: var(--accent-soft); font-weight: 700; white-space: nowrap; }
 .note-table tbody tr + tr td { border-top: 1px solid var(--divider); }
 .note-table td + td, .note-table th + th { border-left: 1px solid var(--divider); }
-.note-cell { display: block; min-width: 4.5em; max-width: 13em; word-break: keep-all; overflow-wrap: break-word; }
+.note-cell { display: block; min-width: 4.5em; max-width: 13em; overflow-wrap: break-word; }
 .note-table th .note-cell { max-width: none; }
+/* Phones: a little smaller and tighter, so three short columns fit without scrolling. */
+@media (max-width: 420px) {
+  .note-table { font-size: 0.94em; }
+  .note-table th, .note-table td { padding: 7px 8px; }
+  .note-cell { min-width: 4em; }
+}
 .note-text .note-heading { font-size: 1.05rem; }
 .note-preview-line { display: block; }
 .note-preview-line.heading { font-weight: 700; }
@@ -384,7 +411,7 @@ ul.note-list.level-3 { list-style-type: square; }
 .gloss-tip { position: fixed; z-index: 1000; transform: translate(-50%, -100%); width: max-content;
   max-width: min(300px, calc(100vw - 32px)); padding: 10px 14px; border-radius: 16px; display: flex; flex-direction: column; gap: 2px;
   background: var(--popover); border: 1px solid var(--glass-border); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
-  word-break: keep-all; overflow-wrap: break-word; }
+  overflow-wrap: break-word; }
 .gloss-tip.below { transform: translate(-50%, 0); }
 .gloss-head { gap: 6px; }
 .gloss-form { font-size: 1.1rem; color: var(--accent); }
@@ -483,7 +510,7 @@ ul.note-list.level-3 { list-style-type: square; }
   .practice-row .practice-chips, .practice-row .practice-choices, .practice-row .practice-say, .practice-row .practice-reveal, .practice-row .practice-free-row,
   .practice-row .check-a, .practice-row .practice-hint, .practice-row .practice-problem { padding-left: 0; }
   .practice-row .practice-line, .practice-row .practice-free, .practice-row .practice-again, .practice-row .check-hint { margin-left: 0; }
-  .practice-row .practice-free { width: 100%; }
+  .practice-row .practice-free, .practice-row .practice-free-row .button { width: 100%; }
   .practice .check-list { gap: 10px; }
 }
 .practice-free { margin-left: 32px; width: calc(100% - 32px); min-height: 64px; resize: vertical; padding: 10px 12px; border: 1px solid var(--divider);
@@ -499,8 +526,12 @@ progress::-moz-progress-bar { background: var(--accent-fill); }
 .nav-row { flex-direction: row !important; align-items: center; cursor: pointer; }
 
 /* Flashcards */
-.segmented { display: flex; padding: 3px; border-radius: 999px; background: var(--field); }
-.segmented button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 8px 6px; font-weight: 500; }
+/* The options are equally wide, unless a label needs more: then it takes the room from the others, so each stays on one line
+   with 12px on both sides (6px on the smallest phones). Four are in two pairs, one above the other where a row is too narrow.
+   The track is a capsule at one row. */
+.segmented { display: flex; flex-wrap: wrap; padding: 3px; border-radius: 23px; background: var(--field); }
+.segmented-pair { flex: 1; min-width: max-content; display: flex; }
+.segmented button { flex: 1; min-width: max-content; border: 0; background: none; border-radius: 999px; padding: 8px clamp(6px, 15vw - 42px, 12px); font-weight: 500; }
 /* The chosen option stands out: dark with light text. */
 .segmented button.on { background: var(--text); color: var(--base); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); font-weight: 650; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -511,11 +542,19 @@ progress::-moz-progress-bar { background: var(--accent-fill); }
 .stepper button + button { border-left: 1px solid var(--divider); }
 .form-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
 .form-row input[type="date"] { border: 0; border-radius: 10px; padding: 6px 10px; background: var(--field); color: var(--text); }
-.form-row select { max-width: 60%; }
-/* Profile → Show Word In on a phone: the label stays on one line; on the narrowest phones the select goes under it. */
-.show-word-in { flex-wrap: wrap; row-gap: 6px; }
-.show-word-in select { max-width: 100%; }
-.show-word-in > span { white-space: nowrap; }
+/* A label and its select: the label stays on one line, and every select is as wide, so they line up under each other. */
+label.form-row > span { white-space: nowrap; }
+.form-row select { min-width: 0; width: 65%; }
+/* The two languages, and Show Word In on a phone, have longer labels: the label goes above, small, and the select under it takes
+   the whole row. In Settings on a wide screen there's room for one line. */
+.language-row, .show-word-in { flex-direction: column; align-items: stretch; gap: 6px; }
+.language-row > span, .show-word-in > span { color: var(--text-2); font-size: var(--text-small); }
+.language-row select, .show-word-in select { width: 100%; min-height: 44px; }
+@media (min-width: 600px) {
+  .card .language-row { flex-direction: row; align-items: center; gap: 12px; }
+  .card .language-row > span { color: inherit; font-size: inherit; }
+  .card .language-row select { width: 200px; min-height: 0; }
+}
 /* Every select in the app, now and later: the arrow sits as far in from the right edge as the text is from the left
    (--select-pad). Don't restyle a select's arrow on its own; change it here (see CLAUDE.md). */
 select {
@@ -527,6 +566,8 @@ select {
 }
 select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 select option { color: initial; }
+/* One that can't be changed (Language to Learn): grey text, and no arrow or room for one. */
+select:disabled { background-image: none; padding-right: var(--select-pad); color: var(--text-2); opacity: 1; cursor: default; }
 
 .round { min-height: calc(100dvh / var(--zoom, 1) - 100px); display: flex; flex-direction: column; }
 .round-body { flex: 1; display: flex; flex-direction: column; max-width: 560px; width: 100%; margin: 0 auto; }
@@ -611,7 +652,12 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 
 /* Sign in */
 /* The intro and the sign-in button sit together as one group in the middle of the screen. */
-.sign-in { min-height: calc(100dvh / var(--zoom, 1)); display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 48px 24px 24px; text-align: center; }
+.sign-in { position: relative; min-height: calc(100dvh / var(--zoom, 1)); display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 64px 24px 24px; text-align: center; }
+/* The language, in the top right corner. */
+.language-corner { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.language-corner label { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.language-corner .error { max-width: 260px; text-align: right; }
+@media (min-width: 900px) { .language-corner { top: 24px; right: 24px; } }
 /* The page's content in the middle of the window; the Terms and Privacy footer at the very bottom. */
 .sign-in-main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 56px; }
 /* Home page footer: the copyright, centred. */
@@ -796,7 +842,7 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .day-list { gap: 4px; padding: 14px; }
 .translate-card { padding: 14px; gap: 10px; }
 .translate-card .section-title { padding: 4px 6px 0; }
-.translate-results { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 0; word-break: keep-all; overflow-wrap: break-word; }
+.translate-results { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 0; overflow-wrap: break-word; }
 .translate-results .section-title { padding: 0; }
 .translate-known { display: flex; flex-direction: column; gap: 2px; }
 .translate-known strong { color: var(--accent); font-size: 1.05rem; }
@@ -850,9 +896,9 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
   background: var(--base); color: var(--text); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35); animation: rise 0.18s ease-out;
 }
 .confirm h2 { font-size: 1.2rem; }
-.confirm-buttons { display: flex; gap: 10px; margin-top: 10px; }
-/* Longer labels ("Cancel Subscription") stay on one line. */
-.confirm-buttons .button { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+.confirm-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+/* Longer labels ("Cancel Subscription") stay on one line; on the smallest phones the buttons then go under each other. */
+.confirm-buttons .button { flex: 1; min-width: max-content; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
 .button.destructive { background: var(--red-fill); color: var(--on-fill); border-color: transparent; }
 
 /* Page titles: at most two lines, shrunk by FitTitle when needed, never cut off. */
@@ -941,12 +987,20 @@ button.achievement { cursor: pointer; }
 
 /* Flashcards for a guide day's vocabulary. */
 .flash-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Phones: the label above, the buttons under it side by side, equally wide. */
+@media (max-width: 599px) {
+  .flash-row .grow { flex-basis: 100%; }
+  .flash-row .button { flex: 1; min-width: max-content; }
+}
 
 /* A flashcard answer: the prompt above the input, a microphone beside it for Past Form. */
 .answer-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .answer-row { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: center; }
 .answer-row .flashcard-input { flex: 1; min-width: 0; }
-.example-line { display: flex; flex-direction: column; align-items: center; gap: 2px; word-break: keep-all; }
+/* Past Form: the mic takes some of the box, so on a small phone its grey text is a little smaller rather than cut off. */
+.flashcard-input.beside-mic { padding: 0 12px; }
+.flashcard-input.beside-mic::placeholder { font-size: min(1em, 3.8vw); }
+.example-line { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .example-line .romanization { font-style: italic; }
 .example-korean { color: var(--text-2); }
 .center-row { justify-content: center; gap: 4px; }
@@ -1010,12 +1064,17 @@ button.achievement { cursor: pointer; }
 .note-input { min-height: 140px; }
 .note-editor { display: flex; flex-direction: column; gap: 10px; }
 /* The note editor: a toolbar of icons, like a word processor's, over a box that shows the formatting itself. */
-.note-tools { display: flex; gap: 4px; flex-wrap: wrap; }
-.note-tool { width: 40px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; color: var(--text); background: transparent; }
+.note-tools { display: flex; gap: 4px; }
+/* On one line: they get narrower where 40px each doesn't fit. */
+.note-tool { flex: 0 1 40px; min-width: 0; padding: 0; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; color: var(--text); background: transparent; }
 .note-tool:hover:not(:disabled) { background: var(--glass); }
 .note-tool.on { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
 .note-tool:disabled { opacity: 0.35; }
 .note-tools .note-tool:nth-child(2), .note-tools .note-tool:nth-child(4), .note-tools .note-tool:nth-child(6) { margin-left: 8px; }
+@media (max-width: 420px) {
+  .note-tools { gap: 2px; }
+  .note-tools .note-tool:nth-child(even) { margin-left: 4px; }
+}
 /* Bold and underline in the editor: the text styled, its ** and <u> </u> markers hidden. */
 .ne-mark { display: none; }
 .ne-b { font-weight: 700; }
@@ -1027,7 +1086,7 @@ button.achievement { cursor: pointer; }
    leaves room for the note's header and buttons. (flex: none above, or the height it's dragged to is ignored.) */
 :root { --note-most: calc(100dvh / var(--zoom, 1) - 300px); }
 .note-rich[style^="height"] { max-height: var(--note-most); }
-.note-rich[data-empty="true"]::before { content: attr(data-placeholder); color: var(--muted); position: absolute; pointer-events: none; }
+.note-rich[data-empty="true"]::before { content: attr(data-placeholder); color: var(--text-2); position: absolute; padding-right: 16px; pointer-events: none; }
 .ne-line { --indent: 1.5em; }
 .ne-line[data-style="title"] { font-weight: 700; font-size: 1.15em; margin: 2px 0; }
 .ne-line[data-level] { position: relative; padding-left: calc(var(--indent) * var(--level, 1)); }
@@ -1042,14 +1101,14 @@ button.achievement { cursor: pointer; }
 .ne-line[data-style="numbered"]::before { content: attr(data-n) "."; text-align: left; font-variant-numeric: tabular-nums; }
 .filters { display: flex; flex-direction: column; gap: 10px; }
 .notebook-item { gap: 8px; }
-.note-body { white-space: normal; word-break: keep-all; overflow-wrap: break-word; user-select: text; }
+.note-body { white-space: normal; overflow-wrap: break-word; user-select: text; }
 /* The Notes panel's list: each note a tappable card, its text cut to four lines. */
 .notes-list { display: flex; flex-direction: column; gap: 10px; }
 /* A wrapper that only listens for swipes; its children lay out as if it weren't there. */
 .swipe-area { display: contents; }
 .note-item { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 0; text-align: left; color: inherit; font: inherit; }
 .note-clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-.saved-pair { display: flex; flex-direction: column; gap: 2px; word-break: keep-all; }
+.saved-pair { display: flex; flex-direction: column; gap: 2px; }
 .saved-source { color: var(--text-2); }
 .saved-translation { font-weight: 600; font-size: 1.05rem; }
 
@@ -1062,6 +1121,8 @@ button.achievement { cursor: pointer; }
 .legal-brand img { border-radius: 8px; }
 .legal-switch, .legal-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .legal-bar { flex-wrap: wrap; }
+/* On the two documents, for readers in another language: they're only in English. */
+.legal-english { max-width: 820px; color: var(--text-2); text-align: center; }
 .legal-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; font-size: 0.95rem; margin-left: auto; }
 @media (max-width: 420px) {
   .legal-brand { font-size: 1.05rem; gap: 8px; }
@@ -1313,8 +1374,8 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .profile-card { position: relative; }
 .profile-edit { position: absolute; top: 12px; right: 12px; }
 .profile-name { margin: 4px 0 0; font-size: var(--text-h2); font-weight: var(--weight-strong); text-align: center; }
-/* First sign-in: name, username, picture. */
-.onboarding { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+/* First sign-in: languages, name, username, picture. */
+.onboarding { position: fixed; inset: 0; z-index: 900; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 16px; overflow-y: auto; }
 .onboarding-card { position: relative; width: min(440px, 100%); padding: 28px 24px; border-radius: 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .onboarding-step { width: 100%; }
 .onboarding-back { position: absolute; top: 16px; left: 16px; }
@@ -1323,6 +1384,7 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .onboarding-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); opacity: 0.4; }
 .onboarding-dots span.on { background: var(--accent); opacity: 1; width: 22px; border-radius: 4px; }
 .onboarding-dots span.done { background: var(--accent); opacity: 0.6; }
+.onboarding-languages { display: flex; flex-direction: column; gap: 8px; padding: 8px 0; }
 .onboarding-avatar { display: grid; place-items: center; padding: 8px 0; }
 .onboarding-avatar .avatar { border-radius: 50%; overflow: hidden; }
 .caption-note { display: flex; align-items: center; gap: 6px; justify-content: center; color: var(--text-2); }
@@ -1399,8 +1461,8 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .guide-limit.full { box-shadow: inset 0 0 0 2px var(--warning-fill); }
 /* Phones: the note, then the button under it at full width. */
 @media (max-width: 599px) {
-  .guide-limit { flex-direction: column; align-items: stretch; }
-  .guide-limit .button { width: 100%; }
+  .plan-card, .guide-limit { flex-direction: column; align-items: stretch; }
+  .plan-card .button, .guide-limit .button { width: 100%; }
 }
 
 /* Upgrade to Pro: floats up from the control that opened it. */
@@ -1448,7 +1510,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .upgrade-price strong { font-size: 1.5rem; font-weight: 800; font-family: var(--font-display); }
 /* What Pro adds: a green ✓ and the feature, one per line. */
 .upgrade-benefits { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.upgrade-benefits li { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; line-height: 1.3; white-space: nowrap; }
+.upgrade-benefits li { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; line-height: 1.3; }
 /* The same outlined check-in-a-circle, at the same size, as a quiz's "Correct". */
 .upgrade-check { color: var(--green-fill); flex: none; }
 
@@ -1460,7 +1522,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 
 /* Report a friend: the four reasons, one per line, then Cancel. */
 .report-reasons { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-.report-reasons .button { white-space: normal; }
+.report-reasons .button { white-space: normal; padding: 8px 14px; line-height: 1.3; }
 
 /* Profile → Connector: the Claude and ChatGPT setup steps. */
 .connector-steps { margin: 4px 0 8px; padding-left: 18px; display: grid; gap: 6px; }

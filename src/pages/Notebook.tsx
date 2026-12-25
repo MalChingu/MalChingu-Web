@@ -6,12 +6,13 @@ import { NoteText } from "../components/GuideNotes";
 import { Card, ConfirmDialog, Page, Segmented, SpeakButton, copyText, useSwipe } from "../components/ui";
 import { romanize } from "../core/romanizer";
 import { useStore } from "../lib/store";
+import { t, textLocale } from "../core/text";
 
 type Tab = "notes" | "translations";
 type When = "all" | "week" | "today";
 
 const formatWhen = (iso: string) =>
-  new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  new Date(iso).toLocaleDateString(textLocale(), { month: "short", day: "numeric", year: "numeric" });
 
 function within(iso: string, when: When): boolean {
   if (when === "all") return true;
@@ -43,55 +44,55 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
     && within(row.created_at, when);
 
   const notes = store.data.notes.filter((n) => matches(n)).sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const saved = store.data.savedTranslations.filter((t) => matches(t))
+  const saved = store.data.savedTranslations.filter((row) => matches(row))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   const swipe = useSwipe(() => setTab("notes"), () => setTab("translations"));
   return (
-    <Page title="My Notes" back={{ label: "Back to Study Guides", onClick: onBack }}>
-      <Segmented label="Show" value={tab} onChange={setTab}
-        options={[{ value: "notes", label: "Notes" }, { value: "translations", label: "Translations" }]} />
+    <Page title={t("My Notes")} back={{ label: t("Back to Study Guides"), onClick: onBack }}>
+      <Segmented label={t("Show")} value={tab} onChange={setTab}
+        options={[{ value: "notes", label: t("Notes|yours") }, { value: "translations", label: t("Translations") }]} />
       {/* On a phone, a sideways swipe switches between Notes and Translations. */}
       <div className="swipe-area" {...swipe}>
       <Card>
         <div className="filters">
-          <label className="form-row"><span>Guide</span>
+          <label className="form-row"><span>{t("Guide")}</span>
             <select value={guide} onChange={(e) => { setGuide(e.target.value); setDay("all"); }}>
-              <option value="all">All Guides</option>
+              <option value="all">{t("All Guides")}</option>
               {guides.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
-              <option value="none">No Guide</option>
+              <option value="none">{t("No Guide")}</option>
             </select>
           </label>
           {days.length > 0 && (
-            <label className="form-row"><span>Day</span>
+            <label className="form-row"><span>{t("Day")}</span>
               <select value={day} onChange={(e) => setDay(e.target.value)}>
-                <option value="all">All Days</option>
-                {days.map((d) => <option key={d} value={d}>Day {d}</option>)}
+                <option value="all">{t("All Days")}</option>
+                {days.map((d) => <option key={d} value={d}>{t("Day {day}", { day: d })}</option>)}
               </select>
             </label>
           )}
-          <Segmented label="When" value={when} onChange={setWhen}
-            options={[{ value: "all", label: "All" }, { value: "week", label: "This Week" }, { value: "today", label: "Today" }]} />
+          <Segmented label={t("When")} value={when} onChange={setWhen}
+            options={[{ value: "all", label: t("All") }, { value: "week", label: t("This Week") }, { value: "today", label: t("Today") }]} />
         </div>
       </Card>
 
       {tab === "notes" && (notes.length === 0 ? (
-        <Card><p className="muted center">{when === "today" ? "No notes today" : when === "week" ? "No notes this week" : "No notes yet"}</p></Card>
+        <Card><p className="muted center">{when === "today" ? t("No notes today") : when === "week" ? t("No notes this week") : t("No notes yet")}</p></Card>
       ) : notes.map((n) => (
         <Card key={n.id} className="notebook-item">
           <div className="note-body"><NoteText text={n.body} /></div>
           <div className="row notebook-foot">
             <span className="small muted grow">
-              {[noteTags(n.guide_id ? titles.get(n.guide_id) ?? "Deleted guide" : null, n.day_number, n.section), formatWhen(n.created_at)]
+              {[noteTags(n.guide_id ? titles.get(n.guide_id) ?? t("Deleted guide") : null, n.day_number, n.section), formatWhen(n.created_at)]
                 .filter(Boolean).join(" · ")}
             </span>
             <span className="notebook-actions">
-            <button type="button" className="icon-button" aria-label="Copy Note" title="Copy" onClick={() => copyText(n.body)}><Icon name="copy" size={18} /></button>
-            <button type="button" className="icon-button" aria-label="Edit Note" title="Edit"
+            <button type="button" className="icon-button" aria-label={t("Copy Note")} title={t("Copy")} onClick={() => copyText(n.body)}><Icon name="copy" size={18} /></button>
+            <button type="button" className="icon-button" aria-label={t("Edit Note")} title={t("Edit")}
               onClick={() => addNote({ id: n.id, body: n.body, guide_id: n.guide_id, day_number: n.day_number, section: n.section })}>
               <Icon name="pencil" size={18} />
             </button>
-            <button type="button" className="icon-button danger" aria-label="Delete Note" title="Delete" onClick={() => setDeleting({ kind: "notes", id: n.id })}>
+            <button type="button" className="icon-button danger" aria-label={t("Delete Note")} title={t("Delete")} onClick={() => setDeleting({ kind: "notes", id: n.id })}>
               <Icon name="trash" size={18} />
             </button>
             </span>
@@ -100,27 +101,27 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
       )))}
 
       {tab === "translations" && (saved.length === 0 ? (
-        <Card><p className="muted center">{when === "today" ? "No translations today" : when === "week" ? "No translations this week" : "No translations yet"}</p></Card>
-      ) : saved.map((t) => {
-        const korean = t.source_lang === "ko" ? t.source : t.translation;
+        <Card><p className="muted center">{when === "today" ? t("No translations today") : when === "week" ? t("No translations this week") : t("No translations yet")}</p></Card>
+      ) : saved.map((pair) => {
+        const korean = pair.source_lang === "ko" ? pair.source : pair.translation;
         return (
-          <Card key={t.id} className="notebook-item">
+          <Card key={pair.id} className="notebook-item">
             <div className="saved-pair">
-              <span lang={t.source_lang} className="saved-source"><KoreanText text={t.source} /></span>
-              <span lang={t.source_lang === "ko" ? "en" : "ko"} className="saved-translation"><KoreanText text={t.translation} /></span>
+              <span lang={pair.source_lang === "ko" ? "ko" : pair.language ?? "en"} className="saved-source"><KoreanText text={pair.source} /></span>
+              <span lang={pair.source_lang === "ko" ? pair.language ?? "en" : "ko"} className="saved-translation"><KoreanText text={pair.translation} /></span>
               <span className="small muted">{romanize(korean)}</span>
             </div>
             <div className="row notebook-foot">
               <span className="small muted grow">
-                {[noteTags(t.guide_id ? titles.get(t.guide_id) ?? "Deleted guide" : null, t.day_number, null), formatWhen(t.created_at)]
+                {[noteTags(pair.guide_id ? titles.get(pair.guide_id) ?? t("Deleted guide") : null, pair.day_number, null), formatWhen(pair.created_at)]
                   .filter(Boolean).join(" · ")}
               </span>
               <span className="notebook-actions">
               <SpeakButton text={korean} size={18} />
-              <button type="button" className="icon-button" aria-label="Copy Translation" title="Copy"
-                onClick={() => copyText(`${t.source}\n${t.translation}`)}><Icon name="copy" size={18} /></button>
-              <button type="button" className="icon-button danger" aria-label="Delete Translation" title="Delete"
-                onClick={() => setDeleting({ kind: "translations", id: t.id })}><Icon name="trash" size={18} /></button>
+              <button type="button" className="icon-button" aria-label={t("Copy Translation")} title={t("Copy")}
+                onClick={() => copyText(`${pair.source}\n${pair.translation}`)}><Icon name="copy" size={18} /></button>
+              <button type="button" className="icon-button danger" aria-label={t("Delete Translation")} title={t("Delete")}
+                onClick={() => setDeleting({ kind: "translations", id: pair.id })}><Icon name="trash" size={18} /></button>
               </span>
             </div>
           </Card>
@@ -129,8 +130,8 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
 
       </div>
       {deleting && (
-        <ConfirmDialog title={deleting.kind === "notes" ? "Delete This Note?" : "Delete This Translation?"}
-          message="It's removed on all your devices." confirmLabel="Delete"
+        <ConfirmDialog title={deleting.kind === "notes" ? t("Delete This Note?") : t("Delete This Translation?")}
+          message={t("It's removed on all your devices.")} confirmLabel={t("Delete")}
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
             if (deleting.kind === "notes") void store.deleteNote(deleting.id);

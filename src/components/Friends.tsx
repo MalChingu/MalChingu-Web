@@ -11,11 +11,13 @@ import { levelLabel, type Level } from "../core/progress";
 import { dayString } from "../core/wordOfDay";
 import { USERNAME_REFUSED, nameAllowed } from "../core/names";
 import { AvatarImage } from "./Avatar";
+import { isEnter } from "../lib/keys";
 import { initials } from "../lib/settings";
 import { USERNAME_RULE, useStore } from "../lib/store";
 import { Icon, type IconName } from "./Icon";
 import { ActionMenu, Button, Card, ConfirmDialog, Page, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, Toggle,
   type MenuAction } from "./ui";
+import { commas, sentences, t } from "../core/text";
 
 // Profile → About → Friends: a row of friends' pictures, then ⚡ Challenge Friends, Friend Requests (with a count of
 // requests to you) and +;
@@ -44,7 +46,7 @@ function FriendAvatar({ friend, waiting, current, picked, faded, onClick }: {
   return (
     <button type="button" className={`friend ${current ? "current" : ""} ${picked ? "picked" : ""} ${faded ? "faded" : ""}`}
       aria-current={current ? "page" : undefined} aria-pressed={picked === undefined ? undefined : picked}
-      aria-label={`${label}${waiting ? ", challenge waiting" : ""}`} title={label} onClick={onClick}>
+      aria-label={waiting ? t("{name}, challenge waiting", { name: label }) : label} title={label} onClick={onClick}>
       <span className="friend-picture">
         <PersonPicture avatar={friend.avatar} name={friend.name || friend.username || ""} size={52} />
         {waiting && <span className="friend-dot" />}
@@ -73,7 +75,7 @@ export function FriendsCard({ openFriend }: { openFriend: (id: string) => void }
 
   return (
     <Card>
-      <SectionTitle>Friends</SectionTitle>
+      <SectionTitle>{t("Friends")}</SectionTitle>
       <div className="friends-row">
         <div className="friends-scroll">
           {friends.map((f) => (
@@ -82,19 +84,19 @@ export function FriendsCard({ openFriend }: { openFriend: (id: string) => void }
         </div>
         <div className="friends-actions">
         {friends.length > 0 && (
-          <button type="button" className="friend" aria-label="Challenge Friends" title="Challenge Friends"
+          <button type="button" className="friend" aria-label={t("Challenge Friends")} title={t("Challenge Friends")}
             onClick={() => setChallenging(true)}>
             <span className="friend-picture friend-add"><Icon name="bolt" size={24} strokeWidth={2.2} /></span>
           </button>
         )}
-        <button type="button" className="friend" title="Friend Requests"
-          aria-label={incoming > 0 ? `Friend Requests, ${incoming} new` : "Friend Requests"} onClick={() => setRequesting(true)}>
+        <button type="button" className="friend" title={t("Friend Requests")}
+          aria-label={incoming > 0 ? t("Friend Requests, {n} new", { n: incoming }) : t("Friend Requests")} onClick={() => setRequesting(true)}>
           <span className="friend-picture friend-add">
             <Icon name="people" size={24} strokeWidth={2.2} />
             {incoming > 0 && <span className="friend-count" aria-hidden="true">{incoming}</span>}
           </span>
         </button>
-        <button type="button" className="friend" aria-label="Add Friend" title="Add Friend"
+        <button type="button" className="friend" aria-label={t("Add Friend")} title={t("Add Friend")}
           onClick={() => setAdding(true)}>
           <span className="friend-picture friend-add"><Icon name="plus" size={24} strokeWidth={2.4} /></span>
         </button>
@@ -125,13 +127,13 @@ function RequestsSheet({ requests, onClose, onOpen }: { requests: FriendRow[]; o
     if (failed) setError(failed);
   };
   const groups = [
-    { title: "Incoming", rows: requests.filter((f) => f.direction === "incoming") },
-    { title: "Sent", rows: requests.filter((f) => f.direction === "outgoing") },
+    { title: t("Incoming"), rows: requests.filter((f) => f.direction === "incoming") },
+    { title: t("Sent"), rows: requests.filter((f) => f.direction === "outgoing") },
   ].filter((g) => g.rows.length > 0);
   return (
-    <Sheet title="Friend Requests" onClose={onClose}>
+    <Sheet title={t("Friend Requests")} onClose={onClose}>
       {groups.length === 0 ? (
-        <p className="muted center">No friend requests right now.</p>
+        <p className="muted center">{t("No friend requests right now.")}</p>
       ) : groups.map((g) => (
         <section key={g.title} className="stack" aria-label={g.title}>
           <SectionTitle>{g.title}</SectionTitle>
@@ -151,11 +153,11 @@ function RequestsSheet({ requests, onClose, onOpen }: { requests: FriendRow[]; o
                   <span className="request-quick" onClick={(e) => e.stopPropagation()}>
                     {incoming ? (
                       <>
-                        <QuickButton kind="accept" label={`Accept ${friendLabel(f)}`} disabled={busy} onClick={() => act(() => store.acceptFriend(f.id))} />
-                        <QuickButton kind="decline" label={`Decline ${friendLabel(f)}`} disabled={busy} onClick={() => act(() => store.removeFriend(f.id))} />
+                        <QuickButton kind="accept" label={t("Accept {name}", { name: friendLabel(f) })} disabled={busy} onClick={() => act(() => store.acceptFriend(f.id))} />
+                        <QuickButton kind="decline" label={t("Decline {name}", { name: friendLabel(f) })} disabled={busy} onClick={() => act(() => store.removeFriend(f.id))} />
                       </>
                     ) : (
-                      <QuickButton kind="decline" label={`Cancel Request to ${friendLabel(f)}`} disabled={busy} onClick={() => act(() => store.removeFriend(f.id))} />
+                      <QuickButton kind="decline" label={t("Cancel Request to {name}", { name: friendLabel(f) })} disabled={busy} onClick={() => act(() => store.removeFriend(f.id))} />
                     )}
                   </span>
                   <Icon name="chevron" size={18} className="muted" />
@@ -180,7 +182,7 @@ function QuickButton({ kind, label, disabled, onClick }: { kind: "accept" | "dec
 }
 
 function LevelTag({ level }: { level: Level }) {
-  return <span className={`level-tag level-${level}`}><Icon name="cap" size={16} className="level-icon" /> {levelLabel[level]}</span>;
+  return <span className={`level-tag level-${level}`}><Icon name="cap" size={16} className="level-icon" /> {t(levelLabel[level])}</span>;
 }
 
 /** The row of friends at the top of a friend's page: a tap switches to that friend's page. */
@@ -189,7 +191,7 @@ function FriendSwitcher({ current, onSwitch }: { current: string; onSwitch: (id:
   const friends = orderFriends(store.friends).filter((f) => f.status === "accepted");
   if (friends.length === 0) return null;
   return (
-    <nav className="friends-scroll friend-switcher" aria-label="Friends">
+    <nav className="friends-scroll friend-switcher" aria-label={t("Friends")}>
       {friends.map((f) => (
         <FriendAvatar key={f.id} friend={f} waiting={isWaiting(f, store.challenges)} current={f.id === current}
           onClick={() => { if (f.id !== current) onSwitch(f.id); }} />
@@ -235,9 +237,9 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
   useEffect(() => { if (!friend && !thanked && store.friendsLoaded) onBack(); });
   if (thanked) {
     return (
-      <Page title={thanked} back={{ label: "Back to Profile", onClick: onBack }}>
-        <ConfirmDialog title="Thanks" message={`We'll look into it. ${thanked} is blocked, and isn't told.`}
-          confirmLabel="Done" destructive={false} onConfirm={onBack} onCancel={onBack} hideCancel />
+      <Page title={thanked} back={{ label: t("Back to Profile"), onClick: onBack }}>
+        <ConfirmDialog title={t("Thanks")} message={t("We'll look into it. {name} is blocked, and isn't told.", { name: thanked })}
+          confirmLabel={t("Done")} destructive={false} onConfirm={onBack} onCancel={onBack} hideCancel />
       </Page>
     );
   }
@@ -267,16 +269,16 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
   if (review) return <DuelReview challenge={review} first={first} onBack={() => setReviewing(null)} />;
 
   const menu: MenuAction[] = accepted ? [
-    { label: "Remove Friend", destructive: true, onSelect: () => setConfirmRemove(true) },
-    { label: "Block", destructive: true, onSelect: () => setConfirmBlock(true) },
+    { label: t("Remove Friend"), destructive: true, onSelect: () => setConfirmRemove(true) },
+    { label: t("Block"), destructive: true, onSelect: () => setConfirmBlock(true) },
     // Only friends can be reported; anyone else can be blocked.
-    { label: "Report", destructive: true, onSelect: () => setReporting(true) },
-  ] : incoming ? [{ label: "Block", destructive: true, onSelect: () => setConfirmBlock(true) }] : [];
+    { label: t("Report"), destructive: true, onSelect: () => setReporting(true) },
+  ] : incoming ? [{ label: t("Block"), destructive: true, onSelect: () => setConfirmBlock(true) }] : [];
 
   return (
-    <Page title={incoming ? "Incoming Friend Request" : sent ? "Sent Friend Request" : label}
-      back={{ label: "Back to Profile", onClick: onBack }}
-      actions={menu.length > 0 ? <ActionMenu label={`${first} Options`} actions={menu} /> : undefined}>
+    <Page title={incoming ? t("Incoming Friend Request") : sent ? t("Sent Friend Request") : label}
+      back={{ label: t("Back to Profile"), onClick: onBack }}
+      actions={menu.length > 0 ? <ActionMenu label={t("{name} Options", { name: first })} actions={menu} /> : undefined}>
       {/* Your friends, to switch between their pages (this one outlined): a row across the top, or a column on the
           left when the page is wide enough (it then scrolls on its own). */}
       <div className="friend-layout"><div className={`friend-grid ${accepted && onSwitch ? "with-switcher" : ""}`}>
@@ -290,13 +292,13 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
       </div>
 
       {accepted && (
-        <div className="friend-stats" aria-label="Your record together">
+        <div className="friend-stats" aria-label={t("Your record together")}>
           <div className="friend-stat">
-            <span className="section-title">Duels</span>
+            <span className="section-title">{t("Duels")}</span>
             <span className="friend-stat-value">{recordLine(stats?.duel_wins ?? 0, stats?.duel_losses ?? 0, stats?.duel_ties ?? 0)}</span>
           </div>
           <div className="friend-stat">
-            <span className="section-title">Challenges</span>
+            <span className="section-title">{t("Challenges")}</span>
             <span className="friend-stat-value">{recordLine(stats?.week_wins ?? 0, stats?.week_losses ?? 0, stats?.week_ties ?? 0)}</span>
           </div>
         </div>
@@ -304,14 +306,14 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
 
       {incoming && (
         <div className="button-pair">
-          <Button full disabled={busy} onClick={() => run(() => store.removeFriend(friend.id)).then((ok) => ok && onBack())}>Decline</Button>
-          <Button kind="prominent" icon="check" full disabled={busy} onClick={() => run(() => store.acceptFriend(friend.id))}>Accept</Button>
+          <Button full disabled={busy} onClick={() => run(() => store.removeFriend(friend.id)).then((ok) => ok && onBack())}>{t("Decline")}</Button>
+          <Button kind="prominent" icon="check" full disabled={busy} onClick={() => run(() => store.acceptFriend(friend.id))}>{t("Accept")}</Button>
         </div>
       )}
 
       {sent && (
         <Button kind="danger" icon="x" full disabled={busy} onClick={() => run(() => store.removeFriend(friend.id)).then((ok) => ok && onBack())}>
-          Cancel Request
+          {t("Cancel Request")}
         </Button>
       )}
 
@@ -327,23 +329,23 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
             </div>
           )}
           {choosing ? (
-            <div className="stack challenge-options" role="group" aria-label="Challenge Friend">
+            <div className="stack challenge-options" role="group" aria-label={t("Challenge Friend")}>
               {/* Who's in it, on one line: this friend, any others added (a tap takes them out), then + (up to 5). */}
-              <div className="challenge-with" role="group" aria-label="With">
-                <span className="section-title">With</span>
+              <div className="challenge-with" role="group" aria-label={t("With")}>
+                <span className="section-title">{t("With")}</span>
                 {group.map((f) => f.id === friend.id ? (
                   <span key={f.id} className="with-person" title={friendLabel(f)} aria-label={friendLabel(f)} role="img">
                     <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={36} />
                   </span>
                 ) : (
-                  <button key={f.id} type="button" className="with-person removable" title={`Remove ${friendLabel(f)}`}
-                    aria-label={`Remove ${friendLabel(f)}`} onClick={() => setExtra((ids) => ids.filter((id) => id !== f.id))}>
+                  <button key={f.id} type="button" className="with-person removable" title={t("Remove {name}", { name: friendLabel(f) })}
+                    aria-label={t("Remove {name}", { name: friendLabel(f) })} onClick={() => setExtra((ids) => ids.filter((id) => id !== f.id))}>
                     <PersonPicture avatar={f.avatar} name={f.name || f.username || ""} size={36} />
                     <span className="with-remove" aria-hidden="true"><Icon name="x" size={10} strokeWidth={3.4} /></span>
                   </button>
                 ))}
                 {others.length > 0 && group.length < MAX_INVITEES && (
-                  <RoundButton icon="plus" tint="glass" size={36} label="Add Friends" onClick={() => setPicking(true)} />
+                  <RoundButton icon="plus" tint="glass" size={36} label={t("Add Friends")} onClick={() => setPicking(true)} />
                 )}
                 {/* ⚙ at the top right of Challenge Friend. */}
                 <span className="challenge-gear"><ChallengeSettingsButton /></span>
@@ -352,7 +354,7 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
                 onStarted={() => { setChoosing(false); setExtra([]); }} />
             </div>
           ) : (
-            <Button kind="prominent" icon="bolt" full large disabled={busy} onClick={() => setChoosing(true)}>Challenge Friend</Button>
+            <Button kind="prominent" icon="bolt" full large disabled={busy} onClick={() => setChoosing(true)}>{t("Challenge Friend")}</Button>
           )}
         </div>
       )}
@@ -365,14 +367,14 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
       )}
 
       {confirmRemove && (
-        <ConfirmDialog title={`Remove ${first}?`} confirmLabel="Remove"
-          message="You'll stop seeing each other's name, picture and level, your challenges end and your record together is cleared. You can add each other again later."
+        <ConfirmDialog title={t("Remove {name}?", { name: first })} confirmLabel={t("Remove")}
+          message={t("You'll stop seeing each other's name, picture and level, your challenges end and your record together is cleared. You can add each other again later.")}
           onCancel={() => setConfirmRemove(false)}
           onConfirm={() => { setConfirmRemove(false); run(() => store.removeFriend(friend.id)).then((ok) => ok && onBack()); }} />
       )}
       {confirmBlock && friend.user_id && (
-        <ConfirmDialog title={`Block ${first}?`} confirmLabel="Block"
-          message="They won't be able to find you or send you requests, and your friendship and challenges end. They aren't told. You can unblock them in Profile → Settings."
+        <ConfirmDialog title={t("Block {name}?", { name: first })} confirmLabel={t("Block")}
+          message={t("They won't be able to find you or send you requests, and your friendship and challenges end. They aren't told. You can unblock them in Profile → Settings.")}
           onCancel={() => setConfirmBlock(false)}
           onConfirm={() => { setConfirmBlock(false); run(() => store.blockUser(friend.user_id!)).then((ok) => ok && onBack()); }} />
       )}
@@ -387,7 +389,7 @@ export function FriendPage({ friendID, onBack, onSwitch }: { friendID: string; o
 }
 
 /** A player's name in a challenge: "You", or their first name or @username. */
-const playerName = (p: ChallengePlayer) => p.me ? "You" : shortLabel({ ...p, email: null });
+const playerName = (p: ChallengePlayer) => p.me ? t("You|a player") : shortLabel({ ...p, email: null });
 
 /** Everyone's place in a duel (by score) or challenge (by share right), ties sharing a place. */
 function places(c: ChallengeRow, players: ChallengePlayer[]): number[] {
@@ -398,10 +400,10 @@ function places(c: ChallengeRow, players: ChallengePlayer[]): number[] {
 export function outcomeLine(c: ChallengeRow): string {
   const players = challengePlayers(c);
   const at = places(c, players);
-  const top = players.filter((_, i) => at[i] === 1);
-  if (top.length === players.length) return "It's a tie";
-  if (top.length === 1) return top[0].me ? "You win!" : `${playerName(top[0])} wins`;
-  return `${namesLine(top.map(playerName))} tie for first`;
+  const top = players.filter((_, i) => at[i] === 1).sort((a, b) => Number(b.me) - Number(a.me));   // "You" starts the sentence
+  if (top.length === players.length) return t("It's a tie");
+  if (top.length === 1) return top[0].me ? t("You win!") : t("{name} wins", { name: playerName(top[0]) });
+  return t("{names} tie for first", { names: namesLine(top.map(playerName)) });
 }
 
 /** Everyone's score: "You 7 · Ana 5" (you first in a 1-on-1; best first in a group), then who won when `finished`. */
@@ -426,7 +428,7 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
   const waitingFor = namesLine(others.filter((p) => !p.done).map(playerName));
   const answerLine = (p: ChallengePlayer, wordID: string) => {
     const a = answers.get(p)?.get(wordID);
-    const text = !p.done ? "Not played yet" : a ? (a.answer || "I don't know") : p.me || done ? "—" : "Shown once everyone has played";
+    const text = !p.done ? t("Not played yet") : a ? (a.answer || t("I don't know")) : p.me || done ? "—" : t("Shown once everyone has played");
     return (
       <span key={p.user_id || "me"} className={`duel-answer ${a ? (a.correct ? "right" : "wrong") : "unplayed"}`}>
         {a ? <Icon name={a.correct ? "check" : "x"} size={14} strokeWidth={3} /> : null}
@@ -436,7 +438,7 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
     );
   };
   return (
-    <Page title="Duel Review" back={{ label: `Back to ${first}`, onClick: onBack }}>
+    <Page title={t("Duel Review")} back={{ label: t("Back to {name}", { name: first }), onClick: onBack }}>
       <div className="page-content narrow">
       <div className="center stack">
         {others.length === 1 ? (
@@ -446,9 +448,9 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
         ) : (
           <div className="big-number duel-score">{me?.score ?? 0}<span className="muted"> / {words.length}</span></div>
         )}
-        <div className="muted">{done ? outcomeLine(c) : `Waiting for ${waitingFor} to play`}</div>
+        <div className="muted">{done ? outcomeLine(c) : t("Waiting for {names} to play", { names: waitingFor })}</div>
       </div>
-      {!(me?.answers ?? c.my_answers) && <p className="muted center small">The answers weren't saved for this duel.</p>}
+      {!(me?.answers ?? c.my_answers) && <p className="muted center small">{t("The answers weren't saved for this duel.")}</p>}
       <Card>
         <div className="divided">
           {words.map((w) => (
@@ -492,16 +494,19 @@ function ChallengeChoices({ group, choosable = group, busy, run, onStarted }: {
   const openWeek = !none && store.challenges.some((c) => c.kind === "week" && sameGroup(c)
     && (c.status === "pending" || weekStatus(c.end_day ?? "", dayString(), challengeDays(c)).kind === "running"));
   const rules = store.settings.challenge;
-  const duelExtras = [rules.seconds ? `${rules.seconds} seconds a card` : "", rules.hints ? "hints on" : ""].filter(Boolean).join(", ");
-  const pick = "Pick at least one friend.";
+  const duelExtras = rules.seconds && rules.hints ? t("{n} seconds a card, hints on.", { n: rules.seconds })
+    : rules.seconds ? t("{n} seconds a card.", { n: rules.seconds }) : rules.hints ? t("Hints on.") : "";
+  const pick = t("Pick at least one friend.");
   // Every text a choice can show while picking (`choosable`: the friends that can be picked), so each card keeps the
   // height of its longest one and the sheet doesn't resize as friends are picked.
   const duelText = (n: "none" | "open" | "ready", plural: boolean, name: string) => n === "none" ? pick
-    : n === "open" ? `Finish your current duel with ${plural ? "them" : name} first.`
-    : `${rules.cards} words, the same for ${plural ? "everyone" : "both of you"}. The ${plural ? "highest" : "higher"} score wins.${duelExtras ? ` ${duelExtras[0].toUpperCase()}${duelExtras.slice(1)}.` : ""}`;
+    : n === "open" ? (plural ? t("Finish your current duel with them first.") : t("Finish your current duel with {name} first.", { name }))
+    : sentences(plural ? t("{n} words, the same for everyone. The highest score wins.", { n: rules.cards })
+      : t("{n} words, the same for both of you. The higher score wins.", { n: rules.cards }), duelExtras);
   const weekText = (n: "none" | "open" | "ready", plural: boolean, name: string) => n === "none" ? pick
-    : n === "open" ? `You already have a challenge with ${plural ? "them" : name}.`
-    : `Starts when ${plural ? "everyone accepts" : `${name} accepts`}. Whoever gets the most answers right out of all they answer in ${rules.days} days wins.`;
+    : n === "open" ? (plural ? t("You already have a challenge with them.") : t("You already have a challenge with {name}.", { name }))
+    : sentences(plural ? t("Starts when everyone accepts.") : t("Starts when {name} accepts.", { name }),
+      t("Whoever gets the most answers right out of all they answer in {n} days wins.", { n: rules.days }));
   const longest = choosable.map((f) => shortLabel(f)).reduce((a, b) => (b.length > a.length ? b : a), first);
   const reserve = (text: (n: "none" | "open" | "ready", plural: boolean, name: string) => string) =>
     [text("none", false, ""), text("open", false, longest), text("open", true, ""), text("ready", false, longest),
@@ -523,10 +528,10 @@ function ChallengeChoices({ group, choosable = group, busy, run, onStarted }: {
   );
   return (
     <>
-      {option("duel", "bolt", "Flashcard Duel", duelText(none ? "none" : openDuel ? "open" : "ready", many, first), reserve(duelText), duelOff)}
+      {option("duel", "bolt", t("Flashcard Duel"), duelText(none ? "none" : openDuel ? "open" : "ready", many, first), reserve(duelText), duelOff)}
       {option("week", "calendar", challengeTitle(rules.days), weekText(none ? "none" : openWeek ? "open" : "ready", many, first), reserve(weekText), weekOff)}
       <Button kind="prominent" full disabled={busy || !shown}
-        onClick={() => { if (shown) run(() => store.challengeFriend(group, shown)).then((ok) => ok && onStarted()); }}>Start</Button>
+        onClick={() => { if (shown) run(() => store.challengeFriend(group, shown)).then((ok) => ok && onStarted()); }}>{t("Start")}</Button>
     </>
   );
 }
@@ -537,7 +542,7 @@ function SteadyText({ shown, reserved }: { shown: string; reserved: string[] }) 
   return (
     <span className="small muted steady-text">
       <span>{shown}</span>
-      {reserved.filter((t) => t !== shown).map((t) => <span key={t} className="steady-ghost" aria-hidden="true">{t}</span>)}
+      {reserved.filter((text) => text !== shown).map((text) => <span key={text} className="steady-ghost" aria-hidden="true">{text}</span>)}
     </span>
   );
 }
@@ -549,7 +554,7 @@ function FriendPickRow({ friends, ids, max, onChange }: {
 }) {
   const full = ids.length >= max;
   return (
-    <div className="friends-scroll friend-pick-row" role="group" aria-label="Friends">
+    <div className="friends-scroll friend-pick-row" role="group" aria-label={t("Friends")}>
       {orderFriends(friends).map((f) => {
         const on = ids.includes(f.id);
         return (
@@ -577,8 +582,8 @@ function ChallengeFriendsSheet({ friends, onClose }: { friends: FriendRow[]; onC
     return !failed;
   };
   return (
-    <Sheet title="Challenge Friends" onClose={onClose} trailing={<ChallengeSettingsButton />}>
-      <div className="stack challenge-options" role="group" aria-label="Challenge Friends">
+    <Sheet title={t("Challenge Friends")} onClose={onClose} trailing={<ChallengeSettingsButton />}>
+      <div className="stack challenge-options" role="group" aria-label={t("Challenge Friends")}>
         <FriendPickRow friends={friends} ids={ids} max={MAX_INVITEES} onChange={setIDs} />
         <ChallengeChoices group={group} choosable={friends} busy={busy} run={run} onStarted={onClose} />
         {error && <p className="error small center" role="alert">{error}</p>}
@@ -592,7 +597,7 @@ function ChallengeSettingsButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <RoundButton icon="gear" tint="glass" size={36} label="Challenge Settings" onClick={() => setOpen(true)} />
+      <RoundButton icon="gear" tint="glass" size={36} label={t("Challenge Settings")} onClick={() => setOpen(true)} />
       {open && <ChallengeSettingsSheet onClose={() => setOpen(false)} />}
     </>
   );
@@ -605,20 +610,20 @@ function ChallengeSettingsSheet({ onClose }: { onClose: () => void }) {
   const rules = store.settings.challenge;
   const set = (change: Partial<typeof rules>) => store.updateSettings({ challenge: { ...rules, ...change } });
   return (
-    <Sheet title="Challenge Settings" onClose={onClose} trailing={<RoundButton icon="check" tint="accent" label="Done" onClick={onClose} size={36} />}>
+    <Sheet title={t("Challenge Settings")} onClose={onClose} trailing={<RoundButton icon="check" tint="accent" label={t("Done")} onClick={onClose} size={36} />}>
       <div className="stack">
-        <SectionTitle>Duel Settings</SectionTitle>
-        <Toggle label="Hints: One per Card" checked={rules.hints} onChange={(on) => set({ hints: on })} />
-        <div className="small muted">Time per Card</div>
-        <Segmented label="Time per Card" value={String(rules.seconds)} onChange={(v) => set({ seconds: Number(v) })}
-          options={CHALLENGE_OPTIONS.seconds.map((n) => ({ value: String(n), label: n ? `${n} s` : "Off" }))} />
-        <div className="small muted">Cards per Duel</div>
-        <Segmented label="Cards per Duel" value={String(rules.cards)} onChange={(v) => set({ cards: Number(v) })}
+        <SectionTitle>{t("Duel Settings")}</SectionTitle>
+        <Toggle label={t("Hints: One per Card")} checked={rules.hints} onChange={(on) => set({ hints: on })} />
+        <div className="small muted">{t("Time per Card")}</div>
+        <Segmented label={t("Time per Card")} value={String(rules.seconds)} onChange={(v) => set({ seconds: Number(v) })}
+          options={CHALLENGE_OPTIONS.seconds.map((n) => ({ value: String(n), label: n ? t("{n} s", { n }) : t("Off") }))} />
+        <div className="small muted">{t("Cards per Duel")}</div>
+        <Segmented label={t("Cards per Duel")} value={String(rules.cards)} onChange={(v) => set({ cards: Number(v) })}
           options={CHALLENGE_OPTIONS.cards.map((n) => ({ value: String(n), label: String(n) }))} />
-        <SectionTitle>Endurance Settings</SectionTitle>
-        <div className="small muted">Challenge Length</div>
-        <Segmented label="Challenge Length" value={String(rules.days)} onChange={(v) => set({ days: Number(v) })}
-          options={CHALLENGE_OPTIONS.days.map((n) => ({ value: String(n), label: `${n} Days` }))} />
+        <SectionTitle>{t("Endurance Settings")}</SectionTitle>
+        <div className="small muted">{t("Challenge Length")}</div>
+        <Segmented label={t("Challenge Length")} value={String(rules.days)} onChange={(v) => set({ days: Number(v) })}
+          options={CHALLENGE_OPTIONS.days.map((n) => ({ value: String(n), label: t("{n} Days", { n }) }))} />
       </div>
     </Sheet>
   );
@@ -630,7 +635,7 @@ function FriendPickerSheet({ friends, chosen, max, onDone, onClose }: {
 }) {
   const [ids, setIDs] = useState(chosen);
   return (
-    <Sheet title="Add Friends" onClose={onClose} trailing={<RoundButton icon="check" tint="accent" label="Done" onClick={() => onDone(ids)} size={36} />}>
+    <Sheet title={t("Add Friends")} onClose={onClose} trailing={<RoundButton icon="check" tint="accent" label={t("Done")} onClick={() => onDone(ids)} size={36} />}>
       <FriendPickRow friends={friends} ids={ids} max={max} onChange={setIDs} />
     </Sheet>
   );
@@ -662,16 +667,16 @@ function ReportDialog({ first, report, onCancel, onReported }: {
   return createPortal(
     <div className="sheet-backdrop confirm-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onCancel(); }}>
       <div className="confirm report-dialog" role="alertdialog" aria-modal="true" aria-labelledby="report-title" aria-describedby="report-message">
-        <h2 id="report-title">Report {first}?</h2>
-        <p id="report-message" className="muted">We'll review it. They're blocked too, and aren't told.</p>
-        <div className="report-reasons" role="group" aria-label="Reason">
+        <h2 id="report-title">{t("Report {name}?", { name: first })}</h2>
+        <p id="report-message" className="muted">{t("We'll review it. They're blocked too, and aren't told.")}</p>
+        <div className="report-reasons" role="group" aria-label={t("Reason")}>
           {REPORT_REASONS.map((r) => (
-            <button key={r.value} type="button" className="button full" disabled={busy} onClick={() => pick(r.value)}>{r.label}</button>
+            <button key={r.value} type="button" className="button full" disabled={busy} onClick={() => pick(r.value)}>{t(r.label)}</button>
           ))}
         </div>
         {error && <p className="error small center" role="alert">{error}</p>}
         <div className="confirm-buttons">
-          <button ref={cancel} type="button" className="button full" disabled={busy} onClick={onCancel}>Cancel</button>
+          <button ref={cancel} type="button" className="button full" disabled={busy} onClick={onCancel}>{t("Cancel")}</button>
         </div>
       </div>
     </div>,
@@ -682,7 +687,7 @@ function ReportDialog({ first, report, onCancel, onReported }: {
 /** "82% (41/50)", or "no answers yet". */
 const weekScore = (correct: number, total: number) => {
   const p = percent(correct, total);
-  return p === null ? "no answers yet" : `${p}% (${correct}/${total})`;
+  return p === null ? t("no answers yet") : `${p}% (${correct}/${total})`;
 };
 
 /** One duel or challenge: who's in it, where it stands and what you can do next. */
@@ -701,37 +706,41 @@ function ChallengeLine({ challenge: c, busy, run, onOpen }: {
   const group = others.length > 1;
   const days = challengeDays(c);
   const cards = c.words?.length ?? 10;
-  const title = c.kind === "duel" ? "Flashcard Duel" : challengeTitle(days);
+  const title = c.kind === "duel" ? t("Flashcard Duel") : challengeTitle(days);
   const remove = (label: string) => (
     <button type="button" className="link small" disabled={busy} onClick={() => run(() => store.removeChallenge(c.id))}>{label}</button>
   );
   /** A finished duel or challenge: 🗑 takes it off your page (the others still see it until they delete it). */
   const trash = (
-    <button type="button" className="icon-button bad" disabled={busy} aria-label={`Delete ${c.kind === "duel" ? "Duel" : "Challenge"}`}
-      title="Delete" onClick={() => run(() => store.removeChallenge(c.id))}>
+    <button type="button" className="icon-button bad" disabled={busy} aria-label={c.kind === "duel" ? t("Delete Duel") : t("Delete Challenge")}
+      title={t("Delete")} onClick={() => run(() => store.removeChallenge(c.id))}>
       <Icon name="trash" size={18} />
     </button>
   );
   /** Until everyone has played, anyone in a duel can cancel it: it's gone for everyone and isn't counted. An icon (✕). */
-  const cancel = <RoundButton icon="leave" tint="glass" size={36} label="Cancel Duel" disabled={busy} onClick={() => setConfirmCancel(true)} />;
+  const cancel = <RoundButton icon="leave" tint="glass" size={36} label={t("Cancel Duel")} disabled={busy} onClick={() => setConfirmCancel(true)} />;
   let status: string;
   let actions: ReactNode = null;
   if (c.kind === "duel") {
     const rules = readChallengeSettings(c.settings);
-    const extras = [rules.seconds ? `${rules.seconds} s a card` : "", rules.hints ? "hints on" : ""].filter(Boolean).join(", ");
+    const extras = commas(rules.seconds > 0 && t("{n} s a card", { n: rules.seconds }), rules.hints && t("hints on"));
     if (!c.my_done) {
       const playable = challengePlayable(c.settings);
-      status = !playable ? "Update Korimal to play this duel."
-        : iHost ? "Your duel is ready to play."
-        : `${host ? playerName(host) : "Your friend"} challenged you. ${cards} words${extras ? ` (${extras})` : ""}: the ${group ? "highest" : "higher"} score wins.`;
+      const name = host ? playerName(host) : t("Your friend");
+      const words = extras ? t("{n} words ({extras})", { n: cards, extras }) : t("{n} words", { n: cards });
+      status = !playable ? t("Update Korimal to play this duel.")
+        : iHost ? t("Your duel is ready to play.")
+        : group ? t("{name} challenged you. {words}: the highest score wins.", { name, words })
+        : t("{name} challenged you. {words}: the higher score wins.", { name, words });
       actions = (
         <span className="row">
           {cancel}
-          {playable && <RoundButton icon="bolt" tint="accent" size={36} label="Play Duel" disabled={busy} onClick={() => store.playDuel(c)} />}
+          {playable && <RoundButton icon="bolt" tint="accent" size={36} label={t("Play Duel")} disabled={busy} onClick={() => store.playDuel(c)} />}
         </span>
       );
     } else if (!duelFinished(c)) {
-      status = `You got ${me?.score ?? c.my_score} / ${cards}. Waiting for ${namesLine(others.filter((p) => !p.done).map(playerName))} to play.`;
+      status = t("You got {score} / {total}. Waiting for {names} to play.",
+        { score: me?.score ?? c.my_score ?? 0, total: cards, names: namesLine(others.filter((p) => !p.done).map(playerName)) });
       actions = cancel;
     } else {
       status = standingsLine(c);
@@ -740,25 +749,26 @@ function ChallengeLine({ challenge: c, busy, run, onOpen }: {
   } else if (c.status === "pending") {
     const waiting = namesLine(others.filter((p) => !p.accepted).map(playerName));
     if (iHost) {
-      status = `Waiting for ${waiting} to accept.`;
-      actions = <RoundButton icon="leave" tint="glass" size={36} label="Cancel Challenge" disabled={busy}
+      status = t("Waiting for {names} to accept.", { names: waiting });
+      actions = <RoundButton icon="leave" tint="glass" size={36} label={t("Cancel Challenge")} disabled={busy}
         onClick={() => run(() => store.removeChallenge(c.id))} />;
     } else if (me?.accepted) {
-      status = `You're in. Waiting for ${waiting} to accept.`;
-      actions = remove("Leave");
+      status = t("You're in. Waiting for {names} to accept.", { names: waiting });
+      actions = remove(t("Leave"));
     } else {
-      status = `${host ? playerName(host) : "Your friend"} challenged you: whoever gets the most answers right out of all they answer in ${days} days wins.`;
+      status = t("{name} challenged you: whoever gets the most answers right out of all they answer in {n} days wins.",
+        { name: host ? playerName(host) : t("Your friend"), n: days });
       actions = (
         <span className="row">
-          {remove("Decline")}
-          <Button kind="prominent" compact disabled={busy} onClick={() => run(() => store.acceptChallenge(c.id))}>Accept</Button>
+          {remove(t("Decline"))}
+          <Button kind="prominent" compact disabled={busy} onClick={() => run(() => store.acceptChallenge(c.id))}>{t("Accept")}</Button>
         </span>
       );
     }
   } else {
     const week = weekStatus(c.end_day ?? "", dayString(), days);
     if (week.kind === "running") {
-      status = `${standingsLine(c, false)} · ${week.daysLeft === 1 ? "Last day" : `${week.daysLeft} days left`}`;
+      status = `${standingsLine(c, false)} · ${week.daysLeft === 1 ? t("Last day") : t("{n} days left", { n: week.daysLeft })}`;
     } else {
       status = standingsLine(c);
       actions = trash;
@@ -771,7 +781,7 @@ function ChallengeLine({ challenge: c, busy, run, onOpen }: {
       <Icon name={finished ? "trophy" : c.kind === "duel" ? "bolt" : "calendar"} size={20} className="accent" />
       <span className="grow stack tiny-gap">
         <span className="strong">{title}</span>
-        {group && <span className="small">With {namesLine(others.map(playerName))}</span>}
+        {group && <span className="small">{t("With {names}", { names: namesLine(others.map(playerName)) })}</span>}
         <span className="small muted">{status}</span>
       </span>
     </>
@@ -779,15 +789,16 @@ function ChallengeLine({ challenge: c, busy, run, onOpen }: {
   return (
     <div className="challenge-line">
       {onOpen ? (
-        <button type="button" className="challenge-open" onClick={onOpen} aria-label={`Review Duel: ${status}`}>
+        <button type="button" className="challenge-open" onClick={onOpen} aria-label={t("Review Duel: {status}", { status })}>
           {body}
           <Icon name="chevron" size={16} className="muted" />
         </button>
       ) : body}
       {actions && <span className="challenge-actions">{actions}</span>}
       {confirmCancel && (
-        <ConfirmDialog title="Cancel the Duel?" confirmLabel="Cancel Duel" cancelLabel="Keep"
-          message={`It's deleted for ${group ? "everyone" : "both of you"} and doesn't count in your record.`}
+        <ConfirmDialog title={t("Cancel the Duel?")} confirmLabel={t("Cancel Duel")} cancelLabel={t("Keep")}
+          message={group ? t("It's deleted for everyone and doesn't count in your record.")
+            : t("It's deleted for both of you and doesn't count in your record.")}
           onCancel={() => setConfirmCancel(false)}
           onConfirm={() => { setConfirmCancel(false); run(() => store.cancelDuel(c.id)); }} />
       )}
@@ -818,7 +829,7 @@ function AddFriendSheet({ onClose }: { onClose: () => void }) {
         if (live) setResults(rows);
       } catch (e) {
         console.warn("Korimal: search", e);
-        if (live) setMessage({ text: "Couldn't search. Please try again.", good: false });
+        if (live) setMessage({ text: t("Couldn't search. Please try again."), good: false });
       } finally {
         if (live) setSearching(false);
       }
@@ -834,31 +845,31 @@ function AddFriendSheet({ onClose }: { onClose: () => void }) {
     setBusy(false);
     if ("error" in outcome) { setMessage({ text: outcome.error, good: false }); return; }
     setMessage(outcome.result === "friends"
-      ? { text: `You're now friends with ${shown}.`, good: true }
-      : { text: `Request sent to ${shown}.`, good: true });
+      ? { text: t("You're now friends with {name}.", { name: shown }), good: true }
+      : { text: t("Request sent to {name}.", { name: shown }), good: true });
   };
 
   const relation = (userID: string) => store.friends.find((f) => f.user_id === userID);
 
   return (
-    <Sheet title="Add Friend" onClose={onClose}>
+    <Sheet title={t("Add Friend")} onClose={onClose}>
       <div className="stack">
-        <input className="text-input sheet-input" value={text} placeholder="Username" aria-label="Username" autoFocus
+        <input className="text-input sheet-input" value={text} placeholder={t("Username")} aria-label={t("Username")} autoFocus
           autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
           onChange={(e) => { setText(e.target.value); setMessage(null); }}
           onKeyDown={(e) => {
-            if (e.key !== "Enter") return;
+            if (!isEnter(e)) return;
             e.preventDefault();
             if (!email && results?.some((r) => r.username === handle) && !relation(results.find((r) => r.username === handle)!.user_id)) send(handle, `@${handle}`);
           }} />
         {email ? (
-          <p className="small muted">Add friends by their username.</p>
+          <p className="small muted">{t("Add friends by their username.")}</p>
         ) : handle.length < 2 ? (
-          <p className="small muted">Search by your friend's username.</p>
+          <p className="small muted">{t("Search by your friend's username.")}</p>
         ) : searching && !results ? (
-          <p className="small muted">Searching…</p>
+          <p className="small muted">{t("Searching…")}</p>
         ) : results && results.length === 0 ? (
-          <p className="small muted">No one has a username starting with “{handle}”.</p>
+          <p className="small muted">{t("No one has a username starting with “{text}”.", { text: handle })}</p>
         ) : results && (
           <div className="divided search-results">
             {results.map((r) => {
@@ -868,12 +879,12 @@ function AddFriendSheet({ onClose }: { onClose: () => void }) {
                   <PersonPicture avatar={r.avatar} name={r.name || r.username} size={44} />
                   <span className="grow stack tiny-gap">
                     <span className="strong">{r.name?.trim() || `@${r.username}`}</span>
-                    <span className="small muted">{r.name?.trim() ? `@${r.username} · ` : ""}{levelLabel[r.level]}</span>
+                    <span className="small muted">{r.name?.trim() ? `@${r.username} · ` : ""}{t(levelLabel[r.level])}</span>
                   </span>
-                  {known?.status === "accepted" ? <span className="small muted">Friends</span>
-                    : known?.direction === "outgoing" ? <span className="small muted">Sent</span>
-                    : known ? <Button kind="prominent" compact disabled={busy} onClick={() => store.acceptFriend(known.id)}>Accept</Button>
-                    : <RoundButton icon="plus" tint="accent" size={36} label={`Add @${r.username}`} disabled={busy}
+                  {known?.status === "accepted" ? <span className="small muted">{t("Friends|you already are")}</span>
+                    : known?.direction === "outgoing" ? <span className="small muted">{t("Sent|one friend request")}</span>
+                    : known ? <Button kind="prominent" compact disabled={busy} onClick={() => store.acceptFriend(known.id)}>{t("Accept")}</Button>
+                    : <RoundButton icon="plus" tint="accent" size={36} label={t("Add @{name}", { name: r.username })} disabled={busy}
                       onClick={() => send(r.username, `@${r.username}`)} />}
                 </div>
               );
@@ -899,25 +910,25 @@ export function BlockedSheet({ onClose }: { onClose: () => void }) {
     if (failed) setError(failed);
   };
   return (
-    <Sheet title="Blocked" onClose={onClose}>
+    <Sheet title={t("Blocked")} onClose={onClose}>
       <div className="stack">
         {store.blocks.length === 0 ? (
-          <p className="muted center">You haven't blocked anyone.</p>
+          <p className="muted center">{t("You haven't blocked anyone.")}</p>
         ) : (
           <div className="divided">
             {store.blocks.map((b) => (
               <div key={b.user_id} className="row blocked-row">
                 <PersonPicture avatar={b.avatar} name={b.name || b.username || ""} size={40} />
                 <span className="grow stack tiny-gap">
-                  <span className="strong">{b.name || (b.username ? `@${b.username}` : "Someone")}</span>
+                  <span className="strong">{b.name || (b.username ? `@${b.username}` : t("Someone"))}</span>
                   {b.name && b.username && <span className="small muted">@{b.username}</span>}
                 </span>
-                <Button compact disabled={busy !== null} onClick={() => unblock(b.user_id)}>Unblock</Button>
+                <Button compact disabled={busy !== null} onClick={() => unblock(b.user_id)}>{t("Unblock")}</Button>
               </div>
             ))}
           </div>
         )}
-        <p className="small muted">People you block can't find you or send you requests, and aren't told.</p>
+        <p className="small muted">{t("People you block can't find you or send you requests, and aren't told.")}</p>
         {error && <p className="error small" role="alert">{error}</p>}
       </div>
     </Sheet>
@@ -970,10 +981,10 @@ export function useUsernameSuggestion(name: string, skip: boolean): string {
 
 export function UsernameStatus({ state }: { state: UsernameState }) {
   const status = {
-    empty: null, checking: <span className="muted">Checking…</span>, free: <span className="good"><Icon name="check" size={14} /> Available</span>,
-    taken: <span className="error">That username is taken.</span>, invalid: <span className="error">{USERNAME_RULE}</span>,
-    refused: <span className="error">{USERNAME_REFUSED}</span>,
-    unknown: <span className="muted">Couldn't check right now; you can still try saving.</span>,
+    empty: null, checking: <span className="muted">{t("Checking…")}</span>, free: <span className="good"><Icon name="check" size={14} /> {t("Available")}</span>,
+    taken: <span className="error">{t("That username is taken.")}</span>, invalid: <span className="error">{USERNAME_RULE}</span>,
+    refused: <span className="error">{t(USERNAME_REFUSED)}</span>,
+    unknown: <span className="muted">{t("Couldn't check right now; you can still try saving.")}</span>,
   }[state];
   return <div className="small" role="status">{status}</div>;
 }

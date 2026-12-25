@@ -9,6 +9,7 @@ import { useStore } from "../lib/store";
 import { streakHeat } from "../core/streak";
 import { Icon, type IconName } from "./Icon";
 import { pageZoom } from "../lib/zoom";
+import { t, textLanguage, tn } from "../core/text";
 
 
 export function Card({ children, className = "", padding = 18, id }: { children: ReactNode; className?: string; padding?: number; id?: string }) {
@@ -20,7 +21,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 }
 
 export function PosTag({ pos }: { pos: PartOfSpeech }) {
-  return <span className="pos-tag">{posLabel[pos].toUpperCase()}</span>;
+  return <span className="pos-tag">{t(posLabel[pos]).toUpperCase()}</span>;
 }
 
 /** The Korean side of a word, honouring the Korean / Romanization / Both setting. */
@@ -44,7 +45,7 @@ export function SpeakButton({ text, size = 20 }: { text: string; size?: number }
   const voice = useKoreanVoice();
   if (!voice) return null;
   return (
-    <button type="button" className="icon-button" aria-label="Listen" onClick={(e) => { e.stopPropagation(); speak(text); }}>
+    <button type="button" className="icon-button" aria-label={t("Listen")} onClick={(e) => { e.stopPropagation(); speak(text); }}>
       <Icon name="speaker" size={size} />
     </button>
   );
@@ -58,7 +59,7 @@ export function GlossedKorean({ words }: { words: HintWord[] }) {
       {words.map((w, i) => (
         <span key={i} className={`glossed-word ${w.target ? "target" : ""}`}>
           <span>{w.text}</span>
-          <span className="glossed-english" lang="en">{w.english ?? "\u00a0"}</span>
+          <span className="glossed-english" lang={textLanguage()}>{w.english ?? "\u00a0"}</span>
         </span>
       ))}
     </span>
@@ -98,11 +99,11 @@ export function WordRow({ word, progress, onClick, change }: {
         {progress && attempts(progress) > 0 && (
           change ? (
             <span className={`small streak-change ${change === "up" ? "good" : "bad"}`}
-              aria-label={`Streak ${change === "up" ? "up" : "down"} to ${progress.streak}`}>
+              aria-label={change === "up" ? t("Streak up to {n}", { n: progress.streak }) : t("Streak down to {n}", { n: progress.streak })}>
               <Icon name="flame" size={13} /> {progress.streak}
             </span>
           ) : (
-            <span className={`small ${isMastered(progress) ? "good" : isKnown(progress) ? "orange" : "muted"}`} aria-label={`Streak ${progress.streak}`}>
+            <span className={`small ${isMastered(progress) ? "good" : isKnown(progress) ? "orange" : "muted"}`} aria-label={t("Streak {n}", { n: progress.streak })}>
               <Icon name={isMastered(progress) ? "seal" : "flame"} size={13} /> {progress.streak}
             </span>
           )
@@ -114,7 +115,7 @@ export function WordRow({ word, progress, onClick, change }: {
 
 /** The daily streak: an outlined star (orange once there's a streak) with the number of days inside. */
 export function StreakStar({ days, size = 70 }: { days: number; size?: number }) {
-  const label = `${days}-day streak`;
+  const label = tn(days, "{n}-day streak", "{n}-day streak");
   const heat = streakHeat(days);
   return (
     <span className={`streak-star heat-${heat}`} role="img" aria-label={label} title={label} style={{ width: size, height: size }}>
@@ -214,7 +215,7 @@ export function Sheet({ title, onClose, children, trailing, leading }: {
     <div className="sheet-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panel}>
         <div className="sheet-header">
-          {leading ?? <RoundButton icon="x" tint="glass" label="Close" onClick={onClose} size={36} />}
+          {leading ?? <RoundButton icon="x" tint="glass" label={t("Close")} onClick={onClose} size={36} />}
           <h2>{title}</h2>
           <div className="sheet-trailing">{trailing}</div>
         </div>
@@ -325,12 +326,12 @@ export function FloatingPanel({ title, onClose, children, trailing, leading, onO
     <div ref={panel} className="floating-panel glass" role="dialog" aria-label={title}
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
       <div className="sheet-header">
-        {leading ?? <RoundButton icon="x" tint="glass" label="Close" onClick={onClose} size={36} />}
+        {leading ?? <RoundButton icon="x" tint="glass" label={t("Close")} onClick={onClose} size={36} />}
         <h2>{title}</h2>
         <div className="sheet-trailing">{trailing}</div>
         {stretch && (
-          <div className="panel-grip" role="separator" aria-orientation="horizontal" aria-label="Height" aria-valuenow={height}
-            aria-valuetext={height ? `${height} pixels` : "Fits the text"} tabIndex={0} title="Drag to make it taller" onPointerDown={drag}
+          <div className="panel-grip" role="separator" aria-orientation="horizontal" aria-label={t("Height")} aria-valuenow={height}
+            aria-valuetext={height ? t("{n} pixels", { n: height }) : t("Fits the text")} tabIndex={0} title={t("Drag to make it taller")} onPointerDown={drag}
             onKeyDown={(e) => {
               if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
               e.preventDefault();
@@ -344,17 +345,21 @@ export function FloatingPanel({ title, onClose, children, trailing, leading, onO
   );
 }
 
-/** A row of options where one is chosen (the selected one is dark with light text). */
-/** `onChange` also gets the tapped option's button (e.g. to open the Upgrade modal from it). */
+/** A row of options where one is chosen (the selected one is dark with light text). Four are in two pairs, so they take
+ *  two rows of two where one row is too narrow for their labels.
+ *  `onChange` also gets the tapped option's button (e.g. to open the Upgrade modal from it). */
 export function Segmented<T extends string>({ options, value, onChange, label }: {
   options: { value: T; label: string }[]; value: T; onChange: (value: T, from: HTMLButtonElement) => void; label: string;
 }) {
+  const button = (o: { value: T; label: string }) => (
+    <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={value === o.value ? "on" : ""}
+      onClick={(e) => onChange(o.value, e.currentTarget)}>{o.label}</button>
+  );
   return (
     <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={value === o.value ? "on" : ""}
-          onClick={(e) => onChange(o.value, e.currentTarget)}>{o.label}</button>
-      ))}
+      {options.length === 4
+        ? [options.slice(0, 2), options.slice(2)].map((pair) => <span key={pair[0].value} className="segmented-pair">{pair.map(button)}</span>)
+        : options.map(button)}
     </div>
   );
 }
@@ -375,7 +380,7 @@ export function Stepper({ onMinus, onPlus, minusLabel, plusLabel, minusDisabled,
 /** Something on its way (the account's data, today's word): a circular spinner in the accent colour, centred. */
 export function LoadingSpinner() {
   return (
-    <div className="loading-spinner" role="status" aria-label="Loading">
+    <div className="loading-spinner" role="status" aria-label={t("Loading")}>
       <span />
     </div>
   );
@@ -400,7 +405,8 @@ export function Page({ title, children, actions, centered, back, waiting, classN
   );
 }
 
-/** A page title that wraps onto at most two lines and shrinks (down to half size) rather than being cut off. */
+/** A page title. It gets smaller to stay on one line, down to 60%; a longer one takes two lines and gets smaller (down to 40%)
+ *  rather than being cut off or breaking a word. */
 function FitTitle({ text }: { text: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -408,9 +414,16 @@ function FitTitle({ text }: { text: string }) {
     if (!h1) return;
     const fit = () => {
       h1.style.fontSize = "";
+      h1.style.overflowWrap = "normal"; // a word that doesn't fit makes the title too wide…
       const base = parseFloat(getComputedStyle(h1).fontSize);
-      const twoLines = () => h1.scrollHeight <= parseFloat(getComputedStyle(h1).lineHeight) * 2 + 2 && h1.scrollWidth <= h1.clientWidth;
-      for (let step = 19; step >= 8 && !twoLines(); step--) h1.style.fontSize = `${(base * step) / 20}px`;
+      const fits = (lines: number) => h1.scrollHeight <= parseFloat(getComputedStyle(h1).lineHeight) * lines + 2 && h1.scrollWidth <= h1.clientWidth;
+      for (const [lines, smallest] of [[1, 12], [2, 8]]) {
+        for (let step = 20; step >= smallest; step--) {
+          h1.style.fontSize = step === 20 ? "" : `${(base * step) / 20}px`;
+          if (fits(lines)) return;
+        }
+      }
+      h1.style.overflowWrap = ""; // …and breaks only when even the smallest size is too big
     };
     fit();
     // Montserrat is wider than the fallback font: measure again once it has loaded.
@@ -424,7 +437,7 @@ function FitTitle({ text }: { text: string }) {
 }
 
 /** A small centred question with Cancel and a confirm button, used before anything is deleted or replaced. */
-export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = "Cancel", destructive = true, hideCancel = false, onConfirm, onCancel }: {
+export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = t("Cancel"), destructive = true, hideCancel = false, onConfirm, onCancel }: {
   title: string; message: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean; onConfirm: () => void;
   onCancel: () => void;
   /** Just the one button (a notice, like "Thanks" after a report). */

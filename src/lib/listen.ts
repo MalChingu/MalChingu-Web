@@ -6,6 +6,7 @@
 import { supabase } from "./supabase";
 import { SpeechGate } from "./speechGate";
 import { otherSoundStarting } from "./speech";
+import { t } from "../core/text";
 
 interface RecognitionResultList { [index: number]: { length: number; [alt: number]: { transcript: string } }; length: number }
 interface Recognition {
@@ -52,7 +53,7 @@ const canRecord = () => typeof navigator !== "undefined" && !!navigator.mediaDev
 export const canListen = (whisper = false) => Recognizer() !== undefined || (whisper && canRecord());
 
 /** The browser's own recogniser, once. If it refuses the expected answers, it starts again without them. */
-function recognise(lang: "ko-KR" | "en-US", expected: string[]): { heard: Promise<Heard>; stop: () => void } {
+function recognise(lang: string, expected: string[]): { heard: Promise<Heard>; stop: () => void } {
   const R = Recognizer();
   if (!R) return { heard: Promise.resolve({ said: [], error: "unsupported" }), stop: () => {} };
   let current: Recognition | null = null;
@@ -103,7 +104,7 @@ function record(context: AudioContext | null): { done: Promise<Recording>; stop:
       void context?.close();
       return { audio: null, speech: false, error: (e as DOMException)?.name === "NotAllowedError" ? "not-allowed" : "audio-capture" };
     }
-    const type = ["audio/webm", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported?.(t)) ?? "";
+    const type = ["audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported?.(type)) ?? "";
     const recorder = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
@@ -131,7 +132,7 @@ function record(context: AudioContext | null): { done: Promise<Recording>; stop:
         finished = true;
         window.clearInterval(timer);
         recorder.onstop = () => {
-          stream.getTracks().forEach((t) => t.stop());
+          stream.getTracks().forEach((track) => track.stop());
           void context?.close();
           const mime = (recorder.mimeType || type || "audio/webm").split(";")[0];
           resolve({ audio: chunks.length ? new Blob(chunks, { type: mime }) : null, speech: gate.heardSpeech });
@@ -179,7 +180,7 @@ async function transcribe(audio: Blob, expected: string[]): Promise<string[] | n
 /** Listens until the person stops talking. `said` holds the guesses, best first (empty if nothing was heard);
  *  `error` is set when the microphone wasn't allowed. `expected` is the answers it's likely to hear. With
  *  `whisper`, the answer is also recorded and sent to Whisper, whose text comes first. */
-export function listenOnce(lang: "ko-KR" | "en-US", expected: string[] = [], whisper = false): { heard: Promise<Heard>; stop: () => void } {
+export function listenOnce(lang: string, expected: string[] = [], whisper = false): { heard: Promise<Heard>; stop: () => void } {
   otherSoundStarting();
   if (!whisper || !canRecord()) return recognise(lang, expected);
   const browser = Recognizer() ? recognise(lang, expected) : null;
@@ -210,6 +211,6 @@ export function listenOnce(lang: "ko-KR" | "en-US", expected: string[] = [], whi
 
 /** What to tell the person when nothing usable came back. */
 export function heardNothing(h: Heard): string {
-  if (h.error === "not-allowed" || h.error === "service-not-allowed") return "Allow the microphone for this site to use this.";
-  return "Didn't catch that. Try again a little closer to the microphone.";
+  if (h.error === "not-allowed" || h.error === "service-not-allowed") return t("Allow the microphone for this site to use this.");
+  return t("Didn't catch that. Try again a little closer to the microphone.");
 }
