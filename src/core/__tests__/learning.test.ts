@@ -1,3 +1,4 @@
+// Suites: max, languages
 import { describe, expect, it } from "vitest";
 import { changeWarning, deletedByChange, inLanguage, isTranslated, nextChange, otherLanguages } from "../learning";
 import type { CustomWordRow, GuideSessionRow, GuideTaskRow, PracticeAttemptRow, SavedTranslationRow, StudyGuideRow, UserNoteRow } from "../models";

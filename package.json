@@ -8,9 +8,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "node scripts/e2e.mjs",
-    "e2e:languages": "node scripts/e2e-languages.mjs",
-    "e2e:live": "node scripts/e2e-live.mjs"
+    "suite": "node suite.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.0",

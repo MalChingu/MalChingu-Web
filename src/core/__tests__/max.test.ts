@@ -1,3 +1,4 @@
+// Suites: max, billing
 import { describe, expect, it } from "vitest";
 import { PRICES, cancelMessage, checkoutLabel, deleteNotice, NO_SUBSCRIPTION, paidPlan, readSubscription, subscriptionEnded, subscriptionLine,
   subscriptionPrice, welcomeMessage, yearlySaving, type Subscription } from "../../lib/subscription";

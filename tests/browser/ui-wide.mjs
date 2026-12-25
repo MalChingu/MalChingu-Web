@@ -1,0 +1,142 @@
+// Suites: ui, notes, guides
+// Large and zoomed windows: where the floating buttons and panels go.
+import { check, shot, signedIn, site, test } from "./lib/korimal.mjs";
+
+// A 2K screen (2560 wide) has room beside the content: the Notes button sits just beside it (20px from its right
+// edge, level with the side column's bottom), not over the Days card, which then only scrolls when its days don't
+// fit, with no scrollbar. A narrower window (1440) puts it back under the guide's ⋯ button.
+test("A 2K screen", async () => {
+  const context = await signedIn({ viewport: { width: 2560, height: 1440 } });
+  const page = await context.newPage();
+  await page.goto(`${site}#guides`);
+  await page.getByRole("button", { name: /Travel Basics/ }).click();
+  await page.locator(".day-card").first().waitFor({ timeout: 10000 });
+  const boxes = async () => [await page.getByRole("button", { name: "Guide Options" }).boundingBox(),
+    await page.getByRole("button", { name: "Open Notes" }).boundingBox(), await page.locator(".guide-side").boundingBox()];
+  let [menu, fab, side] = await boxes();
+  const days = await page.locator(".guide-side .day-list").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { padding: style.paddingBottom, bar: style.scrollbarWidth, scrolls: el.scrollHeight > el.clientHeight + 1 };
+  });
+  check(Math.abs(fab.x - (menu.x + menu.width + 20)) <= 1.5 && Math.abs(fab.y + fab.height - (side.y + side.height)) <= 1.5
+    && fab.x >= side.x + side.width && Math.abs(fab.width - 48) < 1,
+    `2K screen: the Notes button (48px) sits beside the content, 20px from its edge and level with the side column's bottom (⋯ right ${Math.round(menu.x + menu.width)}, Notes ${Math.round(fab.x)}–${Math.round(fab.y + fab.height)}, column bottom ${Math.round(side.y + side.height)})`);
+  check(days.padding === "14px" && days.bar === "none" && !days.scrolls,
+    `2K screen: the Days card keeps no room for the button, shows no scrollbar and doesn't scroll when its days fit (${JSON.stringify(days)})`);
+  await shot(page, "wide-2k-fab");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(200);
+  [menu, fab] = await boxes();
+  const mid = (b) => Math.round(b.x + b.width / 2);
+  check(Math.abs(mid(menu) - mid(fab)) <= 1 && await page.locator(":root[data-beside]").count() === 0,
+    `1440 window (no room beside the content): the Notes button sits right under the ⋯ button (⋯ ${mid(menu)}, Notes ${mid(fab)})`);
+});
+
+// Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass with +) sits at
+// the bottom left. The floating buttons are a little bigger than the page's back button (48px against 40px, zoomed) and sit in the middle of the space
+// between the content and the window's edge. Notes and Translate open and close their panels, a click elsewhere
+// closes them (a note with unsaved text is kept, and the Notes button opens it again), and Saved Translations opens the
+// Notes panel on Translations.
+test("Zoomed in on a laptop", async () => {
+  const context = await signedIn({ viewport: { width: 1512, height: 982 } });
+  await context.addInitScript(() => localStorage.setItem("malchingu.zoom", "1.5"));
+  const page = await context.newPage();
+  await page.goto(`${site}#guides`);
+  await page.getByRole("button", { name: /Travel Basics/ }).click();
+  await page.locator(".day-card").first().waitFor({ timeout: 10000 });
+  const zoomFab = page.locator(".fab-zoom");
+  const notesFab = page.getByRole("button", { name: "Open Notes" });
+  const translateFab = page.getByRole("button", { name: "Open Translate" });
+  const gone = (locator) => locator.waitFor({ state: "detached", timeout: 3000 }).then(() => true, () => false);
+  /** The buttons' sizes, and their centres against the middle of the space beside the content (the column's box
+   *  less its 28px padding, zoomed). */
+  const placed = async (zoom) => {
+    const app = await page.locator(".app").boundingBox();
+    const back = await page.getByRole("button", { name: "Back to Study Guides" }).first().boundingBox();
+    const [z, t, n] = [await zoomFab.boundingBox(), await translateFab.boundingBox(), await notesFab.boundingBox()];
+    const right = (app.x + app.width - 28 * zoom + 1512) / 2;
+    const left = (app.x + 28 * zoom) / 2;
+    const middle = (b) => Math.round(b.x + b.width / 2);
+    return {
+      sized: [z, t, n].every((b) => Math.abs(b.width - back.width * 1.2) < 1 && Math.abs(b.height - 48 * zoom) < 1 && Math.abs(b.width - 48 * zoom) < 1),
+      centred: Math.abs(middle(t) - right) <= 2 && Math.abs(middle(n) - right) <= 2 && Math.abs(middle(z) - left) <= 2,
+      at: { right: Math.round(right), left: Math.round(left), translate: middle(t), notes: middle(n), zoom: middle(z), size: Math.round(n.width) },
+    };
+  };
+  let at = await placed(1.5);
+  check(at.sized && at.centred, `zoomed laptop at 150%: the buttons are 72×72 (the back button is 60) and centred in the space beside the content (${JSON.stringify(at.at)})`);
+  const glass = await zoomFab.evaluate((b) => {
+    const r = b.getBoundingClientRect(), i = b.querySelector("svg")?.getBoundingClientRect();
+    return { text: b.innerText.trim(), off: i ? Math.max(Math.abs(i.x + i.width / 2 - r.x - r.width / 2), Math.abs(i.y + i.height / 2 - r.y - r.height / 2)) : 99 };
+  });
+  check(glass.text === "" && glass.off < 1 && (await zoomFab.getAttribute("aria-label")).includes("150%"),
+    `the Text Size button shows only its magnifying glass with +, centred (${JSON.stringify(glass)})`);
+  await shot(page, "zoomed-laptop-fabs");
+
+  const notes = page.getByRole("dialog", { name: "Notes" });
+  const translate = page.getByRole("dialog", { name: "Translate" });
+  const heading = page.getByRole("heading", { name: "Greetings", exact: true });
+  await notesFab.click();
+  await notes.waitFor({ timeout: 5000 });
+  await notesFab.click();
+  check(await gone(notes), "the Notes button closes its open panel");
+  await notesFab.click();
+  await notes.waitFor();
+  await heading.click();
+  check(await gone(notes), "a click on the page closes the Notes panel");
+  await notesFab.click();
+  await notes.getByRole("button", { name: "Add Note" }).click();
+  const newNote = page.getByRole("dialog", { name: "New Note" });
+  await newNote.waitFor();
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Note", null, { timeout: 5000 });
+  await page.keyboard.type("Half a thought");
+  // The top edge follows the pointer at any Text Size (in a taller window: in this one the note already fills it).
+  await page.setViewportSize({ width: 1512, height: 1400 });
+  const edge = await newNote.getByRole("separator", { name: "Height" }).boundingBox();
+  const tallAt = (await newNote.boundingBox()).height;
+  await page.mouse.move(edge.x + edge.width / 2, edge.y + 4);
+  await page.mouse.down();
+  await page.mouse.move(edge.x + edge.width / 2, edge.y - 56, { steps: 4 });
+  await page.mouse.up();
+  const grown = (await newNote.boundingBox()).height - tallAt;
+  check(Math.abs(grown - 60) <= 2, `at 150%: dragging a note's top edge up 60px makes it 60px taller (${Math.round(grown)})`);
+  await page.evaluate(() => localStorage.removeItem("korimal.noteHeight"));
+  await page.setViewportSize({ width: 1512, height: 982 });
+  await heading.click();
+  check(await gone(newNote), "a click on the page closes a new note with unsaved text");
+  await page.getByRole("button", { name: "Open Unsaved Note" }).click();
+  await newNote.waitFor({ timeout: 5000 });
+  check((await newNote.getByRole("textbox", { name: "Note" }).innerText()).trim() === "Half a thought", "and the Notes button opens it again, text and all");
+  await newNote.getByRole("button", { name: "Back to Notes" }).click();
+  await page.getByRole("alertdialog", { name: "Discard Unsaved Note?" }).getByRole("button", { name: "Discard", exact: true }).click();
+  await notes.waitFor({ timeout: 5000 });
+  await notesFab.click();
+  check(await gone(notes), "← asks, then goes back to the list, and the Notes button closes it");
+  await translateFab.click();
+  await translate.waitFor();
+  await translateFab.click();
+  check(await gone(translate), "the Translate button closes its open panel");
+  await translateFab.click();
+  await translate.waitFor();
+  await heading.click();
+  check(await gone(translate), "a click on the page closes Translate");
+  await translateFab.click();
+  await translate.getByRole("button", { name: "Saved Translations" }).click();
+  await notes.waitFor({ timeout: 5000 });
+  check(await gone(translate) && await notes.getByRole("radio", { name: "Translations" }).getAttribute("aria-checked") === "true",
+    "Saved Translations closes Translate and opens the Notes panel on Translations");
+  await notesFab.click();
+  await gone(notes);
+
+  await zoomFab.click();
+  await page.waitForFunction(() => document.documentElement.style.zoom === "2");
+  at = await placed(2);
+  check(at.sized && at.centred && (await zoomFab.getAttribute("aria-label")).includes("200%"),
+    `at 200%: 96×96 (the back button is 80), and centred beside the content (${JSON.stringify(at.at)})`);
+  await shot(page, "zoomed-laptop-fabs-200");
+  await zoomFab.click();
+  await page.waitForFunction(() => !document.documentElement.style.zoom);
+  check(await page.locator(".fab-zoom").count() === 0 && await page.locator(".tab.text-size").isVisible()
+    && (await page.locator(".tab.text-size").innerText()).includes("100%"),
+    "back at 100%: the sidebar returns with Text Size at 100%, and the button goes");
+});

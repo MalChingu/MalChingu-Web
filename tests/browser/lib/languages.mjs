@@ -1,28 +1,18 @@
-// The built site in every language, on the smallest phone, an S24 and a laptop (English only on the phones: e2e.mjs has it on
-// wide screens): signing in and up, every screen, typed answers, Translate, and changing the language. Each screen is checked
-// for English left over, for anything too wide, cut off or squeezed, and for accessibility (axe-core; the colours are e2e.mjs's
-// to check).
+// Every screen of the site in one language: on the smallest phone, an S24 and a laptop (English only on the phones: the other
+// tests have it on wide screens). Signing in and up, every screen, typed answers, Translate, and changing the language. Each
+// screen is checked for English left over, for anything too wide, cut off or squeezed, and for accessibility.
 //
-//   npm run build && npm run e2e:languages     every language, side by side
-//   npm run e2e:languages -- it ja             only these
-//   SHOTS=1 npm run e2e:languages              also a picture of each screen, in screenshots/languages
-//
-// As in e2e.mjs, Supabase is a stand-in, so it needs no account and touches no real data. It serves the build on a port of
-// its own, so the two can run at the same time. The site's font is loaded from Google Fonts as usual: without it, texts are
-// measured in another one.
+// A language's own file is two lines: tests/browser/languages-it.mjs. SHOTS=1 saves a picture of each screen, in
+// screenshots/languages. The site's font is loaded from Google Fonts as usual: without it, texts are measured in another one.
 import { mkdirSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { servePreview } from "./preview-server.mjs";
+import { describe } from "node:test";
+import { RULES, layoutProblems, textsShown } from "./layout.mjs";
+import { AXE, GUIDE, LEARNING, MAX_ON_SALE, SESSION_KEY, SUPABASE, USER, browser, check, dayOf, sharedTest, session, site as SITE, stamp, today } from "./korimal.mjs";
+import { CHANCE, fixChance } from "./clock.mjs";
+import { source } from "./site.mjs";
 
-const require = createRequire(import.meta.url);
-const { chromium } = require("playwright");
-const AXE = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 
-const PORT = 4174;
-const SITE = `http://localhost:${PORT}/`;
-const SUPABASE = "https://nxlsnpzfbazwlccxtwpt.supabase.co/**";
-const SESSION_KEY = "sb-nxlsnpzfbazwlccxtwpt-auth-token";
 /** Each language: the locale of a browser in it, and something to translate into Korean. */
 const LANGUAGES = {
   en: { locale: "en-US", ask: "Where can I buy a ticket?" },
@@ -35,37 +25,13 @@ const LANGUAGES = {
 };
 const SIZES = { small: { width: 320, height: 640 }, s24: { width: 360, height: 780 }, laptop: { width: 1280, height: 860 } };
 const sizesOf = (code) => Object.keys(SIZES).filter((size) => code !== "en" || size !== "laptop");
-const BUILT_IN = read("../src/core/words.json"), HINTS = read("../src/core/hintWords.json");
-const GUIDES = read("./fixtures/guide-languages.json");
-/** Whether Korimal Max is on sale (src/lib/features.ts). Until then no screen says Max, but for an account that has it. */
-const MAX_ON_SALE = /^export const MAX_ON_SALE = true;/m.test(readFileSync(new URL("../src/lib/features.ts", import.meta.url), "utf8"));
-/** The languages to learn, [code, name] each (src/lib/language.ts). With a second one, changing to it is looked over too. */
-const LEARNING = [...readFileSync(new URL("../src/lib/language.ts", import.meta.url), "utf8").matchAll(/\{ code: "([\w-]+)", name: msg\("(\w+)"\) \}/g)]
-  .map(([, code, name]) => [code, name]);
-
-let passed = 0, failed = 0;
-const check = (ok, message) => {
-  if (ok) passed++; else failed++;
-  console.log(`${ok ? "✔" : "✘"} ${message}`);
-};
+const BUILT_IN = read("../../../src/core/words.json"), HINTS = read("../../../src/core/hintWords.json");
+const GUIDES = read("../fixtures/guide-languages.json");
 
 // ---------------------------------------------------------------- the stand-in for Supabase
 
-const USER = "44444444-4444-4444-8444-444444444444";
 const [MINJI, JIN, SORA] = ["1", "2", "3"].map((n) => `99999999-9999-4999-8999-99999999999${n}`);
-const GUIDE = "55555555-5555-4555-8555-555555555555";
 const uuid = (n) => `66666666-6666-4666-8666-${String(n).padStart(12, "0")}`;
-const stamp = new Date().toISOString();
-const dayString = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const today = dayString(new Date());
-
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const expires = Math.floor(Date.now() / 1000) + 3600;
-const session = {
-  access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER, role: "authenticated", exp: expires, email: "test@example.invalid" })}.sig`,
-  refresh_token: "fake", token_type: "bearer", expires_in: 3600, expires_at: expires,
-  user: { id: USER, aud: "authenticated", role: "authenticated", email: "test@example.invalid", app_metadata: {}, user_metadata: {}, created_at: stamp },
-};
 
 /** One account's data: a guide with notes and practice, two words, a note, a saved translation, two friends with a duel
  *  to play and one that's over, and a request. `isNew`: an account that hasn't signed up yet. */
@@ -114,7 +80,7 @@ function account(code, { isNew = false } = {}) {
 /** The same account on Pro, with a connector link, every kind of challenge, a request sent and someone blocked. */
 function busyAccount(code) {
   const db = account(code);
-  const day = (n) => dayString(new Date(Date.now() + n * 86400000));
+  const day = (n) => dayOf(new Date(Date.now() + n * 86400000));
   const people = { [USER]: ["Test Learner", "testlearner", null], [MINJI]: ["Minji", "minji", "Rocket"], [JIN]: ["Jin", "jin", "Chess"] };
   const player = (user_id, rest) => ({ user_id, me: user_id === USER, host: false, name: people[user_id][0], username: people[user_id][1],
     avatar: people[user_id][2], accepted: true, done: false, score: null, correct: 0, total: 0, ...rest });
@@ -147,7 +113,7 @@ function busyAccount(code) {
 const KEYS = { practice_attempts: ["session_id", "item_key"], public_profiles: ["user_id"], profiles: ["user_id"], word_progress: ["word_id"],
   study_days: ["day"], daily_quiz: ["day"] };
 
-/** Answers the site's requests from `db` (a small part of what e2e.mjs has). What Translate asked for is in `asked`. */
+/** Answers the site's requests from `db` (a small part of what server.mjs has). What Translate asked for is in `asked`. */
 function standIn(db) {
   const asked = [];
   const answer = async (route) => {
@@ -200,102 +166,7 @@ function standIn(db) {
   return { db, asked, answer };
 }
 
-// ---------------------------------------------------------------- what's wrong with a screen
-
-/** In the page: everything it shows or says, by screen reader too. What's marked as English is meant to be, and each
- *  language in a list goes by its own name. */
-function textsShown() {
-  const out = new Set(), skip = "script, style, main[lang=en], option[lang]";
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement.closest(skip)) out.add(node.data.trim());
-  for (const el of document.querySelectorAll("*")) {
-    if (el.closest(skip)) continue;
-    for (const name of ["aria-label", "placeholder", "title", "alt", "data-placeholder"]) if (el.hasAttribute(name)) out.add(el.getAttribute(name).trim());
-  }
-  out.add(document.title);
-  return [...out].filter(Boolean);
-}
-
-/** In the page: what's wider than the window, text that's cut off or sticks out of its button, words broken across lines, tabs,
- *  segments and tags on more than one line, and (but on the smallest phone) short text that wraps because what's beside it takes
- *  the room. `title`: the guide's, which ends in "…" where it's too long. */
-function layoutProblems(title) {
-  const out = new Set(), root = document.documentElement;
-  for (const el of [root, ...document.querySelectorAll(".onboarding, .sheet, .sheet-body, .floating-panel, .upgrade-modal, .confirm")]) {
-    if (el.scrollWidth > el.clientWidth) out.add(`${el.className || "the page"} is ${el.scrollWidth - el.clientWidth}px too wide`);
-  }
-  const ink = document.createElement("canvas").getContext("2d");
-  const width = (el, text, part) => { const s = getComputedStyle(el, part); ink.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; return ink.measureText(text).width; };
-  const inside = (el) => { const s = getComputedStyle(el); return el.offsetWidth - ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"]
-    .reduce((sum, side) => sum + parseFloat(s[side]), 0); };
-  for (const el of document.querySelectorAll("select, input[placeholder]")) {
-    const chosen = el.matches("select"), text = chosen ? el.selectedOptions[0]?.textContent ?? "" : el.placeholder;
-    const wide = Math.round(width(el, text, chosen ? null : "::placeholder")), room = Math.round(inside(el));
-    if (text !== title && el.offsetWidth && wide > room + 1) out.add(`“${text}” doesn't fit its box (${wide}px in ${room}px)`);
-  }
-  for (const el of document.querySelectorAll(".segmented, .tabs, .button, .form-row, .chips, .page-header, .sheet-header")) {
-    if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === "visible") {
-      out.add(`something sticks out of “${el.innerText.slice(0, 50).replace(/\s+/g, " ")}” (${el.className})`);
-    }
-  }
-  // The chosen segment is bolder, so wider: they have to stay on one line whichever is chosen (four: in two pairs).
-  for (const track of document.querySelectorAll(".segmented")) {
-    const buttons = [...track.querySelectorAll("button")], chosen = buttons.find((b) => b.classList.contains("on"));
-    for (const button of buttons) {
-      chosen?.classList.remove("on");
-      button.classList.add("on");
-      const lines = new Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top))).size;
-      if (lines > (buttons.length === 4 ? 2 : 1)) out.add(`“${track.innerText.replace(/\s+/g, " ")}” takes ${lines} lines with “${button.innerText}” chosen`);
-      button.classList.remove("on");
-    }
-    chosen?.classList.add("on");
-  }
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const el = node.parentElement, text = node.data.trim();
-    if (!text || el.closest("script, style, option, .sr-only, .typed, [aria-hidden=true]") || getComputedStyle(el).visibility === "hidden") continue;
-    const range = document.createRange();
-    range.selectNodeContents(node);
-    const lines = [...range.getClientRects()].filter((r) => r.width > 0);
-    if (!lines.length) continue;
-    if (el.closest(".tab, .segmented button, .chip, .pos-tag, .day-tag, .level-tag, .form-tag, .today-badge")
-      && lines.some((r) => r.top > lines[0].bottom - 2)) out.add(`“${text}” takes two lines`);
-    let block = el;   // the paragraph, title or label it's in
-    while (getComputedStyle(block).display === "inline") block = block.parentElement;
-    const whole = block.innerText.trim(), rows = new Set(lines.map((r) => Math.round(r.top))).size;
-    // Chinese and Japanese wrap anywhere, so what has no room gets a line for each character.
-    if (/[\u3040-\u30ff\u4e00-\u9fff]{2}/.test(text) && whole.length < 2 * rows) out.add(`“${text}” is squeezed`);
-    for (const word of lines.length > 1 ? node.data.matchAll(/[\p{Script=Latin}\p{Script=Hangul}]{2,}/gu) : []) {
-      range.setStart(node, word.index);
-      range.setEnd(node, word.index + word[0].length);
-      if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.add(`“${word[0]}” breaks in the middle`);
-    }
-    if (innerWidth >= 360 && rows > 1 && !el.closest("h1, h2, .practice-row") && whole.length <= (/[\u3040-\u30ff\u4e00-\u9fff]/.test(whole) ? 12 : 24)) {
-      for (let part = block, n = 0; part.parentElement && n < 3; part = part.parentElement, n++) {
-        const row = getComputedStyle(part.parentElement), at = part.getBoundingClientRect();
-        if (row.display.endsWith("flex") && row.flexDirection === "row" && [...part.parentElement.children].some((c) => {
-          const box = c.getBoundingClientRect();
-          return c !== part && box.top < at.bottom && box.bottom > at.top && (c.matches("button, select, input, .stepper") || c.querySelector("button, select, input"));
-        })) out.add(`“${whole}” wraps beside a button`);
-      }
-    }
-    const left = Math.min(...lines.map((r) => r.left)), right = Math.max(...lines.map((r) => r.right));
-    const top = Math.min(...lines.map((r) => r.top)), bottom = Math.max(...lines.map((r) => r.bottom));
-    for (let up = el; up && up !== document.body; up = up.parentElement) {
-      const style = getComputedStyle(up), box = up.getBoundingClientRect();
-      if (/auto|scroll/.test(style.overflowX + style.overflowY) || style.textOverflow === "ellipsis" || box.height < 1) break;   // (0: folded away)
-      const holds = up.matches("button, .button, .chip, .pos-tag, .day-tag, .level-tag, .today-badge") || /hidden|clip/.test(style.overflowX);
-      if (holds && (right > box.right + 1 || left < box.left - 1 || bottom > box.bottom + 2 || top < box.top - 2)) {
-        out.add(`“${text.slice(0, 50)}” doesn't fit in ${up.className || up.tagName}`);
-        break;
-      }
-    }
-  }
-  return [...out];
-}
-
-const RULES = ["label", "select-name", "button-name", "link-name", "document-title", "html-has-lang", "html-lang-valid",
-  "valid-lang", "aria-valid-attr-value", "aria-required-children", "aria-required-parent"];
+// ---------------------------------------------------------------- the texts
 
 /** The texts in a language, by their English: t("Hint {n}", { n: 1 }) is "Indizio 1". */
 function textsIn(texts) {
@@ -307,11 +178,11 @@ function textsIn(texts) {
   };
 }
 
-const INTERFACE = Object.keys(read("../src/core/languages/it.json"));
+const INTERFACE = Object.keys(JSON.parse(source("src/core/languages/it.json")));
 /** A language's files: its texts, and its words' meanings and forms. English is in the code and words.json. */
-const filesOf = (code) => [code === "en" ? Object.fromEntries(INTERFACE.map((key) => [key, key.split("|")[0]])) : read(`../src/core/languages/${code}.json`),
+const filesOf = (code) => [code === "en" ? Object.fromEntries(INTERFACE.map((key) => [key, key.split("|")[0]])) : JSON.parse(source(`src/core/languages/${code}.json`)),
   code === "en" || code === "ko" ? { words: Object.fromEntries(BUILT_IN.map((w) => [w.hangul, { ...w, examples: w.examples.map((e) => e.english) }])),
-    hints: Object.fromEntries(Object.entries(HINTS).map(([form, [meaning]]) => [form, meaning])) } : read(`../src/core/languages/${code}.words.json`)];
+    hints: Object.fromEntries(Object.entries(HINTS).map(([form, [meaning]]) => [form, meaning])) } : read(`../../../src/core/languages/${code}.words.json`)];
 
 /** Finds English among texts: a whole text of the interface, with anything in its blanks, or a built-in word's meaning, example
  *  or hint. */
@@ -333,8 +204,6 @@ function englishFinder(texts, { words, hints }) {
 
 // ---------------------------------------------------------------- going through the site
 
-const browser = await chromium.launch();
-
 /** What a visit works with: the language's texts and words, and a window of this size to look over, screen by screen. */
 function visiting(code, size, part = "") {
   const { locale } = LANGUAGES[code];
@@ -347,6 +216,7 @@ function visiting(code, size, part = "") {
   const open = async (server, { signedIn = true, browserLocale = locale } = {}) => {
     const context = await browser.newContext({ viewport: SIZES[size], locale: browserLocale, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
     context.setDefaultTimeout(15000);
+    await context.addInitScript(fixChance, CHANCE);
     await context.route(SUPABASE, server.answer);
     await context.route(/_vercel/, (route) => route.abort());
     // This Chrome has its own translator, but would wait for its languages to download.
@@ -729,7 +599,7 @@ async function visitMore(code, size) {
   await dialog.getByRole("button", { name: t("Done"), exact: true }).click();
   await look("Challenge Friend, two of them");
   await page.keyboard.press("Escape");
-  for (const [item, title, cancel] of [["Remove Friend", "Remove {name}?"], ["Block", "Block {name}?"], ["Report", "Report {name}?"]]) {
+  for (const [item, title] of [["Remove Friend", "Remove {name}?"], ["Block", "Block {name}?"], ["Report", "Report {name}?"]]) {
     await toTop();
     await button("{name} Options", { name: "Minji" }).click();
     if (item === "Report") await look("A friend's menu", false);
@@ -788,7 +658,7 @@ async function visitMore(code, size) {
 
   // A free account that's full: 2 guides, 50 words.
   db.plan = null;
-  db.study_guides.push({ ...db.study_guides[0], id: uuid(97), start_date: dayString(new Date(Date.now() + 86400000)) });
+  db.study_guides.push({ ...db.study_guides[0], id: uuid(97), start_date: dayOf(new Date(Date.now() + 86400000)) });
   db.custom_words = Array.from({ length: 50 }, (_, i) => ({ ...db.custom_words[i % 2], id: uuid(100 + i) }));
   await page.reload();
   await tab("Guides");
@@ -925,18 +795,16 @@ async function visitChange(code, size) {
 /** The other language to learn, as it's said in the middle of a sentence. */
 const learningName = (code, t) => (code === "en" ? LEARNING[1][1] : t(LEARNING[1][1]).toLowerCase());
 
-const chosen = process.argv.slice(2);
-const codes = chosen.length ? chosen : Object.keys(LANGUAGES);
-const server = await servePreview(PORT);
-if (process.env.SHOTS) mkdirSync("screenshots/languages", { recursive: true });
-try {
-  const runs = codes.flatMap((code) => [...sizesOf(code).flatMap((size) => [[`${code} · ${size}`, visit(code, size)], [`${code} · ${size}, more`, visitMore(code, size)],
-    ...(LEARNING[1] ? [[`${code} · ${size}, changing`, visitChange(code, size)]] : [])]),
-    ...(code === "en" || (code === "ko" && !LEARNING[1]) ? [] : [[`${code} · picking`, picking(code)]])]);
-  await Promise.all(runs.map(([name, run]) => run.catch((e) => check(false, `${name}: stopped: ${e.message.split("\n").slice(0, 3).join(" ")}`))));
-} finally {
-  await browser.close();
-  await server.close();
+/** The tests of a language, all at the same time: each has an account and a server of its own. */
+export function everyScreen(code) {
+  if (process.env.SHOTS) mkdirSync("screenshots/languages", { recursive: true });
+  describe(`Every screen, ${code}`, { concurrency: true }, () => {
+    for (const size of sizesOf(code)) {
+      sharedTest(`${code} · ${size}: from signing in to every screen`, () => visit(code, size));
+      sharedTest(`${code} · ${size}: Pro, friends and challenges from every side`, () => visitMore(code, size));
+      sharedTest(`${code} · ${size}: changing the language to learn`, { on: "onsale" }, () => visitChange(code, size));
+    }
+    // English is what the browser starts in, and Korean can't be picked while it's the only one to learn.
+    if (code !== "en" && (code !== "ko" || LEARNING[1])) sharedTest(`${code}: picking it on the sign-in page`, () => picking(code));
+  });
 }
-if (failed) { console.error(`${failed} check(s) failed, ${passed} passed`); process.exit(1); }
-console.log(`All ${passed} language checks passed`);

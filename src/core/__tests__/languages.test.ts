@@ -1,3 +1,4 @@
+// Suites: languages
 import { afterEach, describe, expect, it } from "vitest";
 import { browserLanguage, firstToLearn, LANGUAGES, LEARNING } from "../../lib/language";
 import { formatDay } from "../../pages/guideDates";

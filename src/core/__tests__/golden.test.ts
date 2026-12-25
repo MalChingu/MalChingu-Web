@@ -1,3 +1,4 @@
+// Suites: today, flashcards, stats, words
 import { describe, expect, it } from "vitest";
 import { displayMeanings, isCorrectAnswer, normalize } from "../answerChecker";
 import type { PartOfSpeech, Word } from "../models";
