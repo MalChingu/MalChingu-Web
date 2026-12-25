@@ -490,6 +490,63 @@
           "target": false
         }
       ]
+    },
+    {
+      "target": "잘 자요",
+      "sentence": "저는 먼저 잘게요. 잘 자요.",
+      "expect": [
+        {
+          "text": "저는",
+          "english": "I",
+          "target": false
+        },
+        {
+          "text": "먼저",
+          "english": "first",
+          "target": false
+        },
+        {
+          "text": "잘게요.",
+          "english": "will go to bed",
+          "target": false
+        },
+        {
+          "text": "잘",
+          "english": null,
+          "target": true
+        },
+        {
+          "text": "자요.",
+          "english": null,
+          "target": true
+        }
+      ]
+    },
+    {
+      "target": "나무",
+      "sentence": "나무가 잘 자라고 있어요.",
+      "expect": [
+        {
+          "text": "나무가",
+          "english": null,
+          "target": true
+        },
+        {
+          "text": "잘",
+          "english": "well",
+          "target": false
+        },
+        {
+          "text": "자라고",
+          "english": "to grow (up)",
+          "target": false
+        },
+        {
+          "text": "있어요.",
+          "english": "to exist",
+          "target": false
+        }
+      ]
     }
   ]
 }
