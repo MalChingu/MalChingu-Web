@@ -192,9 +192,10 @@
     "speed": {
       "group": "Across everything",
       "about": "How fast pages open on a slow phone and with a very full account, and how big the site's files get",
-      "platforms": ["web", "android", "server"],
       "covers": {
         "web": ["package.json", "vite.config.ts", "src/core/words.json"],
+        "iphone": ["Shared/words.json"],
+        "android": ["app/src/main/resources/words.json"],
         "server": ["supabase/migrations/**"]
       }
     },
@@ -235,7 +236,7 @@
   "everything": {
     "_about": "A change here can break anything on that platform, so all of its tests run.",
     "web": ["src/{App,main}.tsx", "src/lib/store.tsx", "src/core/{models,text}.ts", "src/globals.d.ts", "package-lock.json", "tsconfig.json", "tests/browser/lib/**"],
-    "iphone": ["KTalk/{AppModel,KTalkApp}.swift", "Shared/{Models,Text}.swift", "Tools/CommandLine.Package.swift"],
+    "iphone": ["KTalk/{AppModel,KTalkApp}.swift", "KTalk/Backend/SampleServer.swift", "Shared/{Models,Text}.swift", "Tools/CommandLine.Package.swift"],
     "android": ["ui/MalchinguApp.kt", "MainActivity.kt", "data/{AppRepository,AppContainer}.kt", "core/{Models,Text,Json}.kt", "app/build.gradle.kts", "gradle/libs.versions.toml", "build.gradle.kts", "gradle.properties", "settings.gradle.kts"],
     "server": ["supabase/migrations/**", "supabase/tests/lib/**"]
   },
@@ -272,8 +273,8 @@
     }
   ],
   "prove": {
-    "web": { "bring": ["node_modules"] },
-    "server": { "bring": [] },
+    "web": { "bring": ["node_modules"], "copies": 2 },
+    "server": { "bring": [], "copies": 2 },
     "android": { "bring": ["app/build", ".gradle"] },
     "iphone": { "bring": [".build"] }
   }

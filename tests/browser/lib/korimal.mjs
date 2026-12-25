@@ -60,8 +60,8 @@ export function check(ok, name) {
 }
 
 function define(name, options, run, { begin = () => {}, end = () => {} } = {}) {
-  const { on, timeout = 120_000 } = options;
-  nodeTest(name, { timeout, skip: on && on !== VERSION && `only on the ${on} version` }, () => {
+  const { on, timeout = 120_000, skip = false } = options;
+  nodeTest(name, { timeout, skip: skip || (on && on !== VERSION && `only on the ${on} version`) }, () => {
     const test = { name, checks: 0, failures: [], windows: [], errors: [] };
     return running.run(test, async () => {
       let stopped = null;

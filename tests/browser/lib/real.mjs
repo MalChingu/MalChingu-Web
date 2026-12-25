@@ -27,7 +27,7 @@ if (!why) {
 }
 
 /** A test with the real rules. */
-export const realTest = (name, run) => sharedTest(name, why ? { on: `private server, and ${why}: not` } : {}, async () => { await address; await run(); });
+export const realTest = (name, run) => sharedTest(name, { skip: why }, async () => { await address; await run(); });
 
 const ask = async (body) => {
   const response = await fetch(`${await address}/korimal`, { method: "POST", body: JSON.stringify(body) }), said = await response.json();

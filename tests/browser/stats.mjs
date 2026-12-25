@@ -29,6 +29,7 @@ test("The tiles and the chart", async () => {
 // The numbers are of the language they're learning; the days are of every language.
 test("Only the language being learned counts", async () => {
   const progress = db.word_progress;
+  progress[0].correct = 5;
   const page = await visit("#stats", { viewport: PHONE });
   await page.locator(".stat-tile").first().waitFor();
   await page.waitForTimeout(500);
@@ -37,4 +38,6 @@ test("Only the language being learned counts", async () => {
   const answers = progress.reduce((n, p) => n + p.correct + p.wrong, 0);
   check(Number(tiles["Words Practiced"]) === progress.length && Number(tiles.Answers) === answers && tiles["Words Mastered"] === "0"
     && tiles["Days Studied"] === "1", `Stats counts Korean's words and answers, not Spanish's (${JSON.stringify(tiles)}, ${progress.length} words, ${answers} answers)`);
+  const right = progress.reduce((n, p) => n + p.correct, 0);
+  check(tiles.Accuracy === `${Math.round((right / answers) * 100)}%` && right < answers, `accuracy is right answers out of all (${tiles.Accuracy}, ${right} of ${answers})`);
 });

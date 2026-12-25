@@ -38,6 +38,31 @@ test("Practice saying the word of the day", async () => {
 
 // Past Form cards by voice: the microphone is told the answer to expect; a recogniser that refuses that ("phrases-not-
 // supported", ending at once) listens again without it, and later taps don't send it.
+// Listen: the word's own Korean, in the best Korean voice there is, a little slower. Without a Korean voice there's no Listen, as an
+// English one would say it wrong.
+test("Listen says the word", async () => {
+  const voices = [{ lang: "en-US", name: "Samantha", localService: true }, { lang: "ko-KR", name: "Yuna", localService: true }, { lang: "ko-KR", name: "Yuna (Premium)", localService: true }];
+  const browserWith = (list) => (page) => page.addInitScript((all) => {
+    window.__said = [];
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    Object.defineProperty(window, "speechSynthesis", { value: { getVoices: () => all, cancel() {}, speak: (u) => window.__said.push([u.text, u.voice?.name, u.lang, u.rate < 1]), addEventListener() {}, removeEventListener() {} } });
+  }, list);
+  const context = await signedIn({ viewport: PHONE });
+  await browserWith(voices)(context);
+  const page = await context.newPage();
+  await page.goto(`${site}#today`);
+  const word = (await page.locator(".wotd .headline-hangul").innerText()).trim();
+  await page.locator(".wotd").getByRole("button", { name: "Listen" }).first().click();
+  const said = await page.evaluate(() => window.__said);
+  check(said.length === 1 && said[0].join() === [word, "Yuna (Premium)", "ko-KR", true].join(), `Listen says ${word} in the best Korean voice, slowly (${JSON.stringify(said)})`);
+  const other = await signedIn({ viewport: PHONE });
+  await browserWith(voices.slice(0, 1))(other);
+  const without = await other.newPage();
+  await without.goto(`${site}#today`);
+  await without.locator(".wotd .headline-hangul").waitFor();
+  check(await without.getByRole("button", { name: "Listen" }).count() === 0, "without a Korean voice there's no Listen");
+});
+
 test("Past Form cards by voice", async () => {
   const day = db.guide_sessions[0];
   const vocabulary = day.vocabulary;

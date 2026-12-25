@@ -161,6 +161,14 @@ realTest("A connection that goes away for a while", async () => {
   await button(page, "I don't know").click();
   const [day] = await answered(2);
   check(day?.n === 2 && day.reviews === 2 && await page.locator(".toast").count() === 0, `answers given while it was away for a moment are saved, once each (${JSON.stringify(day)})`);
+  // Between reading the day's numbers and saving them: it saves again a moment later.
+  let lost = 0;
+  await page.context().unroute(SUPABASE);
+  await page.context().route(SUPABASE, (route) => (route.request().method() === "POST" && /study_days|word_progress/.test(route.request().url()) && lost < 2 ? (lost++, none(route)) : through(route)));
+  await button(page, "Next card").click();
+  await button(page, "I don't know").click();
+  const [between] = await answered(3);
+  check(lost === 2 && between?.n === 3 && await page.getByText("couldn't be saved").count() === 0, `a save that got lost is sent again (${JSON.stringify(between)}, lost ${lost})`);
   // For longer: it says so. What's answered next is saved as usual.
   await away();
   await button(page, "Next card").click();
@@ -169,8 +177,8 @@ realTest("A connection that goes away for a while", async () => {
   await back();
   await button(page, "Next card").click();
   await button(page, "I don't know").click();
-  const [later] = await answered(3);
-  check(later.n === 3 && later.reviews === 3, `after a longer while it says so, and the next one is saved (${JSON.stringify(later)})`);
+  const [later] = await answered(4);
+  check(later.n === 4 && later.reviews === 4, `after a longer while it says so, and the next one is saved (${JSON.stringify(later)})`);
 });
 
 realTest("A sign-in that ran out renews itself", async () => {

@@ -29,6 +29,10 @@ describe("progress recording", () => {
     for (let i = 0; i < 5; i++) p = recordOnWord(p, { correct: true, source: "quiz" }, "t");
     const stats = computeStats([p], [{ ...emptyDay("2026-11-16", "t"), reviews: 5, correct: 5 }], "2026-11-16");
     expect(stats).toMatchObject({ dailyStreak: 1, daysStudied: 1, wordsPracticed: 1, wordsMastered: 1, accuracy: 1 });
+    // Wrong answers and "I don't know" count against it; with no answers yet there's nothing to say.
+    for (const gaveUp of [false, true]) p = recordOnWord(p, { correct: false, gaveUp, source: "flashcard" }, "t");
+    expect(computeStats([p], []).accuracy).toBeCloseTo(5 / 7);
+    expect(computeStats([], []).accuracy).toBeNull();
   });
 
   it("keeps the Day Streak only on days with a right answer; every day with answers still counts as studied", () => {

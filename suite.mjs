@@ -141,7 +141,7 @@ function sharedFiles() {
 // ---------------------------------------------------------------- running things
 
 const LOGS = join(tmpdir(), "korimal-suite", createHash("sha256").update(HERE).digest("hex").slice(0, 8));
-const CPUS = availableParallelism();
+const CPUS = Number(process.env.KORIMAL_CPUS) || availableParallelism();
 const children = new Set();
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => { children.forEach((c) => c.kill()); process.exit(130); });
 
@@ -352,37 +352,57 @@ async function runApple(tests, { all, languages }) {
 /** The names of the Swift suites in these files. */
 const suitesOf = (tests) => [...new Set(tests.flatMap((t) => [...t.code.matchAll(/^(?:@\w+(?:\([^\n]*?\))? )*(?:final )?(?:struct|class|actor) (\w+)/gm)].map((m) => m[1])))];
 
+/** Simulators of the suite's own, so yours stay as they are: made for this run, and gone after it. */
+const OWN_SIMULATOR = "Korimal suite";
+function simulators() {
+  const asked = (...what) => JSON.parse(spawnSync("xcrun", ["simctl", "list", ...what, "--json"], { encoding: "utf8", maxBuffer: 1e8 }).stdout || "{}");
+  const remove = () => Object.values(asked("devices").devices ?? {}).flat().filter((d) => d.name.startsWith(OWN_SIMULATOR))
+    .forEach((d) => { spawnSync("xcrun", ["simctl", "shutdown", d.udid]); spawnSync("xcrun", ["simctl", "delete", d.udid]); });
+  remove();   // left behind by a run that was stopped
+  const runtime = (asked("runtimes").runtimes ?? []).filter((r) => r.isAvailable && /iOS/.test(r.name)).sort((a, b) => a.version.localeCompare(b.version, "en", { numeric: true })).pop();
+  const types = runtime?.supportedDeviceTypes ?? [];
+  const make = (name, ...kinds) => {
+    const type = kinds.map((kind) => types.filter((t) => kind.test(t.name)).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })).pop()).find(Boolean);
+    if (!type) return null;
+    const udid = spawnSync("xcrun", ["simctl", "create", `${OWN_SIMULATOR} ${name}`, type.identifier, runtime.identifier], { encoding: "utf8" }).stdout.trim();
+    return udid && { name, udid, model: type.name };
+  };
+  return { make, remove };
+}
+
 async function runXcode(dir, units, screens, languages) {
-  const results = [], cannot = [];
-  const devices = JSON.parse(spawnSync("xcrun", ["simctl", "list", "devices", "available", "--json"], { encoding: "utf8", maxBuffer: 1e8 }).stdout || "{}").devices ?? {};
-  const all = Object.entries(devices).flatMap(([runtime, list]) => list.map((d) => ({ ...d, runtime })));
-  const pick = (wanted, kind) => all.find((d) => d.udid === wanted || d.name === wanted) ?? all.find((d) => kind.test(d.name));
-  const phone = pick(process.env.KORIMAL_PHONE, /^iPhone \d+$/) ?? pick(null, /^iPhone/), pad = pick(process.env.KORIMAL_PAD, /^iPad (Air|Pro) 11/) ?? pick(null, /^iPad/),
-    small = pick(process.env.KORIMAL_SMALL_PHONE, /^iPhone (SE|\d+e|\d+ mini)/);
-  if (!phone) return { results, cannot: ["iPhone: Xcode has no iPhone simulator"] };
-  const where = join(LOGS, "DerivedData"), project = ["-project", "KTalk.xcodeproj", "-scheme", "KTalk", "-derivedDataPath", where];
-  const built = await run("iphone-build", "xcodebuild", ["build-for-testing", ...project, "-destination", `platform=iOS Simulator,id=${phone.udid}`], { cwd: dir, minutes: 30 });
-  if (built.code) return { results: [{ file: "xcodebuild", test: "building the iPhone app and its tests", ok: false,
-    message: `${built.out.split("\n").filter((l) => /error:/.test(l)).slice(0, 8).join("\n")}\n(${built.log})` }], cannot };
-  const runs = [[units, phone, "iPhone"], [screens, phone, "iPhone"], [screens, small, "small iPhone"], [screens, pad, "iPad"]].filter(([tests]) => tests.length);
-  for (const [tests, device, name] of runs) {
-    if (!device) { cannot.push(`iPhone: Xcode has no simulator for a ${name}`); continue; }
-    const bundle = join(LOGS, `iphone-${name.replace(/\W/g, "-")}-${tests === units ? "units" : "screens"}.xcresult`);
-    rmSync(bundle, { recursive: true, force: true });
-    const only = suitesOf(tests).map((s) => `-only-testing:${tests === units ? "KTalkTests" : "KTalkUITests"}/${s}`);
-    const { code, out, log } = await run(basename(bundle, ".xcresult"), "xcodebuild", ["test-without-building", ...project, "-destination", `platform=iOS Simulator,id=${device.udid}`, "-resultBundlePath", bundle, ...only],
-      { cwd: dir, minutes: 60, env: { TEST_RUNNER_KORIMAL_LANGUAGES: languages.join(",") } });
-    const report = JSON.parse(spawnSync("xcrun", ["xcresulttool", "get", "test-results", "tests", "--path", bundle], { encoding: "utf8", maxBuffer: 1e8 }).stdout || "{}");
-    const visit = (node, suite) => {
-      if (node.nodeType === "Test Case") {
-        const messages = []; const collect = (n) => { if (n.nodeType === "Failure Message") messages.push(n.name); (n.children ?? []).forEach(collect); }; collect(node);
-        return results.push({ file: `${suite}${tests === units ? "" : ` (${name})`}`, test: node.name, ok: node.result !== "Failed", skipped: node.result === "Skipped", message: messages.join("\n") });
-      }
-      (node.children ?? []).forEach((child) => visit(child, node.nodeType === "Test Suite" ? node.name : suite));
-    };
-    (report.testNodes ?? []).forEach((node) => visit(node, ""));
-    if (code && !results.some((r) => !r.ok)) results.push({ file: "xcodebuild", test: `running on ${name}`, ok: false, message: `${out.trim().split("\n").slice(-10).join("\n")}\n(${log})` });
-  }
+  const results = [], cannot = [], own = simulators();
+  try {
+    const phone = own.make("iPhone", /^iPhone \d+$/, /^iPhone/);
+    if (!phone) return { results, cannot: ["iPhone: Xcode has no iPhone simulator"] };
+    const where = join(LOGS, "DerivedData"), project = ["-project", "KTalk.xcodeproj", "-scheme", "KTalk", "-derivedDataPath", where];
+    const built = await run("iphone-build", "xcodebuild", ["build-for-testing", ...project, "-destination", `platform=iOS Simulator,id=${phone.udid}`], { cwd: dir, minutes: 30 });
+    if (built.code) return { results: [{ file: "xcodebuild", test: "building the iPhone app and its tests", ok: false,
+      message: `${built.out.split("\n").filter((l) => /error:/.test(l)).slice(0, 8).join("\n")}\n(${built.log})` }], cannot };
+    // The app's own tests and each feature on a normal iPhone; every screen ("// Devices: all") on a small one and an iPad too.
+    const everywhere = screens.filter((t) => /^\/\/ Devices: all$/m.test(t.code));
+    const small = everywhere.length ? own.make("small iPhone", /^iPhone SE \(3rd/, /^iPhone \d+ mini$/, /^iPhone \d+e$/) : null, pad = everywhere.length ? own.make("iPad", /^iPad (Air|Pro) 11-inch/, /^iPad/) : null;
+    for (const [device, name] of [[small, "small iPhone"], [pad, "iPad"]]) if (everywhere.length && !device) cannot.push(`iPhone: Xcode has no simulator for a ${name}`);
+    const runs = [[phone, [...units, ...screens]], [small, everywhere], [pad, everywhere]].filter(([device, tests]) => device && tests.length);
+    await pool(runs.map(([device, tests]) => ({ name: `iphone-${device.name.replace(/\W/g, "-")}`, start: async () => {
+      const bundle = join(LOGS, `iphone-${device.name.replace(/\W/g, "-")}.xcresult`);
+      rmSync(bundle, { recursive: true, force: true });
+      const only = tests.flatMap((t) => suitesOf([t]).map((s) => `-only-testing:${t.path.split("/")[0]}/${s}`));
+      const { code, out, log } = await run(basename(bundle, ".xcresult"), "xcodebuild", ["test-without-building", ...project, "-destination", `platform=iOS Simulator,id=${device.udid}`, "-parallel-testing-enabled", "NO", "-resultBundlePath", bundle, ...only],
+        { cwd: dir, minutes: 60, env: { TEST_RUNNER_KORIMAL_LANGUAGES: languages.join(",") } });
+      const report = JSON.parse(spawnSync("xcrun", ["xcresulttool", "get", "test-results", "tests", "--path", bundle], { encoding: "utf8", maxBuffer: 1e8 }).stdout || "{}"), mine = [];
+      const visit = (node, suite) => {
+        if (node.nodeType === "Test Case") {
+          const messages = []; const collect = (n) => { if (n.nodeType === "Failure Message") messages.push(n.name); (n.children ?? []).forEach(collect); }; collect(node);
+          return mine.push({ file: `${suite}${tests === everywhere || everywhere.some((t) => suitesOf([t]).includes(suite)) ? ` (${device.model})` : ""}`, test: node.name, ok: node.result !== "Failed", skipped: node.result === "Skipped", message: messages.join("\n") });
+        }
+        (node.children ?? []).forEach((child) => visit(child, node.nodeType === "Test Suite" ? node.name : suite));
+      };
+      (report.testNodes ?? []).forEach((node) => visit(node, ""));
+      if (code && !mine.some((r) => !r.ok)) mine.push({ file: "xcodebuild", test: `running on ${device.model}`, ok: false, message: `${out.trim().split("\n").slice(-10).join("\n")}\n(${log})` });
+      results.push(...mine);
+    } })));
+  } finally { own.remove(); }
   return { results, cannot };
 }
 
@@ -417,6 +437,9 @@ function touched(tests) {
       const isShared = suites.includes("languages") && /languages\/([\w-]+?)(\.words|\.app)?\.json$/.exec(path)?.[1];
       if (everything || suites.length) why.push([platform, path, everything ? "everything there" : suites.join(", ") + (isShared ? ` (${isShared})` : "")]);
       tests.filter((t) => t.platform === platform && !t.suites.includes("live") && (everything || t.suites.some((s) => suites.includes(s)))).forEach((t) => chosen.add(t));
+      // A suite whose tests are all somewhere else (what goes to the stores is checked beside the website).
+      const elsewhere = suites.filter((s) => !tests.some((t) => t.platform === platform && t.suites.includes(s)));
+      tests.filter((t) => t.suites.some((s) => elsewhere.includes(s))).forEach((t) => chosen.add(t));
       // The server's rules are what the site and the apps rely on, but they're tested where they live.
     }
   }
@@ -479,7 +502,8 @@ function report(rows, cannot, gaps, seconds) {
 
 // ---------------------------------------------------------------- proving that the suites notice
 
-/** Breaks a copy of Korimal in one way at a time (faults.json in each repository) and runs the suite that should notice. */
+/** Breaks a copy of Korimal in one way at a time (faults.json in each repository) and runs the suite that should notice. The
+ *  website and the server take turns in several copies at the same time. */
 async function prove(platforms, wanted) {
   const rows = [];
   for (const platform of platforms) {
@@ -487,26 +511,33 @@ async function prove(platforms, wanted) {
     if (!path || !existsSync(path)) continue;
     const faults = JSON.parse(readFileSync(path, "utf8")).faults.filter((f) => !wanted.length || wanted.includes(f.suite));
     if (!faults.length) continue;
-    const copy = join(tmpdir(), "korimal-suite", `prove-${platform}`), results = [], began = Date.now();
+    const results = [], began = Date.now(), { bring, copies: most = 1 } = LIST.prove[platform], copies = Math.min(most, faults.length, Math.max(1, CPUS >> 1));
     say(`  ${PLATFORMS[platform]}: ${plural(faults.length, "fault")}…`);
-    // A copy of the files, with what's already built and installed, so it starts quickly.
-    rmSync(copy, { recursive: true, force: true });
-    mkdirSync(copy, { recursive: true });
-    for (const file of filesOf(dir)) { mkdirSync(dirname(join(copy, file)), { recursive: true }); cpSync(join(dir, file), join(copy, file)); }
-    for (const extra of LIST.prove[platform].bring) if (existsSync(join(dir, extra))) cpSync(join(dir, extra), join(copy, extra), { recursive: true, verbatimSymlinks: true });
-    for (const fault of faults) {
-      const file = join(copy, fault.file), before = readFileSync(file, "utf8");
-      if (before.split(fault.from).length !== 2) { results.push({ file: fault.suite, test: fault.what, ok: false, message: `${fault.file} no longer has this once, so it can't be broken: ${fault.from}` }); continue; }
-      writeFileSync(file, before.replace(fault.from, () => fault.to));
-      const outside = { [`KORIMAL_${platform === "server" ? "IPHONE" : platform.toUpperCase()}`]: copy };
-      const { code, out } = await run(`prove-${platform}-${fault.suite}`, process.execPath, [join(HERE, "suite.mjs"), fault.suite, platform, ...(fault.words ?? [])], { cwd: copy, env: { ...outside, KORIMAL_PROVING: "1", NO_COLOR: "1" }, minutes: 20 });
-      const noticed = code === 1 && !/· (vitest|gradle|swift|deno|build|types) · /.test(fault.compiles === false ? "" : out);
-      const by = out.split("\n").filter((l) => l.includes("✘")).slice(0, 2).map((l) => l.trim()).join("\n");
-      results.push({ file: fault.suite, test: fault.what, ok: noticed, message: noticed ? undefined : code === 0 ? "Nothing noticed it." : `It stopped for another reason:\n${out.trim().split("\n").slice(-14).join("\n")}` });
-      say(`    ${noticed ? paint.green("noticed") : paint.red("NOT noticed")}  ${fault.suite.padEnd(11)} ${fault.what}${noticed ? paint.dim(`\n                           by ${by.split("\n")[0].slice(2, 170)}`) : ""}`);
-      writeFileSync(file, before);
-    }
-    rmSync(copy, { recursive: true, force: true });
+    const waiting = [...faults];
+    await Promise.all(Array.from({ length: copies }, async (_, n) => {
+      // A copy of the files, with what's already built and installed, so it starts quickly.
+      const copy = join(tmpdir(), "korimal-suite", `prove-${platform}-${n + 1}`);
+      rmSync(copy, { recursive: true, force: true });
+      mkdirSync(copy, { recursive: true });
+      git(copy, "init", "-q");   // the suite finds its files with git
+      for (const file of filesOf(dir)) { mkdirSync(dirname(join(copy, file)), { recursive: true }); cpSync(join(dir, file), join(copy, file)); }
+      for (const extra of bring) if (existsSync(join(dir, extra))) cpSync(join(dir, extra), join(copy, extra), { recursive: true, verbatimSymlinks: true });
+      for (let fault; (fault = waiting.shift());) {
+        const file = join(copy, fault.file), before = readFileSync(file, "utf8");
+        if (before.split(fault.from).length !== 2) { results.push({ file: fault.suite, test: fault.what, ok: false, message: `${fault.file} no longer has this once, so it can't be broken: ${fault.from}` }); continue; }
+        writeFileSync(file, before.replace(fault.from, () => fault.to));
+        // The copy's own runner, with logs of its own, and the real other repositories beside it.
+        const beside = { KORIMAL_WEB: REPOS.web ?? "", KORIMAL_IPHONE: REPOS.iphone ?? "", KORIMAL_ANDROID: REPOS.android ?? "", [`KORIMAL_${platform === "server" ? "IPHONE" : platform.toUpperCase()}`]: copy };
+        const { code, out } = await run(`prove-${platform}-${fault.suite}`, process.execPath, [join(copy, "suite.mjs"), fault.suite, platform, ...(fault.words ?? [])],
+          { cwd: copy, env: { ...beside, KORIMAL_PROVING: "1", KORIMAL_CPUS: String(Math.max(1, Math.floor(CPUS / copies))), NO_COLOR: "1" }, minutes: 20 });
+        const noticed = code === 1 && !/· (vitest|gradle|swift|deno|build|types) · /.test(fault.compiles === false ? "" : out);
+        const by = out.split("\n").filter((l) => l.includes("✘")).slice(0, 2).map((l) => l.trim()).join("\n");
+        results.push({ file: fault.suite, test: fault.what, ok: noticed, message: noticed ? undefined : code === 0 ? (/nothing to run|Nothing to run/.test(out) ? "No test ran." : "Nothing noticed it.") : `It stopped for another reason:\n${out.trim().split("\n").slice(-14).join("\n")}` });
+        say(`    ${noticed ? paint.green("noticed") : paint.red("NOT noticed")}  ${fault.suite.padEnd(11)} ${fault.what}${noticed ? paint.dim(`\n                           by ${by.split("\n")[0].slice(2, 170)}`) : ""}`);
+        writeFileSync(file, before);
+      }
+      rmSync(copy, { recursive: true, force: true });
+    }));
     rows.push({ platform, results, seconds: (Date.now() - began) / 1000 });
   }
   return rows;
@@ -573,6 +604,8 @@ async function main(words) {
     rows.push({ platform, results: got.results, seconds: (Date.now() - started) / 1000 });
     cannot.push(...got.cannot);
   }
+  if (suites.includes("live") && !process.env.KORIMAL_LIVE_PASSWORD) cannot.push("The real server's accounts: KORIMAL_LIVE_PASSWORD isn't set (TESTING.md says how)");
+  if (suites.includes("live") && !process.env.KORIMAL_LIVE) cannot.push("The real server's database and functions: KORIMAL_LIVE isn't set (supabase/tests/live_test.ts says how)");
   if (rows.length === 1) say("  Nothing to run.");
   return report(rows, cannot, all || suites.length ? shared.gaps : [], (Date.now() - began) / 1000) ? 1 : 0;
 }

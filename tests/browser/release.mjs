@@ -1,4 +1,4 @@
-// Suites: release
+// Suites: release, security
 // Only: real
 // What goes to korimal.com and the stores: one version number, links that lead somewhere, languages everywhere, and what Apple and
 // Google ask for. The iPhone's and Android's files are read from their repositories beside this one.

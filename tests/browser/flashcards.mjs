@@ -13,6 +13,7 @@ test("A round of flashcards, all wrong", async () => {
   await page.getByRole("heading", { name: /1 \/ \d+/ }).waitFor();
   await shot(page, `flashcard-${label}`);
   const total = Number((await page.getByRole("heading", { name: /1 \/ \d+/ }).textContent()).split("/")[1]);
+  check(total === 5, `a round has as many cards as chosen: 10, and one step fewer (${total})`);
   const answerBox = page.getByLabel("Meaning of the dictionary form, in English");
   const backs = [];
   for (let i = 0; i < total; i++) {
