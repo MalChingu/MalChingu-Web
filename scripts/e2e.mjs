@@ -298,8 +298,12 @@ async function fakeSupabase(route) {
     if (said) return json(said, said.error ? 503 : 200);
     await new Promise((done) => setTimeout(done, 600));
     const next = wordsToCarry().slice(0, 2);
-    db.custom_words.push(...next.map((w) => ({ ...w, id: `${w.id.slice(0, -4)}${String(++carried).padStart(4, "0")}`, learning: db.profiles[0].learning,
-      hangul: { 바다: "mar", 역: "estación", 도서관: "biblioteca" }[w.hangul], romanization: "", source: "translated", guide_id: null, day_number: null })));
+    db.custom_words.push(...next.map((w) => {
+      const [hangul, korean, english] = { 바다: ["mar", "Vamos al mar el sábado.", "We're going to the sea on Saturday."],
+        역: ["estación", "¿Dónde está la estación?", "Where is the station?"], 도서관: ["biblioteca", "La biblioteca abre a las nueve.", "The library opens at nine."] }[w.hangul];
+      return { ...w, id: `${w.id.slice(0, -4)}${String(++carried).padStart(4, "0")}`, learning: db.profiles[0].learning, hangul, romanization: "",
+        examples: [{ korean, romanization: "", english }], source: "translated", guide_id: null, day_number: null };
+    }));
     return json({ saved: next.length, left: wordsToCarry().length });
   }
   // Korimal Pro: the billing function answers with Stripe's page (a stand-in, see stripePages), or an error.
@@ -921,7 +925,7 @@ try {
       await page.screenshot({ path: "screenshots/edit-profile-phone.png" });
       await sheet.getByRole("button", { name: "Save" }).click();
       await sheet.waitFor({ state: "detached" });
-      await page.waitForLoadState("networkidle");
+      for (let i = 0; i < 50 && db.profiles[0].avatar !== "Coffee"; i++) await page.waitForTimeout(100);
       check(db.profiles[0].avatar === "Coffee", "Edit Profile saves the new picture");
       check((await page.locator(".profile-card img.avatar").getAttribute("src")) === "/profile/Coffee.png", "the profile card shows the new picture");
       await page.getByRole("button", { name: "Edit Profile" }).click();
@@ -2011,7 +2015,8 @@ try {
       Object.assign(db, structuredClone(before));
       const word = (n, hangul, more) => ({ ...before.custom_words[0], id: `77777777-7777-4777-8777-7777777${n}0000`, shared_id: `77777777-7777-4777-8777-7777777${n}1111`,
         hangul, learning: "ko", created_at: stamp, ...more });
-      db.custom_words = [word(1, "바다"), word(2, "역"), word(3, "도서관", { guide_id: null, day_number: null, source: "manual" })];
+      db.custom_words = [word(1, "바다"), word(2, "역", { romanization: "yeok", meanings: ["station"] }),
+        word(3, "도서관", { romanization: "doseogwan", meanings: ["library"], guide_id: null, day_number: null, source: "manual" })];
       Object.assign(db.profiles[0], { learning: "ko", learning_changed_at: null }, rest);
       [PLAN, SUBSCRIPTION, CARRY, carryCalls] = [plan, subscription, null, 0];
       deletedThere.clear();
@@ -2030,6 +2035,10 @@ try {
     const offer = ask.getByRole("button", { name: "Upgrade to Max" });
     check(await offer.count() === (MAX_ON_SALE ? 1 : 0) && await ask.getByText("With Max you keep everything, and your words carry over, translated.").count() === (MAX_ON_SALE ? 1 : 0),
       `free: ${MAX_ON_SALE ? "and what Max keeps, with Upgrade to Max" : "nothing about Max until it's on sale"}`);
+    const drawn = (el) => { const s = getComputedStyle(el), b = el.getBoundingClientRect(); return [s.color, s.border, s.backgroundColor, b.height].join(" "); };
+    const [change, leave] = [await ask.getByRole("button", { name: "Change Language" }).evaluate(drawn), await page.locator(".card .delete-account").evaluate(drawn)];
+    check(change === leave && await ask.getByRole("button").evaluateAll((all) => new Set(all.slice(-2).map((b) => b.getBoundingClientRect().top)).size) === 1,
+      `free: Change Language is outlined in red like Delete Account, level with Cancel (${change})`);
     await page.waitForTimeout(400);   // it has faded in
     await page.screenshot({ path: "screenshots/change-language-free.png" });
     if (MAX_ON_SALE) {
@@ -2087,8 +2096,13 @@ try {
     await page.locator(".carrying").waitFor({ state: "detached" });
     check(await page.locator(".row .word-row").count() === 3 && carryCalls >= 2 && words() === `바다 ko,역 ko,도서관 ko,mar ${code},estación ${code},biblioteca ${code}`,
       `max: My Words has all three in ${name} (${words()})`);
+    const inList = (await page.locator(".row .word-row-left").allInnerTexts()).sort().join();
+    check(inList === "biblioteca,estación,mar", `max: a word that's written as it's read shows once, with no reading under it (${JSON.stringify(inList)})`);
     await page.locator(".word-row", { hasText: "biblioteca" }).click();
-    await page.getByRole("dialog").getByText("Translated from 도서관, Korean").waitFor();
+    const card = page.getByRole("dialog");
+    await card.getByText("Translated from 도서관, Korean").waitFor();
+    check(await card.getByText("biblioteca", { exact: true }).count() === 1 && await card.getByText("La biblioteca abre a las nueve.", { exact: true }).count() === 1,
+      "max: on its page too, with its sentence");
     await page.waitForTimeout(400);
     await page.screenshot({ path: "screenshots/word-translated.png" });
     await page.keyboard.press("Escape");
@@ -4232,6 +4246,8 @@ try {
     const newNote = page.getByRole("dialog", { name: "New Note" });
     await newNote.waitFor({ timeout: 5000 });
     check(new URL(page.url()).hash === "#guides", "Alt+N on Today goes to Guides and opens a new note");
+    // The cursor goes into the note a moment after it shows; Escape closes it from there.
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Note", null, { timeout: 5000 });
     await page.keyboard.press("Escape");
     await newNote.waitFor({ state: "detached" });
     await page.locator(".guide-card").first().click();

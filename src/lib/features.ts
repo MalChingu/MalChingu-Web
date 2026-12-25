@@ -17,7 +17,7 @@ export const VOICE_SUMMARIES = false;
  *    are sometimes wrong;
  *  - add the language to LEARNING (lib/language.ts) with its words, and let the database take it (profiles_learning_check).
  *    Settings → Languages and sign-up then let people choose it, and scripts/e2e*.mjs check changing to it. Leave out the
- *    one they speak, and show its words as what they are: `lang`, the voice, past forms, and a reading only where it has one;
+ *    one they speak, and show its words as what they are: `lang`, the voice and past forms;
  *  - say in Cancel Max that the other languages are put away when it ends, not deleted;
  *  - in Stripe's live customer portal, add Max's product and its two prices, and have a change of plan invoiced right away;
  *  - add the Supabase secret KORIMAL_MAX=on (billing function);

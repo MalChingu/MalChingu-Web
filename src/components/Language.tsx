@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { changeWarning, deletedByChange, nextChange } from "../core/learning";
+import { changeWarning, nextChange } from "../core/learning";
 import { shortDate } from "../core/subscription";
 import { t } from "../core/text";
 import { MAX_ON_SALE } from "../lib/features";
@@ -87,7 +87,6 @@ export function LanguageSettings() {
     setPicked(to);
     if (max) void change(to);
   };
-  const lost = plan ? deletedByChange(data, plan, max) : { guides: 0, words: 0 };
   return (
     <>
       <LanguageFields chosen={(language) => void store.updateSettings({ language })}
@@ -97,7 +96,7 @@ export function LanguageSettings() {
       {picked && plan && !max && !changing && (
         <ConfirmDialog title={t("Change to {language}?", { language: learningName(picked) })}
           message={changeWarning(data, plan, learningName(settings.learning))}
-          confirmLabel={t("Change Language")} destructive={lost.guides + lost.words > 0}
+          confirmLabel={t("Change Language")} outlined
           onCancel={() => setPicked(null)} onConfirm={() => void change(picked)}>
           {MAX_ON_SALE && (
             <div className="confirm-upgrade">

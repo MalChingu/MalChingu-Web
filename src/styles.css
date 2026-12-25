@@ -177,7 +177,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .button.danger { color: var(--red); }
 .button.sign-out { background: var(--red-fill); color: var(--on-fill); border-color: transparent; margin-top: 8px; }
 .button.destructive { background: var(--red-fill); color: var(--on-fill); border-color: transparent; }
-/* Delete Account: a red outlined capsule, like the iPhone app's. */
+/* Delete Account, and Change Language in its question: a red outlined capsule, like the iPhone app's. */
 .button.delete-account { color: var(--red); border: 1.5px solid var(--red); background: none; box-shadow: none; margin-top: 4px; }
 .blocked-row { gap: 12px; padding: 10px 0; }
 /* A row inside a card that opens something (Profile → Settings → Blocked). */
@@ -901,6 +901,7 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .confirm-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 /* Longer labels ("Cancel Subscription") stay on one line; on the smallest phones the buttons then go under each other. */
 .confirm-buttons .button { flex: 1; min-width: max-content; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+.confirm-buttons .delete-account { margin-top: 0; }
 /* Between them: what Max keeps, with Upgrade to Max (changing the language to learn). */
 .confirm-upgrade { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .button.destructive { background: var(--red-fill); color: var(--on-fill); border-color: transparent; }

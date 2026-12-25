@@ -59,7 +59,7 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
 - **Red is for wrong, destructive or "no":**
   - Incorrect and ✕ marks;
   - Sign Out (filled);
-  - Delete Account, Cancel Request and Turn Off Connector (red outline);
+  - Delete Account, Cancel Request, Turn Off Connector and Change Language (red outline);
   - Remove Friend, Block and Report in a friend's ⋯ menu (red menu items);
   - decline and cancel ✕ marks.
 - **Purple (accent) is for the one main action on a screen** (Continue, Accept, Challenge Friend, Get the Korean
@@ -103,7 +103,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 |---|---|---|---|---|---|
 | Prominent | Accent fill, white text | The one main action | `Button kind="prominent"` | `Button` (primary) | `.glassProminent` |
 | Glass (neutral) | White 82% glass, thin white edge, soft shadow, dark text | Everything else: Usage and Tenses, Decline, Cancel, Play Sample, the Continue with logo and copy buttons, Open Guide, Practice All Vocabulary | `Button` (default `glass`) | `GlassButton` | `.glass` |
-| Danger | Red text, red 1.5px outline, no fill | Delete Account, Cancel Request, Turn Off Connector | `kind="danger"`, `.delete-account` | `OutlinedRedButton` | red outlined capsule |
+| Danger | Red text, red 1.5px outline, no fill | Delete Account, Cancel Request, Turn Off Connector, Change Language (in its question) | `kind="danger"`, `.delete-account`, `ConfirmDialog outlined` | `OutlinedRedButton` | red outlined capsule |
 | Destructive | Red fill, white text | Sign Out, confirming a delete | `kind="destructive"`, `.sign-out` | `Button` with `colors.redFill` | `.borderedProminent` + `.red` / `role: .destructive` |
 | Compact | 36px tall, 16px sides, no shadow | In a row next to text (Unblock, Play Duel) | `compact` | `GlassButton(compact = true)` | `.controlSize(.small)` |
 | Large | 52px tall | Full-width actions under a card's content | `large full` | `GlassButton(large = true)`, 52dp min | `.controlSize(.large)` |
@@ -322,13 +322,14 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     The first change has no wait, and the choice at sign-up isn't a change. What's put away comes back with its language.
     When Max ends, they keep the language they're in, and the others are put away, not deleted.
   - **Free and Pro are asked first:** "Change to Spanish?", what's deleted with its numbers, what comes back or stays, and
-    "You can change again in 30 days." Under a divider: what Max keeps, with Upgrade to Max. Then Cancel and a red Change
-    Language (not red when there's nothing to delete). After a change the select is locked like above, with "You can change
-    it again on Jan 24." under it. On Max it changes without a question.
+    "You can change again in 30 days." Under a divider: what Max keeps, with Upgrade to Max. Then Cancel and Change
+    Language, outlined in red like Delete Account. After a change the select is locked like above, with "You can change it
+    again on Jan 24." under it. On Max it changes without a question.
   - **My Words on Max** are translated a few at a time and show up as they come, with one muted line and a globe above them:
     "Translating 34 words to Spanish…", or how many are still to come when it can't be done now. Words that are built in for
     the language, or that it has no everyday word for, are left out. A translated word says what it was under its meaning
-    ("Translated from 도서관, Korean"). Deleting a word deletes it only in the language they're in, and says so.
+    ("Translated from 도서관, Korean"), and one in our alphabet (Spanish) has no reading, as it would be the same again.
+    Deleting a word deletes it only in the language they're in, and says so.
 - **Tone:** tu in Italian, tú in Spanish (Latin American, and answers from Spain count too), 你 in Chinese, です・ます in
   Japanese.
 - **Every new text is in all five languages** and works in the longest: Italian and Spanish often need a third more room
