@@ -10,6 +10,8 @@ export interface ProfileRow {
   /** The learner's own language and the one they learn (lib/language.ts). */
   language?: string;
   learning?: string;
+  /** When the language to learn last changed on Free or Pro (the database sets it). */
+  learning_changed_at?: string | null;
   name?: string;
   avatar?: string | null;
   title?: string | null;

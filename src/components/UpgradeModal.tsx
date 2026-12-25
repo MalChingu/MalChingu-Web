@@ -1,33 +1,31 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useStore } from "../lib/store";
-import { PRICES, TRIAL_DAYS, checkoutLabel, checkoutLead, checkoutNote, yearlySaving, type Interval } from "../lib/subscription";
-import { PRO_BENEFITS, setUpgradeOpener, type UpgradeMode } from "../lib/upgrade";
+import { PER, PLAN_NAMES, PRICES, TRIAL_DAYS, checkoutLabel, checkoutLead, checkoutNote, yearlySaving,
+  type Interval, type PaidPlan } from "../lib/subscription";
+import { BENEFITS, setUpgradeOpener, type UpgradeRequest } from "../lib/upgrade";
 import { pageZoom } from "../lib/zoom";
 import { Icon } from "./Icon";
 import { Segmented } from "./ui";
 import { t } from "../core/text";
 
-/** Opened anywhere but the sidebar: wide enough for the longest line of what Pro adds. */
+/** Opened anywhere but the sidebar: wide enough for the longest line of what a plan adds. */
 const WIDTH = 316;
 const GAP = 10;
 /** Inside the sidebar: this far in from its edges. */
 const INSET = 8;
 
-/** Upgrade to Pro: what Pro adds and the price, floating up from the control that opened it (above it when there's
- *  room, otherwise below), inside the sidebar when opened from it. Closes with a click outside or Esc.
- *  - Pointed at (an Upgrade button): what Pro adds, the two prices and the free trial, nothing to press.
+/** Upgrade to Pro (or Max): what the plan adds and the price, floating up from the control that opened it (above it when
+ *  there's room, otherwise below), inside the sidebar when opened from it. Closes with a click outside or Esc.
+ *  - Pointed at (an Upgrade button): what the plan adds, the two prices and the free trial, nothing to press.
  *  - Clicked open: the same, then the terms around the price, Start Free Trial (Stripe's checkout), and monthly or
  *    yearly at the bottom.
- *  - A Pro account's badge: just what Pro adds.
+ *  - The badge of an account that has the plan: just what it adds.
  *  Mounted once in App. */
 export function UpgradeModal() {
   const store = useStore();
-  const [anchor, setAnchor] = useState<DOMRect | null | undefined>(undefined);
-  const [mode, setMode] = useState<UpgradeMode>("upgrade");
-  const [sidebar, setSidebar] = useState<DOMRect | null>(null);
-  /** Showing only while the pointer is over the Pro badge: no backdrop, and it doesn't catch the pointer. */
-  const [hover, setHover] = useState(false);
+  const [request, setRequest] = useState<UpgradeRequest | null>(null);
+  /** Showing only while the pointer is over the control: no backdrop, and it doesn't catch the pointer. */
   const hoverRef = useRef(false);
   const card = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<CSSProperties>({ visibility: "hidden" });
@@ -37,17 +35,17 @@ export function UpgradeModal() {
 
   useEffect(() => {
     setUpgradeOpener(
-      (rect, how, side, onHover) => { hoverRef.current = onHover; setMode(how); setSidebar(side); setHover(onHover); setAnchor(rect); },
-      () => { if (hoverRef.current) { hoverRef.current = false; setHover(false); setAnchor(undefined); } },
+      (next) => { hoverRef.current = next.hover; setRequest(next); },
+      () => { if (hoverRef.current) { hoverRef.current = false; setRequest(null); } },
     );
     return () => setUpgradeOpener(null);
   }, []);
 
-  const open = anchor !== undefined;
+  const open = request !== null;
   useEffect(() => {
     if (!open) return;
     // Esc closes just this, not a sheet it was opened from (sheets listen on window, after document).
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); hoverRef.current = false; setAnchor(undefined); } };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); hoverRef.current = false; setRequest(null); } };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [open]);
@@ -56,7 +54,8 @@ export function UpgradeModal() {
   // first, so the height is measured at the width it will show at.
   useLayoutEffect(() => {
     const el = card.current;
-    if (!open || !el) return;
+    if (!request || !el) return;
+    const { anchor, sidebar } = request;
     const z = pageZoom();
     const vw = window.innerWidth / z;
     const vh = window.innerHeight / z;
@@ -75,45 +74,42 @@ export function UpgradeModal() {
     const above = r.top - GAP - height >= 16;
     const top = above ? r.top - GAP - height : Math.min(r.bottom + GAP, vh - height - 16);
     setPlace({ width: w, left, top, transformOrigin: `${centre - left}px ${above ? "100%" : "0%"}` });
-  }, [open, anchor, mode, sidebar, hover, error]);
+  }, [request, error]);
 
   // Each opening starts fresh.
   useEffect(() => { if (open) { setError(null); setBusy(false); } }, [open]);
 
-  if (!open) return null;
-  const close = () => setAnchor(undefined);
-  const pro = mode === "pro";
-  const sub = store.subscription;
-  const trial = sub?.trialAvailable !== false;
-  const saving = yearlySaving(PRICES.month.value, PRICES.year.value);
+  if (!request) return null;
+  const { plan, hover } = request;
+  const close = () => setRequest(null);
+  const buying = request.mode === "upgrade";
+  const prices = PRICES[plan];
+  const trial = store.subscription?.trialAvailable !== false;
+  const saving = yearlySaving(prices.month.value, prices.year.value);
   const checkout = async () => {
     setBusy(true);
     setError(null);
-    const message = await store.startCheckout(billing);
+    const message = await store.startCheckout(plan, billing);
     // On success the browser is already on its way to Stripe.
     if (message) { setError(message); setBusy(false); }
   };
   const body = (
       <div ref={card} className={`upgrade-modal glass ${hover ? "hovering" : ""}`} role="dialog" aria-modal={hover ? undefined : true}
-        aria-label={pro ? "Korimal Pro" : t("Upgrade to Pro")} style={place}>
-        {/* What Pro adds first, then (free accounts) the price at the bottom. A Pro account's badge shows just the list. */}
-        <ul className="upgrade-benefits">
-          {PRO_BENEFITS.map((b) => (
-            <li key={b}><Icon name="checkCircle" size={20} className="upgrade-check" /><span>{t(b)}</span></li>
-          ))}
-        </ul>
-        {!pro && hover && (
+        aria-label={buying ? t("Upgrade to {plan}", { plan: PLAN_NAMES[plan] }) : `Korimal ${PLAN_NAMES[plan]}`} style={place}>
+        {/* What the plan adds first, then the price at the bottom. The badge of an account that has it shows just the list. */}
+        <BenefitList plan={plan} />
+        {buying && hover && (
           // Pointed at: both prices and the trial, nothing to press (it goes as the pointer leaves).
           <div className="upgrade-price-block">
             <div className="upgrade-price">
-              <strong>{PRICES.month.amount}</strong><span className="muted">/{t(PRICES.month.short)}</span>
+              <strong>{prices.month.amount}</strong><span className="muted">/{t(PER.month.short)}</span>
               <span className="muted upgrade-or">{t("or")}</span>
-              <strong>{PRICES.year.amount}</strong><span className="muted">/{t(PRICES.year.short)}</span>
+              <strong>{prices.year.amount}</strong><span className="muted">/{t(PER.year.short)}</span>
             </div>
             {trial && <div className="small muted upgrade-trial">{t("{n}-day free trial", { n: TRIAL_DAYS })}</div>}
           </div>
         )}
-        {!pro && !hover && (
+        {buying && !hover && (
           // Clicked open: the terms around the price ("Free for 7 days, then" / the price / "2 months free" on Yearly /
           // "Cancel anytime."), the button to Stripe's checkout, then monthly or yearly at the bottom. The saving keeps
           // its line on Monthly too, so switching doesn't change the card's height.
@@ -121,7 +117,7 @@ export function UpgradeModal() {
             <div className="upgrade-offer">
               {checkoutLead(trial) && <p className="small muted upgrade-lead">{checkoutLead(trial)}</p>}
               <div className="upgrade-price">
-                <strong>{PRICES[billing].amount}</strong><span className="muted">/{t(PRICES[billing].per)}</span>
+                <strong>{prices[billing].amount}</strong><span className="muted">/{t(PER[billing].long)}</span>
               </div>
               {saving && (
                 <span className="upgrade-saving" style={billing === "year" ? undefined : { visibility: "hidden" }}>{saving}</span>
@@ -129,7 +125,7 @@ export function UpgradeModal() {
               <p className="small muted upgrade-terms">{checkoutNote(trial)}</p>
             </div>
             <button type="button" className="button prominent compact upgrade-button upgrade-cta" disabled={busy} onClick={checkout}>
-              <Icon name="bolt" size={16} /><span>{busy ? t("Opening Checkout…") : checkoutLabel(trial)}</span>
+              <Icon name="bolt" size={16} /><span>{busy ? t("Opening Checkout…") : checkoutLabel(trial, plan)}</span>
             </button>
             <Segmented label={t("Billing")} value={billing} onChange={(v) => setBilling(v)}
               options={[{ value: "month", label: t("Monthly") }, { value: "year", label: t("Yearly") }]} />
@@ -138,8 +134,17 @@ export function UpgradeModal() {
         )}
       </div>
   );
-  // While hovering the Pro badge: just the card. Otherwise a backdrop, and a click on it closes the modal.
+  // While hovering: just the card. Otherwise a backdrop, and a click on it closes the modal.
   return createPortal(hover ? body : (
     <div className="upgrade-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>{body}</div>
   ), document.body);
 }
+
+/** What a plan adds: a green ✓ and the feature, one per line. */
+export const BenefitList = ({ plan }: { plan: PaidPlan }) => (
+  <ul className="upgrade-benefits">
+    {BENEFITS[plan].map((b) => (
+      <li key={b}><Icon name="checkCircle" size={20} className="upgrade-check" /><span>{t(b)}</span></li>
+    ))}
+  </ul>
+);

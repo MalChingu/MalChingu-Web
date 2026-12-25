@@ -35,6 +35,11 @@ const SIZES = { small: { width: 320, height: 640 }, s24: { width: 360, height: 7
 const sizesOf = (code) => Object.keys(SIZES).filter((size) => code !== "en" || size !== "laptop");
 const BUILT_IN = read("../src/core/words.json"), HINTS = read("../src/core/hintWords.json");
 const GUIDES = read("./fixtures/guide-languages.json");
+/** Whether Korimal Max is on sale (src/lib/features.ts). Until then no screen says Max, but for an account that has it. */
+const MAX_ON_SALE = /^export const MAX_ON_SALE = true;/m.test(readFileSync(new URL("../src/lib/features.ts", import.meta.url), "utf8"));
+/** The languages to learn, [code, name] each (src/lib/language.ts). With a second one, changing to it is looked over too. */
+const LEARNING = [...readFileSync(new URL("../src/lib/language.ts", import.meta.url), "utf8").matchAll(/\{ code: "([\w-]+)", name: msg\("(\w+)"\) \}/g)]
+  .map(([, code, name]) => [code, name]);
 
 let passed = 0, failed = 0;
 const check = (ok, message) => {
@@ -86,7 +91,8 @@ function account(code, { isNew = false } = {}) {
       pos: i ? "noun" : "verb", tenses: i ? null : { past: "챙겼어요", present: "챙겨요", future: "챙길 거예요" }, meaning_forms: w.forms ?? null,
       examples: [{ korean: i ? "짐이 무거워요." : "짐을 챙겼어요.", romanization: i ? "jimi mugeowoyo." : "jimeul chaenggyeosseoyo.", english: w.example }],
       level: "intermediate", source: "claude", guide_id: GUIDE, day_number: 1 })),
-    word_progress: [progress("먹다", 4, 6), progress("오다", 2, 3), progress("하다", 0, 2)],
+    // The last two have some of the longest meanings.
+    word_progress: [progress("먹다", 4, 6), progress("오다", 2, 3), progress("하다", 0, 2), progress("처음 뵙겠습니다", 1, 1), progress("떡볶이", 1, 1)],
     study_days: [{ ...row, day: today, quiz_answers: 1, quiz_correct: 1, flash_answers: 9, flash_correct: 7, dont_know: 1 }],
     study_guides: [{ ...row, id: GUIDE, title: guide.title, overview: guide.overview, start_date: today, total_days: 2, source_summary: "" }],
     guide_sessions: [day(1), day(2)],
@@ -151,6 +157,8 @@ function standIn(db) {
       asked.push(body);
       return json({ translation: "표를 어디에서 살 수 있어요?", korean: "표를 어디에서 살 수 있어요?" });
     }
+    // Max: My Words into another language. It takes forever, or can't be done now.
+    if (url.pathname === "/functions/v1/carry-words") return db.carry === "slow" ? new Promise(() => {}) : json({ error: "unavailable" }, 503);
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const args = request.postDataJSON() ?? {};
       if (name === "submit_duel") {
@@ -347,7 +355,8 @@ function visiting(code, size, part = "") {
       const [shown, layout, access] = await Promise.all([page.evaluate(textsShown), page.evaluate(layoutProblems, GUIDES[code].title),
         page.evaluate(async (rules) => (await window.axe.run(document, { runOnly: rules })).violations.flatMap((v) =>
           v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`)), RULES)]);
-      const problems = [...englishIn(shown).map((text) => `English: “${text}”`), ...layout, ...access];
+      const max = MAX_ON_SALE || server.db.plan?.max ? [] : shown.filter((text) => /\bMax\b/.test(text));
+      const problems = [...englishIn(shown).map((text) => `English: “${text}”`), ...max.map((text) => `Max isn't on sale: “${text}”`), ...layout, ...access];
       check(problems.length === 0, `${code} · ${size} · ${name}${problems.length ? `\n    ${problems.slice(0, 12).join("\n    ")}` : ""}`);
       if (process.env.SHOTS) {
         await page.screenshot({ path: `screenshots/languages/${code}-${size}-${part}${String(++shots).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png`,
@@ -358,12 +367,15 @@ function visiting(code, size, part = "") {
     const button = (key, blanks) => page.getByRole("button", { name: t(key, blanks), exact: true });
     const tab = (key) => page.locator(".tabs").getByRole("button", { name: t(key), exact: true }).click();
     const heading = (key) => page.getByRole("heading", { name: t(key), exact: true });
+    /** Scrolling closes a menu or a word's pop-up. The page hears of a scroll with its next frame, however busy the computer is. */
+    const scrolled = () => page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+    const toTop = async () => { await page.evaluate(() => scrollTo(0, 0)); await scrolled(); };
     const close = async () => {
       await page.mouse.move(0, 0);   // off Upgrade to Pro, which opens again under the pointer
       await page.keyboard.press("Escape");
       await page.locator(".sheet-backdrop, .upgrade-modal").waitFor({ state: "detached" });
     };
-    return { context, page, look, button, tab, heading, close };
+    return { context, page, look, button, tab, heading, close, scrolled, toTop };
   };
 
   /** Opens something, looks it over and closes it. */
@@ -404,14 +416,14 @@ async function visit(code, size) {
   const server = standIn(account(code, { isNew: phone }));
   const { db, asked } = server;
   const site = await open(server, phone ? {} : { browserLocale: "en-US" });
-  const { page, look, button, tab, heading, close } = site;
+  const { page, look, button, tab, heading, close, scrolled, toTop } = site;
   await page.goto(SITE);
   if (phone) {
     const next = button("Continue");
     await heading("Welcome to Korimal").waitFor();
     check(await page.getByRole("combobox", { name: t("Your Language"), exact: true }).inputValue() === code
-      && await page.getByRole("combobox", { name: t("Language to Learn"), exact: true }).isDisabled(),
-      `${code}: sign-up starts with Your Language filled in, and Language to Learn locked`);
+      && await page.getByRole("combobox", { name: t("Language to Learn"), exact: true }).isDisabled() === !LEARNING[1],
+      `${code}: sign-up starts with Your Language filled in${LEARNING[1] ? "" : ", and Language to Learn locked"}`);
     await look("Sign-Up 1 Languages");
     await next.click();
     await page.getByRole("textbox").fill("Test Learner");
@@ -523,7 +535,7 @@ async function visit(code, size) {
   // A purple form in the notes: what it means, in their own language.
   const purple = page.locator(".note-key", { hasText: "학교에" }).first();
   await purple.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(200);   // scrolling closes the pop-up
+  await scrolled();
   await purple.click();
   const means = await page.locator("#gloss-tip").innerText();
   await look("A word's meaning", false);
@@ -553,8 +565,7 @@ async function visit(code, size) {
   await page.locator(".note-rich").waitFor();
   await look("New Note");
   await page.keyboard.press("Escape");
-  await page.evaluate(() => scrollTo(0, 0));
-  await page.waitForTimeout(200);   // scrolling closes a menu
+  await toTop();
   await button("Guide Options").click();
   await page.getByRole("menuitem", { name: t("Edit Guide"), exact: true }).click();
   await page.getByRole("dialog", { name: t("Edit Guide"), exact: true }).waitFor();
@@ -594,6 +605,7 @@ async function visit(code, size) {
   const language = page.locator(".language-row select").first();
   await language.waitFor();
   await look("Settings");
+  if (MAX_ON_SALE) await peek(site, "Upgrade to Max", page.locator(".learn-several .upgrade-button"), page.locator(".upgrade-modal"));
   await button("Delete Account").click();
   await page.getByRole("dialog").waitFor();
   await look("Delete Account");
@@ -613,11 +625,11 @@ async function visit(code, size) {
  *  Past Form cards; then a free account at its limits, one with nothing yet, and a suspended one. */
 async function visitMore(code, size) {
   const { t, phone, open, peek } = visiting(code, size, "m");
-  const { db, answer } = standIn(busyAccount(code));
-  const site = await open({ answer });
-  const { page, look, button, tab, heading, close } = site;
+  const server = standIn(busyAccount(code)), { db } = server;
+  const site = await open(server);
+  const { page, look, button, tab, heading, close, toTop } = site;
   const dialog = page.getByRole("dialog"), question = page.getByRole("alertdialog");
-  const answerWith = (key) => question.getByRole("button", { name: t(key), exact: true }).click();
+  const answerWith = (key, blanks) => question.getByRole("button", { name: t(key, blanks), exact: true }).click();
   const about = () => page.getByRole("radio", { name: t("About"), exact: true }).click();
   const settings = () => page.getByRole("radio", { name: t("Settings"), exact: true }).click();
   const back = () => page.locator(".page-header .round-button").first().click();
@@ -626,24 +638,28 @@ async function visitMore(code, size) {
     await page.locator(".friend-stats").waitFor();
   };
 
-  await page.goto(`${SITE}?checkout=success#profile`);
-  await dialog.getByText(t("Pro works in every Korimal app. Manage or cancel it anytime in Profile."), { exact: true }).waitFor();
-  await look("Welcome to Pro");
-  await dialog.getByRole("button", { name: t("Done"), exact: true }).click();
-  await look("Profile, Pro");
-  await settings();
-  await button("Turn Off Connector").waitFor();
-  await look("Settings, Pro");
+  // Max first, then the same on Pro.
+  for (const plan of ["Max", "Pro"]) {
+    db.plan.max = plan === "Max";
+    await page.goto(`${SITE}?checkout=success${db.plan.max ? "&plan=max" : ""}#profile`);
+    await dialog.getByText(t("{plan} works in every Korimal app. Manage or cancel it anytime in Profile.", { plan }), { exact: true }).waitFor();
+    await look(`Welcome to ${plan}`);
+    await dialog.getByRole("button", { name: t("Done"), exact: true }).click();
+    await look(`Profile, ${plan}`);
+    await settings();
+    await button("Turn Off Connector").waitFor();
+    await look(`Settings, ${plan}`);
+    await page.locator(".subscription-buttons").getByRole("button", { name: t("Cancel"), exact: true }).click();
+    await question.waitFor();
+    await look(`Cancel ${plan}`);
+    await answerWith("Keep {plan}", { plan });
+    await peek(site, `Delete Account, ${plan}`, button("Delete Account"), dialog);
+  }
   await button("Turn Off Connector").click();
   await question.waitFor();
   await look("Turn Off the Connector");
   await answerWith("Cancel");
-  await page.locator(".subscription-buttons").getByRole("button", { name: t("Cancel"), exact: true }).click();
-  await question.waitFor();
-  await look("Cancel Pro");
-  await answerWith("Keep Pro");
   await peek(site, "Blocked", page.locator(".plain-row"), dialog);
-  await peek(site, "Delete Account, Pro", button("Delete Account"), dialog);
 
   // Friends: requests both ways, searching, then Minji's page.
   await about();
@@ -674,8 +690,7 @@ async function visitMore(code, size) {
   await look("Challenge Friend, two of them");
   await page.keyboard.press("Escape");
   for (const [item, title, cancel] of [["Remove Friend", "Remove {name}?"], ["Block", "Block {name}?"], ["Report", "Report {name}?"]]) {
-    await page.evaluate(() => scrollTo(0, 0));
-    await page.waitForTimeout(200);   // scrolling closes a menu
+    await toTop();
     await button("{name} Options", { name: "Minji" }).click();
     if (item === "Report") await look("A friend's menu", false);
     await page.getByRole("menuitem", { name: t(item), exact: true }).click();
@@ -797,12 +812,84 @@ async function picking(code) {
   await context.close();
 }
 
+/** Changing the language to learn, once there's a second one: the question on Free and Pro, the lock after a change, and My
+ *  Words on Max while they carry over, when they can't, and once they have. */
+async function visitChange(code, size) {
+  const { t, open } = visiting(code, size, "c"), [other] = LEARNING[1];
+  const server = standIn(account(code)), { db } = server, free = db.custom_words[0];
+  db.custom_words.push({ ...free, id: uuid(12), hangul: "도서관", romanization: "doseogwan", pos: "noun", tenses: null, source: "manual", guide_id: null, day_number: null });
+  db.custom_words.forEach((w, i) => Object.assign(w, { shared_id: uuid(70 + i), learning: "ko" }));
+  const site = await open(server);
+  const { page, look, button } = site, question = page.getByRole("alertdialog");
+  const learning = page.locator(".language-row select").nth(1);
+  const settings = async () => {
+    await page.goto(`${SITE}#profile`);
+    await page.reload();
+    await page.getByRole("radio", { name: t("Settings"), exact: true }).click();
+    await page.locator(".language-row select").first().waitFor();
+  };
+  const ask = async (name) => {
+    await settings();
+    await learning.selectOption(other);
+    await question.waitFor();
+    await look(name);
+    await question.getByRole("button", { name: t("Cancel"), exact: true }).click();
+  };
+  await ask("Change Language, Free");
+  db.plan = { ...busyAccount(code).plan, words_to_carry: 0 };
+  await ask("Change Language, Pro");
+  db.study_guides = [];
+  await ask("Change Language, no guides");
+  db.profiles[0].learning_changed_at = stamp;
+  await settings();
+  await page.waitForFunction(() => document.querySelectorAll(".language-row select")[1]?.disabled);
+  await look("Settings, changed lately");
+
+  const toWords = async () => {
+    await page.goto(`${SITE}#flashcards`);
+    await page.reload();
+    await page.locator(".nav-row").click();
+  };
+  Object.assign(db.plan, { max: true, words_to_carry: 34 });
+  db.profiles[0].learning = other;
+  db.carry = "slow";
+  await toWords();
+  await page.locator(".carrying").waitFor();
+  await look("My Words, translating");
+  db.carry = "down";
+  await toWords();
+  await page.getByText(t("{n} words are still to be translated to {language}. Korimal tries again later.", { n: 34, language: learningName(code, t) }), { exact: true }).waitFor();
+  await look("My Words, still to translate");
+  db.plan.words_to_carry = 0;
+  db.custom_words.push(...db.custom_words.map((w, i) => ({ ...w, id: uuid(80 + i), learning: other, source: "translated", romanization: "", tenses: null,
+    hangul: ["preparar", "equipaje", "biblioteca"][i], examples: [] })));
+  await toWords();
+  await page.locator(".word-row").nth(2).waitFor();
+  await page.locator(".word-row", { hasText: "biblioteca" }).click();
+  await page.getByRole("dialog").getByText(t("Translated from {word}, {language}", { word: "도서관", language: code === "en" ? "Korean" : t("Korean").toLowerCase() })).waitFor();
+  await look("A translated word");
+  await site.close();
+  await button("Delete {word}", { word: "biblioteca" }).click();
+  await question.getByText(t("It stays in your other languages."), { exact: false }).waitFor();
+  await look("Delete a translated word");
+  await question.getByRole("button", { name: t("Cancel"), exact: true }).click();
+  await button("Select Words").click();
+  await button("Select All").click();
+  await page.locator(".selection-bar button").click();
+  await question.getByText(t("They stay in your other languages."), { exact: false }).waitFor();
+  await look("Delete translated words");
+  await site.context.close();
+}
+/** The other language to learn, as it's said in the middle of a sentence. */
+const learningName = (code, t) => (code === "en" ? LEARNING[1][1] : t(LEARNING[1][1]).toLowerCase());
+
 const chosen = process.argv.slice(2);
 const codes = chosen.length ? chosen : Object.keys(LANGUAGES);
 const server = await servePreview(PORT);
 if (process.env.SHOTS) mkdirSync("screenshots/languages", { recursive: true });
 try {
-  const runs = codes.flatMap((code) => [...sizesOf(code).flatMap((size) => [[`${code} · ${size}`, visit(code, size)], [`${code} · ${size}, more`, visitMore(code, size)]]),
+  const runs = codes.flatMap((code) => [...sizesOf(code).flatMap((size) => [[`${code} · ${size}`, visit(code, size)], [`${code} · ${size}, more`, visitMore(code, size)],
+    ...(LEARNING[1] ? [[`${code} · ${size}, changing`, visitChange(code, size)]] : [])]),
     ...(code === "en" ? [] : [[`${code} · picking`, picking(code)]])]);
   await Promise.all(runs.map(([name, run]) => run.catch((e) => check(false, `${name}: stopped: ${e.message.split("\n").slice(0, 3).join(" ")}`))));
 } finally {

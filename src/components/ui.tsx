@@ -24,16 +24,18 @@ export function PosTag({ pos }: { pos: PartOfSpeech }) {
   return <span className="pos-tag">{t(posLabel[pos]).toUpperCase()}</span>;
 }
 
-/** The Korean side of a word, honouring the Korean / Romanization / Both setting. */
+/** The Korean side of a word, honouring the Korean / Romanization / Both setting. Here, in lists and in sentences, a word
+ *  of a language in our alphabet (Spanish) is written as it's read, so it has no reading under it. */
 export function KoreanHeadline({ word, mode = "both", size = 52 }: { word: Word; mode?: DisplayMode; size?: number }) {
+  const reading = displayRomanization(word);
   return (
     <div className="headline">
       {/* Smaller on a narrow phone, so a long word or phrase fits without breaking inside a word. */}
       {mode !== "romanization" && <div className="headline-hangul" style={{ fontSize: `min(${size}px, ${(size * 0.22).toFixed(1)}vw)` }} lang="ko">{word.hangul}</div>}
-      {mode !== "korean" && (
+      {(mode === "romanization" || (mode === "both" && reading !== word.hangul)) && (
         <div className={mode === "romanization" ? "headline-hangul" : "headline-roman"}
           style={mode === "romanization" ? { fontSize: `min(${size * 0.8}px, ${(size * 0.18).toFixed(1)}vw)` } : undefined}>
-          {displayRomanization(word)}
+          {reading}
         </div>
       )}
     </div>
@@ -69,13 +71,14 @@ export function GlossedKorean({ words }: { words: HintWord[] }) {
 /** One example sentence. `showEnglish` is off when it's used as a quiz hint; `glossed` (a hint at a level that gets
  *  English) shows each word's English under it. */
 export function ExampleView({ example, showEnglish = true, glossed }: { example: Example; showEnglish?: boolean; glossed?: HintWord[] | null }) {
+  const reading = example.romanization || romanize(example.korean);
   return (
     // Hangul, then romanization, then the English, with Listen on the right, in line with them (like a tense's row).
     <div className="example">
       <div className="example-text">
         {glossed ? <div className="example-korean"><GlossedKorean words={glossed} /></div>
           : <div className="example-korean" lang="ko">{example.korean}</div>}
-        <div className="muted">{example.romanization || romanize(example.korean)}</div>
+        {reading !== example.korean && <div className="muted">{reading}</div>}
         {showEnglish && <div>{example.english}</div>}
       </div>
       <SpeakButton text={example.korean} />
@@ -88,11 +91,12 @@ export function ExampleView({ example, showEnglish = true, glossed }: { example:
 export function WordRow({ word, progress, onClick, change }: {
   word: Word; progress?: WordProgress; onClick?: () => void; change?: "up" | "down";
 }) {
+  const reading = displayRomanization(word);
   return (
     <button type="button" className="word-row" onClick={onClick}>
       <span className="word-row-left">
         <span className="word-row-hangul" lang="ko">{word.hangul}</span>
-        <span className="muted small">{displayRomanization(word)}</span>
+        {reading !== word.hangul && <span className="muted small">{reading}</span>}
       </span>
       <span className="word-row-right">
         <span className="word-row-meaning">{word.meanings[0]}</span>
@@ -437,11 +441,15 @@ function FitTitle({ text }: { text: string }) {
 }
 
 /** A small centred question with Cancel and a confirm button, used before anything is deleted or replaced. */
-export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = t("Cancel"), destructive = true, hideCancel = false, onConfirm, onCancel }: {
+export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = t("Cancel"), destructive = true, outlined = false, hideCancel = false, children, onConfirm, onCancel }: {
   title: string; message: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean; onConfirm: () => void;
   onCancel: () => void;
+  /** The confirm button is outlined in red, like Delete Account, not filled. */
+  outlined?: boolean;
   /** Just the one button (a notice, like "Thanks" after a report). */
   hideCancel?: boolean;
+  /** Between the message and the buttons. */
+  children?: ReactNode;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
   const close = useRef(onCancel);
@@ -457,9 +465,10 @@ export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = t("C
       <div className="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
         <h2 id="confirm-title">{title}</h2>
         <p id="confirm-message" className="muted">{message}</p>
+        {children}
         <div className="confirm-buttons">
           {!hideCancel && <button ref={cancel} type="button" className="button full" onClick={onCancel}>{cancelLabel}</button>}
-          <button ref={hideCancel ? cancel : undefined} type="button" className={`button full ${destructive ? "destructive" : "prominent"}`}
+          <button ref={hideCancel ? cancel : undefined} type="button" className={`button full ${outlined ? "delete-account" : destructive ? "destructive" : "prominent"}`}
             onClick={onConfirm}>{confirmLabel}</button>
         </div>
       </div>

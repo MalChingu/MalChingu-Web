@@ -5,6 +5,8 @@ import { giveUp, newQuiz, revealHint, submit, type QuizSession } from "../core/q
 import { romanize } from "../core/romanizer";
 import { QuizPanel, QuizResult } from "../components/QuizPanel";
 import { Card, ExampleView, KoreanHeadline, PosTag, SectionTitle, Sheet, SpeakButton } from "../components/ui";
+import { KoreanText } from "../components/KoreanText";
+import { learningName } from "../lib/language";
 import { useStore } from "../lib/store";
 import { commas, msg, t } from "../core/text";
 
@@ -12,7 +14,8 @@ const TENSE = { past: msg("Past"), present: msg("Present"), future: msg("Future"
 
 /** A word's page: meaning, sentences and tenses. In quiz mode those stay hidden until the meaning is guessed. */
 export function WordSheet({ word, startInQuiz, onClose }: { word: Word; startInQuiz: boolean; onClose: () => void }) {
-  const { settings, record } = useStore();
+  const { settings, record, otherLanguages } = useStore();
+  const { from } = otherLanguages(word.id);
   const [quiz, setQuiz] = useState<QuizSession>(() => newQuiz(word));
   const [revealed, setRevealed] = useState(!startInQuiz);
 
@@ -29,6 +32,9 @@ export function WordSheet({ word, startInQuiz, onClose }: { word: Word; startInQ
           <KoreanHeadline word={word} mode={revealed ? "both" : settings.display} />
           <SpeakButton text={word.hangul} size={24} />
           {revealed && <div className="meaning-line">{commas(...displayMeanings(word.meanings))}</div>}
+          {revealed && from && (
+            <div className="small muted"><KoreanText text={t("Translated from {word}, {language}", { word: from.hangul, language: learningName(from.learning) })} /></div>
+          )}
         </div>
       </Card>
 

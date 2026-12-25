@@ -17,6 +17,11 @@ const USER = "44444444-4444-4444-8444-444444444444";
 const GUIDE = "55555555-5555-4555-8555-555555555555";
 const today = (() => { const d = new Date(); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
 const stamp = new Date().toISOString();
+/** Whether Korimal Max is on sale (src/lib/features.ts): the checks follow the switch. */
+const MAX_ON_SALE = /^export const MAX_ON_SALE = true;/m.test(readFileSync(new URL("../src/lib/features.ts", import.meta.url), "utf8"));
+/** The languages to learn, [code, name] each (src/lib/language.ts). With a second one, changing to it is checked too. */
+const LEARNING = [...readFileSync(new URL("../src/lib/language.ts", import.meta.url), "utf8").matchAll(/\{ code: "([\w-]+)", name: msg\("(\w+)"\) \}/g)]
+  .map(([, code, name]) => [code, name]);
 const PRESETS = ["Astro", "Bolt", "Camera", "Chess", "Coffee", "Game", "Rocket"];
 /** Friends (my_friends()), people blocked (my_blocks()) and Delete Account calls, for the safety checks. */
 const FRIEND = "99999999-9999-4999-8999-999999999991";
@@ -90,6 +95,65 @@ const db = {
   public_profiles: [],
   practice_attempts: [],
 };
+/** The account learns Spanish too: a guide, a word, a note, a saved translation and 400 words known well. The site is in
+ *  Korean all along, so none of it may show, count or change. Reads answer with it, as the database does. It's kept apart
+ *  from `db`, so the checks can count what's in there. */
+const SPANISH = (() => {
+  const row = { user_id: USER, created_at: stamp, updated_at: stamp };
+  const [guide, session] = ["55555555-5555-4555-8555-5555555555e5", "66666666-6666-4666-8666-6666666666e5"];
+  return {
+    study_guides: [{ ...row, id: guide, title: "Viaje a Madrid", overview: "Un viaje a Madrid.", start_date: today, total_days: 1, source_summary: "", learning: "es" }],
+    guide_sessions: [{ ...row, id: session, guide_id: guide, day_number: 1, title: "Saludos en Madrid", goals: ["Llegar a Madrid"], grammar_notes: "Madrid", vocabulary: ["playa"] }],
+    guide_tasks: [{ ...row, id: "88888888-8888-4888-8888-8888888888e5", session_id: session, guide_id: guide, position: 0, text: "Leer sobre Madrid", done: true }],
+    custom_words: [{ ...row, id: "77777777-7777-4777-8777-7777777777e5", hangul: "playa", romanization: "", meanings: ["beach"], pos: "noun", examples: [],
+      tenses: null, source: "claude", guide_id: guide, day_number: 1, learning: "es" }],
+    word_progress: Array.from({ length: 400 }, (_, i) => ({ ...row, word_id: i ? `b-es-${i}` : "77777777-7777-4777-8777-7777777777e5", streak: 9, best_streak: 9,
+      correct: 9, wrong: 0, dont_know: 0, hints_used: 0, first_reviewed: stamp, last_reviewed: stamp, learning: "es" })),
+    user_notes: [{ ...row, id: "99999999-9999-4999-8999-9999999999e5", guide_id: null, day_number: null, section: null, body: "Preguntar por la playa", learning: "es" }],
+    saved_translations: [{ ...row, id: "99999999-9999-4999-8999-9999999999e6", guide_id: null, day_number: null, source: "beach", source_lang: "en", translation: "playa",
+      language: "en", learning: "es" }],
+  };
+})();
+/** The rows reads answer with besides `db`'s (none while changing language is checked, with its own). */
+let OTHERS = SPANISH;
+/** What of it showed on a page or was changed, and how many answers, notes and translations were saved with and without the
+ *  language they're in. */
+const spanish = { shown: new Set(), changed: new Set(), tagged: 0, untagged: new Set() };
+const TAGGED = ["word_progress", "study_days", "user_notes", "saved_translations"];
+function savedIn(table, item) {
+  if (!TAGGED.includes(table)) return;
+  if (item.learning === "ko") spanish.tagged++; else spanish.untagged.add(table);
+}
+/** carry-words calls (Max), the words it translated, and what it answers instead, by the call's number. */
+let carryCalls = 0, carried = 0;
+let CARRY = null;
+/** Like the real rule: the words that aren't in the language being learned yet, unless they were deleted there. */
+function wordsToCarry() {
+  const learning = db.profiles[0].learning, here = new Set(db.custom_words.filter((w) => (w.learning ?? "ko") === learning).map((w) => w.shared_id));
+  const others = db.custom_words.filter((w) => w.shared_id && !here.has(w.shared_id) && !deletedThere.has(`${w.shared_id} ${learning}`));
+  return others.filter((w, i) => others.findIndex((o) => o.shared_id === w.shared_id) === i);
+}
+const deletedThere = new Set();
+/** Like the real triggers: a change of the language to learn is refused within 30 days on Free and Pro, and deletes the old
+ *  one's guides and words on Free, and the words no guide lists on Pro. */
+function changesLearning(item) {
+  const profile = db.profiles[0], from = profile?.learning ?? "ko";
+  if (!profile || !item.learning || item.learning === from) return null;
+  if (!SUBSCRIPTION.max) {
+    if (profile.learning_changed_at && Date.now() - Date.parse(profile.learning_changed_at) < 30 * 86400000) {
+      return "You can change the language you learn once a month. Upgrade to Max to change it any time.";
+    }
+    const old = (row) => (row.learning ?? "ko") === from, listed = new Set(db.guide_sessions.flatMap((s) => s.vocabulary ?? []));
+    if (PLAN === "free") {
+      const gone = new Set(db.study_guides.filter(old).map((g) => g.id));
+      db.study_guides = db.study_guides.filter((g) => !gone.has(g.id));
+      for (const table of ["guide_sessions", "guide_tasks"]) db[table] = db[table].filter((r) => !gone.has(r.guide_id));
+    }
+    db.custom_words = db.custom_words.filter((w) => !old(w) || (PLAN === "pro" && listed.has(w.hangul)));
+  }
+  profile.learning_changed_at = new Date().toISOString();
+  return null;
+}
 /** The words before the My Words delete test, to put back afterwards. */
 let savedWords = [];
 const KEYS = { practice_attempts: ["session_id", "item_key"], public_profiles: ["user_id"], profiles: ["user_id"], word_progress: ["user_id", "word_id"], study_days: ["user_id", "day"], daily_quiz: ["user_id", "day"] };
@@ -224,7 +288,23 @@ async function fakeSupabase(route) {
   if (url.pathname === "/rest/v1/rpc/username_available") return json(true);
   if (url.pathname === "/rest/v1/rpc/my_plan") {
     return json({ plan: PLAN, guide_limit: PLAN === "pro" ? null : 2, guides: db.study_guides.length, source: null, status: null,
-      interval: null, renews_at: null, trial_end: null, cancel_at_period_end: false, trial_available: true, ...SUBSCRIPTION });
+      interval: null, renews_at: null, trial_end: null, cancel_at_period_end: false, trial_available: true, max: false,
+      words_to_carry: SUBSCRIPTION.max ? wordsToCarry().length : 0, ...SUBSCRIPTION });
+  }
+  // Like the real function: it translates a few of My Words with each call. CARRY can answer instead.
+  if (url.pathname === "/functions/v1/carry-words") {
+    carryCalls++;
+    const said = CARRY?.(carryCalls);
+    if (said) return json(said, said.error ? 503 : 200);
+    await new Promise((done) => setTimeout(done, 600));
+    const next = wordsToCarry().slice(0, 2);
+    db.custom_words.push(...next.map((w) => {
+      const [hangul, korean, english] = { 바다: ["mar", "Vamos al mar el sábado.", "We're going to the sea on Saturday."],
+        역: ["estación", "¿Dónde está la estación?", "Where is the station?"], 도서관: ["biblioteca", "La biblioteca abre a las nueve.", "The library opens at nine."] }[w.hangul];
+      return { ...w, id: `${w.id.slice(0, -4)}${String(++carried).padStart(4, "0")}`, learning: db.profiles[0].learning, hangul, romanization: "",
+        examples: [{ korean, romanization: "", english }], source: "translated", guide_id: null, day_number: null };
+    }));
+    return json({ saved: next.length, left: wordsToCarry().length });
   }
   // Korimal Pro: the billing function answers with Stripe's page (a stand-in, see stripePages), or an error.
   if (url.pathname === "/functions/v1/billing/cancel" || url.pathname === "/functions/v1/billing/resume") {
@@ -249,6 +329,8 @@ async function fakeSupabase(route) {
       const existing = rows.find((r) => keys.every((k) => r[k] === item[k]));
       if (existing) Object.assign(existing, item); else rows.push({ ...item });
     };
+    savedIn("word_progress", p_progress);
+    savedIn("study_days", p_study_day);
     upsert(db.word_progress, { ...p_progress, user_id: USER }, ["user_id", "word_id"]);
     upsert(db.study_days, { ...p_study_day, user_id: USER }, ["user_id", "day"]);
     return json(true);
@@ -260,14 +342,19 @@ async function fakeSupabase(route) {
   const lists = [...url.searchParams].filter(([k, v]) => v.startsWith("in.(")).map(([k, v]) => [k, v.slice(4, -1).split(",").map((x) => x.replace(/^"|"$/g, ""))]);
   const matches = (row) => filters.every(([k, v]) => String(row[k]) === v) && lists.every(([k, vs]) => vs.includes(String(row[k])));
   const method = request.method();
+  const others = (OTHERS[table] ?? []).filter(matches);
   if (method === "GET") {
     const offset = Number(url.searchParams.get("offset") ?? 0);
     const limit = Number(url.searchParams.get("limit") ?? 1000);
-    return json(rows.filter(matches).slice(offset, offset + limit));
+    return json([...rows.filter(matches), ...others].slice(offset, offset + limit));
   }
+  if (method !== "POST") others.forEach((r) => spanish.changed.add(`${method} ${table} ${r.id ?? r.word_id}`));
   if (method === "POST") {
     const body = [].concat(request.postDataJSON());
+    const refused = table === "profiles" && body.map(changesLearning).find(Boolean);
+    if (refused) return json({ code: "P0001", hint: "learning_change", message: refused }, 400);
     for (const item of body) {
+      savedIn(table, item);
       const keys = KEYS[table] ?? ["id"];
       const existing = rows.find((r) => keys.every((k) => r[k] === item[k]));
       if (existing) Object.assign(existing, item); else rows.push({ ...item });
@@ -282,6 +369,7 @@ async function fakeSupabase(route) {
     return route.fulfill({ status: 204, body: "" });
   }
   if (method === "DELETE") {
+    if (table === "custom_words") rows.filter(matches).forEach((w) => deletedThere.add(`${w.shared_id} ${w.learning ?? "ko"}`));
     db[table] = rows.filter((r) => !matches(r));
     return route.fulfill({ status: 204, body: "" });
   }
@@ -300,6 +388,20 @@ const server = await servePreview(4173);
 mkdirSync("screenshots", { recursive: true });
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+// Every page of the run watches for anything of the Spanish guide, words and notes (see SPANISH). newPage() opens its page
+// through newContext() too.
+const newContext = browser.newContext.bind(browser);
+browser.newContext = async (options) => {
+  const context = await newContext(options);
+  await context.exposeFunction("__spanishShown", (text) => { spanish.shown.add(text); });
+  await context.addInitScript(() => {
+    const look = (text) => { const found = /.{0,30}(Madrid|playa).{0,30}/s.exec(text ?? ""); if (found) window.__spanishShown(found[0]); };
+    new MutationObserver((changes) => changes.forEach((c) => {
+      if (c.type === "childList") c.addedNodes.forEach((n) => look(n.textContent)); else look(c.target.data ?? c.target.getAttribute(c.attributeName));
+    })).observe(document, { subtree: true, childList: true, characterData: true, attributeFilter: ["aria-label", "title", "placeholder"] });
+  });
+  return context;
+};
 const failures = [];
 const check = (ok, message) => { console.log(`${ok ? "✔" : "✘"} ${message}`); if (!ok) failures.push(message); };
 
@@ -338,15 +440,17 @@ try {
       const setup = page.getByRole("dialog", { name: "Set Up Your Profile" });
       await setup.waitFor({ timeout: 15000 });
       check(await page.evaluate(() => window.__sawApp) === false, "a new account goes straight to setting up, without the app showing first");
-      // The first page: Your Language is filled in (the page's own), Language to Learn is Korean and can't be changed.
+      // The first page: Your Language is filled in (the page's own), and Language to Learn is Korean, which can't be changed
+      // while it's the only one.
       const yours = setup.getByRole("combobox", { name: "Your Language", exact: true });
       const learning = setup.getByRole("combobox", { name: "Language to Learn", exact: true });
       check(await setup.getByRole("heading", { name: "Welcome to Korimal" }).isVisible() && await yours.inputValue() === "en" && await yours.isEnabled()
-        && await learning.isDisabled() && await learning.locator("option").allInnerTexts().then((o) => o.join()) === "Korean",
-        "sign-up starts with Your Language filled in, and Language to Learn locked on Korean");
+        && await learning.isDisabled() === !LEARNING[1] && await learning.inputValue() === "ko"
+        && (await learning.locator("option").allInnerTexts()).join() === LEARNING.map(([, name]) => name).join(),
+        `sign-up starts with Your Language filled in, and Language to Learn on Korean${LEARNING[1] ? "" : ", locked"}`);
       check((await yours.locator("option").allInnerTexts()).join() === "English,Italiano,Español,简体中文,日本語", "each language is listed by its own name");
       const arrows = await Promise.all([yours, learning].map((el) => el.evaluate((s) => getComputedStyle(s).backgroundImage !== "none")));
-      check(arrows[0] && !arrows[1], `the locked select has no arrow (${arrows})`);
+      check(arrows[0] && arrows[1] === !!LEARNING[1], `only a select that can be changed has an arrow (${arrows})`);
       check(await setup.getByRole("button", { name: "Sign in with a Different Account" }).isVisible()
         && await setup.getByRole("button", { name: "Back", exact: true }).count() === 0, "Sign in with a Different Account is under Continue on the first page");
       const look = await setup.locator(".onboarding-card").evaluate((el) => [getComputedStyle(el).backgroundColor, el.classList.contains("glass")]);
@@ -821,7 +925,7 @@ try {
       await page.screenshot({ path: "screenshots/edit-profile-phone.png" });
       await sheet.getByRole("button", { name: "Save" }).click();
       await sheet.waitFor({ state: "detached" });
-      await page.waitForLoadState("networkidle");
+      for (let i = 0; i < 50 && db.profiles[0].avatar !== "Coffee"; i++) await page.waitForTimeout(100);
       check(db.profiles[0].avatar === "Coffee", "Edit Profile saves the new picture");
       check((await page.locator(".profile-card img.avatar").getAttribute("src")) === "/profile/Coffee.png", "the profile card shows the new picture");
       await page.getByRole("button", { name: "Edit Profile" }).click();
@@ -1164,9 +1268,9 @@ try {
     check(selectsOnAbout === 0 && await page.locator("select").count() === 2 && await page.locator(".language-row select").count() === 2,
       `${scheme}: the only selects are the two languages, in Settings`);
     check(await page.getByRole("combobox", { name: "Your Language", exact: true }).inputValue() === "en"
-      && await page.getByRole("combobox", { name: "Language to Learn", exact: true }).isDisabled()
+      && await page.getByRole("combobox", { name: "Language to Learn", exact: true }).isDisabled() === !LEARNING[1]
       && await page.locator(".card").first().getByText("Languages", { exact: true }).isVisible(),
-      `${scheme}: Settings starts with Languages: Your Language, and Language to Learn locked`);
+      `${scheme}: Settings starts with Languages: Your Language, and Language to Learn${LEARNING[1] ? "" : " locked"}`);
 
     // Connector: one link per account. Creating shows it; the only way to a new one is to turn it off first.
     db.connector_tokens = [];
@@ -1775,6 +1879,271 @@ try {
     SUBSCRIPTION = {};
     billingCalls = [];
     await context.close();
+  }
+
+  // Korimal Max: Pro, and learning several languages. Until it's on sale nothing says Max to anyone who hasn't got it. Then
+  // Settings → Languages has Upgrade to Max, with a popup like Pro's.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.route(/^https:\/\/(checkout|billing)\.stripe\.com\//, stripePages);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    const proMonthly = { source: "stripe", status: "active", interval: "month", renews_at: "2026-12-27T12:00:00Z", trial_available: false };
+    const toSettings = async () => {
+      await page.getByRole("radio", { name: "Settings", exact: true }).click();
+      await page.getByRole("button", { name: "Delete Account" }).waitFor({ timeout: 15000 });
+    };
+    const row = page.locator(".learn-several");
+    const says = async () => (await page.locator("body").innerText()).split("\n").filter((line) => /\bMax\b/.test(line));
+    const modal = page.getByRole("dialog", { name: "Upgrade to Max" });
+    for (const [who, plan, subscription] of [["free", "free", {}], ["pro", "pro", proMonthly]]) {
+      [PLAN, SUBSCRIPTION] = [plan, subscription];
+      await page.setViewportSize({ width: 1280, height: 860 });
+      await page.goto("http://localhost:4173/#profile");
+      await page.reload();
+      await toSettings();
+      if (!MAX_ON_SALE) {
+        check(await row.count() === 0 && (await says()).length === 0, `${who}: Settings says nothing of Korimal Max until it's on sale (${await says()})`);
+        continue;
+      }
+      // Beside its text on a wide screen, under it and as wide as the card on a phone.
+      const button = row.getByRole("button", { name: "Upgrade to Max" });
+      const boxes = () => row.evaluate((el) => [el, ...el.children].map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
+      const [wideRow, wideText, wideButton] = await boxes();
+      check(await row.getByText("Learn several languages").isVisible() && wideButton.left > wideText.right && wideButton.top < wideText.bottom
+        && Math.abs(wideButton.right - wideRow.right) < 1, `${who}: Settings → Languages has Upgrade to Max beside its text`);
+      await button.hover();
+      await modal.waitFor();
+      const both = (await modal.locator(".upgrade-price").innerText()).replace(/\s+/g, " ").replace(/ \//g, "/").trim();
+      check(both === "$9.99/mo or $99.99/yr" && await modal.getByRole("button").count() === 0, `${who}: pointed at, it shows Max's prices (${both})`);
+      await page.mouse.move(5, 5);
+      await modal.waitFor({ state: "detached" });
+      for (const width of [360, 390]) {
+        await page.setViewportSize({ width, height: 780 });
+        const [card, text, under] = await boxes();
+        check(under.top >= text.bottom && Math.abs(under.left - card.left) < 1 && Math.abs(under.right - card.right) < 1, `${who}, ${width}px: Upgrade to Max sits under its text, as wide as the card`);
+      }
+      await button.click();
+      await modal.waitFor();
+      check(JSON.stringify(await modal.locator(".upgrade-benefits li").allInnerTexts()) === JSON.stringify(["Learn Several Languages", "My Words in Every Language", "Everything in Pro"]),
+        `${who}: the popup says what Max adds`);
+      const price = async () => (await modal.locator(".upgrade-price").innerText()).replace(/\s+/g, "");
+      check(await price() === "$9.99/month" && await modal.locator(".upgrade-terms").innerText() === (who === "free" ? "Cancel anytime." : "Renews automatically. Cancel anytime."),
+        `${who}: Max's price a month, and its terms (${await price()})`);
+      await modal.getByRole("radio", { name: "Yearly" }).click();
+      check(await price() === "$99.99/year" && await modal.getByText("2 months free").isVisible(), `${who}: Max's price a year, with 2 months free (${await price()})`);
+      await page.screenshot({ path: `screenshots/upgrade-max-${who}.png` });
+      billingCalls = [];
+      await Promise.all([page.waitForURL(/checkout\.stripe\.com/), modal.getByRole("button", { name: who === "free" ? "Start Free Trial" : "Upgrade to Max" }).click()]);
+      check(JSON.stringify(billingCalls) === JSON.stringify([{ route: "checkout", body: { interval: "year", plan: "max" } }]), `${who}: it asks the billing function for Max, yearly (${JSON.stringify(billingCalls)})`);
+    }
+    for (const document of ["terms", "privacy"]) {
+      await page.goto(`http://localhost:4173/${document}`);
+      await page.locator(".legal-card h1").waitFor();
+      check((await says()).length > 0 === MAX_ON_SALE, `${document}: ${MAX_ON_SALE ? "has" : "says nothing of"} Korimal Max`);
+    }
+
+    // Someone on Pro changed to Max: "Setting up Max…" until the account says Max, not just Pro, then the welcome.
+    await page.setViewportSize({ width: 1280, height: 860 });
+    [PLAN, SUBSCRIPTION] = ["pro", proMonthly];
+    await page.goto("http://localhost:4173/?checkout=success&plan=max#profile");
+    const welcome = page.getByRole("dialog", { name: "Welcome to Korimal Max" });
+    await welcome.getByText("Setting up Max…").waitFor({ timeout: 15000 });
+    await page.waitForTimeout(2500);   // it has asked again meanwhile
+    check(await welcome.getByText("Setting up Max…").isVisible() && new URL(page.url()).search === "", `Pro isn't Max yet: it waits, and the address is tidied up (${page.url()})`);
+    SUBSCRIPTION = { ...proMonthly, max: true };
+    await welcome.getByText("You're on Korimal Max. Thank you!").waitFor({ timeout: 8000 });
+    check(await welcome.locator(".upgrade-benefits li").count() === 3 && await welcome.getByText("Max works in every Korimal app.", { exact: false }).isVisible(),
+      "once the account says Max: the welcome, and what Max adds");
+    await page.screenshot({ path: "screenshots/checkout-welcome-max.png" });
+    await welcome.getByRole("button", { name: "Done" }).click();
+    await welcome.waitFor({ state: "detached" });
+
+    // The badge and the subscription go by Max, and there's no Upgrade to Max any more.
+    const badge = page.locator(".tabs .pro-badge");
+    check((await badge.innerText()).trim() === "Max", "max: the sidebar's badge says Max");
+    await badge.hover();
+    const adds = page.getByRole("dialog", { name: "Korimal Max" });
+    await adds.waitFor();
+    check(await adds.locator(".upgrade-benefits li").count() === 3 && await adds.locator(".upgrade-price").count() === 0, "max: pointed at, the badge shows what Max adds, without a price");
+    await page.mouse.move(640, 5);
+    await adds.waitFor({ state: "detached" });
+    await toSettings();
+    const settings = page.locator(".subscription-settings");
+    check(await row.count() === 0 && await settings.locator(".subscription-line").innerText() === "$9.99/month, renews Dec 27.",
+      `max: Settings has Max's price and renewal, and no Upgrade to Max (${await settings.locator(".subscription-line").innerText()})`);
+    await settings.getByRole("button", { name: "Cancel", exact: true }).click();
+    const confirm = page.getByRole("alertdialog", { name: "Cancel Korimal Max?" });
+    await confirm.waitFor();
+    check(await confirm.getByText("You keep Max until Dec 27, then your account goes back to free. You won't be charged again.").isVisible()
+      && JSON.stringify(await confirm.getByRole("button").allInnerTexts()) === JSON.stringify(["Keep Max", "Cancel Max"]), "max: Cancel says when Max ends, with Keep Max and Cancel Max");
+    await confirm.getByRole("button", { name: "Keep Max" }).click();
+    await page.getByRole("button", { name: "Delete Account" }).click();
+    await page.getByRole("dialog").getByText("Your Korimal Max subscription is cancelled straight away, and you won't be charged again.").waitFor();
+    check(true, "max: Delete Account says Max is cancelled with the account");
+
+    // Max has ended: free again, and Resume is for the plan they had.
+    [PLAN, SUBSCRIPTION] = ["free", { ...proMonthly, status: "canceled", renews_at: "2026-12-04T12:00:00Z", max: true }];
+    billingCalls = [];
+    await page.reload();
+    await toSettings();
+    check(await settings.locator(".subscription-line").innerText() === "Ended Dec 4." && await badge.count() === 0
+      && await page.locator(".tabs").getByRole("button", { name: "Upgrade to Pro" }).isVisible(), "max, ended: a free account, and the subscription says when it ended");
+    await Promise.all([page.waitForURL(/checkout\.stripe\.com/), settings.getByRole("button", { name: "Resume" }).click()]);
+    check(JSON.stringify(billingCalls) === JSON.stringify([{ route: "checkout", body: { interval: "month", plan: "max" } }]),
+      `max, ended: Resume asks for Max again (${JSON.stringify(billingCalls)})`);
+    [PLAN, SUBSCRIPTION, billingCalls] = ["free", {}, []];
+    await context.close();
+  }
+
+  // Changing the language to learn, once there's a second one: what Free and Pro are told and lose, and My Words carrying
+  // over on Max. On an S24, with a guide, its two words and one they added.
+  if (LEARNING[1]) {
+    const [code, name] = LEARNING[1];
+    const before = structuredClone(db);
+    OTHERS = {};
+    const context = await newContext({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    const learning = page.getByRole("combobox", { name: "Language to Learn", exact: true });
+    const ask = page.getByRole("alertdialog", { name: `Change to ${name}?` }), said = () => ask.locator("#confirm-message").innerText();
+    const words = () => db.custom_words.map((w) => `${w.hangul} ${w.learning}`).join();
+    const until = async (done) => { for (let i = 0; i < 100 && !await done(); i++) await page.waitForTimeout(100); };
+    const start = async (plan, subscription, rest = {}) => {
+      Object.assign(db, structuredClone(before));
+      const word = (n, hangul, more) => ({ ...before.custom_words[0], id: `77777777-7777-4777-8777-7777777${n}0000`, shared_id: `77777777-7777-4777-8777-7777777${n}1111`,
+        hangul, learning: "ko", created_at: stamp, ...more });
+      db.custom_words = [word(1, "바다"), word(2, "역", { romanization: "yeok", meanings: ["station"] }),
+        word(3, "도서관", { romanization: "doseogwan", meanings: ["library"], guide_id: null, day_number: null, source: "manual" })];
+      Object.assign(db.profiles[0], { learning: "ko", learning_changed_at: null }, rest);
+      [PLAN, SUBSCRIPTION, CARRY, carryCalls] = [plan, subscription, null, 0];
+      deletedThere.clear();
+      await page.goto("http://localhost:4173/#profile");
+      await page.reload();
+      await page.getByRole("radio", { name: "Settings", exact: true }).click();
+      await page.waitForFunction(() => document.querySelectorAll(".language-row select")[1]?.disabled === false);
+    };
+    const inThirtyDays = new Date(Date.now() + 30 * 86400000).toLocaleDateString("en", { month: "short", day: "numeric" });
+
+    await start("free", {});
+    await learning.selectOption(code);
+    await ask.waitFor();
+    check(await said() === "Your 1 study guide and 3 words in My Words will be deleted. Your streak and stats stay. You can change again in 30 days.",
+      `free: changing says first what it deletes (${await said()})`);
+    const offer = ask.getByRole("button", { name: "Upgrade to Max" });
+    check(await offer.count() === (MAX_ON_SALE ? 1 : 0) && await ask.getByText("With Max you keep everything, and your words carry over, translated.").count() === (MAX_ON_SALE ? 1 : 0),
+      `free: ${MAX_ON_SALE ? "and what Max keeps, with Upgrade to Max" : "nothing about Max until it's on sale"}`);
+    const drawn = (el) => { const s = getComputedStyle(el), b = el.getBoundingClientRect(); return [s.color, s.border, s.backgroundColor, b.height].join(" "); };
+    const [change, leave] = [await ask.getByRole("button", { name: "Change Language" }).evaluate(drawn), await page.locator(".card .delete-account").evaluate(drawn)];
+    check(change === leave && await ask.getByRole("button").evaluateAll((all) => new Set(all.slice(-2).map((b) => b.getBoundingClientRect().top)).size) === 1,
+      `free: Change Language is outlined in red like Delete Account, level with Cancel (${change})`);
+    await page.waitForTimeout(400);   // it has faded in
+    await page.screenshot({ path: "screenshots/change-language-free.png" });
+    if (MAX_ON_SALE) {
+      await offer.click();
+      const modal = page.getByRole("dialog", { name: "Upgrade to Max" });
+      await modal.waitFor();
+      check(await modal.getByRole("button", { name: "Start Free Trial" }).evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }),
+        "free: Upgrade to Max opens on top of the question");
+      await page.keyboard.press("Escape");
+      await modal.waitFor({ state: "detached" });
+      check(await ask.isVisible(), "free: closing it goes back to the question");
+    }
+    await ask.getByRole("button", { name: "Cancel" }).click();
+    check(await ask.count() === 0 && await learning.inputValue() === "ko" && db.profiles[0].learning === "ko" && db.study_guides.length === 1, "free: Cancel changes nothing");
+    await learning.selectOption(code);
+    await ask.getByRole("button", { name: "Change Language" }).click();
+    await page.getByText(`You can change it again on ${inThirtyDays}.`).waitFor();
+    check(await learning.inputValue() === code && await learning.isDisabled() && db.profiles[0].learning === code && db.study_guides.length === 0 && words() === "",
+      `free: it changes, and is locked until ${inThirtyDays}`);
+    await page.screenshot({ path: "screenshots/change-language-locked.png" });
+    await page.goto("http://localhost:4173/#flashcards");
+    await page.getByRole("button", { name: /My Words/ }).click();
+    await page.getByText("No Words Yet").waitFor();
+    check(carryCalls === 0, "free: My Words starts empty, and nothing is translated");
+
+    // Changed on another device a moment ago: the server refuses.
+    await start("free", {});
+    db.profiles[0].learning_changed_at = stamp;
+    await learning.selectOption(code);
+    await ask.getByRole("button", { name: "Change Language" }).click();
+    await page.getByText("You can change the language you learn once a month. Upgrade to Max to change it any time.").waitFor();
+    check(await learning.inputValue() === "ko" && db.profiles[0].learning === "ko" && db.study_guides.length === 1, "too soon: it says so, and stays on Korean");
+
+    await start("pro", { source: "stripe", status: "active", interval: "month", renews_at: "2027-01-27T12:00:00Z", trial_available: false });
+    await learning.selectOption(code);
+    await ask.waitFor();
+    check(await said() === "The word you added to My Words will be deleted. Your Korean guides come back if you change back. You can change again in 30 days.", `pro: only the word they added goes (${await said()})`);
+    await ask.getByRole("button", { name: "Change Language" }).click();
+    await page.getByText(`You can change it again on ${inThirtyDays}.`).waitFor();
+    check(words() === "바다 ko,역 ko" && db.study_guides.length === 1, `pro: the guide stays with its words (${words()})`);
+    await page.goto("http://localhost:4173/#guides");
+    await page.getByRole("heading", { name: "Study Guides", exact: true }).waitFor();
+    check(await page.locator(".guide-card").count() === 0, "pro: put away while learning the other language");
+
+    // Max: no question. The words come over a few at a time, and each says what it was.
+    await start("pro", { source: "stripe", status: "active", interval: "month", renews_at: "2027-01-27T12:00:00Z", trial_available: false, max: true });
+    await learning.selectOption(code);
+    await until(() => db.profiles[0].learning === code);
+    check(await ask.count() === 0, "max: it changes without asking");
+    await page.goto("http://localhost:4173/#flashcards");
+    await page.getByRole("button", { name: /My Words/ }).click();
+    await page.getByText(new RegExp(`^Translating \\d words? to ${name}…$`)).waitFor();
+    await page.screenshot({ path: "screenshots/my-words-carrying.png" });
+    await page.getByRole("button", { name: "Delete biblioteca" }).waitFor();
+    await page.locator(".carrying").waitFor({ state: "detached" });
+    check(await page.locator(".row .word-row").count() === 3 && carryCalls >= 2 && words() === `바다 ko,역 ko,도서관 ko,mar ${code},estación ${code},biblioteca ${code}`,
+      `max: My Words has all three in ${name} (${words()})`);
+    const inList = (await page.locator(".row .word-row-left").allInnerTexts()).sort().join();
+    check(inList === "biblioteca,estación,mar", `max: a word that's written as it's read shows once, with no reading under it (${JSON.stringify(inList)})`);
+    await page.locator(".word-row", { hasText: "biblioteca" }).click();
+    const card = page.getByRole("dialog");
+    await card.getByText("Translated from 도서관, Korean").waitFor();
+    check(await card.getByText("biblioteca", { exact: true }).count() === 1 && await card.getByText("La biblioteca abre a las nueve.", { exact: true }).count() === 1,
+      "max: on its page too, with its sentence");
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: "screenshots/word-translated.png" });
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Delete biblioteca" }).click();
+    const gone = page.getByRole("alertdialog", { name: "Delete biblioteca?" });
+    check((await gone.locator("#confirm-message").innerText()).endsWith("It stays in your other languages."), "max: deleting it says that it stays in the others");
+    await gone.getByRole("button", { name: "Delete" }).click();
+    await until(() => !words().includes("biblioteca"));
+    const calls = carryCalls;
+    await page.reload();
+    await page.getByRole("button", { name: /My Words/ }).click();
+    await page.getByRole("button", { name: "Delete mar" }).waitFor();
+    await page.waitForTimeout(1500);
+    check(words() === `바다 ko,역 ko,도서관 ko,mar ${code},estación ${code}` && carryCalls === calls && await page.locator(".carrying").count() === 0,
+      `max: it's gone in ${name} only, and doesn't come back (${words()})`);
+    await page.goto("http://localhost:4173/#profile");
+    await page.getByRole("radio", { name: "Settings", exact: true }).click();
+    check(await learning.isEnabled() && await page.getByText("You can change it again on").count() === 0, "max: the language can be changed again right away");
+    await learning.selectOption("ko");
+    await until(() => db.profiles[0].learning === "ko");
+    await page.goto("http://localhost:4173/#guides");
+    await page.locator(".guide-card").waitFor();
+    check(db.study_guides.length === 1, "max: changing back brings the guides back");
+
+    // Busy first, then translated; and when it can't be done now, My Words says so.
+    await start("pro", { max: true });
+    CARRY = (call) => (call === 1 ? { saved: 0, left: 3, wait: 1 } : null);
+    await learning.selectOption(code);
+    await until(() => words().includes("biblioteca"));
+    check(carryCalls === 3, `max: a busy translator is asked again (${carryCalls} calls)`);
+    await start("pro", { max: true });
+    CARRY = () => ({ error: "unavailable" });
+    await learning.selectOption(code);
+    await until(() => carryCalls > 0);
+    await page.goto("http://localhost:4173/#flashcards");
+    await page.getByRole("button", { name: /My Words/ }).click();
+    await page.getByText(`3 words are still to be translated to ${name}. Korimal tries again later.`).waitFor();
+    check(await page.getByText("No Words Yet").count() === 0, "max: when it can't be done now, My Words says how many are still to come");
+    await context.close();
+    Object.assign(db, before);
+    [PLAN, SUBSCRIPTION, CARRY, OTHERS] = ["free", {}, null, SPANISH];
   }
 
   // My Words at the free limit, My Notes (empty states and the edit modal), the sidebar, and hints for an advanced
@@ -3877,6 +4246,8 @@ try {
     const newNote = page.getByRole("dialog", { name: "New Note" });
     await newNote.waitFor({ timeout: 5000 });
     check(new URL(page.url()).hash === "#guides", "Alt+N on Today goes to Guides and opens a new note");
+    // The cursor goes into the note a moment after it shows; Escape closes it from there.
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Note", null, { timeout: 5000 });
     await page.keyboard.press("Escape");
     await newNote.waitFor({ state: "detached" });
     await page.locator(".guide-card").first().click();
@@ -3960,6 +4331,22 @@ try {
   check(db.profiles[0].word_notification === true && db.profiles[0].word_notification_minutes === 540,
     "app-only settings kept intact");
   check(!("settings" in db.profiles[0]), "settings are saved as columns, not a JSON object");
+  // The numbers are of the language they're learning; the days are of every language.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#stats");
+    await page.locator(".stat-tile").first().waitFor();
+    await page.waitForTimeout(500);
+    const tiles = await page.locator(".stat-tile").evaluateAll((els) => Object.fromEntries(els.map((e) =>
+      [e.querySelector(".muted").textContent, e.textContent.replace(e.querySelector(".muted").textContent, "").trim()])));
+    const answers = progress.reduce((n, p) => n + p.correct + p.wrong, 0);
+    check(Number(tiles["Words Practiced"]) === progress.length && Number(tiles.Answers) === answers && tiles["Words Mastered"] === "0"
+      && tiles["Days Studied"] === "1", `Stats counts Korean's words and answers, not Spanish's (${JSON.stringify(tiles)}, ${progress.length} words, ${answers} answers)`);
+    await context.close();
+  }
   const quiz = db.daily_quiz[0];
   check(db.daily_quiz.length === 1 && quiz.day === today && quiz.state === "failed" && quiz.recorded === true
     && quiz.revealed_hints.includes(2), `today's quiz saved to the shared table (${JSON.stringify(quiz ?? {})})`);
@@ -4047,6 +4434,12 @@ try {
     db.profiles[0].flashcard_levels = [];
     await context.close();
   }
+
+  // Learning Korean all along, with Spanish in the same account (see SPANISH).
+  check(spanish.shown.size === 0, `nothing in Spanish shows while learning Korean${spanish.shown.size ? ` (${[...spanish.shown].slice(0, 5).join(" | ")})` : ""}`);
+  check(spanish.changed.size === 0, `and nothing of it is changed or deleted${spanish.changed.size ? ` (${[...spanish.changed].slice(0, 5).join(" | ")})` : ""}`);
+  check(spanish.tagged > 10 && spanish.untagged.size === 0, `every answer, note and translation is saved as Korean (${spanish.tagged}${spanish.untagged.size
+    ? `, but not in ${[...spanish.untagged].join(", ")}` : ""})`);
 } finally {
   await browser.close();
   await server.close();

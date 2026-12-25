@@ -13,5 +13,8 @@
     `ja.json`) in the same commit. `languages.test.ts` fails while one is missing or left over.
   - `src/core/languages/<code>.words.json` (meanings, examples and hints of the built-in words) is built from
     `Tools/languages` in `malchingu-swift`. Change it there, not here.
+- **Languages to learn:** guides, words, answers, notes and saved translations have a `learning` column, the language they're
+  in. `src/core/learning.ts` picks out the current one's, so pages read `store.data` and never look at it. A new table whose
+  rows belong to a language gets the column and goes in there too.
 - **Phones:** look at every UI change at 360 px and 390 px wide, in Italian or Spanish too, as their texts are the longest.
 - **Checks before pushing:** `npx vitest run`, `npx tsc --noEmit -p .`, `npm run build`, then `node scripts/e2e.mjs` (it serves the build itself on port 4173, so that port has to be free) and `node scripts/e2e-languages.mjs` (every screen in every language, on port 4174; `SHOTS=1` also saves a picture of each).

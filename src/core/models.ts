@@ -60,6 +60,11 @@ export interface CustomWordRow {
   /** Set by the connector for a word it writes in a language other than English. */
   meaning_forms?: MeaningForms | null;
   level?: Level | null;
+  /** The language it's a word of (core/learning.ts); missing is Korean. */
+  learning?: string;
+  /** The same for one word in every language it carried over to (Max). */
+  shared_id?: string;
+  /** "claude" (the connector), "manual", or "translated" from another language (Max). */
   source: string;
   guide_id: string | null;
   day_number: number | null;
@@ -78,6 +83,8 @@ export interface StudyGuideRow {
   tutor?: string | null;
   /** The learner's switch in Edit Guide; false hides romanization in the guide's notes and Practice. Missing = true. */
   show_romanization?: boolean;
+  /** The language it teaches (core/learning.ts); missing is Korean. */
+  learning?: string;
   created_at: string;
   updated_at: string;
 }
@@ -126,6 +133,8 @@ export interface UserNoteRow {
   day_number: number | null;
   section: NoteSection | null;
   body: string;
+  /** The language being learned when it was written (core/learning.ts). */
+  learning?: string;
   created_at: string;
   updated_at: string;
 }
@@ -144,6 +153,8 @@ export interface SavedTranslationRow {
   source_lang: "ko" | "en";
   translation: string;
   language?: string;
+  /** The language being learned when it was saved (core/learning.ts). */
+  learning?: string;
   guide_id: string | null;
   day_number: number | null;
   created_at: string;

@@ -10,7 +10,7 @@ import { useStore } from "./lib/store";
 import { Flashcards, Round, type PracticeMode } from "./pages/Flashcards";
 import { Guides } from "./pages/Guides";
 import { Profile } from "./pages/Profile";
-import { ProBadge, UpgradeButton } from "./components/Plan";
+import { PlanBadge, UpgradeButton } from "./components/Plan";
 import { UpgradeModal } from "./components/UpgradeModal";
 import { CheckoutReturn } from "./components/CheckoutReturn";
 import { AvatarImage } from "./components/Avatar";
@@ -177,8 +177,8 @@ export function App() {
             <span>{t(item.label)}</span>
           </button>
         ))}
-        {/* The plan sits at the bottom, above Text Size: a Pro badge, or Upgrade to Pro. */}
-        {store.plan && <div className="tabs-plan">{store.plan === "pro" ? <ProBadge /> : <UpgradeButton full={false} compact />}</div>}
+        {/* The plan sits at the bottom, above Text Size: a Pro (or Max) badge, or Upgrade to Pro. */}
+        {store.plan && <div className="tabs-plan">{store.plan === "pro" ? <PlanBadge /> : <UpgradeButton full={false} compact />}</div>}
         <FeedbackTab />
         <TextSize />
       </nav>
@@ -199,7 +199,7 @@ export function App() {
       </main>
       {touring && <Tour go={go} onDone={endTour} />}
       <UpgradeModal />
-      {/* Back from Stripe's checkout: Welcome to Korimal Pro. */}
+      {/* Back from Stripe's checkout: Welcome to Korimal Pro (or Max). */}
       <CheckoutReturn />
       {store.openedWord && (
         <WordSheet key={store.openedWord.word.id} word={store.openedWord.word} startInQuiz={store.openedWord.quiz} onClose={store.closeWord} />

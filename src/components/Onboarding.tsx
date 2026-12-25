@@ -16,6 +16,7 @@ import { msg, t } from "../core/text";
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const store = useStore();
   const [step, setStep] = useState(0);
+  const [learning, setLearning] = useState(LEARNING[0].code);
   // Empty to start: you type your name in.
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
@@ -34,7 +35,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     setSaving(true);
     setError(null);
     // The page is in the language they chose on the first page (or left as it was).
-    await store.updateSettings({ language: currentLanguage().code, learning: LEARNING[0].code,
+    await store.updateSettings({ language: currentLanguage().code, learning,
       profile: { ...store.settings.profile, name: name.trim(), avatar } });
     const failed = await store.setUsername(shown);
     setSaving(false);
@@ -60,7 +61,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         {step === 0 && (
           <form className="stack onboarding-step" onSubmit={(e) => { e.preventDefault(); setStep(1); }}>
             <h1 className="onboarding-title">{t("Welcome to Korimal")}</h1>
-            <div className="onboarding-languages"><LanguageFields /></div>
+            <div className="onboarding-languages"><LanguageFields learning={learning} onLearning={setLearning} /></div>
             <Button type="submit" kind="prominent" full large>{t("Continue")}</Button>
             {/* Signed in with the wrong account: back to the sign-in page. */}
             <button type="button" className="link center onboarding-switch" onClick={() => store.signOut()}>{t("Sign in with a Different Account")}</button>

@@ -16,6 +16,8 @@ export interface WordProgress {
   first_reviewed: string | null;
   last_reviewed: string | null;
   updated_at: string;
+  /** The word's language (core/learning.ts); missing is Korean. */
+  learning?: string;
 }
 
 /** A row of `study_days`. */
@@ -28,6 +30,9 @@ export interface StudyDay {
   dont_know: number;
   hints_used: number;
   updated_at: string;
+  /** Only when saving: the language the new answers were in. The day counts every language; which ones it had is in
+   *  `study_day_languages`, which the database fills from this. */
+  learning?: string;
 }
 
 export type AnswerSource = "quiz" | "flashcard";

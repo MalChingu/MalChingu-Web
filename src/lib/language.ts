@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { setHintTexts } from "../core/hints";
-import { msg, setTexts, textLanguage, type Texts } from "../core/text";
+import { msg, setTexts, t, textLanguage, type Texts } from "../core/text";
 import { setWordTexts, type WordText } from "../core/wordBank";
 
 // The learner's own language ("Your Language"): everything but the Korean is in it. It's kept in two places:
@@ -27,6 +27,12 @@ export const LANGUAGES: { code: LanguageCode; name: string; speech: string; tran
 /** The languages to learn ("Language to Learn"): Korean, for now. */
 export type LearningCode = "ko";
 export const LEARNING: { code: LearningCode; name: string }[] = [{ code: "ko", name: msg("Korean") }];
+
+/** What a language to learn is called, for the middle of a sentence: only English gives it a capital there. */
+export function learningName(code: string | undefined): string {
+  const name = t((LEARNING.find((l) => l.code === code) ?? LEARNING[0]).name);
+  return textLanguage() === "en" ? name : name.toLowerCase();
+}
 
 export const isLanguage = (code: unknown): code is LanguageCode => LANGUAGES.some((l) => l.code === code);
 export const isLearning = (code: unknown): code is LearningCode => LEARNING.some((l) => l.code === code);

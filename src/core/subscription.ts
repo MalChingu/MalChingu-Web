@@ -1,11 +1,16 @@
-// Korimal Pro's subscription: what my_plan() says about it, the line under Pro in Profile, and the checkout words.
-// Shared with the iPhone/iPad app (Shared/Subscription.swift), checked by subscription.cases.json. A subscription
-// comes from Stripe (the website) or Apple (the app's in-app purchase); prices are passed in as text ("$4.99/month"),
-// because the App Store shows each country its own.
+// Korimal Pro's and Max's subscription: what my_plan() says about it, the line under the plan in Profile, and the checkout
+// words. Shared with the iPhone/iPad app (Shared/Subscription.swift), checked by subscription.cases.json; the phone apps
+// don't know Max yet and show it as Pro. A subscription comes from Stripe (the website) or Apple (the app's in-app
+// purchase); prices are passed in as text ("$4.99/month"), because the App Store shows each country its own.
 
 import { msg, t, textLanguage, textLocale, tn } from "./text";
 
 export type Interval = "month" | "year";
+
+/** The plans people pay for. Max is Pro and learning several languages. */
+export type PaidPlan = "pro" | "max";
+/** What they're called, the same in every language. */
+export const PLAN_NAMES: Record<PaidPlan, string> = { pro: "Pro", max: "Max" };
 
 export const TRIAL_DAYS = 7;
 
@@ -22,6 +27,8 @@ export interface Subscription {
   cancelAtPeriodEnd: boolean;
   /** A free account that hasn't had its trial on the website yet. */
   trialAvailable: boolean;
+  /** It's for Korimal Max, or was, once it has ended. Left out for Pro. */
+  max?: boolean;
 }
 
 export const NO_SUBSCRIPTION: Subscription = {
@@ -40,8 +47,13 @@ export function readSubscription(raw: unknown): Subscription {
     trialEnd: string(r.trial_end),
     cancelAtPeriodEnd: r.cancel_at_period_end === true,
     trialAvailable: r.trial_available !== false,
+    ...(r.max === true && { max: true }),
   };
 }
+
+/** The plan a subscription is for, or was. */
+export const paidPlan = (sub: Subscription | null): PaidPlan => (sub?.max ? "max" : "pro");
+const planName = (sub: Subscription) => PLAN_NAMES[paidPlan(sub)];
 
 /** "Dec 4", in the device's own time zone and the learner's language. */
 export const shortDate = (iso: string) =>
@@ -50,8 +62,8 @@ export const shortDate = (iso: string) =>
 /** Stripe's and Apple's statuses for a subscription that is over (cancelled to the end, or never paid). */
 const ENDED = new Set(["canceled", "unpaid", "incomplete_expired"]);
 
-/** The line under Pro in Profile and in Settings: the trial, renewal or end date, a failed payment, or when it ended.
- *  `price` is what it costs each period ("$4.99/month"), or null when it isn't known. Null for Pro given by hand. */
+/** The line under the plan in Profile and in Settings: the trial, renewal or end date, a failed payment, or when it ended.
+ *  `price` is what it costs each period ("$4.99/month"), or null when it isn't known. Null for a plan given by hand. */
 export function subscriptionLine(sub: Subscription, price: string | null): string | null {
   if (sub.source !== "stripe" && sub.source !== "apple") return null;
   if (subscriptionEnded(sub)) return sub.renewsAt ? t("Ended {date}.", { date: shortDate(sub.renewsAt) }) : t("Your subscription has ended.");
@@ -73,8 +85,9 @@ export function subscriptionLine(sub: Subscription, price: string | null): strin
   return null;
 }
 
-/** The checkout button: Start Free Trial while the trial is there, otherwise Upgrade to Pro. */
-export const checkoutLabel = (trial: boolean) => (trial ? t("Start Free Trial") : t("Upgrade to Pro"));
+/** The checkout button: Start Free Trial while the trial is there, otherwise Upgrade to Pro (or Max). */
+export const checkoutLabel = (trial: boolean, plan: PaidPlan = "pro") =>
+  (trial ? t("Start Free Trial") : t("Upgrade to {plan}", { plan: PLAN_NAMES[plan] }));
 
 /** Checkout's terms, around the price: above it, the free trial ("Free for 7 days, then"), or nothing once the trial
  *  has been used. */
@@ -100,11 +113,12 @@ export const hasSubscription = (sub: Subscription | null): sub is Subscription =
 export const subscriptionEnded = (sub: Subscription | null): boolean =>
   !!sub && (sub.source === "stripe" || sub.source === "apple") && ENDED.has(sub.status ?? "");
 
-/** Cancel Subscription's confirmation: when Pro ends, and that nothing more is charged. */
+/** Cancel Subscription's confirmation: when the plan ends, and that nothing more is charged. */
 export function cancelMessage(sub: Subscription): string {
   if (sub.status === "trialing" && sub.trialEnd) return t("Your free trial ends {date} and you won't be charged.", { date: shortDate(sub.trialEnd) });
   if (sub.renewsAt) {
-    return t("You keep Pro until {date}, then your account goes back to free. You won't be charged again.", { date: shortDate(sub.renewsAt) });
+    return t("You keep {plan} until {date}, then your account goes back to free. You won't be charged again.",
+      { plan: planName(sub), date: shortDate(sub.renewsAt) });
   }
   return t("Your subscription ends and you won't be charged again.");
 }
@@ -113,13 +127,15 @@ export function cancelMessage(sub: Subscription): string {
  *  one isn't (only the person can cancel it, in Apple's settings), so it says so while it's still set to renew. */
 export function deleteNotice(sub: Subscription | null): string | null {
   if (!hasSubscription(sub)) return null;
-  if (sub.source === "stripe") return t("Your Korimal Pro subscription is cancelled straight away, and you won't be charged again.");
+  if (sub.source === "stripe") {
+    return t("Your Korimal {plan} subscription is cancelled straight away, and you won't be charged again.", { plan: planName(sub) });
+  }
   return sub.cancelAtPeriodEnd
     ? null
     : t("Deleting your account doesn't cancel your App Store subscription or free trial. Apple keeps billing until you cancel it.");
 }
 
-/** Welcome to Korimal Pro, once the plan says Pro: when the free trial ends (and what it costs after), or a thank-you.
+/** Welcome to Korimal Pro (or Max), once the plan says so: when the free trial ends (and what it costs after), or a thank-you.
  *  `price` is what one period costs, or null when it isn't known. */
 export function welcomeMessage(sub: Subscription, price: string | null): string {
   if (sub.status === "trialing" && sub.trialEnd) {
@@ -127,7 +143,7 @@ export function welcomeMessage(sub: Subscription, price: string | null): string 
     return price ? t("Your {n}-day free trial has started. It ends {date}, then {price}.", { n: TRIAL_DAYS, date, price })
       : t("Your {n}-day free trial has started. It ends {date}.", { n: TRIAL_DAYS, date });
   }
-  return t("You're on Korimal Pro. Thank you!");
+  return t("You're on Korimal {plan}. Thank you!", { plan: planName(sub) });
 }
 
 /** Where an App Store subscription is managed or cancelled (shown on the web and Android; Apple devices have a Manage
