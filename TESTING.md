@@ -7,6 +7,7 @@ This file, `suite.mjs` and `suites.json` are the same in all three repositories 
 ```
 npm run suite                     lists the suites
 npm run suite changed             only what the latest change touches
+npm run suite changed list        says what that is, without running it
 npm run suite flashcards          one topic, on every platform
 npm run suite free android        one kind of account, on one platform
 npm run suite ui iphone           the look of one platform

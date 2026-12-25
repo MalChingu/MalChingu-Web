@@ -426,18 +426,22 @@ function changedFiles(dir) {
 /** What a change touches: suites per platform, whole platforms, and test files that changed themselves. */
 function touched(tests) {
   const why = [], chosen = new Set(), dirs = { web: REPOS.web, android: REPOS.android, iphone: REPOS.iphone };
+  // The languages whose own texts changed; with anything else in the languages suite, all of them.
+  const spoken = new Set();
+  let all = false;
   for (const [repo, dir] of Object.entries(dirs)) {
     if (!dir) continue;
     for (const path of changedFiles(dir)) {
       const platform = repo === "iphone" && onServer(path) ? "server" : repo;
       const own = tests.find((t) => t.platform === platform && t.path === path);
-      if (own) { chosen.add(own); why.push([platform, path, "itself"]); continue; }
+      if (own) { chosen.add(own); all ||= own.suites.includes("languages"); why.push([platform, path, "itself"]); continue; }
       // A test's own files (shared cases, sample data, helpers): the tests that name them, or all of them.
       const named = HELPERS.some((folder) => folder.test(path)) && tests.filter((t) => t.platform === platform && !t.suites.includes("live") && t.code.includes(basename(path).replace(/\.\w+$/, "")));
-      if (named?.length) { named.forEach((t) => chosen.add(t)); why.push([platform, path, plural(named.length, "test file")]); continue; }
+      if (named?.length) { named.forEach((t) => { chosen.add(t); all ||= t.suites.includes("languages"); }); why.push([platform, path, plural(named.length, "test file")]); continue; }
       const everything = matchesAny(LIST.everything[platform], path, platform) || (named && /\.(mjs|ts|swift|kt|json|sql)$/.test(path));
       const suites = Object.keys(SUITES).filter((s) => matchesAny(SUITES[s].covers[platform], path, platform) && s !== "live");
       const isShared = suites.includes("languages") && /languages\/([\w-]+?)(\.words|\.app)?\.json$/.exec(path)?.[1];
+      if (isShared && !everything) spoken.add(isShared); else if (everything || suites.includes("languages")) all = true;
       if (everything || suites.length) why.push([platform, path, everything ? "everything there" : suites.join(", ") + (isShared ? ` (${isShared})` : "")]);
       tests.filter((t) => t.platform === platform && !t.suites.includes("live") && (everything || t.suites.some((s) => suites.includes(s)))).forEach((t) => chosen.add(t));
       // A suite whose tests are all somewhere else (what goes to the stores is checked beside the website).
@@ -446,7 +450,7 @@ function touched(tests) {
       // The server's rules are what the site and the apps rely on, but they're tested where they live.
     }
   }
-  return { tests: [...chosen], why };
+  return { tests: [...chosen], why, languages: all ? [] : [...spoken] };
 }
 
 // ---------------------------------------------------------------- talking
@@ -464,7 +468,7 @@ function list(tests) {
   say("  npm run suite free android       on one platform: web, iphone, android or server");
   say("  npm run suite languages it       one language: en, it, es, zh-Hans, ja or ko");
   say("  npm run suite ui compare         which screens look different from the merged version");
-  say("  npm run suite changed            only what the latest change touches");
+  say("  npm run suite changed            only what the latest change touches (changed list: only says what that is)");
   say("  npm run suite all                everything");
   say("  npm run suite prove              breaks Korimal on purpose, to see that the suites notice\n");
   const count = (suite, platform) => tests.filter((t) => t.platform === platform && t.suites.includes(suite)).length;
@@ -552,7 +556,8 @@ async function main(words) {
   mkdirSync(LOGS, { recursive: true });
   const problems = [], tests = allTests(problems);
   const asked = words.flatMap((w) => w.split(",")).filter(Boolean).map((w) => ALSO[w.toLowerCase()] ?? (LANGUAGES.includes(w) || SUITES[w] ? w : w.toLowerCase()));
-  if (!asked.length || asked.includes("list")) { list(tests); 
+  if (!asked.length || asked.join() === "list") {
+    list(tests);
     const wrong = [...problems, ...uncovered()];
     wrong.slice(0, 12).forEach((p) => say(`  ✘ ${p}`));
     if (wrong.length > 12) say(`  … and ${wrong.length - 12} more`);
@@ -560,7 +565,7 @@ async function main(words) {
   }
 
   const suites = asked.filter((w) => SUITES[w]), platforms = asked.filter((w) => PLATFORMS[w]), languages = asked.filter((w) => LANGUAGES.includes(w));
-  const known = new Set([...suites, ...platforms, ...languages, "all", "changed", "prove", "compare"]);
+  const known = new Set([...suites, ...platforms, ...languages, "all", "changed", "prove", "compare", "list"]);
   const unknown = asked.filter((w) => !known.has(w));
   if (unknown.length) {
     say(`\n  There's no suite, platform or language called ${unknown.map((w) => `"${w}"`).join(" or ")}. \`npm run suite\` lists them.\n`);
@@ -579,7 +584,8 @@ async function main(words) {
   let chosen = tests.filter((t) => all ? !t.suites.includes("live") : t.suites.some((s) => suites.includes(s)));
   let title = all ? "everything" : [...suites, ...languages].join(", ");
   if (asked.includes("changed")) {
-    const { tests: these, why } = touched(tests);
+    const { tests: these, why, languages: spoken } = touched(tests);
+    if (!languages.length) languages.push(...spoken);
     chosen = [...new Set([...these, ...(suites.length ? chosen : [])])];
     title = "what changed";
     say("");
@@ -589,6 +595,15 @@ async function main(words) {
   }
   chosen = chosen.filter((t) => everywhere.includes(t.platform));
   say(paint.bold(`\nKorimal: ${title}${platforms.length ? ` on ${platforms.map((p) => PLATFORMS[p]).join(" and ")}` : ""}`));
+
+  if (asked.includes("list")) {
+    for (const p of everywhere) {
+      const its = chosen.filter((t) => t.platform === p && (!languages.length || !/languages-([\w-]+)\.mjs$/.test(t.path) || languages.includes(/languages-([\w-]+)\.mjs$/.exec(t.path)[1])));
+      if (its.length) say(`  ${PLATFORMS[p].padEnd(9)}${plural(its.length, "file")}: ${its.map((t) => basename(t.path).replace(/(\.test)?\.\w+$/, "")).join(", ")}`);
+    }
+    say("");
+    return 0;
+  }
 
   // The suite itself, first: it takes no time.
   const rows = [], cannot = [], here = everywhere.map((p) => `${PLATFORMS[p]}: `);

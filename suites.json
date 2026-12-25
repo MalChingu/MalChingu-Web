@@ -212,9 +212,9 @@
       "group": "How it looks",
       "about": "Every screen: glitches, layout, and the platform's design with DESIGN.md's own choices",
       "covers": {
-        "web": ["src/styles.css", "src/components/{ui,Icon,Plan}.tsx", "src/lib/zoom.ts", "DESIGN.md"],
-        "iphone": ["KTalk/ContentView.swift", "KTalk/Views/{Components,PlanViews,Sparks}.swift"],
-        "android": ["ui/theme/**", "ui/Page.kt", "ui/components/{Components,Segmented,Sparks}.kt"]
+        "web": ["src/styles.css", "src/pages/*.tsx", "src/components/*.tsx", "src/lib/zoom.ts", "DESIGN.md"],
+        "iphone": ["KTalk/ContentView.swift", "KTalk/Views/*.swift", "KTalkWidgets/*.swift"],
+        "android": ["ui/**"]
       }
     },
     "languages": {
