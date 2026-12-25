@@ -24,8 +24,13 @@ const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/;
 export function useKnownWords(): Word[] {
   const { data } = useStore();
   const language = useLanguage();
-  return useMemo(() => [...activeCustomWords(data.customWords), ...builtInWords()], [data.customWords, language]);
+  // One list for everyone who asks: My Notes asks for every note, and with thousands of words, putting them in order takes a while.
+  if (known?.rows !== data.customWords || known.language !== language) {
+    known = { rows: data.customWords, language, words: [...activeCustomWords(data.customWords), ...builtInWords()] };
+  }
+  return known.words;
 }
+let known: { rows: unknown; language: unknown; words: Word[] } | null = null;
 
 /** `line` is the note line the form is in, so the AI translates it as used there. */
 /** `block` is the note line too, parsed, so a whole example sentence can show the English the line already gives. */
@@ -352,13 +357,13 @@ function NoteCallout({ block, romanized }: { block: NoteBlock; romanized: boolea
   const tone = block.tone ?? "tip";
   const { icon, title } = CALLOUTS[tone];
   return (
-    <aside className={`note-callout ${tone}`} aria-label={block.spans.length ? undefined : t(title)}>
+    <div className={`note-callout ${tone}`} role="note" aria-label={block.spans.length ? undefined : t(title)}>
       <div className="note-callout-title">
         <Icon name={icon} size={18} />
         <strong>{block.spans.length ? <Spans spans={block.spans} /> : t(title)}</strong>
       </div>
       {(block.children?.length ?? 0) > 0 && <div className="note-callout-body">{renderBlocks(block.children!, romanized)}</div>}
-    </aside>
+    </div>
   );
 }
 

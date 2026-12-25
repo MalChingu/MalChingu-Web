@@ -1,4 +1,5 @@
-// Suites: guides
+// Suites: guides, dates
+// Days: 2026-12-31T23:40, 2028-02-29T10:00, Europe/Rome 2027-03-28T01:50, America/New_York 2027-11-07T00:30
 // What a day of a guide shows: lessons, examples, dialogues and callouts.
 import { check, db, shot, signedIn, site, test } from "./lib/korimal.mjs";
 
@@ -53,7 +54,7 @@ test("Newer guide days, and the same notes on an older one", async () => {
   };
   let card = await open();
   const top = await card.evaluate((c) => ({
-    tag: c.querySelector(".day-tag")?.textContent ?? null, minutes: c.querySelector("h3 .day-minutes")?.textContent ?? null,
+    tag: c.querySelector(".day-tag")?.textContent ?? null, minutes: c.querySelector("h2 .day-minutes")?.textContent ?? null,
     lesson: c.querySelector(".lesson-card")?.textContent.replace(/\s+/g, " ").trim() ?? null,
   }));
   check(top.tag === "LESSON" && top.minutes === " · 60 min" && top.lesson === "Lesson with Jihoo · 60 min",

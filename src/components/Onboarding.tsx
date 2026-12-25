@@ -54,7 +54,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           </span>
         )}
         <Logo size={64} blink="loop" />
-        <div className="onboarding-dots" aria-label={t("Step {n} of {total}", { n: step + 1, total: 4 })}>
+        <div className="onboarding-dots" role="img" aria-label={t("Step {n} of {total}", { n: step + 1, total: 4 })}>
           {[0, 1, 2, 3].map((i) => <span key={i} className={i === step ? "on" : i < step ? "done" : ""} />)}
         </div>
 

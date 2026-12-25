@@ -47,7 +47,9 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   const [translatePanel, setTranslatePanel] = useState<{ initial?: string } | null>(null);
   /** Translate on the Study Guides page itself, which has no guide to save to. */
   const [translating, setTranslating] = useState(false);
-  useEffect(() => { if (notesPanel) { setTranslatePanel(null); setTranslating(false); } }, [notesPanel]);
+  // One at a time. Only as the notes open: `notesPanel` also changes with every letter typed in a note.
+  const showsNotes = !!notesPanel;
+  useEffect(() => { if (showsNotes) { setTranslatePanel(null); setTranslating(false); } }, [showsNotes]);
   useEffect(() => { if (!floating) setTranslatePanel(null); }, [floating]);
   // Right-click → Translate with the panel closed: open it with that text (an open panel takes it itself).
   useEffect(() => {
@@ -180,7 +182,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
         <Card padding={22}>
           <div className="stack">
             <Icon name="bulb" size={32} className="accent" />
-            <h3>{t("Turn Your Notes Into a Plan")}</h3>
+            <h2 className="card-title">{t("Turn Your Notes Into a Plan")}</h2>
             <p className="muted">{t("Give Claude or ChatGPT your tutor's notes, PDFs, screenshots or anything you found online, plus a timeframe. It builds a study guide, picking your study days from how you study each weekday, and saves it here with the vocabulary ready as flashcards.")}</p>
             <Button kind="prominent" icon="plus" full large onClick={() => setCreating(true)}>{t("Create Guide")}</Button>
           </div>
@@ -191,7 +193,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
         const done = tasks.filter((task) => task.done).length;
         return (
           <button key={guide.id} type="button" className="glass card guide-card" onClick={() => setOpenGuideID(guide.id)}>
-            <div className="row"><h3 className="grow">{guide.title}</h3><Icon name="chevron" size={16} className="muted" /></div>
+            <div className="row"><h2 className="card-title grow">{guide.title}</h2><Icon name="chevron" size={16} className="muted" /></div>
             <div className="muted">{guideStatus(guide, store.data.sessions.filter((s) => s.guide_id === guide.id).map((s) => s.day_number))}</div>
             <progress value={done} max={Math.max(tasks.length, 1)} />
             <div className="small muted">{t("{done} of {total} tasks done", { done, total: tasks.length })}</div>
@@ -476,10 +478,10 @@ function DayCard({ guide, session, isToday, words, practice }: {
       {/* The day's title, goals and tasks share one right-click menu: Add Note to Goals & Tasks. */}
       <div className="day-top" onContextMenu={menu ? (e) => menu.open(e, "tasks") : undefined}>
         <div className="row">
-          <h3 className="grow">
+          <h2 className="card-title grow">
             {session.title}
             {session.minutes ? <span className="day-minutes"> · {t("{n} min", { n: session.minutes })}</span> : null}
-          </h3>
+          </h2>
           {isToday && <span className="today-badge">{t("TODAY")}</span>}
           {dayTag(session) && <span className={`day-tag ${session.day_type}`}>{dayTag(session)}</span>}
         </div>

@@ -338,11 +338,12 @@ export async function answer(route) {
 // ---------------------------------------------------------------- the sign-in
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const expires = Math.floor(Date.now() / 1000) + 3600;
+// Good for two days (Supabase's are for an hour), so a test can move the clock. Renewing one: sync-server.mjs.
+const expires = Math.floor(Date.now() / 1000) + 172_800;
 /** The sign-in Supabase's client keeps in the browser. The key in it signs nothing. */
 export const session = {
   access_token: `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER, role: "authenticated", exp: expires, email: "test@example.invalid" })}.sig`,
-  refresh_token: "fake", token_type: "bearer", expires_in: 3600, expires_at: expires,
+  refresh_token: "fake", token_type: "bearer", expires_in: 172_800, expires_at: expires,
   user: { id: USER, aud: "authenticated", role: "authenticated", email: "test@example.invalid", app_metadata: {}, user_metadata: {}, created_at: stamp },
 };
 export const SESSION_KEY = "sb-nxlsnpzfbazwlccxtwpt-auth-token";

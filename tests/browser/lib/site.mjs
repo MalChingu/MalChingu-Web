@@ -62,6 +62,7 @@ function madeFrom() {
 /** Builds a version unless it's up to date, and says where it is. Test files that start at the same time wait for the one
  *  that got there first. */
 export async function built(version = VERSION) {
+  if (process.env.KORIMAL_BUILD) return process.env.KORIMAL_BUILD;   // another version of the site (tests/compare.mjs)
   const folder = join(CACHE, version), note = join(CACHE, `${version}.txt`), lock = join(CACHE, `${version}.lock`), code = madeFrom();
   const done = () => existsSync(note) && readFileSync(note, "utf8") === code && existsSync(join(folder, "index.html"));
   mkdirSync(CACHE, { recursive: true });

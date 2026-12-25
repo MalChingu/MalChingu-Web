@@ -65,7 +65,7 @@ export function MyWords({ onBack }: { onBack: () => void }) {
         <Card padding={28}>
           <div className="center stack">
             <Icon name="textBook" size={36} className="muted" />
-            <h3>{t("No Words Yet")}</h3>
+            <h2 className="card-title">{t("No Words Yet")}</h2>
             <p className="muted">{t("Words are added through Claude.")}</p>
           </div>
         </Card>

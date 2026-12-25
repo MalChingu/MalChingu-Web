@@ -165,7 +165,7 @@
       "group": "Across everything",
       "about": "Two devices at once, a dropped connection, the server or the AI being down: nothing is lost or counted twice",
       "covers": {
-        "web": ["src/lib/{store.tsx,accountGone.ts,keptNote.ts}"],
+        "web": ["src/lib/{store.tsx,accountGone.ts,keptNote.ts,insist.ts}"],
         "iphone": ["KTalk/AppModel.swift", "KTalk/Backend/{Backend,SupabaseClient}.swift", "Shared/{SyncModels,LocalData}.swift"],
         "android": ["data/{AppRepository,SupabaseService,LocalStore}.kt", "core/{SyncModels,LocalData}.kt"]
       }

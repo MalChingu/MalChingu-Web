@@ -92,7 +92,7 @@ function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWord
     <Page title={t("Flashcards")}>
       <Card padding={20}>
         <div className="stack">
-          <h3>{t("New Round")}</h3>
+          <h2 className="card-title">{t("New Round")}</h2>
           <Segmented label={t("Words From")} value={source} onChange={(v) => store.updateSettings({ flashcardSource: v })} options={SOURCES.map((s) => ({ value: s.value, label: t(s.label) }))} />
           <div className="small muted">{t("Word Types")}</div>
           <div className="chips">
@@ -429,7 +429,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
     <div className="page round">
       {header}
       <div className="round-body">
-        <div className="segments" aria-label={t("Card {n} of {total}", { n: index + 1, total: words.length })}>
+        <div className="segments" role="img" aria-label={t("Card {n} of {total}", { n: index + 1, total: words.length })}>
           {words.map((_, i) => (
             <span key={i} className={`segment ${i < results.length ? (results[i].correct ? "good" : results[i].dontKnow ? "unknown" : "bad") : i === index ? "current" : ""}`} />
           ))}

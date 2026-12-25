@@ -569,6 +569,7 @@
  "Use 3–20 letters, numbers, dots or underscores, starting with a letter or number.": "3〜20文字の英字、数字、ピリオド、アンダースコアを使い、最初は英字か数字にしてください。",
  "Couldn't load your friends. Please try again.": "友だちを読み込めませんでした。もう一度お試しください。",
  "Couldn't save your answer. Please try again.": "回答を保存できませんでした。もう一度お試しください。",
+ "Your last answer couldn't be saved. Check your connection.": "最後の回答を保存できませんでした。接続を確認してください。",
  "Couldn't save your settings. Please try again.": "設定を保存できませんでした。もう一度お試しください。",
  "Couldn't delete the word. Please try again.": "単語を削除できませんでした。もう一度お試しください。",
  "Couldn't delete the words. Please try again.": "単語を削除できませんでした。もう一度お試しください。",

@@ -54,13 +54,14 @@ export function SignIn() {
   return (
     <div className="sign-in">
       <LanguageCorner />
-      <div className="sign-in-main">
+      <main className="sign-in-main">
         <div className="sign-in-top">
           <Logo size={132} blink="loop" />
           <h1 className="brand">Korimal</h1>
           <p className="lead korean-name" lang="ko">코리말</p>
           <p className="lead">{t("Your Korean Talking Buddy")}</p>
-          <p className="typed" aria-label={commas(...features)}>
+          <p className="typed">
+            <span className="sr-only">{commas(...features)}</span>
             <span aria-hidden="true">{typed}</span><span className="caret" aria-hidden="true" />
           </p>
         </div>
@@ -72,7 +73,7 @@ export function SignIn() {
               parts={{ terms: <a href="/terms">{t("Terms of Service")}</a>, privacy: <a href="/privacy">{t("Privacy Policy")}</a> }} />
           </p>
         </div>
-      </div>
+      </main>
       {/* The copyright, this year, centred at the bottom. */}
       <footer className="home-footer"><Copyright /></footer>
     </div>

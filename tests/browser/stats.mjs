@@ -1,4 +1,5 @@
-// Suites: stats
+// Suites: stats, dates
+// Days: 2026-12-31T23:40, 2028-02-29T10:00, Europe/Rome 2027-03-28T01:50, America/New_York 2027-11-07T00:30
 // The numbers, their icons and the 14-day chart.
 import { PHONE, check, db, visit, test } from "./lib/korimal.mjs";
 

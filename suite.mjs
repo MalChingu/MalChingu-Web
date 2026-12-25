@@ -71,7 +71,9 @@ const TESTS = {
 };
 /** Where tests keep what they share. */
 const HELPERS = [/^src\/.*__tests__\//, /^tests\/(?!faults)/, /^supabase\/tests\/(?!faults)/, /^supabase\/functions\/\w+\/fixtures\//, /^app\/src\/test\/(?!faults)/, /^KTalk(UI)?Tests\/(?!faults)/];
-const isTest = { android: (code) => /@Test\b/.test(code), iphone: (code) => /@Test\b|func test\w+\(/.test(code) };
+/** The test classes in a Kotlin file (not an abstract one, which others build on). */
+const kotlinClasses = (code) => [...code.matchAll(/^(?:@\w+(?:\(.*?\))? )*class (\w+)/gm)].map((m) => m[1]);
+const isTest = { android: (code) => /@Test\b|\) : EveryScreen\(|Test : EveryScreen\(/.test(code) && kotlinClasses(code).length > 0, iphone: (code) => /@Test\b|func test\w+\(/.test(code) };
 
 /** Every test file: { platform, path, suites, code }. A file without its line, or with a suite nobody knows, is a problem. */
 function allTests(problems = []) {
@@ -231,19 +233,27 @@ async function runWeb(tests, { all, suites, languages }) {
   if (browser.length) {
     // The copy with a second language and Max on sale: for what's hidden until then, and in a full run for everything.
     const versions = browser.flatMap((t) => [[t, "real"], ...(all || (suites.includes("max") && t.suites.includes("max")) ? [[t, "onsale"]] : [])])
-      .filter(([t, version]) => version === "onsale" || !/^\/\/ Only: onsale$/m.test(t.code))
+      .filter(([t, version]) => (/^\/\/ Only: (\w+)$/m.exec(t.code)?.[1] ?? version) === version)
       .filter(([t]) => !languages.length || !/languages-([\w-]+)\.mjs$/.test(t.path) || languages.includes(/languages-([\w-]+)\.mjs$/.exec(t.path)[1]));
     const built = await run("web-build", process.execPath, ["tests/browser/lib/site.mjs", ...new Set(versions.map(([, v]) => v))], { cwd: dir });
     if (built.code) return { results: [{ file: "build", test: "the site builds", ok: false, message: built.out.trim().split("\n").slice(-12).join("\n") }], cannot };
-    for (const [test, version] of versions) {
-      const name = `web-${basename(test.path, ".mjs")}${version === "onsale" ? "-onsale" : ""}`;
-      // The languages open several windows at the same time.
-      jobs.push({ name, weight: test.path.includes("/languages-") ? CPUS / 3 : 1, start: async () => {
+    // The dates suite runs some tests again on days that go wrong more easily: "// Days: 2028-02-29T10:00, Europe/Rome 2027-03-28T01:50".
+    if (all || suites.includes("dates")) for (const t of browser) {
+      for (const day of /^\/\/ Days: (.+)$/m.exec(t.code)?.[1].split(", ") ?? []) versions.push([t, "real", day]);
+    }
+    // The site against the real rules (tests/browser/lib/real.mjs) needs what the server's tests need.
+    const real = browser.some((t) => t.code.includes("./lib/real.mjs")) && REPOS.server ? { DENO: await deno(), DENO_DIR: denoCache(), KORIMAL_TOOLS: TOOLS, KORIMAL_IPHONE: REPOS.server } : {};
+    for (const [test, version, day] of versions) {
+      const name = `web-${basename(test.path, ".mjs")}${version === "onsale" ? "-onsale" : ""}${day ? `-${day.replace(/\W+/g, "-")}` : ""}`;
+      const [, place, moment] = /^(?:(\w+\/\w+) )?(\S+)$/.exec(day ?? "") ?? [];
+      // The languages open several windows at the same time. What measures time has the computer to itself.
+      jobs.push({ name, weight: /^\/\/ Alone$/m.test(test.code) ? CPUS : /\/(languages|ui-screens)-/.test(test.path) ? CPUS / 3 : 1, start: async () => {
         const notes = join(LOGS, `${name}.jsonl`), began = Date.now();
         rmSync(notes, { force: true });
-        const { code, out, log } = await run(name, process.execPath, [test.path], { cwd: dir, env: { KORIMAL_RESULTS: notes, KORIMAL_SITE: version, NODE_NO_WARNINGS: "1" } });
+        const { code, out, log } = await run(name, process.execPath, [test.path], { cwd: dir, env: { KORIMAL_RESULTS: notes, KORIMAL_SITE: version, NODE_NO_WARNINGS: "1",
+          ...real, ...(moment ? { KORIMAL_TODAY: moment } : {}), ...(place ? { TZ: place } : {}) } });
         const seen = existsSync(notes) ? readFileSync(notes, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
-        for (const c of seen) results.push({ file: basename(test.path, ".mjs") + (version === "onsale" ? " (Max on sale)" : ""), test: `${c.test}: ${c.check}`, ok: c.ok });
+        for (const c of seen) results.push({ file: basename(test.path, ".mjs") + (version === "onsale" ? " (Max on sale)" : day ? ` (${day})` : ""), test: `${c.test}: ${c.check}`, ok: c.ok });
         if (code && !seen.some((c) => !c.ok)) results.push({ file: basename(test.path), test: "running", ok: false, message: `${out.trim().split("\n").slice(-12).join("\n")}\n(${log}, ${Math.round((Date.now() - began) / 1000)} s)` });
       } });
     }
@@ -254,6 +264,7 @@ async function runWeb(tests, { all, suites, languages }) {
 
 // ---------------------------------------------------------------- the server (in the iPhone repository)
 
+const denoCache = () => process.env.DENO_DIR ?? join(TOOLS, "deno-cache");
 /** Deno, which the server's functions run in: this computer's, or one the suite keeps for itself. */
 async function deno() {
   const own = join(TOOLS, "deno/node_modules/deno/deno");
@@ -268,13 +279,15 @@ async function runServer(tests) {
   const dir = REPOS.server, results = [];
   const program = await deno();
   if (!program) return { results, cannot: ["Deno, which runs the server's functions, couldn't be downloaded"] };
-  const report = join(LOGS, "server.xml");
-  rmSync(report, { force: true });
-  const { code, out, log } = await run("server", program, ["test", "--no-lock", "--allow-all", "--parallel", `--junit-path=${report}`, "--config", "supabase/tests/deno.json", ...tests.map((t) => t.path)],
-    { cwd: dir, env: { DENO_DIR: process.env.DENO_DIR ?? join(TOOLS, "deno-cache"), DENO_JOBS: String(CPUS), KORIMAL_TOOLS: TOOLS, NO_COLOR: "1" } });
-  if (existsSync(report)) {
-    for (const r of readJUnit(readFileSync(report, "utf8"))) results.push({ ...r, file: basename(r.file || "").replace(/_test$/, "") });
-  }
+  const reports = join(LOGS, "server");
+  rmSync(reports, { recursive: true, force: true });
+  mkdirSync(reports, { recursive: true });
+  const env = { DENO_DIR: denoCache(), DENO_NO_UPDATE_CHECK: "1", KORIMAL_TOOLS: TOOLS, NO_COLOR: "1" };
+  const [{ code, out, log }, types] = await Promise.all([
+    run("server", program, ["run", "-A", "--config", "supabase/tests/deno.json", "supabase/tests/run.ts", `--reports=${reports}`, ...tests.map((t) => t.path)], { cwd: dir, env }),
+    run("server-types", program, ["check", "--config", "supabase/tests/deno.json", ...readdirSync(join(dir, "supabase/functions")).map((f) => `supabase/functions/${f}/index.ts`)], { cwd: dir, env })]);
+  results.push({ file: "types", test: "the functions have no type errors", ok: types.code === 0, message: types.out.split("\n").filter((l) => /ERROR|at file/.test(l)).slice(0, 8).join("\n") });
+  for (const file of readdirSync(reports)) results.push(...readJUnit(readFileSync(join(reports, file), "utf8")).map((r) => ({ ...r, file: basename(file, "_test.xml") })));
   if (code && !results.some((r) => !r.ok)) results.push({ file: "deno", test: "running the server's tests", ok: false, message: `${out.trim().split("\n").slice(-15).join("\n")}\n(${log})` });
   const cannot = [...new Set([...out.matchAll(/^CANNOT RUN: (.+)$/gm)].map((m) => m[1]))];
   return { results, cannot };
@@ -288,7 +301,7 @@ async function runAndroid(tests, { all, suites, languages }) {
   const sdk = firstThatExists(process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, properties, join(homedir(), "Library/Android/sdk"), join(homedir(), "Android/Sdk"), join(homedir(), "android-sdk"));
   if (!sdk) return { results, cannot: ["Android: this computer has no Android SDK (Android Studio brings one, or set ANDROID_HOME)"] };
   const java = firstThatExists(process.env.JAVA_HOME, "/Applications/Android Studio.app/Contents/jbr/Contents/Home", "/usr/lib/jvm/java-25-openjdk-amd64", "/usr/lib/jvm/java-21-openjdk-amd64");
-  const names = tests.map((t) => `${/^package ([\w.]+)/m.exec(t.code)[1]}.${basename(t.path, ".kt")}`);
+  const names = tests.flatMap((t) => kotlinClasses(t.code).filter((n) => /Test$/.test(n)).map((n) => `${/^package ([\w.]+)/m.exec(t.code)[1]}.${n}`));
   const reports = join(dir, "app/build/test-results/testDebugUnitTest");
   rmSync(reports, { recursive: true, force: true });
   const lint = all || ["ui", "release"].some((s) => suites.includes(s));

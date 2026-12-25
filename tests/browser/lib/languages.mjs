@@ -4,8 +4,11 @@
 //
 // A language's own file is two lines: tests/browser/languages-it.mjs. SHOTS=1 saves a picture of each screen, in
 // screenshots/languages. The site's font is loaded from Google Fonts as usual: without it, texts are measured in another one.
+//
+// The ui suite opens the same screens from the smallest phone to a 2K monitor, and looks at each with design.mjs too.
 import { mkdirSync, readFileSync } from "node:fs";
 import { describe } from "node:test";
+import { DESIGN_RULES, contrastOK, designProblems } from "./design.mjs";
 import { RULES, layoutProblems, textsShown } from "./layout.mjs";
 import { AXE, GUIDE, LEARNING, MAX_ON_SALE, SESSION_KEY, SUPABASE, USER, browser, check, dayOf, sharedTest, session, site as SITE, stamp, today } from "./korimal.mjs";
 import { CHANCE, fixChance } from "./clock.mjs";
@@ -23,10 +26,16 @@ const LANGUAGES = {
   // Nobody has it while it's the only one to learn: this looks over its texts, with the words' meanings in English.
   ko: { locale: "ko-KR", ask: "Where can I buy a ticket?" },
 };
-const SIZES = { small: { width: 320, height: 640 }, s24: { width: 360, height: 780 }, laptop: { width: 1280, height: 860 } };
-const sizesOf = (code) => Object.keys(SIZES).filter((size) => code !== "en" || size !== "laptop");
+/** `phone`: the layout without the sidebar, used with a finger. `touch`: a finger, with the sidebar. */
+const SIZES = {
+  small: { width: 320, height: 640, phone: true }, s24: { width: 360, height: 780, phone: true }, iphone: { width: 390, height: 844, phone: true },
+  tablet: { width: 820, height: 1180, phone: true }, "tablet on its side": { width: 1180, height: 820, touch: true },
+  laptop: { width: 1280, height: 860 }, "small laptop": { width: 1366, height: 768 }, monitor: { width: 1920, height: 1080 }, "2K monitor": { width: 2560, height: 1440 },
+};
+const sizesOf = (code) => ["small", "s24", "laptop"].filter((size) => code !== "en" || size !== "laptop");
 const BUILT_IN = read("../../../src/core/words.json"), HINTS = read("../../../src/core/hintWords.json");
 const GUIDES = read("../fixtures/guide-languages.json");
+const PICTURES = process.env.KORIMAL_SHOTS ?? "screenshots/languages";
 
 // ---------------------------------------------------------------- the stand-in for Supabase
 
@@ -205,16 +214,15 @@ function englishFinder(texts, { words, hints }) {
 // ---------------------------------------------------------------- going through the site
 
 /** What a visit works with: the language's texts and words, and a window of this size to look over, screen by screen. */
-function visiting(code, size, part = "") {
-  const { locale } = LANGUAGES[code];
+function visiting(code, size, part = "", design = false) {
+  const { locale } = LANGUAGES[code], { width, height, phone = false, touch = phone } = SIZES[size];
   const [texts, theirs] = filesOf(code), { words } = theirs;
   const t = textsIn(texts), englishIn = code === "en" ? () => [] : englishFinder(texts, theirs);
-  const phone = size !== "laptop";
   let shots = 0;
 
   /** A window of this size: signed out, or signed in to an account of its own. */
   const open = async (server, { signedIn = true, browserLocale = locale } = {}) => {
-    const context = await browser.newContext({ viewport: SIZES[size], locale: browserLocale, reducedMotion: "reduce", hasTouch: phone, isMobile: phone });
+    const context = await browser.newContext({ viewport: { width, height }, locale: browserLocale, reducedMotion: "reduce", hasTouch: touch, isMobile: touch });
     context.setDefaultTimeout(15000);
     await context.addInitScript(fixChance, CHANCE);
     await context.route(SUPABASE, server.answer);
@@ -232,15 +240,26 @@ function visiting(code, size, part = "") {
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       if (!await page.evaluate(() => "axe" in window)) await page.addScriptTag({ content: AXE });
-      const [shown, layout, access] = await Promise.all([page.evaluate(textsShown), page.evaluate(layoutProblems, GUIDES[code].title),
-        page.evaluate(async (rules) => (await window.axe.run(document, { runOnly: rules })).violations.flatMap((v) =>
-          v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`)), RULES)]);
+      const [shown, layout, found, looks] = await Promise.all([page.evaluate(textsShown), page.evaluate(layoutProblems, GUIDES[code].title),
+        page.evaluate(async (options) => (await window.axe.run(document.querySelector(".duel-screen") ?? document, options)).violations.flatMap((v) => v.nodes.map((n) => ({ id: v.id, where: n.target.join(" "), floats: !!document.querySelector(n.target[0])?.closest(".tabs, .tour-card"),
+          why: v.id === "color-contrast" ? ` ${n.any[0]?.message.replace("Element has insufficient color ", "").replace(/, font size.*/, ")")}` : "" }))),
+        design ? DESIGN_RULES : { runOnly: RULES }), design ? page.evaluate(designProblems, touch) : []]);
+      const access = [...found.filter((v) => !contrastOK(v)).map((v) => `${v.id}: ${v.where}${v.why}`), ...looks];
       const max = MAX_ON_SALE || server.db.plan?.max ? [] : shown.filter((text) => /\bMax\b/.test(text));
       const problems = [...englishIn(shown).map((text) => `English: “${text}”`), ...max.map((text) => `Max isn't on sale: “${text}”`), ...layout, ...access];
       check(problems.length === 0, `${code} · ${size} · ${name}${problems.length ? `\n    ${problems.slice(0, 12).join("\n    ")}` : ""}`);
       if (process.env.SHOTS) {
-        await page.screenshot({ path: `screenshots/languages/${code}-${size}-${part}${String(++shots).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png`,
-          fullPage: whole });
+        const path = `${PICTURES}/${code}-${size}-${part}${String(++shots).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png`;
+        if (!whole || !process.env.KORIMAL_SHOTS) await page.screenshot({ path, fullPage: whole });
+        else {
+          // To compare (tests/compare.mjs): a window as tall as the page, from its top. A picture of the whole page squeezes the
+          // window for a moment, and what a page does then differs from time to time.
+          const tall = await page.evaluate(() => { scrollTo(0, 0); return document.documentElement.scrollHeight; });
+          await page.setViewportSize({ width, height: Math.min(Math.max(tall, height), 8000) });
+          await page.waitForTimeout(700);   // what flashes is over then
+          await page.screenshot({ path });
+          await page.setViewportSize({ width, height });
+        }
       }
       return shown;
     };
@@ -265,12 +284,12 @@ function visiting(code, size, part = "") {
     await site.look(name);
     await site.close();
   };
-  return { t, words, phone, open, peek };
+  return { t, words, phone, touch, open, peek };
 }
 
 /** Everything a new account sees, from the sign-in page on. */
-async function visit(code, size) {
-  const { t, words, phone, open, peek } = visiting(code, size), { ask } = LANGUAGES[code];
+async function visit(code, size, design) {
+  const { t, words, phone, touch, open, peek } = visiting(code, size, "", design), { ask } = LANGUAGES[code];
 
   // Signed out: the page opens in the browser's language.
   {
@@ -366,7 +385,7 @@ async function visit(code, size) {
       await look("Flashcard");
       await button("Show Hint").click();
       await look("Flashcard, its hint");
-      if (!phone) await peek(site, "Keyboard Shortcuts", button("Keyboard Shortcuts"), page.getByRole("dialog"));
+      if (!touch) await peek(site, "Keyboard Shortcuts", button("Keyboard Shortcuts"), page.getByRole("dialog"));
     }
     // Two verbs can share a form (들었어요): then either one's answer could be the card's. (English works its forms out in the app.)
     const gaveUp = n === 5 || answers.length !== 1;
@@ -531,8 +550,8 @@ async function visit(code, size) {
 
 /** The screens the first visit doesn't have: Pro, the connector link, challenges and friends from every side, a word's own quiz,
  *  Past Form cards; then a free account at its limits, one with nothing yet, and a suspended one. */
-async function visitMore(code, size) {
-  const { t, phone, open, peek } = visiting(code, size, "m");
+async function visitMore(code, size, design) {
+  const { t, phone, open, peek } = visiting(code, size, "m", design);
   const server = standIn(busyAccount(code)), { db } = server;
   const site = await open(server);
   const { page, look, button, tab, heading, close, toTop } = site;
@@ -797,14 +816,28 @@ const learningName = (code, t) => (code === "en" ? LEARNING[1][1] : t(LEARNING[1
 
 /** The tests of a language, all at the same time: each has an account and a server of its own. */
 export function everyScreen(code) {
-  if (process.env.SHOTS) mkdirSync("screenshots/languages", { recursive: true });
+  if (process.env.SHOTS) mkdirSync(PICTURES, { recursive: true });
   describe(`Every screen, ${code}`, { concurrency: true }, () => {
     for (const size of sizesOf(code)) {
-      sharedTest(`${code} · ${size}: from signing in to every screen`, () => visit(code, size));
-      sharedTest(`${code} · ${size}: Pro, friends and challenges from every side`, () => visitMore(code, size));
+      // The on-sale version's own screens at every size; the ones it shares with the site as it is, on one phone.
+      if (!MAX_ON_SALE || size === "s24") {
+        sharedTest(`${code} · ${size}: from signing in to every screen`, () => visit(code, size));
+        sharedTest(`${code} · ${size}: Pro, friends and challenges from every side`, () => visitMore(code, size));
+      }
       sharedTest(`${code} · ${size}: changing the language to learn`, { on: "onsale" }, () => visitChange(code, size));
     }
     // English is what the browser starts in, and Korean can't be picked while it's the only one to learn.
     if (code !== "en" && (code !== "ko" || LEARNING[1])) sharedTest(`${code}: picking it on the sign-in page`, () => picking(code));
+  });
+}
+
+/** The same screens for the ui suite: whether they follow the design guide, on these sizes. */
+export function everyDesign(sizes) {
+  if (process.env.SHOTS) mkdirSync(PICTURES, { recursive: true });
+  describe("The look of every screen", { concurrency: true }, () => {
+    for (const [size, code = "en"] of MAX_ON_SALE ? sizes.slice(0, 1) : sizes) {
+      sharedTest(`${size}: from signing in to every screen`, () => visit(code, size, true));
+      sharedTest(`${size}: Pro, friends and challenges from every side`, () => visitMore(code, size, true));
+    }
   });
 }

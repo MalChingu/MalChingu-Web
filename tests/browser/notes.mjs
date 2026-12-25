@@ -243,6 +243,28 @@ test("My Notes on a phone", async () => {
   db.saved_translations = [];
 });
 
+// A key held down, or a fast typist on a slow computer: every letter arrives, one keystroke never sets off another update after
+// it ("Maximum update depth exceeded", when 50 of those pile up).
+test("Typing faster than the page can draw", async () => {
+  const page = await visit("#guides", { viewport: { width: 1280, height: 860 } });
+  await page.locator(".guide-card").first().click();
+  await page.getByRole("heading", { name: "Greetings", exact: true }).waitFor();
+  await page.keyboard.press("Alt+KeyN");
+  const box = page.getByRole("dialog", { name: "New Note" }).getByRole("textbox", { name: "Note" });
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Note");
+  const slow = await page.context().newCDPSession(page);
+  await slow.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  const typed = "the quick brown fox jumps over the lazy dog ".repeat(6).trim();
+  // Without waiting for one letter to show before the next.
+  await Promise.all([...typed].map((letter) => page.keyboard.press(letter === " " ? "Space" : letter)));
+  await slow.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  await page.waitForFunction((all) => document.activeElement?.textContent.replace(/\u00a0/g, " ") === all, typed, { timeout: 20_000 });
+  check((await box.innerText()).trim().length === typed.length, `all ${typed.length} letters are in the note`);
+  await page.getByRole("button", { name: "Save Note" }).click();
+  await page.waitForTimeout(500);
+  check(db.user_notes.some((n) => n.body.replace(/\u00a0/g, " ") === typed), "and in what's saved");
+});
+
 // Alt+N: a new note from anywhere (inside a guide, for that guide). My Notes never turns the notes panel into a
 // centre modal. Selects: the arrow sits as far in from the right as the text from the left.
 test("Alt+N: a new note from anywhere", async () => {

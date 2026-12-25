@@ -15,6 +15,7 @@ import { readPlan, type Plan } from "../core/plan";
 import { msg, serverText, t, textLanguage } from "../core/text";
 import { readChallengeSettings } from "../core/challengeSettings";
 import { inLanguage, isTranslated, otherLanguages } from "../core/learning";
+import { insist, isConnectionError } from "./insist";
 import { paidPlan, readSubscription, type Interval, type PaidPlan, type Subscription } from "./subscription";
 import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage, type LearningCode } from "./language";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
@@ -559,7 +560,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Record one answer. The rows are re-read first so answers given on another device aren't overwritten. */
   const record = useCallback((wordID: string, answer: Answer, quiz?: { day: string; word_id: string }): Promise<boolean> => {
-    const next = saveQueue.current.then(() => saveAnswer(wordID, answer, learning, quiz));
+    // The moment it was given, not the one it's saved: just before midnight on a slow connection, it's still that day's.
+    const when = { stamp: now(), day: dayString() };
+    const next = saveQueue.current.then(() => saveAnswer(wordID, answer, learning, when, quiz));
     saveQueue.current = next.catch(() => undefined);
     return next;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -567,10 +570,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** `language` is the one the word is in. With `quiz`, the answer is today's finished quiz: it is saved only if the quiz
    *  hasn't been counted already (on another page or device), in one step with marking it counted. */
-  async function saveAnswer(wordID: string, answer: Answer, language: string, quiz?: { day: string; word_id: string }): Promise<boolean> {
+  async function saveAnswer(wordID: string, answer: Answer, language: string, { stamp, day }: { stamp: string; day: string },
+    quiz?: { day: string; word_id: string }): Promise<boolean> {
     if (!userID) return false;
-    const stamp = now();
-    const day = dayString();
     try {
       const [{ data: wp, error: noWord }, { data: sd, error: noDay }] = await Promise.all([
         supabase.from("word_progress").select("*").eq("word_id", wordID).maybeSingle(),
@@ -581,8 +583,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const progress = { ...recordOnWord((wp as WordProgress | null) ?? emptyProgress(wordID, stamp), answer, stamp), learning: language };
       const studyDay = { ...recordOnDay((sd as StudyDay | null) ?? emptyDay(day, stamp), answer, stamp), learning: language };
       if (quiz) {
-        const { data: counted, error } = await supabase.rpc("record_daily_quiz",
-          { p_day: quiz.day, p_word_id: quiz.word_id, p_progress: progress, p_study_day: studyDay });
+        const { data: counted, error } = await insist(() => supabase.rpc("record_daily_quiz",
+          { p_day: quiz.day, p_word_id: quiz.word_id, p_progress: progress, p_study_day: studyDay }));
         if (error) throw new Error(error.message);
         if (!counted) return true;   // already counted elsewhere; the next load brings its numbers
       }
@@ -594,13 +596,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }));
       if (quiz) return true;
       const [a, b] = await Promise.all([
-        supabase.from("word_progress").upsert({ ...progress, user_id: userID }, { onConflict: "user_id,word_id" }),
-        supabase.from("study_days").upsert({ ...studyDay, user_id: userID }, { onConflict: "user_id,day" }),
+        insist(() => supabase.from("word_progress").upsert({ ...progress, user_id: userID }, { onConflict: "user_id,word_id" })),
+        insist(() => supabase.from("study_days").upsert({ ...studyDay, user_id: userID }, { onConflict: "user_id,day" })),
       ]);
       if (a.error || b.error) throw a.error ?? b.error;
       return true;
     } catch (e) {
-      failed(e, msg("Couldn't save your answer. Please try again."));
+      // A flashcard has turned over by then, so there's nothing to try again.
+      failed(e, isConnectionError(e) ? msg("Your last answer couldn't be saved. Check your connection.") : msg("Couldn't save your answer. Please try again."));
       return false;
     }
   }

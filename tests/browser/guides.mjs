@@ -8,7 +8,7 @@ for (const [label, viewport] of SIZES) {
     await page.getByRole("button", { name: "Guides", exact: true }).click();
     await page.getByRole("button", { name: /Travel Basics/ }).click();
     await page.getByText("Vocabulary · 1").first().waitFor();
-    check(await page.locator(".guide-main .card h3").count() === 1, `${label}: guide shows one day at a time`);
+    check(await page.locator(".guide-main .card h2").count() === 1, `${label}: guide shows one day at a time`);
     const titleFit = await page.locator("h1.fit-title").evaluate((h1) => ({
       lines: h1.scrollHeight / parseFloat(getComputedStyle(h1).lineHeight), cut: h1.scrollWidth > h1.clientWidth,
       size: parseFloat(getComputedStyle(h1).fontSize) }));

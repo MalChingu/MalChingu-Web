@@ -1,4 +1,5 @@
-// Suites: today
+// Suites: today, dates
+// Days: 2026-12-31T23:40, 2028-02-29T10:00, Europe/Rome 2027-03-28T01:50, America/New_York 2027-11-07T00:30
 // Today: the greeting and streak, the word of the day with its quiz, and today's guide.
 import { PHONE, SIZES, check, db, visit, shot, test, today } from "./lib/korimal.mjs";
 

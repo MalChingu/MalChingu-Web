@@ -76,7 +76,7 @@ a { color: var(--accent); text-decoration: none; }
 html, body { margin: 0; background: var(--base); color: var(--text); }
 body { font-size: var(--text-body); line-height: 1.4; word-break: var(--wrap); }
 h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
-h3 { font-size: var(--text-h3); }
+h3, .card-title { font-size: var(--text-h3); }
 p { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
 /* Placeholders in Text 2, the same grey as the apps (browsers differ: Safari's own is much lighter). */
@@ -196,6 +196,12 @@ button:disabled { cursor: default; opacity: 0.45; }
 .icon-button { border: 0; background: none; color: var(--accent); padding: 6px; border-radius: 50%; display: inline-flex; }
 .icon-button.bad, .icon-button.danger { color: var(--red); }
 .link { border: 0; background: none; color: var(--accent); padding: 0; }
+/* A finger needs about 40 px. On a touch screen what's drawn smaller also takes the taps just around it; nothing looks different. */
+@media (pointer: coarse) {
+  :is(.link, .icon-button, .check-hint, .task-check, .select-mark, .legal-switch):not(p *) { position: relative; }
+  :is(.link, .icon-button, .check-hint, .task-check, .select-mark, .legal-switch):not(p *)::after { content: ""; position: absolute;
+    top: 50%; left: 50%; width: max(100%, 40px); height: max(100%, 40px); transform: translate(-50%, -50%); }
+}
 .onboarding-switch { font-weight: 600; padding: 8px; align-self: center; }
 
 /* Word display */
@@ -365,6 +371,9 @@ button:disabled { cursor: default; opacity: 0.45; }
   border: 1px solid var(--divider); line-height: 1.5; }
 .note-turn.right .note-bubble { border-radius: 16px 16px 4px 16px; background: var(--accent-soft); border-color: transparent; }
 /* Callouts: a tip (accent), a common mistake (red) or an irregular form (orange), in a box tinted its colour. */
+/* Muted text is a little darker on a tint, so it reads as easily as on a card. */
+.notes-panel, .note-callout, .note-turn.right .note-bubble, .upgrade-modal { --text-2: rgba(21, 19, 43, 0.72); }
+.tabs { --text-2: rgba(21, 19, 43, 0.66); }
 .note-callout { --tone: var(--accent); border-radius: 12px; padding: 10px 14px; margin: 2px 0; display: flex; flex-direction: column;
   gap: 6px; background: color-mix(in srgb, var(--tone) 10%, var(--field)); border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent); }
 .note-callout.mistake { --tone: var(--red); }
@@ -438,7 +447,7 @@ ul.note-list.level-3 { list-style-type: square; }
   background: var(--accent-soft); color: var(--accent); font-size: 0.75rem; font-weight: 700; }
 .check-a { display: flex; align-items: center; gap: 6px; padding-left: 32px; color: var(--accent); font-weight: 700; }
 .check-hint { align-self: flex-start; margin-left: 32px; padding: 0; border: 0; background: none; font: inherit;
-  color: var(--text-3); font-size: 0.8rem; cursor: pointer; }
+  color: var(--text-2); font-size: 0.8rem; cursor: pointer; }
 /* Practice: parts with "X / Y correct", each with its items' cards. */
 .practice { display: flex; flex-direction: column; gap: 16px; }
 .practice-part { display: flex; flex-direction: column; gap: 8px; }
