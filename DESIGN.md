@@ -30,7 +30,7 @@ update it when the design changes. It's identical in all three repos (`malchingu
 | Base | `#F4F3FB` | `--base` | `colors.base` | system background | Page background under the wash |
 | Text | `#15132B` | `--text` | `onSurface` | `.primary` | Body text |
 | Text 2 | `#15132B` 60% | `--text-2` | `onSurfaceVariant` (`#55526B`) | `.secondary` | Secondary text, section labels, placeholders |
-| Accent | `#5B4FE9` (fill), `#4338CA` (text) | `--accent-fill`, `--accent` | `primary` | the AccentColor asset (`#5B4FE9`, never system blue) and `Color.brand`; no app-wide `.tint`, which turns neutral `.glass` buttons purple | The main action, links, chosen tab, focus |
+| Accent | `#5B4FE9` (fill), `#4338CA` (text) | `--accent-fill`, `--accent` | `primary` (fill), `colors.accentText` (text) | the AccentColor asset (`#5B4FE9`, never system blue) and `Color.brand`; no app-wide `.tint`, which turns neutral `.glass` buttons purple | The main action, links, chosen tab, focus |
 | Accent soft | `#5B4FE9` 16% | `--accent-soft` | `primary` 16% | `.tint.opacity(0.16)` | Round + / requests buttons, chosen tab background |
 | Green | `#15803D` | `--green`, `--green-fill` | `colors.green`, `colors.greenFill` | `.green` | **Right only** (see rules) |
 | Red | `#C62828` | `--red`, `--red-fill` | `colors.red`, `colors.redFill` | `.red` | Wrong, destructive, cancel or decline marks |
@@ -66,6 +66,10 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
 - **Teal and the other level colours are for levels only.** Don't reuse them for buttons, cards or states.
 - On Android, Material's `secondary`, `secondaryContainer` and `tertiary` roles (teal and pink) are not part of the
   design. Don't use components that default to them (`FilledTonalButton`, `ElevatedButton`, tonal chips).
+- **Text can be read:** 4.5 to 1 against what's behind it, 3 to 1 for large text and icons (what `npm run suite ui` checks). For now three
+  are paler: white on the Pro gradient, small green or red text straight on the page (3.9), and Apple's own green and orange on the iPhone.
+  On a tinted card (the Notes panel, a guide's callouts, a dialogue's right side, the web's Upgrade pop-up) Text 2 is 72% instead of
+  60%. "Didn't know" is never written in the yellow of its button, which can't be read on white.
 
 ## 3. Type
 
@@ -139,6 +143,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - Two buttons that belong together are equally wide and fill the row (Vocabulary's Meaning and Past Form, under their
     label; Decline and Accept). A dialog's two go under each other when they don't fit.
   - A short label, a tab or a segment never wraps because of what's beside it.
+- **Big enough to tap:** on a touch screen everything that can be tapped takes a finger at least 40 px around it (web), 48 dp (Android) or
+  44 points (Apple), also when it looks smaller: a small link or icon has room around it that counts. Android's note toolbar and rows of
+  small buttons are as wide as they fit, up to 48.
+- **Larger text (the phone's own setting):** nothing is cut off or runs into something else, up to twice the size. A label with a fixed
+  place (a tab's name, an answer box's placeholder, the chart's days) gets just small enough to fit, and a circle grows with the number
+  in it. A switch's label may take two lines on a phone, never on a wider screen.
 - **Sheets:** one at a time; never open a sheet from a sheet. Anything that lists things to open becomes its own page
   (Friend Requests) so the item opens as the only sheet. A sheet has a header with ✕ on the left, a centered title,
   and any button on the right (Done) as wide as its text, never clipped.
@@ -295,6 +305,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   friends functions' own messages ("No one has that username.") still show. On a phone with no connection, "You're
   offline." takes the place of "Please try again." The sign-in page shows only sign-in problems ("Sign-in didn't work.
   Please try again.").
+- **An answer isn't lost to a bad connection (web):** a save that doesn't get through is sent again after 1, 3 and 6 seconds, for the day
+  it was given, and nothing shows. Only after that: "Your last answer couldn't be saved. Check your connection." (The apps keep
+  it on the phone.)
 
 ## 5. Languages
 
@@ -349,8 +362,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Tone:** tu in Italian, tú in Spanish (Latin American, and answers from Spain count too), 你 in Chinese, です・ます in
   Japanese, 해요 in Korean (and no particle after a blank that could end either way: "단어 카드 대결: {friend}").
 - **Every new text is in all six languages** and works in the longest: Italian and Spanish often need a third more room
-  than English. Every app's tests fail while one is missing. The web's `scripts/e2e-languages.mjs` opens every screen in
-  each language on two phone sizes and a laptop, and Android's `LanguageShotsTest` at 360 dp.
+  than English. Every app's tests fail while one is missing. `npm run suite languages` opens every
+  screen in each language: the web's on two phones and a laptop, Android's at 360 dp, the iPhone's on three devices.
 
 ## 6. Controls
 
@@ -475,7 +488,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     (up to 5 friends in all); the two choices (Flashcard Duel, and the Endurance Challenge named by its length, e.g. "7-Day Endurance Challenge"),
     white glass cards with a soft shadow, never grey, whose text follows your challenge settings ("5 words, the same
     for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the same group)
-    keeps the same card and only its text fades and can't be picked. **Pick, then Start:** tapping a choice picks it
+    keeps the same card, can't be picked, and its icon and name fade, but not the line that says why. **Pick, then Start:** tapping a choice picks it
     (a purple ring and a ✓ in its circle; tap again to unpick), and a purple **Start** at the bottom, faded until a
     choice is picked, starts it: a duel opens its round straight away, a challenge is sent. Start fills the bottom on its own. On the web
     ⚙ sits at the top right: at the right end of the With row on a friend's page, and in the header of the Challenge
@@ -614,7 +627,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - **Nothing needs typing** (many learners have no Korean keyboard). Options and tiles come in an order fixed per
     item (`practiceShuffle`, shared, seeded with the day's id and the item), the same on every device and visit.
   - **Choice items (quick picks):** the options under the prompt, as chips or rows (`choiceRows`, shared):
-    - **Chips** when every option is 10 characters or shorter: pills (white, thin edge, bold Korean). After a pick,
+    - **Chips** when every option is 10 characters or shorter: pills (white, thin edge, bold Korean). The edge has to be seen on a
+      white card: Text at 16% on Android. After a pick,
       Listen follows them.
     - **Rows** when an option is longer or has romanization: each option a white rounded field across the card (12 px
       corners, a thin divider border), 6 px apart. The "(romanization)" at the end of a "Translate: …" option goes muted

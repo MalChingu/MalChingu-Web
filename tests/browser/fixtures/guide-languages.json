@@ -1,5 +1,5 @@
 {
-  "_note": "A short guide, two words, a note and a saved translation in each language, as Claude and a learner would write them. For scripts/e2e-languages.mjs.",
+  "_note": "A short guide, two words, a note and a saved translation in each language, as Claude and a learner would write them. For tests/browser/lib/languages.mjs.",
   "en": {
     "title": "Travel basics: greetings, directions and asking for help",
     "overview": "A short guide to greeting people and asking the way. Day 1 is greetings and where you're going. Day 2 is asking where the station is.",

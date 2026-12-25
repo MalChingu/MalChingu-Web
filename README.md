@@ -31,28 +31,13 @@ Then open http://localhost:5173. Signing in needs the Apple and Google setup bel
 ## Tests
 
 ```bash
-npm test
+npm run suite
 ```
 
-The tests in `src/core/__tests__/golden.test.ts` compare the web logic with outputs produced by the Swift app's own code (word of the day for every day of 2026–2027, 1,553 romanizations, answer checking, quizzes, streaks, levels), so both versions behave the same.
+lists the suites: one test suite for the website, the server, Android and the iPhone, run by topic ("flashcards", "free android",
+"languages it", "changed", "all"). [TESTING.md](TESTING.md) says how to use it and add to it. Browser tests need Playwright with Chromium.
 
-```bash
-npm run build && npm run e2e
-```
-
-Runs the built site in a headless browser against an in-memory stand-in for Supabase (no account needed, no real data touched) and saves screenshots to `screenshots/`. It also checks both themes on every screen: text contrast (with axe-core), the look of the chosen option in tab controls, and that no native select menus are used. Needs Playwright with Chromium installed.
-
-```bash
-npm run build && npm run e2e:languages
-```
-
-Opens every screen in all six languages on two phone sizes and a laptop, and looks for English left over, anything cut off or squeezed, and accessibility problems. `npm run e2e:languages -- it ja` runs only those languages, and `SHOTS=1` in front also saves a picture of each screen to `screenshots/languages`.
-
-```bash
-E2E_EMAIL=... E2E_PASSWORD=... npm run e2e:live
-```
-
-The same kind of run against the real Supabase project, signed in as an email test account (email sign-in must be enabled). It seeds words and a guide through the Claude connector, plays through the screens, checks what reached the database, and checks that today's quiz syncs both ways.
+`npm test` runs only the unit tests. The ones in `src/core/__tests__/golden.test.ts` compare the web logic with outputs produced by the Swift app's own code (word of the day for every day of 2026–2027, 1,553 romanizations, answer checking, quizzes, streaks, levels), so both versions behave the same.
 
 ## How it's put together
 
@@ -63,7 +48,8 @@ The same kind of run against the real Supabase project, signed in as an email te
 | `src/lib` | Supabase client, the data store, settings, speech, picture resizing |
 | `src/components` | Shared pieces: cards, buttons, the quiz panel, icons |
 | `src/pages` | The screens |
-| `scripts/e2e.mjs`, `scripts/e2e-languages.mjs` | Browser tests: everything in English, and every screen in every language |
+| `tests/browser`, `tests/live` | Tests that open the site in a browser, and the ones for the real server |
+| `suite.mjs`, `suites.json` | The test suite, the same in all three repositories |
 
 There is no server of its own. The site talks to the Supabase project directly; row-level security limits every query to the signed-in user, exactly as for the app. Settings are the same `profiles.settings` record the app uses, and edits only change the fields the web knows about, so app-only settings (notification times, widget options) are left alone.
 

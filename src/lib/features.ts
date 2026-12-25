@@ -15,7 +15,7 @@ export const VOICE_SUMMARIES = false;
  *  - put the Groq account on a paid plan: Translate shares the free one's daily limit;
  *  - read a batch of carry-words' translations into the language, and their readings: Japanese ones are sometimes wrong;
  *  - add the language to LEARNING (lib/language.ts) with its words, and let the database take it (profiles_learning_check).
- *    Settings → Languages and sign-up then let people choose it, and scripts/e2e*.mjs check changing to it. Show its words as
+ *    Settings → Languages and sign-up then let people choose it (`npm run suite max` already checks changing to it, on a copy). Show its words as
  *    what they are: `lang`, the voice and past forms;
  *  - Korean can then be picked as Your Language, and its texts are there already. Still to do: let the database take it, but never
  *    as both (profiles_language_check); notifications (private.push_say), Translate and the connector in Korean; the words'
@@ -25,5 +25,5 @@ export const VOICE_SUMMARIES = false;
  *  - in Stripe's live customer portal, add Max's product and its two prices, and have a change of plan invoiced right away;
  *  - add the Supabase secret KORIMAL_MAX=on (billing function);
  *  - set this to true, and give the Terms and the Privacy Policy the day's date and what changed (pages/Legal.tsx).
- *    scripts/e2e.mjs and e2e-languages.mjs then check the button and its popup, instead of that nothing says Max. */
+ *    The tests then check the button and its popup, instead of that nothing says Max. */
 export const MAX_ON_SALE = false;

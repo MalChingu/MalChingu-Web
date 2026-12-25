@@ -334,7 +334,10 @@ async function runApple(tests, { all, languages }) {
   const swift = firstThatExists(which("swift"), folder && join(homedir(), folder, "usr/bin/swift"));
   if (!swift) return { results, cannot: [...only, "iPhone: this computer has no Swift, so not even its rules could be tested"] };
   cpSync(join(dir, "Tools/CommandLine.Package.swift"), join(dir, "Package.swift"));
-  const here = units.filter((t) => !/^#if canImport\(UIKit\)|^#if os\(iOS\)/m.test(t.code.slice(0, 1500)));
+  // A file that's an iPhone's from its first line on can't be built here.
+  const here = units.filter((t) => !/^#if (canImport\(UIKit\)|os\(iOS\))/.test(t.code.replace(/^(\s*\/\/.*\n|\s*\n)+/, "")));
+  const left = units.filter((t) => !here.includes(t));
+  if (left.length) only.push(`iPhone: ${left.map((t) => basename(t.path)).join(", ")} ${left.length === 1 ? "needs" : "need"} a Mac with Xcode`);
   if (!here.length) return { results, cannot: only };
   const report = join(LOGS, "swift.xml"), seen = report.replace(/\.xml$/, "-swift-testing.xml");
   rmSync(seen, { force: true });

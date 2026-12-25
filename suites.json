@@ -229,7 +229,7 @@
     "live": {
       "group": "The real server",
       "about": "The real server with three test accounts, and that its database matches the code. Never part of `all`",
-      "platforms": ["web", "server"],
+      "platforms": ["web", "server", "android"],
       "covers": {}
     }
   },
@@ -276,6 +276,6 @@
     "web": { "bring": ["node_modules"], "copies": 2 },
     "server": { "bring": [], "copies": 2 },
     "android": { "bring": ["app/build", ".gradle"] },
-    "iphone": { "bring": [".build"] }
+    "iphone": { "bring": [] }
   }
 }
