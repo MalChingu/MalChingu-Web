@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { Copyright } from "../components/ui";
-import { VOICE_SUMMARIES } from "../lib/features";
+import { MAX_ON_SALE, VOICE_SUMMARIES } from "../lib/features";
 import { msg, t, textLanguage, textLocale } from "../core/text";
 import { Contact, DeleteAccount, Section } from "./DeleteAccount";
 
@@ -20,10 +20,10 @@ const LINK: Record<LegalKind, string> = { privacy: msg("Privacy Policy"), terms:
 const HEADING: Record<LegalKind, string> = {
   privacy: "Korimal Privacy Policy", terms: "Korimal Terms of Service", "delete-account": msg("Delete Your Korimal Account"),
 };
-const UPDATED: Record<LegalKind, string> = { privacy: "2026-12-24", terms: "2026-12-23", "delete-account": "2026-12-23" };
+const UPDATED: Record<LegalKind, string> = { privacy: "2026-12-25", terms: "2026-12-23", "delete-account": "2026-12-23" };
 /** What this version changed, under the date. It's the only notice of a change, so keep it in step with the text. */
 const CHANGED: Partial<Record<LegalKind, string>> = {
-  privacy: "The languages you choose: where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs.",
+  privacy: "We keep which languages you study each day, and when you last changed the language you're learning. On Dec 24: the languages you choose, where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs.",
   terms: "What happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs.",
 };
 
@@ -43,9 +43,9 @@ function Privacy() {
         <ul>
           <li>Your account: you sign in with Apple or Google. We receive an account identifier and the email address the provider shares, which may be a private relay address, and your name if you choose to share it.</li>
           <li>Your profile: the display name, title and username you choose, and your profile picture: one of Korimal's pictures or, on Korimal Pro, a photo you upload (kept as a small 128-pixel image).</li>
-          <li>Your plan: whether your account is free or Korimal Pro, and for a subscription its status, whether it is monthly or yearly, and when it renews or its trial ends. Stripe (on korimal.com and in the Android app) or Apple (in the iPhone and iPad app) holds your payment details; we never see or store your card number.</li>
-          <li>Your study data: the words you add, your progress on each word, quiz and flashcard answers, daily study totals and streaks, the word of the day quiz, study guides and their tasks, your answers in Practice (what you picked, arranged, wrote or said, and whether it was right), your notes and the translations you save.</li>
-          <li>Your settings, such as your language and the language you're learning, your flashcard setup and notification times.</li>
+          <li>Your plan: whether your account is {MAX_ON_SALE ? "free, Korimal Pro or Korimal Max" : "free or Korimal Pro"}, and for a subscription its status, whether it is monthly or yearly, and when it renews or its trial ends. Stripe (on korimal.com and in the Android app) or Apple (in the iPhone and iPad app) holds your payment details; we never see or store your card number.</li>
+          <li>Your study data: the words you add, your progress on each word, quiz and flashcard answers, daily study totals and streaks, which languages you studied each day, the word of the day quiz, study guides and their tasks, your answers in Practice (what you picked, arranged, wrote or said, and whether it was right), your notes and the translations you save.</li>
+          <li>Your settings, such as your language, the language you're learning and when you last changed it, your flashcard setup and notification times.</li>
           <li>Your friends: the friend requests you send and receive, your friendships, the people you block, and the challenges you play with friends and their results.</li>
           <li>Reports: if you report a friend, the reason, when, and the name, username and picture they had at that moment, so it can be reviewed. If you are reported, the same about you; you aren't told who reported you.</li>
           <li>Feedback: if you send feedback about the app, what you wrote, when, and which app (web, iPhone or Android) and version you sent it from.</li>
@@ -230,7 +230,7 @@ function Terms() {
       <Section title="Availability and Changes">
         <p>
           We work to keep Korimal available, but it may sometimes be unavailable, and we may change, add or remove
-          features. Korimal is free to use; Korimal Pro adds more for a subscription.
+          features. Korimal is free to use; {MAX_ON_SALE ? "Korimal Pro and Korimal Max add" : "Korimal Pro adds"} more for a subscription.
         </p>
       </Section>
       <Section title="Korimal Pro">
@@ -245,6 +245,16 @@ function Terms() {
           <li>Deleting your account cancels a korimal.com subscription straight away. It can't cancel an App Store subscription: cancel that in your Apple Account's settings first.</li>
         </ul>
       </Section>
+      {MAX_ON_SALE && (
+        <Section title="Korimal Max">
+          <ul>
+            <li>Korimal Max is everything in Korimal Pro, and you can learn as many languages as you like and change between them at any time. On the free plan and on Pro you learn one language, and can change it once a month.</li>
+            <li>Korimal Max costs $9.99 a month or $99.99 a year (US dollars) on korimal.com, where Stripe handles the payment. It renews, is cancelled and is refunded like Korimal Pro bought on korimal.com. The free trial there is one for each account, for either plan.</li>
+            <li>If you change from Pro to Max, Stripe shows you what you pay for the rest of the period before you confirm. A free trial that has started carries on.</li>
+            <li>When Max ends, your account goes back to the free plan and you keep the language you're in. The other languages are put away, not deleted, and come back with Max. In each language your 2 newest study guides and the 50 newest words in My Words stay, and the rest are deleted for good, as when Pro ends.</li>
+          </ul>
+        </Section>
+      )}
       <Section title="Ending Your Use and Deleting Your Account">
         <p>
           You can stop using Korimal at any time. To delete your account and its data, use Delete Account in Profile,

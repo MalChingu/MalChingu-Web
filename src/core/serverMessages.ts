@@ -20,6 +20,7 @@ export const SERVER_MESSAGES = [
   msg("Free accounts can have {n} study guides at a time. Delete one, or upgrade to Pro."),
   msg("Free accounts can make guides of up to 1 week. Upgrade to Pro for longer guides."),
   msg("Free accounts can keep {n} words. Upgrade to Pro for unlimited words."),
+  msg("You can change the language you learn once a month. Upgrade to Max to change it any time."),
   // The connector
   msg("A connector link is already active. Turn it off first to create a new one."),
   // Feedback
@@ -53,7 +54,7 @@ export const SERVER_MESSAGES = [
   msg("Everyone has played, so the duel is finished."),
   msg("That duel is no longer there."),
   msg("Check your device's date."),
-  // Korimal Pro (billing)
+  // Korimal Pro and Max (billing)
   msg("Sign in to upgrade."),
   msg("Sign in to manage your subscription."),
   msg("Payments aren't set up yet."),
@@ -61,6 +62,12 @@ export const SERVER_MESSAGES = [
   msg("You already have Pro. Manage it in Profile."),
   msg("Your account already has Pro."),
   msg("Your account already has Pro through the App Store."),
+  msg("Max isn't available yet."),
+  msg("You already have Max. Manage it in Profile."),
+  msg("Your account already has Max."),
+  msg("Your account has Pro through the App Store. Cancel it there, then upgrade to Max when it ends."),
+  msg("Your last payment didn't go through. Update your card in Manage Subscription."),
+  msg("Your Pro is set to end. Resume it in Settings, then upgrade to Max."),
   msg("There's no subscription to manage."),
   msg("There's no subscription to cancel."),
   msg("There's no subscription to resume."),

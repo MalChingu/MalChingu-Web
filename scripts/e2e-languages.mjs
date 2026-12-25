@@ -35,6 +35,8 @@ const SIZES = { small: { width: 320, height: 640 }, s24: { width: 360, height: 7
 const sizesOf = (code) => Object.keys(SIZES).filter((size) => code !== "en" || size !== "laptop");
 const BUILT_IN = read("../src/core/words.json"), HINTS = read("../src/core/hintWords.json");
 const GUIDES = read("./fixtures/guide-languages.json");
+/** Whether Korimal Max is on sale (src/lib/features.ts). Until then no screen says Max, but for an account that has it. */
+const MAX_ON_SALE = /^export const MAX_ON_SALE = true;/m.test(readFileSync(new URL("../src/lib/features.ts", import.meta.url), "utf8"));
 
 let passed = 0, failed = 0;
 const check = (ok, message) => {
@@ -347,7 +349,8 @@ function visiting(code, size, part = "") {
       const [shown, layout, access] = await Promise.all([page.evaluate(textsShown), page.evaluate(layoutProblems, GUIDES[code].title),
         page.evaluate(async (rules) => (await window.axe.run(document, { runOnly: rules })).violations.flatMap((v) =>
           v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`)), RULES)]);
-      const problems = [...englishIn(shown).map((text) => `English: “${text}”`), ...layout, ...access];
+      const max = MAX_ON_SALE || server.db.plan?.max ? [] : shown.filter((text) => /\bMax\b/.test(text));
+      const problems = [...englishIn(shown).map((text) => `English: “${text}”`), ...max.map((text) => `Max isn't on sale: “${text}”`), ...layout, ...access];
       check(problems.length === 0, `${code} · ${size} · ${name}${problems.length ? `\n    ${problems.slice(0, 12).join("\n    ")}` : ""}`);
       if (process.env.SHOTS) {
         await page.screenshot({ path: `screenshots/languages/${code}-${size}-${part}${String(++shots).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png`,
@@ -594,6 +597,7 @@ async function visit(code, size) {
   const language = page.locator(".language-row select").first();
   await language.waitFor();
   await look("Settings");
+  if (MAX_ON_SALE) await peek(site, "Upgrade to Max", page.locator(".learn-several .upgrade-button"), page.locator(".upgrade-modal"));
   await button("Delete Account").click();
   await page.getByRole("dialog").waitFor();
   await look("Delete Account");
@@ -613,11 +617,11 @@ async function visit(code, size) {
  *  Past Form cards; then a free account at its limits, one with nothing yet, and a suspended one. */
 async function visitMore(code, size) {
   const { t, phone, open, peek } = visiting(code, size, "m");
-  const { db, answer } = standIn(busyAccount(code));
-  const site = await open({ answer });
+  const server = standIn(busyAccount(code)), { db } = server;
+  const site = await open(server);
   const { page, look, button, tab, heading, close } = site;
   const dialog = page.getByRole("dialog"), question = page.getByRole("alertdialog");
-  const answerWith = (key) => question.getByRole("button", { name: t(key), exact: true }).click();
+  const answerWith = (key, blanks) => question.getByRole("button", { name: t(key, blanks), exact: true }).click();
   const about = () => page.getByRole("radio", { name: t("About"), exact: true }).click();
   const settings = () => page.getByRole("radio", { name: t("Settings"), exact: true }).click();
   const back = () => page.locator(".page-header .round-button").first().click();
@@ -626,24 +630,28 @@ async function visitMore(code, size) {
     await page.locator(".friend-stats").waitFor();
   };
 
-  await page.goto(`${SITE}?checkout=success#profile`);
-  await dialog.getByText(t("Pro works in every Korimal app. Manage or cancel it anytime in Profile."), { exact: true }).waitFor();
-  await look("Welcome to Pro");
-  await dialog.getByRole("button", { name: t("Done"), exact: true }).click();
-  await look("Profile, Pro");
-  await settings();
-  await button("Turn Off Connector").waitFor();
-  await look("Settings, Pro");
+  // Max first, then the same on Pro.
+  for (const plan of ["Max", "Pro"]) {
+    db.plan.max = plan === "Max";
+    await page.goto(`${SITE}?checkout=success${db.plan.max ? "&plan=max" : ""}#profile`);
+    await dialog.getByText(t("{plan} works in every Korimal app. Manage or cancel it anytime in Profile.", { plan }), { exact: true }).waitFor();
+    await look(`Welcome to ${plan}`);
+    await dialog.getByRole("button", { name: t("Done"), exact: true }).click();
+    await look(`Profile, ${plan}`);
+    await settings();
+    await button("Turn Off Connector").waitFor();
+    await look(`Settings, ${plan}`);
+    await page.locator(".subscription-buttons").getByRole("button", { name: t("Cancel"), exact: true }).click();
+    await question.waitFor();
+    await look(`Cancel ${plan}`);
+    await answerWith("Keep {plan}", { plan });
+    await peek(site, `Delete Account, ${plan}`, button("Delete Account"), dialog);
+  }
   await button("Turn Off Connector").click();
   await question.waitFor();
   await look("Turn Off the Connector");
   await answerWith("Cancel");
-  await page.locator(".subscription-buttons").getByRole("button", { name: t("Cancel"), exact: true }).click();
-  await question.waitFor();
-  await look("Cancel Pro");
-  await answerWith("Keep Pro");
   await peek(site, "Blocked", page.locator(".plain-row"), dialog);
-  await peek(site, "Delete Account, Pro", button("Delete Account"), dialog);
 
   // Friends: requests both ways, searching, then Minji's page.
   await about();

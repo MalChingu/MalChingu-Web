@@ -14,7 +14,8 @@ import { dayString, wordOfTheDay as pickWordOfTheDay } from "../core/wordOfDay";
 import { readPlan, type Plan } from "../core/plan";
 import { msg, serverText, t, textLanguage } from "../core/text";
 import { readChallengeSettings } from "../core/challengeSettings";
-import { readSubscription, type Interval, type Subscription } from "./subscription";
+import { inLanguage } from "../core/learning";
+import { paidPlan, readSubscription, type Interval, type PaidPlan, type Subscription } from "./subscription";
 import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage } from "./language";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
@@ -112,6 +113,7 @@ interface Store {
   setError: (message: string | null) => void;
   /** Whether the server has confirmed the signed-in account still exists (onboarding waits for it). */
   accountChecked: boolean;
+  /** The account's data in the language they're learning; `studyDays` count every language (core/learning.ts). */
   data: Data;
   settings: Settings;
   myWords: CustomWordRow[];
@@ -168,14 +170,17 @@ interface Store {
   friendsError: string | null;
   /** Your username: null with none yet, undefined until your card has loaded. */
   username: string | null | undefined;
-  /** Free (2 study guides at a time) or Pro; null until loaded. */
+  /** Free (2 study guides at a time) or Pro; null until loaded. Max is Pro here too. */
   plan: Plan | null;
-  /** Korimal Pro's subscription (status, renewal, whether the trial is left); null until loaded. */
+  /** On Korimal Max: Pro, and learning several languages. */
+  max: boolean;
+  /** The subscription to Pro or Max (status, renewal, whether the trial is left); null until loaded. */
   subscription: Subscription | null;
   /** Reloads the plan (after checkout, while Stripe's webhook catches up). */
-  refreshPlan: () => Promise<Plan | null>;
-  /** Opens Stripe's checkout for Pro, monthly or yearly. Resolves to an error message (it leaves the page otherwise). */
-  startCheckout: (interval: Interval) => Promise<string | null>;
+  refreshPlan: () => Promise<void>;
+  /** Opens Stripe's checkout, or for someone on Pro who wants Max, Stripe's page that changes the subscription they have.
+   *  Resolves to an error message (it leaves the page otherwise). */
+  startCheckout: (plan: PaidPlan, interval: Interval) => Promise<string | null>;
   /** Opens Stripe's customer portal (Manage Subscription). Resolves to an error message (it leaves the page otherwise). */
   manageSubscription: () => Promise<string | null>;
   /** Cancel Subscription (Settings): a website subscription ends with the period that's paid for. Resolves to an error
@@ -235,6 +240,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [loadedFor, setLoadedFor] = useState<{ user: string; day: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** Everything in the account, in every language they learn. Pages get `shown`, the language they're in. */
   const [data, setData] = useState<Data>(EMPTY);
   const [today, setToday] = useState(dayString());
   const [openedWord, setOpenedWord] = useState<{ word: Word; quiz: boolean } | null>(null);
@@ -433,6 +439,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [userID, refresh, checkAccount]);
 
   const settings = useMemo(() => readSettings(data.profile), [data.profile]);
+  const { learning } = settings;
+  const shown = useMemo(() => inLanguage(data, learning), [data, learning]);
 
   // The page follows the account's language, unless one was just picked on the sign-in page: then the account takes that
   // one. An account still signing up has none yet; it's asked, with the page's own filled in.
@@ -448,13 +456,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void showLanguage(accountLanguage).then(() => setLanguageKnown(true));
     }
   }, [accountLanguage]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const myWordsList = useMemo(() => activeCustomWords(data.customWords), [data.customWords]);
-  const myWords = useMemo(() => [...data.customWords]
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)), [data.customWords]);
+  const myWordsList = useMemo(() => activeCustomWords(shown.customWords), [shown.customWords]);
+  const myWords = useMemo(() => [...shown.customWords]
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)), [shown.customWords]);
   const allWords = useMemo(() => [...builtInWords(), ...myWordsList], [myWordsList, language]);
   const findWord = useCallback((id: string) => builtInWord(id) ?? myWordsList.find((w) => w.id === id.toLowerCase()) ?? null,
     [myWordsList, language]);
-  const progressMap = useMemo(() => new Map(data.progress.map((p) => [p.word_id, p])), [data.progress]);
+  const progressMap = useMemo(() => new Map(shown.progress.map((p) => [p.word_id, p])), [shown.progress]);
+  // Titles count every language, so changing language never takes one away.
   const earned = useMemo(() => {
     const guidesCompleted = data.guides.filter((g) => {
       const tasks = data.tasks.filter((t) => t.guide_id === g.id);
@@ -464,8 +473,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       myWords: data.customWords.length, guidesCompleted,
       tasksDone: data.tasks.filter((t) => t.done).length }));
   }, [data.guides, data.tasks, data.progress, data.studyDays, data.customWords, today]);
-  const stats = useMemo(() => computeStats(data.progress, data.studyDays, today), [data.progress, data.studyDays, today]);
-  const level = useMemo(() => estimateLevel(data.progress), [data.progress]);
+  const stats = useMemo(() => computeStats(shown.progress, shown.studyDays, today), [shown.progress, shown.studyDays, today]);
+  const level = useMemo(() => estimateLevel(shown.progress), [shown.progress]);
 
   // The same built-in word each day for everyone at your level. A quiz already saved today keeps its word, so moving
   // up a level mid-day doesn't change it.
@@ -489,15 +498,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Record one answer. The rows are re-read first so answers given on another device aren't overwritten. */
   const record = useCallback((wordID: string, answer: Answer, quiz?: { day: string; word_id: string }): Promise<boolean> => {
-    const next = saveQueue.current.then(() => saveAnswer(wordID, answer, quiz));
+    const next = saveQueue.current.then(() => saveAnswer(wordID, answer, learning, quiz));
     saveQueue.current = next.catch(() => undefined);
     return next;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userID]);
+  }, [userID, learning]);
 
-  /** With `quiz`, the answer is today's finished quiz: it is saved only if the quiz hasn't been counted
-   *  already (on another page or device), in one step with marking it counted. */
-  async function saveAnswer(wordID: string, answer: Answer, quiz?: { day: string; word_id: string }): Promise<boolean> {
+  /** `language` is the one the word is in. With `quiz`, the answer is today's finished quiz: it is saved only if the quiz
+   *  hasn't been counted already (on another page or device), in one step with marking it counted. */
+  async function saveAnswer(wordID: string, answer: Answer, language: string, quiz?: { day: string; word_id: string }): Promise<boolean> {
     if (!userID) return false;
     const stamp = now();
     const day = dayString();
@@ -508,8 +517,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ]);
       // A failed read isn't "nothing yet": saving after one would start the word's and the day's counts again from zero.
       if (noWord || noDay) throw noWord ?? noDay;
-      const progress = recordOnWord((wp as WordProgress | null) ?? emptyProgress(wordID, stamp), answer, stamp);
-      const studyDay = recordOnDay((sd as StudyDay | null) ?? emptyDay(day, stamp), answer, stamp);
+      const progress = { ...recordOnWord((wp as WordProgress | null) ?? emptyProgress(wordID, stamp), answer, stamp), learning: language };
+      const studyDay = { ...recordOnDay((sd as StudyDay | null) ?? emptyDay(day, stamp), answer, stamp), learning: language };
       if (quiz) {
         const { data: counted, error } = await supabase.rpc("record_daily_quiz",
           { p_day: quiz.day, p_word_id: quiz.word_id, p_progress: progress, p_study_day: studyDay });
@@ -657,7 +666,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const existing = note.id ? data.notes.find((n) => n.id === note.id) : undefined;
     const row: UserNoteRow = {
       id: note.id ?? crypto.randomUUID(), body: note.body, guide_id: note.guide_id, day_number: note.day_number, section: note.section,
-      created_at: existing?.created_at ?? stamp, updated_at: stamp,
+      learning: existing?.learning ?? learning, created_at: existing?.created_at ?? stamp, updated_at: stamp,
     };
     edit("notes");
     setData((d) => ({ ...d, notes: existing ? d.notes.map((n) => n.id === row.id ? row : n) : [...d.notes, row] }));
@@ -668,7 +677,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       failed(error, msg("Couldn't save the note. Please try again."));
     }
     return !error;
-  }, [data.notes]);
+  }, [data.notes, learning]);
 
   const deleteNote = useCallback(async (id: string) => {
     edit("notes");
@@ -679,12 +688,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const saveTranslation = useCallback(async (t: Pick<SavedTranslationRow, "source" | "source_lang" | "translation" | "guide_id" | "day_number">) => {
     const stamp = now();
-    const row: SavedTranslationRow = { ...t, language: textLanguage(), id: crypto.randomUUID(), created_at: stamp, updated_at: stamp };
+    const row: SavedTranslationRow = { ...t, language: textLanguage(), learning, id: crypto.randomUUID(), created_at: stamp, updated_at: stamp };
     edit("savedTranslations");
     setData((d) => ({ ...d, savedTranslations: [...d.savedTranslations, row] }));
     const { error } = await supabase.from("saved_translations").insert(row);
     if (error) failed(error, msg("Couldn't save the translation. Please try again."));
-  }, []);
+  }, [learning]);
 
   const deleteTranslation = useCallback(async (id: string) => {
     edit("savedTranslations");
@@ -892,15 +901,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return null;
   }, [userID]);
 
-  // Korimal Pro: the plan on its own (after checkout), and Stripe's checkout and portal through the billing function.
+  // Korimal Pro and Max: the plan on its own (after checkout), and Stripe's checkout and portal through the billing function.
   const refreshPlan = useCallback(async () => {
-    if (!userID) return null;
+    if (!userID) return;
     const { data: p, error } = await supabase.rpc("my_plan");
-    if (error) return null;
-    const next = readPlan((p as { plan?: unknown } | null)?.plan);
-    setPlan(next);
+    if (error) return;
+    setPlan(readPlan((p as { plan?: unknown } | null)?.plan));
     setSubscription(readSubscription(p));
-    return next;
   }, [userID]);
 
   /** Calls billing/<route> and goes to the page it returns (Stripe's), or resolves to an error message. */
@@ -914,8 +921,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.location.assign(url);
     return null;
   }, [userID]);
-  const startCheckout = useCallback((interval: Interval) =>
-    openBilling("checkout", { interval }, msg("Checkout couldn't open. Please try again.")), [openBilling]);
+  const startCheckout = useCallback((plan: PaidPlan, interval: Interval) =>
+    openBilling("checkout", { interval, ...(plan === "max" && { plan }) }, msg("Checkout couldn't open. Please try again.")), [openBilling]);
   const manageSubscription = useCallback(() =>
     openBilling("portal", {}, msg("Your subscription couldn't open. Please try again.")), [openBilling]);
 
@@ -939,7 +946,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     session, ready, loading, error,
-    loaded: loadedFor?.user === userID, languageReady: languageKnown || username === null || (loadedFor?.user === userID && !dataOK), todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, accountChecked, data, settings, myWords, allWords, findWord,
+    loaded: loadedFor?.user === userID, languageReady: languageKnown || username === null || (loadedFor?.user === userID && !dataOK), todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, accountChecked, data: shown, settings, myWords, allWords, findWord,
     progressFor: (id) => progressMap.get(id), progressMap, stats, level, earned, wordOfTheDay,
     dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, deleteWord, deleteWords,
     setTaskDone, recordPractice, removeTask, deleteGuide, editGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
@@ -949,7 +956,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     openedWord, closeWord: () => setOpenedWord(null),
     friends: friendsState.rows, challenges: friendsState.challenges, blocks: friendsState.blocks, blockUser, unblockUser, reportUser,
     sendFeedback, friendsLoaded: friendsState.loaded,
-    friendsError: friendsState.error, username, plan, friendsWaiting,
+    friendsError: friendsState.error, username, plan, max: plan === "pro" && paidPlan(subscription) === "max", friendsWaiting,
     subscription, refreshPlan, startCheckout, manageSubscription, cancelSubscription, resumeSubscription,
     setUsername, usernameAvailable, searchUsers, requestFriend, acceptFriend, removeFriend, challengeFriend, acceptChallenge,
     removeChallenge, cancelDuel, submitDuel, friendStats: friendsState.stats, playDuel, duel, endDuel: () => setDuel(null),

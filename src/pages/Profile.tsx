@@ -7,7 +7,7 @@ import { Icon } from "../components/Icon";
 import { BlockedSheet, FriendPage, FriendsCard } from "../components/Friends";
 import { AvatarImage, AvatarPicker } from "../components/Avatar";
 import { LanguageFields } from "../components/Language";
-import { DeleteSubscriptionNotice, PlanCard, SubscriptionSettings } from "../components/Plan";
+import { DeleteSubscriptionNotice, LearnSeveral, PlanCard, SubscriptionSettings } from "../components/Plan";
 import { Button, Card, ConfirmDialog, Logo, Page, RoundButton, SectionTitle, Segmented, Sheet, copyText, useMediaQuery, useWide } from "../components/ui";
 import { FeedbackSheet } from "../components/Feedback";
 import { initials } from "../lib/settings";
@@ -162,6 +162,7 @@ export function Profile() {
           <SectionTitle>{t("Languages")}</SectionTitle>
           <LanguageFields chosen={(language) => void store.updateSettings({ language })} />
           <p className="small muted">{t("Claude writes new guides and words in your language. The ones you have stay as they are.")}</p>
+          <LearnSeveral />
         </Card>
 
         <Card>

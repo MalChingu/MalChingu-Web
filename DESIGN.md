@@ -44,7 +44,7 @@ update it when the design changes. It's identical in all three repos (`malchingu
 | Field | `#FFFFFF`, solid (nothing shows through, so it is exactly white on every platform) | `--field` | `colors.field` | `Color.field` | Every answer box (Today's quiz, flashcards, Past Form) and every hint (Today's and a flashcard's), text fields, segmented tracks. One white everywhere: never grey, never tinted blue or purple |
 | Glass strong | white 82%, 75% edge | `--glass-strong` | `GlassButton` | `.glass` | Neutral buttons, round neutral buttons |
 | Wash | `#5B4FE9` 28% → `#22B8C7` 17% → `#EC4899` 14% (135°) | `--wash` | `colors.wash` | `AppBackground` | Behind every page |
-| Pro gradient | `#5B4FE9` → `#22B8C7` | `--brand-gradient` | `proGradient` | `ProBadge.gradient` | Pro badge and label, initials placeholder |
+| Pro gradient | `#5B4FE9` → `#22B8C7` | `--brand-gradient` | `proGradient` | `ProBadge.gradient` | Pro and Max badges and labels, initials placeholder |
 
 Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orange. A level badge is its colour at
 16–18% behind a graduation cap in the full colour.
@@ -191,6 +191,16 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
     Offline Mode ("Offline Mode (iPhone & Android)" on the web, which hasn't got it), Custom Profile Photo. (Voice
     Summaries of Each Day goes before Offline Mode once voice summaries are on.)
+- **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. **Nothing says Max
+  until there's a second language to change to** (`MAX_ON_SALE` in the web's `src/lib/features.ts`, which lists what else
+  that takes). Then, on the web:
+  - **Upgrade to Max** is at the bottom of Settings → Languages for Free and Pro, and nowhere else: a divider, "Learn
+    several languages", and the button beside it (on phones under it, across the card);
+  - it opens the same popup as Upgrade to Pro, with Max's prices and two lines: Learn Several Languages, Everything in Pro.
+    Someone on Pro goes on to Stripe's page, which shows the difference before they pay it;
+  - an account on Max has the same badge, saying Max, and Max's name and price in every text about its subscription
+    ("Welcome to Korimal Max", "Cancel Korimal Max?", Keep Max). Resume starts the plan they had.
+  The phone apps show a Max account as Pro until they get Max too.
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
@@ -230,8 +240,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     and a red Cancel Pro. A website subscription ends with the paid period; a trial ends without a charge. No pause.
 - **When Pro ends** (cancelled, unpaid or expired, a free trial included; not while a payment is being retried), the
   account goes back to the free plan's limits at once: a photo of your own becomes one of the preset pictures, picked
-  at random; only the 2 newest study guides and the 50 newest words in My Words are kept (the oldest go first). The
-  database does it, so it's the same on every device.
+  at random; only the 2 newest study guides and the 50 newest words in My Words are kept, for each language (the oldest go
+  first). The database does it, so it's the same on every device.
 - **After buying:** a "Welcome to Korimal Pro" sheet: the trial's end date and price, what Pro adds, and a large Done.
   On the web and Android it first says "Setting up Pro…" with a spinner until the plan says Pro.
 - **Delete Account (every platform, and korimal.com/delete-account):** above "Type delete my account", in semibold,
@@ -289,6 +299,17 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     the name, the username and the picture;
   - **Profile → Settings → Languages**, the first card: the same two, and one muted line, "Claude writes new guides and
     words in your language. The ones you have stay as they are."
+- **Learning several languages.** The database, the plans and the website are ready for it; there's nothing to change to
+  yet, and the phone apps get it later.
+  - **One language on screen at a time.** Every guide, word, note and saved translation belongs to a language, and only the
+    ones in the language they're learning show.
+  - **Separate for each language:** level, accuracy, answers, words practiced and mastered, best streaks, and the free
+    plan's 2 guides and 50 words.
+  - **Shared:** the day streak, Days Studied, the 14-day chart and friends. Each day also keeps which languages it counted
+    for (at least one right answer in it, like the streak), so we can say "40 days of Korean in 2026".
+  - **Changing it:** Free and Pro learn one language and can change it once a month. The first change has no wait, and the
+    choice at sign-up isn't a change. Max changes any time. When Max ends, they keep the language they're in, and the others
+    are put away, not deleted.
 - **Tone:** tu in Italian, tú in Spanish (Latin American, and answers from Spain count too), 你 in Chinese, です・ます in
   Japanese.
 - **Every new text is in all five languages** and works in the longest: Italian and Spanish often need a third more room

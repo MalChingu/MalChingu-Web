@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { planLimit } from "../core/plan";
+import { MAX_ON_SALE } from "../lib/features";
 import { useStore } from "../lib/store";
-import { APPLE_CANCEL_STEPS, cancelMessage, deleteNotice, hasSubscription, priceText, subscriptionEnded, subscriptionLine, type Subscription } from "../lib/subscription";
-import { hideProFeatures, showProFeatures, showUpgrade, upgradeToPro } from "../lib/upgrade";
+import { APPLE_CANCEL_STEPS, PLAN_NAMES, cancelMessage, deleteNotice, hasSubscription, paidPlan, subscriptionEnded, subscriptionLine, subscriptionPrice,
+  type PaidPlan, type Subscription } from "../lib/subscription";
+import { hidePlan, showPlan } from "../lib/upgrade";
 import { Icon } from "./Icon";
 import { Button, ConfirmDialog } from "./ui";
 import { t } from "../core/text";
@@ -10,7 +12,7 @@ import { t } from "../core/text";
 // Free accounts hold 2 study guides at a time; Pro has no limit. Wide screens show the plan at the bottom of the
 // sidebar, phones in Profile → About, and free accounts also on the Guides page.
 
-/** Pro shows a badge and where the subscription stands (trial, renewal or end date); a subscription bought in the
+/** Pro and Max show a badge and where the subscription stands (trial, renewal or end date); a subscription bought in the
  *  iPhone/iPad app adds where it's managed. Its controls are in Settings (SubscriptionSettings). A free account
  *  shows its guide count and Upgrade to Pro. Nothing until the plan has loaded. */
 export function PlanCard({ className = "" }: { className?: string }) {
@@ -21,12 +23,8 @@ export function PlanCard({ className = "" }: { className?: string }) {
     return (
       <div className={`glass card plan-card pro ${className}`}>
         <div className="plan-card-text">
-          <ProBadge />
-          {/* The price is Stripe's; the App Store charges in each country's own currency, so its line goes without. */}
-          <span className="small muted">
-            {(sub && subscriptionLine(sub, sub.source === "stripe" && sub.interval ? priceText(sub.interval) : null))
-              ?? t("No limit on study guides.")}
-          </span>
+          <PlanBadge />
+          <span className="small muted">{(sub && subscriptionLine(sub, subscriptionPrice(sub))) ?? t("No limit on study guides.")}</span>
           {sub?.source === "apple" && (
             <span className="small muted">{t("Subscribed through the App Store. Manage it on your iPhone or iPad.")}</span>
           )}
@@ -49,28 +47,46 @@ export function PlanCard({ className = "" }: { className?: string }) {
 /** A pointer that can hover (a mouse or trackpad), as opposed to a touch screen. */
 const canHover = () => window.matchMedia?.("(hover: hover)").matches ?? true;
 
-/** A Pro account's badge: pointed at (or focused), it shines and shows what Pro adds, which goes when the pointer
- *  leaves. On a touch screen a tap shows it instead. No price, nothing to buy. */
-export const ProBadge = () => (
-  <button type="button" className="pro-badge" aria-label={t("Korimal Pro: what Pro adds")}
-    onMouseEnter={(e) => showProFeatures(e.currentTarget, true)} onMouseLeave={hideProFeatures}
-    onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showProFeatures(e.currentTarget, true); }} onBlur={hideProFeatures}
-    onClick={(e) => { if (!canHover()) showProFeatures(e.currentTarget); }}>
-    <Icon name="seal" size={16} /> {t("Pro")}
-  </button>
-);
+/** The badge of an account on Pro or Max: pointed at (or focused), it shines and shows what the plan adds, which goes when
+ *  the pointer leaves. On a touch screen a tap shows it instead. No price, nothing to buy. */
+export function PlanBadge() {
+  const plan: PaidPlan = useStore().max ? "max" : "pro";
+  const name = PLAN_NAMES[plan];
+  return (
+    <button type="button" className="pro-badge" aria-label={t("Korimal {plan}: what {plan} adds", { plan: name })}
+      onMouseEnter={(e) => showPlan(e.currentTarget, plan, "badge", true)} onMouseLeave={hidePlan}
+      onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showPlan(e.currentTarget, plan, "badge", true); }} onBlur={hidePlan}
+      onClick={(e) => { if (!canHover()) showPlan(e.currentTarget, plan, "badge"); }}>
+      <Icon name="seal" size={16} /> {name}
+    </button>
+  );
+}
 
-/** Upgrade to Pro (the sidebar and the limit notes; no page headers on the web). Pointed at or focused, it shows what
- *  Pro adds and the price, which goes when the pointer leaves. Clicking (or tapping) opens it to stay, with monthly or
- *  yearly and Start Free Trial (Stripe's checkout). `compact`: the size of Start Free Trial (the sidebar's). */
-export function UpgradeButton({ full = true, compact = false }: { full?: boolean; compact?: boolean }) {
+/** Upgrade to Pro (the sidebar and the limit notes; no page headers on the web), or to Max (LearnSeveral). Pointed at or
+ *  focused, it shows what the plan adds and the price, which goes when the pointer leaves. Clicking (or tapping) opens it
+ *  to stay, with monthly or yearly and Start Free Trial (Stripe's checkout). `compact`: the size of Start Free Trial (the
+ *  sidebar's). */
+export function UpgradeButton({ plan = "pro", full = true, compact = false }: { plan?: PaidPlan; full?: boolean; compact?: boolean }) {
   return (
     <button type="button" className={`button prominent upgrade-button ${full ? "full" : ""} ${compact ? "compact" : ""}`}
-      onMouseEnter={(e) => showUpgrade(e.currentTarget, true)} onMouseLeave={hideProFeatures}
-      onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showUpgrade(e.currentTarget, true); }} onBlur={hideProFeatures}
-      onClick={(e) => upgradeToPro(e.currentTarget)}>
-      <Icon name="bolt" size={compact ? 16 : 18} /><span>{t("Upgrade to Pro")}</span>
+      onMouseEnter={(e) => showPlan(e.currentTarget, plan, "upgrade", true)} onMouseLeave={hidePlan}
+      onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showPlan(e.currentTarget, plan, "upgrade", true); }} onBlur={hidePlan}
+      onClick={(e) => showPlan(e.currentTarget, plan, "upgrade")}>
+      <Icon name="bolt" size={compact ? 16 : 18} /><span>{t("Upgrade to {plan}", { plan: PLAN_NAMES[plan] })}</span>
     </button>
+  );
+}
+
+/** Settings → Languages, for an account that isn't on Max: Learn several languages, and Upgrade to Max beside it, or under
+ *  it on phones. Not there until Max is on sale. */
+export function LearnSeveral() {
+  const store = useStore();
+  if (!MAX_ON_SALE || !store.plan || store.max) return null;
+  return (
+    <div className="learn-several">
+      <span>{t("Learn several languages")}</span>
+      <UpgradeButton plan="max" full={false} />
+    </div>
   );
 }
 
@@ -111,15 +127,14 @@ export function SubscriptionSettings() {
     if (message || what !== "manage") setBusy(null);
   };
   const stripe = sub.source === "stripe";
+  const plan = PLAN_NAMES[paidPlan(sub)];
   return (
     <div className="subscription-settings" aria-label={t("Subscription")}>
       <Icon name="repeat" size={20} className="accent subscription-icon" />
       {/* The title, with what the subscription is doing under it, lined up with the title's text. */}
       <div className="subscription-text">
         <span className="subscription-title">{t("Subscription")}</span>
-        <p className="small muted subscription-line">
-          {subscriptionLine(sub, stripe && sub.interval ? priceText(sub.interval) : null)}
-        </p>
+        <p className="small muted subscription-line">{subscriptionLine(sub, subscriptionPrice(sub))}</p>
         {/* An App Store subscription is managed (or resumed) in the Apple Account, also once it's set to end. */}
         {!stripe && <p className="small muted subscription-apple">{t(APPLE_CANCEL_STEPS)}</p>}
         {error && <p className="small error" role="alert">{error}</p>}
@@ -132,8 +147,8 @@ export function SubscriptionSettings() {
               {busy === "manage" ? t("Opening…") : t("Manage")}
             </Button>
           )}
-          {/* A new subscription, at the same price; checkout leaves the page on success. */}
-          <Button compact disabled={busy !== null} onClick={() => run("manage", () => store.startCheckout(sub.interval ?? "month"))}>
+          {/* A new subscription to the same plan, at the same price; checkout leaves the page on success. */}
+          <Button compact disabled={busy !== null} onClick={() => run("manage", () => store.startCheckout(paidPlan(sub), sub.interval ?? "month"))}>
             {busy === "manage" ? t("Opening…") : t("Resume")}
           </Button>
         </div>
@@ -154,7 +169,8 @@ export function SubscriptionSettings() {
         </div>
       )}
       {confirming && (
-        <ConfirmDialog title={t("Cancel Korimal Pro?")} message={cancelMessage(sub)} confirmLabel={t("Cancel Pro")} cancelLabel={t("Keep Pro")}
+        <ConfirmDialog title={t("Cancel Korimal {plan}?", { plan })} message={cancelMessage(sub)}
+          confirmLabel={t("Cancel {plan}", { plan })} cancelLabel={t("Keep {plan}", { plan })}
           onCancel={() => setConfirming(false)}
           onConfirm={() => { setConfirming(false); run("cancel", store.cancelSubscription); }} />
       )}

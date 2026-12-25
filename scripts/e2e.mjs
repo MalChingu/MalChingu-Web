@@ -17,6 +17,8 @@ const USER = "44444444-4444-4444-8444-444444444444";
 const GUIDE = "55555555-5555-4555-8555-555555555555";
 const today = (() => { const d = new Date(); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
 const stamp = new Date().toISOString();
+/** Whether Korimal Max is on sale (src/lib/features.ts): the checks follow the switch. */
+const MAX_ON_SALE = /^export const MAX_ON_SALE = true;/m.test(readFileSync(new URL("../src/lib/features.ts", import.meta.url), "utf8"));
 const PRESETS = ["Astro", "Bolt", "Camera", "Chess", "Coffee", "Game", "Rocket"];
 /** Friends (my_friends()), people blocked (my_blocks()) and Delete Account calls, for the safety checks. */
 const FRIEND = "99999999-9999-4999-8999-999999999991";
@@ -90,6 +92,33 @@ const db = {
   public_profiles: [],
   practice_attempts: [],
 };
+/** The account learns Spanish too: a guide, a word, a note, a saved translation and 400 words known well. The site is in
+ *  Korean all along, so none of it may show, count or change. Reads answer with it, as the database does. It's kept apart
+ *  from `db`, so the checks can count what's in there. */
+const SPANISH = (() => {
+  const row = { user_id: USER, created_at: stamp, updated_at: stamp };
+  const [guide, session] = ["55555555-5555-4555-8555-5555555555e5", "66666666-6666-4666-8666-6666666666e5"];
+  return {
+    study_guides: [{ ...row, id: guide, title: "Viaje a Madrid", overview: "Un viaje a Madrid.", start_date: today, total_days: 1, source_summary: "", learning: "es" }],
+    guide_sessions: [{ ...row, id: session, guide_id: guide, day_number: 1, title: "Saludos en Madrid", goals: ["Llegar a Madrid"], grammar_notes: "Madrid", vocabulary: ["playa"] }],
+    guide_tasks: [{ ...row, id: "88888888-8888-4888-8888-8888888888e5", session_id: session, guide_id: guide, position: 0, text: "Leer sobre Madrid", done: true }],
+    custom_words: [{ ...row, id: "77777777-7777-4777-8777-7777777777e5", hangul: "playa", romanization: "", meanings: ["beach"], pos: "noun", examples: [],
+      tenses: null, source: "claude", guide_id: guide, day_number: 1, learning: "es" }],
+    word_progress: Array.from({ length: 400 }, (_, i) => ({ ...row, word_id: i ? `b-es-${i}` : "77777777-7777-4777-8777-7777777777e5", streak: 9, best_streak: 9,
+      correct: 9, wrong: 0, dont_know: 0, hints_used: 0, first_reviewed: stamp, last_reviewed: stamp, learning: "es" })),
+    user_notes: [{ ...row, id: "99999999-9999-4999-8999-9999999999e5", guide_id: null, day_number: null, section: null, body: "Preguntar por la playa", learning: "es" }],
+    saved_translations: [{ ...row, id: "99999999-9999-4999-8999-9999999999e6", guide_id: null, day_number: null, source: "beach", source_lang: "en", translation: "playa",
+      language: "en", learning: "es" }],
+  };
+})();
+/** What of it showed on a page or was changed, and how many answers, notes and translations were saved with and without the
+ *  language they're in. */
+const spanish = { shown: new Set(), changed: new Set(), tagged: 0, untagged: new Set() };
+const TAGGED = ["word_progress", "study_days", "user_notes", "saved_translations"];
+function savedIn(table, item) {
+  if (!TAGGED.includes(table)) return;
+  if (item.learning === "ko") spanish.tagged++; else spanish.untagged.add(table);
+}
 /** The words before the My Words delete test, to put back afterwards. */
 let savedWords = [];
 const KEYS = { practice_attempts: ["session_id", "item_key"], public_profiles: ["user_id"], profiles: ["user_id"], word_progress: ["user_id", "word_id"], study_days: ["user_id", "day"], daily_quiz: ["user_id", "day"] };
@@ -224,7 +253,7 @@ async function fakeSupabase(route) {
   if (url.pathname === "/rest/v1/rpc/username_available") return json(true);
   if (url.pathname === "/rest/v1/rpc/my_plan") {
     return json({ plan: PLAN, guide_limit: PLAN === "pro" ? null : 2, guides: db.study_guides.length, source: null, status: null,
-      interval: null, renews_at: null, trial_end: null, cancel_at_period_end: false, trial_available: true, ...SUBSCRIPTION });
+      interval: null, renews_at: null, trial_end: null, cancel_at_period_end: false, trial_available: true, max: false, ...SUBSCRIPTION });
   }
   // Korimal Pro: the billing function answers with Stripe's page (a stand-in, see stripePages), or an error.
   if (url.pathname === "/functions/v1/billing/cancel" || url.pathname === "/functions/v1/billing/resume") {
@@ -249,6 +278,8 @@ async function fakeSupabase(route) {
       const existing = rows.find((r) => keys.every((k) => r[k] === item[k]));
       if (existing) Object.assign(existing, item); else rows.push({ ...item });
     };
+    savedIn("word_progress", p_progress);
+    savedIn("study_days", p_study_day);
     upsert(db.word_progress, { ...p_progress, user_id: USER }, ["user_id", "word_id"]);
     upsert(db.study_days, { ...p_study_day, user_id: USER }, ["user_id", "day"]);
     return json(true);
@@ -260,14 +291,17 @@ async function fakeSupabase(route) {
   const lists = [...url.searchParams].filter(([k, v]) => v.startsWith("in.(")).map(([k, v]) => [k, v.slice(4, -1).split(",").map((x) => x.replace(/^"|"$/g, ""))]);
   const matches = (row) => filters.every(([k, v]) => String(row[k]) === v) && lists.every(([k, vs]) => vs.includes(String(row[k])));
   const method = request.method();
+  const others = (SPANISH[table] ?? []).filter(matches);
   if (method === "GET") {
     const offset = Number(url.searchParams.get("offset") ?? 0);
     const limit = Number(url.searchParams.get("limit") ?? 1000);
-    return json(rows.filter(matches).slice(offset, offset + limit));
+    return json([...rows.filter(matches), ...others].slice(offset, offset + limit));
   }
+  if (method !== "POST") others.forEach((r) => spanish.changed.add(`${method} ${table} ${r.id ?? r.word_id}`));
   if (method === "POST") {
     const body = [].concat(request.postDataJSON());
     for (const item of body) {
+      savedIn(table, item);
       const keys = KEYS[table] ?? ["id"];
       const existing = rows.find((r) => keys.every((k) => r[k] === item[k]));
       if (existing) Object.assign(existing, item); else rows.push({ ...item });
@@ -300,6 +334,20 @@ const server = await servePreview(4173);
 mkdirSync("screenshots", { recursive: true });
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+// Every page of the run watches for anything of the Spanish guide, words and notes (see SPANISH). newPage() opens its page
+// through newContext() too.
+const newContext = browser.newContext.bind(browser);
+browser.newContext = async (options) => {
+  const context = await newContext(options);
+  await context.exposeFunction("__spanishShown", (text) => { spanish.shown.add(text); });
+  await context.addInitScript(() => {
+    const look = (text) => { const found = /.{0,30}(Madrid|playa).{0,30}/s.exec(text ?? ""); if (found) window.__spanishShown(found[0]); };
+    new MutationObserver((changes) => changes.forEach((c) => {
+      if (c.type === "childList") c.addedNodes.forEach((n) => look(n.textContent)); else look(c.target.data ?? c.target.getAttribute(c.attributeName));
+    })).observe(document, { subtree: true, childList: true, characterData: true, attributeFilter: ["aria-label", "title", "placeholder"] });
+  });
+  return context;
+};
 const failures = [];
 const check = (ok, message) => { console.log(`${ok ? "✔" : "✘"} ${message}`); if (!ok) failures.push(message); };
 
@@ -1774,6 +1822,122 @@ try {
     PLAN = "free";
     SUBSCRIPTION = {};
     billingCalls = [];
+    await context.close();
+  }
+
+  // Korimal Max: Pro, and learning several languages. Until it's on sale nothing says Max to anyone who hasn't got it. Then
+  // Settings → Languages has Upgrade to Max, with a popup like Pro's.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.route(/^https:\/\/(checkout|billing)\.stripe\.com\//, stripePages);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    const proMonthly = { source: "stripe", status: "active", interval: "month", renews_at: "2026-12-27T12:00:00Z", trial_available: false };
+    const toSettings = async () => {
+      await page.getByRole("radio", { name: "Settings", exact: true }).click();
+      await page.getByRole("button", { name: "Delete Account" }).waitFor({ timeout: 15000 });
+    };
+    const row = page.locator(".learn-several");
+    const says = async () => (await page.locator("body").innerText()).split("\n").filter((line) => /\bMax\b/.test(line));
+    const modal = page.getByRole("dialog", { name: "Upgrade to Max" });
+    for (const [who, plan, subscription] of [["free", "free", {}], ["pro", "pro", proMonthly]]) {
+      [PLAN, SUBSCRIPTION] = [plan, subscription];
+      await page.setViewportSize({ width: 1280, height: 860 });
+      await page.goto("http://localhost:4173/#profile");
+      await page.reload();
+      await toSettings();
+      if (!MAX_ON_SALE) {
+        check(await row.count() === 0 && (await says()).length === 0, `${who}: Settings says nothing of Korimal Max until it's on sale (${await says()})`);
+        continue;
+      }
+      // Beside its text on a wide screen, under it and as wide as the card on a phone.
+      const button = row.getByRole("button", { name: "Upgrade to Max" });
+      const boxes = () => row.evaluate((el) => [el, ...el.children].map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
+      const [wideRow, wideText, wideButton] = await boxes();
+      check(await row.getByText("Learn several languages").isVisible() && wideButton.left > wideText.right && wideButton.top < wideText.bottom
+        && Math.abs(wideButton.right - wideRow.right) < 1, `${who}: Settings → Languages has Upgrade to Max beside its text`);
+      await button.hover();
+      await modal.waitFor();
+      const both = (await modal.locator(".upgrade-price").innerText()).replace(/\s+/g, " ").replace(/ \//g, "/").trim();
+      check(both === "$9.99/mo or $99.99/yr" && await modal.getByRole("button").count() === 0, `${who}: pointed at, it shows Max's prices (${both})`);
+      await page.mouse.move(5, 5);
+      await modal.waitFor({ state: "detached" });
+      for (const width of [360, 390]) {
+        await page.setViewportSize({ width, height: 780 });
+        const [card, text, under] = await boxes();
+        check(under.top >= text.bottom && Math.abs(under.left - card.left) < 1 && Math.abs(under.right - card.right) < 1, `${who}, ${width}px: Upgrade to Max sits under its text, as wide as the card`);
+      }
+      await button.click();
+      await modal.waitFor();
+      check(JSON.stringify(await modal.locator(".upgrade-benefits li").allInnerTexts()) === JSON.stringify(["Learn Several Languages", "Everything in Pro"]),
+        `${who}: the popup says what Max adds`);
+      const price = async () => (await modal.locator(".upgrade-price").innerText()).replace(/\s+/g, "");
+      check(await price() === "$9.99/month" && await modal.locator(".upgrade-terms").innerText() === (who === "free" ? "Cancel anytime." : "Renews automatically. Cancel anytime."),
+        `${who}: Max's price a month, and its terms (${await price()})`);
+      await modal.getByRole("radio", { name: "Yearly" }).click();
+      check(await price() === "$99.99/year" && await modal.getByText("2 months free").isVisible(), `${who}: Max's price a year, with 2 months free (${await price()})`);
+      await page.screenshot({ path: `screenshots/upgrade-max-${who}.png` });
+      billingCalls = [];
+      await Promise.all([page.waitForURL(/checkout\.stripe\.com/), modal.getByRole("button", { name: who === "free" ? "Start Free Trial" : "Upgrade to Max" }).click()]);
+      check(JSON.stringify(billingCalls) === JSON.stringify([{ route: "checkout", body: { interval: "year", plan: "max" } }]), `${who}: it asks the billing function for Max, yearly (${JSON.stringify(billingCalls)})`);
+    }
+    for (const document of ["terms", "privacy"]) {
+      await page.goto(`http://localhost:4173/${document}`);
+      await page.locator(".legal-card h1").waitFor();
+      check((await says()).length > 0 === MAX_ON_SALE, `${document}: ${MAX_ON_SALE ? "has" : "says nothing of"} Korimal Max`);
+    }
+
+    // Someone on Pro changed to Max: "Setting up Max…" until the account says Max, not just Pro, then the welcome.
+    await page.setViewportSize({ width: 1280, height: 860 });
+    [PLAN, SUBSCRIPTION] = ["pro", proMonthly];
+    await page.goto("http://localhost:4173/?checkout=success&plan=max#profile");
+    const welcome = page.getByRole("dialog", { name: "Welcome to Korimal Max" });
+    await welcome.getByText("Setting up Max…").waitFor({ timeout: 15000 });
+    await page.waitForTimeout(2500);   // it has asked again meanwhile
+    check(await welcome.getByText("Setting up Max…").isVisible() && new URL(page.url()).search === "", `Pro isn't Max yet: it waits, and the address is tidied up (${page.url()})`);
+    SUBSCRIPTION = { ...proMonthly, max: true };
+    await welcome.getByText("You're on Korimal Max. Thank you!").waitFor({ timeout: 8000 });
+    check(await welcome.locator(".upgrade-benefits li").count() === 2 && await welcome.getByText("Max works in every Korimal app.", { exact: false }).isVisible(),
+      "once the account says Max: the welcome, and what Max adds");
+    await page.screenshot({ path: "screenshots/checkout-welcome-max.png" });
+    await welcome.getByRole("button", { name: "Done" }).click();
+    await welcome.waitFor({ state: "detached" });
+
+    // The badge and the subscription go by Max, and there's no Upgrade to Max any more.
+    const badge = page.locator(".tabs .pro-badge");
+    check((await badge.innerText()).trim() === "Max", "max: the sidebar's badge says Max");
+    await badge.hover();
+    const adds = page.getByRole("dialog", { name: "Korimal Max" });
+    await adds.waitFor();
+    check(await adds.locator(".upgrade-benefits li").count() === 2 && await adds.locator(".upgrade-price").count() === 0, "max: pointed at, the badge shows what Max adds, without a price");
+    await page.mouse.move(640, 5);
+    await adds.waitFor({ state: "detached" });
+    await toSettings();
+    const settings = page.locator(".subscription-settings");
+    check(await row.count() === 0 && await settings.locator(".subscription-line").innerText() === "$9.99/month, renews Dec 27.",
+      `max: Settings has Max's price and renewal, and no Upgrade to Max (${await settings.locator(".subscription-line").innerText()})`);
+    await settings.getByRole("button", { name: "Cancel", exact: true }).click();
+    const confirm = page.getByRole("alertdialog", { name: "Cancel Korimal Max?" });
+    await confirm.waitFor();
+    check(await confirm.getByText("You keep Max until Dec 27, then your account goes back to free. You won't be charged again.").isVisible()
+      && JSON.stringify(await confirm.getByRole("button").allInnerTexts()) === JSON.stringify(["Keep Max", "Cancel Max"]), "max: Cancel says when Max ends, with Keep Max and Cancel Max");
+    await confirm.getByRole("button", { name: "Keep Max" }).click();
+    await page.getByRole("button", { name: "Delete Account" }).click();
+    await page.getByRole("dialog").getByText("Your Korimal Max subscription is cancelled straight away, and you won't be charged again.").waitFor();
+    check(true, "max: Delete Account says Max is cancelled with the account");
+
+    // Max has ended: free again, and Resume is for the plan they had.
+    [PLAN, SUBSCRIPTION] = ["free", { ...proMonthly, status: "canceled", renews_at: "2026-12-04T12:00:00Z", max: true }];
+    billingCalls = [];
+    await page.reload();
+    await toSettings();
+    check(await settings.locator(".subscription-line").innerText() === "Ended Dec 4." && await badge.count() === 0
+      && await page.locator(".tabs").getByRole("button", { name: "Upgrade to Pro" }).isVisible(), "max, ended: a free account, and the subscription says when it ended");
+    await Promise.all([page.waitForURL(/checkout\.stripe\.com/), settings.getByRole("button", { name: "Resume" }).click()]);
+    check(JSON.stringify(billingCalls) === JSON.stringify([{ route: "checkout", body: { interval: "month", plan: "max" } }]),
+      `max, ended: Resume asks for Max again (${JSON.stringify(billingCalls)})`);
+    [PLAN, SUBSCRIPTION, billingCalls] = ["free", {}, []];
     await context.close();
   }
 
@@ -3960,6 +4124,22 @@ try {
   check(db.profiles[0].word_notification === true && db.profiles[0].word_notification_minutes === 540,
     "app-only settings kept intact");
   check(!("settings" in db.profiles[0]), "settings are saved as columns, not a JSON object");
+  // The numbers are of the language they're learning; the days are of every language.
+  {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
+    await context.addInitScript((value) => localStorage.setItem("sb-nxlsnpzfbazwlccxtwpt-auth-token", value), JSON.stringify(session));
+    const page = await context.newPage();
+    await page.goto("http://localhost:4173/#stats");
+    await page.locator(".stat-tile").first().waitFor();
+    await page.waitForTimeout(500);
+    const tiles = await page.locator(".stat-tile").evaluateAll((els) => Object.fromEntries(els.map((e) =>
+      [e.querySelector(".muted").textContent, e.textContent.replace(e.querySelector(".muted").textContent, "").trim()])));
+    const answers = progress.reduce((n, p) => n + p.correct + p.wrong, 0);
+    check(Number(tiles["Words Practiced"]) === progress.length && Number(tiles.Answers) === answers && tiles["Words Mastered"] === "0"
+      && tiles["Days Studied"] === "1", `Stats counts Korean's words and answers, not Spanish's (${JSON.stringify(tiles)}, ${progress.length} words, ${answers} answers)`);
+    await context.close();
+  }
   const quiz = db.daily_quiz[0];
   check(db.daily_quiz.length === 1 && quiz.day === today && quiz.state === "failed" && quiz.recorded === true
     && quiz.revealed_hints.includes(2), `today's quiz saved to the shared table (${JSON.stringify(quiz ?? {})})`);
@@ -4047,6 +4227,12 @@ try {
     db.profiles[0].flashcard_levels = [];
     await context.close();
   }
+
+  // Learning Korean all along, with Spanish in the same account (see SPANISH).
+  check(spanish.shown.size === 0, `nothing in Spanish shows while learning Korean${spanish.shown.size ? ` (${[...spanish.shown].slice(0, 5).join(" | ")})` : ""}`);
+  check(spanish.changed.size === 0, `and nothing of it is changed or deleted${spanish.changed.size ? ` (${[...spanish.changed].slice(0, 5).join(" | ")})` : ""}`);
+  check(spanish.tagged > 10 && spanish.untagged.size === 0, `every answer, note and translation is saved as Korean (${spanish.tagged}${spanish.untagged.size
+    ? `, but not in ${[...spanish.untagged].join(", ")}` : ""})`);
 } finally {
   await browser.close();
   await server.close();
