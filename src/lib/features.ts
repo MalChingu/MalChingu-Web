@@ -10,8 +10,8 @@ export const VOICE_SUMMARIES = false;
 
 /** Korimal Max (Pro, and learning several languages): Upgrade to Max in Settings → Languages, and Max in the Terms and the
  *  Privacy Policy. Off, and nowhere to be seen, until there's a second language to change to. To put it on sale:
- *  - first update the iPhone and Android apps, and the connector (mcp/index.ts: word lookups and counts), to show and count
- *    only the language someone is in: today they'd mix My Words from every language;
+ *  - first teach the iPhone and Android apps the language (`Learning` in each): for now they show only what's in Korean, with
+ *    nothing to change to. And the connector (mcp/index.ts: word lookups and counts), to count only the one someone is in;
  *  - put the Groq account on a paid plan: Translate shares the free one's daily limit;
  *  - read a batch of carry-words' translations into the language, and their readings: Japanese ones are sometimes wrong;
  *  - add the language to LEARNING (lib/language.ts) with its words, and let the database take it (profiles_learning_check).

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { browserLanguage, LANGUAGES } from "../../lib/language";
+import { formatDay } from "../../pages/guideDates";
 import type { CardForm } from "../englishForms";
 import { cleanForm, gloss } from "../gloss";
 import { overviewPoints } from "../guideOverview";
@@ -9,10 +10,11 @@ import { answerRight, askableForms, shownAnswers } from "../learner";
 import { noteBlocks, noteExamples, noteWordCount } from "../noteMarkup";
 import { readRomanized } from "../romanized";
 import { romanize } from "../romanizer";
-import { setTexts, t, tn, type Texts, type Translation } from "../text";
+import { type Blanks, commas, listText, sentences, serverText, setTexts, t, tn, type Texts, type Translation } from "../text";
 import { BUILT_IN, builtInWords, setWordTexts, type WordText } from "../wordBank";
 import { textsIn } from "./codeTexts";
 import cases from "./learner.cases.json";
+import textCases from "./text.cases.json";
 
 // Every language Korimal is in has everything: each text of the site, each built-in word, each hint word. A feature with a
 // new text fails here until the text is in all of core/languages/<code>.json.
@@ -31,7 +33,7 @@ const code = textsIn(sources);
 /** Shows the site in a language, as lib/language.ts does. */
 function show(language: string) {
   const own = language === "en" ? null : wordsOf(language);
-  setTexts(language, language === "en" ? {} : textsOf(language));
+  setTexts(language, language === "en" ? {} : textsOf(language), language);
   setWordTexts(own?.words ?? null);
   setHintTexts(own?.hints ?? null);
 }
@@ -95,12 +97,26 @@ describe.each(CODES)("%s", (language) => {
   });
 });
 
-it("fills the blanks and picks one or more", () => {
-  show("it");
-  expect(t("Day {day} of {total}", { day: 2, total: 7 })).toBe("Giorno 2 di 7");
-  expect([1, 2].map((n) => tn(n, "{n} word", "{n} words"))).toEqual(["1 parola", "2 parole"]);
-  show("ja");
-  expect([1, 2].map((n) => tn(n, "{n} word", "{n} words"))).toEqual(["1語", "2語"]);
+// The phone apps put their texts together the same way: text.cases.json is in their tests too.
+describe("putting a text together", () => {
+  it.each(textCases.texts)("$language: $key", ({ language, key, blanks, expect: wanted }) => { show(language); expect(t(key, blanks as Blanks | undefined)).toBe(wanted); });
+  it.each(textCases.counts)("$language: $other", ({ language, one, other, expect: wanted }) => {
+    show(language);
+    expect(Object.fromEntries(Object.keys(wanted).map((n) => [n, tn(Number(n), one, other)]))).toEqual(wanted);
+  });
+  it.each(textCases.server)("$language, from the server: $message", ({ language, message, expect: wanted }) => { show(language); expect(serverText(message)).toBe(wanted); });
+  it.each(textCases.lists)("$language, a list: $items", ({ language, items, expect: wanted }) => { show(language); expect(listText(items)).toBe(wanted); });
+  it.each(textCases.sentences)("$language, sentences: $parts", ({ language, parts, expect: wanted }) => { show(language); expect(sentences(...parts)).toBe(wanted); });
+  it.each(textCases.commas)("$language, parts: $parts", ({ language, parts, expect: wanted }) => { show(language); expect(commas(...parts)).toBe(wanted); });
+  it.each(textCases.dates)("$language: $day", ({ language, date, ...wanted }) => {
+    const as = (options: Intl.DateTimeFormatOptions) => formatDay(date, options);
+    show(language);
+    expect({
+      day: as({ month: "short", day: "numeric" }), dayAndYear: as({ month: "short", day: "numeric", year: "numeric" }),
+      weekdayAndDay: as({ weekday: "short", month: "short", day: "numeric" }), longWeekdayAndDay: as({ weekday: "long", month: "short", day: "numeric" }),
+      weekday: as({ weekday: "short" }), letter: as({ weekday: "narrow" }),
+    }).toEqual(wanted);
+  });
 });
 
 describe("guides in the learner's own language", () => {

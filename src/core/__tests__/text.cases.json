@@ -1,0 +1,52 @@
+{
+  "note": "The text layer (core/text.ts, the phone apps' Text.kt and Text.swift) with the real language files, so the three apps put a text together the same way: blanks, counts, the server's messages, lists of names, sentences one after another, short parts of one sentence, and dates.",
+  "texts": [
+    { "language": "en", "key": "Day {day} of {total}", "blanks": { "day": "2", "total": "7" }, "expect": "Day 2 of 7" },
+    { "language": "it", "key": "Day {day} of {total}", "blanks": { "day": "2", "total": "7" }, "expect": "Giorno 2 di 7" },
+    { "language": "en", "key": "Start|a date", "blanks": {}, "expect": "Start" },
+    { "language": "en", "key": "{name} wins", "blanks": { "name": "$1 {name}" }, "expect": "$1 {name} wins" },
+    { "language": "ja", "key": "This text has no translation {n}", "blanks": { "n": "3" }, "expect": "This text has no translation 3" }
+  ],
+  "counts": [
+    { "language": "en", "one": "{n} word", "other": "{n} words", "expect": { "0": "0 words", "1": "1 word", "2": "2 words" } },
+    { "language": "it", "one": "{n} word", "other": "{n} words", "expect": { "0": "0 parole", "1": "1 parola", "2": "2 parole" } },
+    { "language": "es", "one": "{n} word", "other": "{n} words", "expect": { "0": "0 palabras", "1": "1 palabra", "2": "2 palabras" } },
+    { "language": "ja", "one": "{n} word", "other": "{n} words", "expect": { "0": "0語", "1": "1語", "2": "2語" } }
+  ],
+  "server": [
+    { "language": "en", "message": "No one has that username.", "expect": "No one has that username." },
+    { "language": "it", "message": "No one has that username.", "expect": "Nessuno ha questo nome utente." },
+    { "language": "it", "message": "A duel score is 0 to 10.", "expect": "Il punteggio di un duello va da 0 a 10." },
+    { "language": "it", "message": "Something no one has heard of 5 times.", "expect": "Something no one has heard of 5 times." }
+  ],
+  "lists": [
+    { "language": "en", "items": ["Ana"], "expect": "Ana" },
+    { "language": "en", "items": ["Ana", "Ben", "Cal"], "expect": "Ana, Ben and Cal" },
+    { "language": "it", "items": ["Ana", "Ben", "Cal"], "expect": "Ana, Ben e Cal" },
+    { "language": "es", "items": ["Ana", "Ben"], "expect": "Ana y Ben" },
+    { "language": "es", "items": ["Ana", "Irene"], "expect": "Ana e Irene" },
+    { "language": "es", "items": ["Ana", "Hiro"], "expect": "Ana e Hiro" },
+    { "language": "es", "items": ["Ana", "Hielo"], "expect": "Ana y Hielo" },
+    { "language": "zh-Hans", "items": ["Ana", "Ben", "Cal"], "expect": "Ana、Ben 和 Cal" },
+    { "language": "zh-Hans", "items": ["小明", "小红"], "expect": "小明和小红" },
+    { "language": "ja", "items": ["Ana", "Ben", "Cal"], "expect": "Ana、Ben、Cal" }
+  ],
+  "sentences": [
+    { "language": "en", "parts": ["One.", "", "Two."], "expect": "One. Two." },
+    { "language": "es", "parts": ["Uno.", "Dos."], "expect": "Uno. Dos." },
+    { "language": "zh-Hans", "parts": ["一。", "二。"], "expect": "一。二。" },
+    { "language": "ja", "parts": ["一。", "二。"], "expect": "一。二。" }
+  ],
+  "commas": [
+    { "language": "en", "parts": ["20 s a card", "hints on"], "expect": "20 s a card, hints on" },
+    { "language": "zh-Hans", "parts": ["一", "", "二"], "expect": "一，二" },
+    { "language": "ja", "parts": ["一", "二"], "expect": "一、二" }
+  ],
+  "dates": [
+    { "language": "en", "date": "2026-12-04", "day": "Dec 4", "dayAndYear": "Dec 4, 2026", "weekdayAndDay": "Fri, Dec 4", "longWeekdayAndDay": "Friday, Dec 4", "weekday": "Fri", "letter": "F" },
+    { "language": "it", "date": "2026-12-04", "day": "4 dic", "dayAndYear": "4 dic 2026", "weekdayAndDay": "ven 4 dic", "longWeekdayAndDay": "venerdì 4 dic", "weekday": "ven", "letter": "V" },
+    { "language": "es", "date": "2026-12-04", "day": "4 dic", "dayAndYear": "4 dic 2026", "weekdayAndDay": "vie, 4 dic", "longWeekdayAndDay": "viernes, 4 dic", "weekday": "vie", "letter": "V" },
+    { "language": "zh-Hans", "date": "2026-12-04", "day": "12月4日", "dayAndYear": "2026年12月4日", "weekdayAndDay": "12月4日周五", "longWeekdayAndDay": "12月4日星期五", "weekday": "周五", "letter": "五" },
+    { "language": "ja", "date": "2026-12-04", "day": "12月4日", "dayAndYear": "2026年12月4日", "weekdayAndDay": "12月4日(金)", "longWeekdayAndDay": "12月4日金曜日", "weekday": "金", "letter": "金" }
+  ]
+}

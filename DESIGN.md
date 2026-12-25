@@ -6,8 +6,7 @@ update it when the design changes. It's identical in all three repos (`malchingu
 
 ## 1. Principles
 
-- **One app, three platforms.** Every feature ships on all three with the same words, order and colours. One exception
-  for now: Your Language (section 5) is on the website first, and the phone apps stay in English until they get it.
+- **One app, three platforms.** Every feature ships on all three with the same words, order and colours.
 - **The web and Android share one look:** a soft gradient wash, frosted white "glass" cards and capsule buttons.
   Android copies the web rather than Material's defaults. Don't use Material colour roles (`secondary`,
   `secondaryContainer`, `tertiary`) or tonal or elevated buttons unless this guide names them.
@@ -44,7 +43,7 @@ update it when the design changes. It's identical in all three repos (`malchingu
 | Field | `#FFFFFF`, solid (nothing shows through, so it is exactly white on every platform) | `--field` | `colors.field` | `Color.field` | Every answer box (Today's quiz, flashcards, Past Form) and every hint (Today's and a flashcard's), text fields, segmented tracks. One white everywhere: never grey, never tinted blue or purple |
 | Glass strong | white 82%, 75% edge | `--glass-strong` | `GlassButton` | `.glass` | Neutral buttons, round neutral buttons |
 | Wash | `#5B4FE9` 28% → `#22B8C7` 17% → `#EC4899` 14% (135°) | `--wash` | `colors.wash` | `AppBackground` | Behind every page |
-| Pro gradient | `#5B4FE9` → `#22B8C7` | `--brand-gradient` | `proGradient` | `ProBadge.gradient` | Pro and Max badges and labels, initials placeholder |
+| Pro gradient | `#5B4FE9` → `#22B8C7` | `--brand-gradient` | `proGradient` | `PlanBadge.gradient` | Pro and Max badges and labels, initials placeholder |
 
 Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orange. A level badge is its colour at
 16–18% behind a graduation cap in the full colour.
@@ -111,7 +110,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Quick mark | Outlined ✓ / ✕ circle icon, no fill, 40px target | Accept / decline / cancel beside a row's arrow; ✓ before ✕, and every ✕ in one column | `QuickButton` | `QuickButton` (Friends.kt) | `quickButton` |
 | Text link | Accent text, no box | Secondary navigation (Sign in with a Different Account, RezPoint Inc.) | `.link`, `<a>` | `TextButton` | `.buttonStyle(.plain)` + `.tint` |
 | Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
-| Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | `SignInWithAppleButton`, Google capsule |
+| Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | two capsules drawn by the app: Apple's own button doesn't follow the app's language |
 
 - **Continue with** (Create Guide's Request, How to Add Words' Example Request): "Continue with" in grey on the left,
   centred with the buttons on the right: two glass logo buttons (Claude's orange mark, and the ChatGPT mark in the text
@@ -129,12 +128,13 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Rows in a card:** at least 44 tall, dividers in `--divider` (Text at 9%). A row that opens something ends in a
   muted ›.
 - **Page layout:** 16px/dp side gutter, 16 between cards, content up to 720 wide (760 on the web's main column).
-- **Phones (web, under 600 px):** nothing is squeezed to stay on one line.
+- **Phones (the web under 600 px, Android under 600 dp, iPhone):** nothing is squeezed to stay on one line.
   - A button that goes with a text sits under it, across the card: the Free card and a full limit card (Upgrade to Pro),
     Create Guide's Set Up, Practice's Check in Translate. On wider screens it's beside the text.
   - Controls in a group share the same left and right edges. Selects beside their labels take 65% of the row (New Note,
     My Notes). Where a label may be too long for that, every select in the card goes under its label, across the card,
-    and the label is small and Text 2 (Languages, Show Word In).
+    and the label is small and Text 2 (Languages, Show Word In). An iPhone's are the list's own rows: the label on the left,
+    the choice ending at the card's right edge, and a long one (a guide's title) is cut there, never the label.
   - Two buttons that belong together are equally wide and fill the row (Vocabulary's Meaning and Past Form, under their
     label; Decline and Accept). A dialog's two go under each other when they don't fit.
   - A short label, a tab or a segment never wraps because of what's beside it.
@@ -209,7 +209,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     in the sidebar, 13 on the small badge on phones. With Reduce Motion some rest where they are;
   - on hover (a tap on phones) the badge lists all the account has: Learn Several Languages, My Words in Every Language, then
     each of Pro's lines, not Everything in Pro.
-  The phone apps show a Max account as Pro until they get Max too.
+  The phone apps have the badge with its sparks and list, and Max's name and price in the subscription's texts. They don't
+  sell Max yet: that comes with the second language.
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
@@ -220,7 +221,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   korimal.com/app-return.html, which opens the app again (malchingu://checkout). A build for Google Play without
   Play's own billing turns Stripe off (`STRIPE_CHECKOUT` in build.gradle.kts): features, Coming Soon, then the faded
   button.
-- **Pro in Profile → About:** iPhone, iPad and Android have no Pro card, only the Pro badge beside the level; the web
+- **Pro in Profile → About:** iPhone, iPad and Android have no Pro card, only the Pro or Max badge beside the level. A tap
+  on it opens a sheet titled Korimal Pro (or Max), as tall as its list of all the account has; the web
   on wide screens has the badge in the sidebar, so About has nothing. The subscription is in Settings → Account. The
   web on phones (no sidebar) keeps a card: for a free account "Free", "1 of 2 guides" and Upgrade to Pro under them,
   across the card; for Pro the badge, then a small muted line on the subscription ("Free trial until Dec 4, then
@@ -293,7 +295,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   offline." takes the place of "Please try again." The sign-in page shows only sign-in problems ("Sign-in didn't work.
   Please try again.").
 
-## 5. Languages (web; the phone apps get them later)
+## 5. Languages
 
 - **Your Language** is English, Italian, Spanish, Simplified Chinese or Japanese. Everything but the Korean is in it:
   Korimal's own words, meanings, example sentences, hints, the answers they type, Translate, dates, and what Claude
@@ -303,14 +305,18 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   nothing to pick.
 - **Where they're chosen.** Each language goes by its own name (Italiano, 简体中文), so everyone finds theirs, and the page
   changes in place:
-  - **the sign-in page:** a globe and a select at the top right, Your Language only. It opens in the browser's language
-    if Korimal has it, else in English;
+  - **the sign-in page:** a globe and a select at the top right, Your Language only. It opens in the browser's or the
+    phone's language if Korimal has it, else in English;
   - **sign-up**, now 4 steps: the first is "Welcome to Korimal" with Your Language, Language to Learn and Continue, then
     the name, the username and the picture;
   - **Profile → Settings → Languages**, the first card: the same two, and one muted line, "Claude writes new guides and
     words in your language. The ones you have stay as they are."
+- **On a phone** the widget, the notifications and Listen's and the microphone's names are in it too. iPhone and iPad: the
+  app follows a language picked for Korimal in Apple's Settings, and what Apple shows itself (the widget's options, the
+  question before the first use of the microphone) follows the app's from its next launch. Notifications from the server
+  are in the language of the person who gets them.
 - **Learning several languages.** The database, the plans and the website are ready for it; there's nothing to change to
-  yet, and the phone apps get it later.
+  yet. The phone apps show their Korean only, and get the rest with the second language.
   - **One language on screen at a time.** Every guide, word, note and saved translation belongs to a language, and only the
     ones in the language they're learning show.
   - **Separate for each language:** level, accuracy, answers, words practiced and mastered, best streaks, and the free
@@ -340,17 +346,17 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Tone:** tu in Italian, tú in Spanish (Latin American, and answers from Spain count too), 你 in Chinese, です・ます in
   Japanese.
 - **Every new text is in all five languages** and works in the longest: Italian and Spanish often need a third more room
-  than English. The web's tests fail while one is missing, and `scripts/e2e-languages.mjs` opens every screen in each
-  language on two phone sizes and a laptop.
+  than English. Every app's tests fail while one is missing. The web's `scripts/e2e-languages.mjs` opens every screen in
+  each language on two phone sizes and a laptop, and Android's `LanguageShotsTest` at 360 dp.
 
 ## 6. Controls
 
 - **Segmented control:** a field-coloured capsule track. The chosen segment is inverted (Text fill, Base text).
   Three or more choices that don't fit a phone become a select ("Show Word In"). On the web a segment is as wide as its
   label with 12 px on each side, and they share what's left. Four that don't fit on one line make two rows of two
-  (Create Guide's Timeframe).
+  (Create Guide's Timeframe). An iPhone's segments are as wide as their labels need too.
 - **Select:** one shared style per platform. Web: the global `select` rule (`--select-pad`, see `CLAUDE.md`; a locked
-  one has no arrow); Android: `SelectRow`; Apple: menu `Picker`.
+  one has no arrow); Android: `SelectRow`; Apple: menu `Picker`, and `SelectRow` in a card.
 - **Switch rows:** the label wraps rather than running up to the switch (24dp gap on Android).
 - **Text fields:** capsule, the Field colour, no outline until focused (then the accent at 16%; red for a wrong
   answer), no autocorrect for answers and usernames, and the placeholder in Text 2 (set it: Safari's own placeholder
@@ -528,8 +534,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Soon (an Android build without Stripe checkout), Pro.
 - **Friends:** Incoming Friend Request, Sent Friend Request, Friend Requests (Incoming / Sent), Add Friend
   (usernames only).
-- **Translate (the web's card, a sheet on phones and tablets):** Korean ⇄ English (on the website, Korean ⇄ Your
-  Language; "English" below stands for it).
+- **Translate (the web's card, a sheet on phones and tablets):** Korean ⇄ Your Language ("English" below stands for it).
+  Both can be typed or said.
   - **Where it is:** in the guide's side column on a wide web page (1180 px and up).
     Anywhere narrower (a phone, a tablet, the web zoomed in), a Translate button on the guide page opens the whole
     card: on the web the round button above Notes (a sheet under 900 px, a floating panel above that; no card at the
@@ -555,8 +561,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - When neither can translate: "Couldn't translate this right now." (on a phone with no connection, "Couldn't
     translate this. You're offline.").
   - **AI translations a day:** 30 for each account, 100 on Max (the translate function counts them). Text that was translated
-    before doesn't count. After that the device's own translator is used, and where there's none (most browsers) the web
-    says, also in the word pop-up: "You've used up today's AI translations. You'll get more in 5 hours."
+    before doesn't count. After that the device's own translator is used, and where there's none (most browsers, a phone
+    that hasn't downloaded it) it says so, on the web and Android also in the word pop-up (an iPhone's opens Apple's
+    translator): "You've used up today's AI translations. You'll get more in 5 hours."
   - **Offline (phones):** your words answer as always, else the phone's own translator once it has Korean. For Pro,
     Android downloads it by itself on Wi-Fi; on iPhone and iPad, where Apple's translator asks first, Pro has Download
     for Offline at the bottom of Translate until then.
@@ -752,7 +759,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
 - **Push (from the server):** friend requests, challenges and duel results, sent by `send-push` when the database
   changes. The apps' own reminders (Word of the Day, practice) are still scheduled on the device. The web has none:
-  it shows the red dot and count.
+  it shows the red dot and count. All are in the language of the person who gets them; a report is in English.
 
 | Event | Title | Body |
 |---|---|---|
