@@ -64,6 +64,14 @@
       "expect": "not hot"
     },
     {
+      "meaning": "먹다 · to eat + -고 (and)",
+      "expect": "to eat"
+    },
+    {
+      "meaning": "빠르다 · to be fast + -고 (and)",
+      "expect": "to be fast"
+    },
+    {
       "meaning": "I (polite, as the topic)",
       "expect": "I"
     },
@@ -411,6 +419,74 @@
         {
           "text": "거예요.",
           "english": "will",
+          "target": false
+        }
+      ]
+    },
+    {
+      "target": "설거지하다",
+      "sentence": "저녁 먹고 설거지해요.",
+      "expect": [
+        {
+          "text": "저녁",
+          "english": "evening",
+          "target": false
+        },
+        {
+          "text": "먹고",
+          "english": "to eat",
+          "target": false
+        },
+        {
+          "text": "설거지해요.",
+          "english": null,
+          "target": true
+        }
+      ]
+    },
+    {
+      "target": "지하철",
+      "sentence": "지하철이 빠르고 편해요.",
+      "expect": [
+        {
+          "text": "지하철이",
+          "english": null,
+          "target": true
+        },
+        {
+          "text": "빠르고",
+          "english": "to be fast",
+          "target": false
+        },
+        {
+          "text": "편해요.",
+          "english": "to be comfortable",
+          "target": false
+        }
+      ]
+    },
+    {
+      "target": "언젠가",
+      "sentence": "언젠가 한국에 살고 싶어요.",
+      "expect": [
+        {
+          "text": "언젠가",
+          "english": null,
+          "target": true
+        },
+        {
+          "text": "한국에",
+          "english": "Korea",
+          "target": false
+        },
+        {
+          "text": "살고",
+          "english": "to live",
+          "target": false
+        },
+        {
+          "text": "싶어요.",
+          "english": "want to",
           "target": false
         }
       ]

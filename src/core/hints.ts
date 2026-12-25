@@ -55,7 +55,9 @@ export interface HintWord {
 }
 
 /** A gloss's meaning, cut down to fit under a word: "커피 (coffee) + 는 · topic" → "coffee",
- *  "Past of 가다 · to go" → "to go (past)", "Not · 덥다 · to be hot" → "not hot", "I (polite, as the topic)" → "I". */
+ *  "Past of 가다 · to go" → "to go (past)", "Not · 덥다 · to be hot" → "not hot", "먹다 · to eat + -고 (and)" → "to eat",
+ *  "I (polite, as the topic)" → "I". The -고 isn't put into words: it's "and" in 먹고 가요, but not in 먹고 싶어요 (want to eat)
+ *  or 먹고 있어요 (is eating). */
 export function shortMeaning(meaning: string): string {
   const within = (sentence: string) => blanksOf(sentence, meaning)?.meaning;
   const itself = within(GLOSS.particle) ?? within(GLOSS.present);
@@ -68,6 +70,9 @@ export function shortMeaning(meaning: string): string {
     const said = plainVerb(not.replace(/ \+ .*$/, ""));
     return notPast ? t("not {meaning} (past)", { meaning: said }) : t("not {meaning}", { meaning: said });
   }
+  // Only after "not": "Not · 덥다 · to be hot + -고 (and)" fits this sentence too.
+  const and = within(GLOSS.and);
+  if (and) return and;
   // A table entry: "I (polite, as the topic)" → "I", "Not (before a verb)" → "not". Only English starts its own with a
   // capital: the other languages write them small, as they do meanings.
   const plain = meaning.replace(/\s*[(（][^)）]*[)）]$/, "");

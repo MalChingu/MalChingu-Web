@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { browserLanguage, LANGUAGES } from "../../lib/language";
 import type { CardForm } from "../englishForms";
-import { gloss } from "../gloss";
+import { cleanForm, gloss } from "../gloss";
 import { overviewPoints } from "../guideOverview";
-import { HINT_LEXICON, setHintTexts, shortMeaning } from "../hints";
+import { HINT_LEXICON, hintWords, setHintTexts, shortMeaning } from "../hints";
 import { acceptedAnswers } from "../koreanWords";
 import { answerRight, askableForms, shownAnswers } from "../learner";
 import { noteBlocks, noteExamples, noteWordCount } from "../noteMarkup";
@@ -124,6 +124,15 @@ it.each(cases.underWords)("$language: a hint's meanings are short enough to go u
   show(language);
   const short = (form: string) => { const found = gloss(form, builtInWords()); return found && shortMeaning(found.meaning); };
   expect(Object.fromEntries(Object.keys(under).map((form) => [form, short(form)]))).toEqual(under);
+});
+
+it.each(["en", ...CODES])("%s: a word with -고 in a built-in hint shows its meaning, with no Korean in it", (language) => {
+  show(language);
+  const words = builtInWords();
+  const shown = words.flatMap((w) => w.examples.filter((e) => /고(?![가-힣])/.test(e.korean)).flatMap((e) => hintWords(e.korean, w, words)))
+    .filter((h) => cleanForm(h.text).endsWith("고") && !h.target);
+  expect(shown.length).toBeGreaterThan(30);
+  expect(shown.filter((h) => !h.english || /[가-힣]/.test(h.english)).map((h) => `${h.text} ${h.english}`)).toEqual([]);
 });
 
 it("opens in the browser's language when Korimal is in it, else in English", () => {
