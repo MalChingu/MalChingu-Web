@@ -66,7 +66,7 @@ const PATHS: Record<string, string> = {
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   // A magnifying glass with + in its lens: Text Size (the zoom button on a zoomed laptop).
   zoomIn: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M11 8v6M8 11h6",
-  heading: "M6 4v16M18 4v16M6 12h12",
+  letterT: "M5 5h14M12 5v14",
   bold: "M7 4h6a4 4 0 0 1 0 8H7zM7 12h7a4 4 0 0 1 0 8H7z",
   underline: "M7 4v6a5 5 0 0 0 10 0V4M5 21h14",
   listBullet: "M10 6h10M10 12h10M10 18h10M4.5 6h.01M4.5 12h.01M4.5 18h.01",

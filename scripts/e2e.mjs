@@ -1588,7 +1588,7 @@ try {
     check(modalBox.x >= sideBox.x && modalBox.x + modalBox.width <= sideBox.x + sideBox.width
       && await upgrade.locator(".upgrade-check").count() === 5 && await upgrade.getByText("Free:").count() === 0
       && JSON.stringify(lines) === JSON.stringify(["Unlimited Study Guides", "Unlimited Guide Timeframes", "Unlimited “My Words”",
-        "Offline Mode (iPhone & Android)", "Custom Profile Photo"])
+        "Offline Mode in Apps", "Custom Profile Photo"])
       && await upgrade.locator(".pro-badge").count() === 0 && await upgrade.getByText("Korimal Pro").count() === 0,
       `Upgrade to Pro fits inside the sidebar: a ✓ and the feature per line, then the price, no badge or Korimal Pro title (${lines.join(" | ")})`);
     const unselectable = await page.evaluate(() => ["upgrade-modal", "tabs"].map((c) => getComputedStyle(document.querySelector(`.${c}`)).userSelect));
@@ -2006,7 +2006,7 @@ try {
     await adds.waitFor();
     const listed = await adds.locator(".upgrade-benefits li").allInnerTexts();
     check(JSON.stringify(listed) === JSON.stringify(["Learn Several Languages", "My Words in Every Language", "Unlimited Study Guides", "Unlimited Guide Timeframes",
-      "Unlimited “My Words”", "Offline Mode (iPhone & Android)", "Custom Profile Photo"]) && await adds.locator(".upgrade-price").count() === 0,
+      "Unlimited “My Words”", "Offline Mode in Apps", "Custom Profile Photo"]) && await adds.locator(".upgrade-price").count() === 0,
       `max: pointed at, the badge lists what Max adds and each of Pro's features, without a price (${listed.join(" | ")})`);
     await page.waitForTimeout(350);
     const [sidebar, list] = [await page.locator(".tabs").boundingBox(), await adds.boundingBox()];
@@ -4319,6 +4319,12 @@ try {
     await page.keyboard.type("Particles");
     await newNote.getByRole("button", { name: "Title" }).click();
     check(await newNote.getByRole("button", { name: "Title" }).getAttribute("aria-pressed") === "true", "Title shows it's on");
+    await page.keyboard.press("Control+Alt+Digit1");
+    const titleOff = await newNote.getByRole("button", { name: "Title" }).getAttribute("aria-pressed");
+    await page.keyboard.press("Control+Alt+Digit1");
+    check(titleOff === "false" && await newNote.getByRole("button", { name: "Title" }).getAttribute("aria-pressed") === "true", "Ctrl+Alt+1 turns Title off and on");
+    const tips = await newNote.locator(".note-tool").evaluateAll((tools) => tools.map((b) => b.title));
+    check(tips.join(" ") === "Ctrl+Alt+1 Ctrl+B Ctrl+U Ctrl+Shift+8 Ctrl+Shift+7 Shift+Tab Tab", `pointing at a button shows its shortcut (${tips.join(" ")})`);
     await page.keyboard.press("Enter");
     await page.keyboard.type("- 에서 for places");
     await page.keyboard.press("Enter");
@@ -4350,12 +4356,26 @@ try {
       line: l.querySelector(".ne-u") && getComputedStyle(l.querySelector(".ne-u")).textDecorationLine }));
     check(inline.b === "big" && inline.u === "me" && inline.shown === "second big me" && inline.bold === "700" && inline.line === "underline",
       `bold and underline show styled, with their markers hidden (${JSON.stringify(inline)})`);
+    // Enter keeps underline going until it's turned off, as in a word processor, and never shows a marker.
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("more");
+    check(await newNote.getByRole("button", { name: "Underline" }).getAttribute("aria-pressed") === "true"
+      && await box.locator(".ne-line").last().locator(".ne-u").textContent() === "more", "Enter in underlined text goes on underlined");
+    await page.keyboard.press("Control+u");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("last words");
+    await page.keyboard.press("Control+z");
+    check(await box.locator(".ne-line").last().innerText() === "last " && await box.locator(".ne-line").last().locator(".ne-u").count() === 0,
+      "Ctrl+U ends it, and Ctrl+Z takes back the last word");
+    check(!/[*<>]/.test(await box.innerText()), "no marker shows in the note");
+    const numbers = await box.locator(".ne-line[data-level]").first().evaluate((l) => [getComputedStyle(l, "::before").color, getComputedStyle(l).color]);
+    check(numbers[0] === numbers[1], `bullets and numbers are the text's colour (${numbers.join(", ")})`);
     await newNote.screenshot({ path: "screenshots/note-editor.png" });
     const before = db.user_notes.length;
     await newNote.getByRole("button", { name: "Save Note" }).click();
     await page.waitForTimeout(500);
     const saved = db.user_notes[before]?.body;
-    check(saved === "## Particles\n- 에서 for places\n  - 집에서 at home\n1. first\n2. second **big** <u>me</u>", `the note is saved as the shared plain text (${JSON.stringify(saved)})`);
+    check(saved === "## Particles\n- 에서 for places\n  - 집에서 at home\n1. first\n2. second **big** <u>me</u>\n3. <u>more</u>\n4. last", `the note is saved as the shared plain text (${JSON.stringify(saved)})`);
     db.user_notes = [];
     await page.keyboard.press("Escape");
     await newNote.waitFor({ state: "detached" });
@@ -4367,12 +4387,17 @@ try {
     check(await page.locator(".fab").count() === 0, "My Notes has no floating Add Note button");
     check(await page.locator('[aria-modal="true"]').count() === 0 && await page.getByRole("dialog").count() === 0,
       "going to My Notes with the notes panel open closes it (no centre modal)");
-    const inset = await page.locator(".filters select").first().evaluate((el) => {
+    const inset = await page.locator(".pick-rows select").first().evaluate((el) => {
       const cs = getComputedStyle(el);
       return { left: cs.paddingLeft, x: cs.backgroundPositionX };
     });
     check(inset.x.includes(inset.left) && inset.left === "12px", `the select arrow's right inset matches the text's left inset (${JSON.stringify(inset)})`);
-    await page.locator(".filters select").first().screenshot({ path: "screenshots/select.png" });
+    const guideBox = await page.locator(".pick-rows").evaluate((rows) => {
+      const [select, card] = [rows.querySelector("select").getBoundingClientRect(), rows.getBoundingClientRect()];
+      return { width: Math.round(select.width), right: Math.round(card.right - select.right) };
+    });
+    check(guideBox.width < 180 && guideBox.right === 0, `My Notes: on a wide screen the Guide select is only as wide as "All Guides" (${JSON.stringify(guideBox)})`);
+    await page.locator(".pick-rows select").first().screenshot({ path: "screenshots/select.png" });
     await context.close();
   }
 

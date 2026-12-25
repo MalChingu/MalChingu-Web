@@ -9,6 +9,7 @@ import { NotePreview } from "./GuideNotes";
 import { NoteEditor } from "./NoteEditor";
 import { Card, ConfirmDialog, FloatingPanel, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, copyText, useSwipe, useWide } from "./ui";
 import { romanize } from "../core/romanizer";
+import { savedText } from "../core/noteFormat";
 import { msg, t, textLocale } from "../core/text";
 
 export const SECTION_LABEL: Record<NoteSection, string> = {
@@ -128,7 +129,7 @@ const formatWhen = (iso: string) => new Date(iso).toLocaleDateString(textLocale(
 
 /** What a note being written says, keeping its guide, day and section only where they apply. */
 export const tidyNote = (draft: NoteDraft): NoteDraft => ({
-  ...draft, body: draft.body.trim(),
+  ...draft, body: savedText(draft.body),
   day_number: draft.guide_id ? draft.day_number : null,
   section: draft.guide_id && draft.day_number ? draft.section : null,
 });
@@ -139,7 +140,7 @@ export function unsavedNote(draft: NoteDraft, notes: UserNoteRow[]): boolean {
   const note = tidyNote(draft);
   if (!note.body) return false;
   const saved = draft.id ? notes.find((n) => n.id === draft.id) : undefined;
-  return !saved || note.body !== saved.body || note.guide_id !== saved.guide_id || note.day_number !== saved.day_number
+  return !saved || note.body !== savedText(saved.body) || note.guide_id !== saved.guide_id || note.day_number !== saved.day_number
     || note.section !== saved.section;
 }
 
@@ -278,29 +279,31 @@ function NoteFields({ draft, onChange, onSave }: { draft: NoteDraft; onChange: (
       </Card>
       <Card>
         <SectionTitle>{t("Where It Belongs")}</SectionTitle>
-        <label className="form-row"><span>{t("Guide")}</span>
-          <select value={draft.guide_id ?? ""} onChange={(e) => onChange({ ...draft, guide_id: e.target.value || null, day_number: null, section: null })}>
-            <option value="">{t("None")}</option>
-            {guides.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
-          </select>
-        </label>
-        {draft.guide_id && (
-          <label className="form-row"><span>{t("Day")}</span>
-            <select value={draft.day_number ?? ""}
-              onChange={(e) => onChange({ ...draft, day_number: e.target.value ? Number(e.target.value) : null, section: e.target.value ? draft.section : null })}>
-              <option value="">{t("Whole Guide")}</option>
-              {days.map((d) => <option key={d} value={d}>{t("Day {day}", { day: d })}</option>)}
+        <div className="pick-rows">
+          <label className="form-row"><span>{t("Guide")}</span>
+            <select value={draft.guide_id ?? ""} onChange={(e) => onChange({ ...draft, guide_id: e.target.value || null, day_number: null, section: null })}>
+              <option value="">{t("None")}</option>
+              {guides.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
             </select>
           </label>
-        )}
-        {draft.guide_id && draft.day_number && (
-          <label className="form-row"><span>{t("Section")}</span>
-            <select value={draft.section ?? ""} onChange={(e) => onChange({ ...draft, section: (e.target.value || null) as NoteSection | null })}>
-              <option value="">{t("Whole Day")}</option>
-              {(Object.keys(SECTION_LABEL) as NoteSection[]).map((s) => <option key={s} value={s}>{t(SECTION_LABEL[s])}</option>)}
-            </select>
-          </label>
-        )}
+          {draft.guide_id && (
+            <label className="form-row"><span>{t("Day")}</span>
+              <select value={draft.day_number ?? ""}
+                onChange={(e) => onChange({ ...draft, day_number: e.target.value ? Number(e.target.value) : null, section: e.target.value ? draft.section : null })}>
+                <option value="">{t("Whole Guide")}</option>
+                {days.map((d) => <option key={d} value={d}>{t("Day {day}", { day: d })}</option>)}
+              </select>
+            </label>
+          )}
+          {draft.guide_id && draft.day_number && (
+            <label className="form-row"><span>{t("Section")}</span>
+              <select value={draft.section ?? ""} onChange={(e) => onChange({ ...draft, section: (e.target.value || null) as NoteSection | null })}>
+                <option value="">{t("Whole Day")}</option>
+                {(Object.keys(SECTION_LABEL) as NoteSection[]).map((s) => <option key={s} value={s}>{t(SECTION_LABEL[s])}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
       </Card>
     </>
   );

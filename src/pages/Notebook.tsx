@@ -55,7 +55,7 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
       {/* On a phone, a sideways swipe switches between Notes and Translations. */}
       <div className="swipe-area" {...swipe}>
       <Card>
-        <div className="filters">
+        <div className="pick-rows">
           <label className="form-row"><span>{t("Guide")}</span>
             <select value={guide} onChange={(e) => { setGuide(e.target.value); setDay("all"); }}>
               <option value="all">{t("All Guides")}</option>

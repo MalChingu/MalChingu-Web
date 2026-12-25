@@ -132,7 +132,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - A button that goes with a text sits under it, across the card: the Free card and a full limit card (Upgrade to Pro),
     Create Guide's Set Up, Practice's Check in Translate. On wider screens it's beside the text.
   - Controls in a group share the same left and right edges. Selects beside their labels take 65% of the row (New Note,
-    My Notes). Where a label may be too long for that, every select in the card goes under its label, across the card,
+    My Notes; on a wide screen the web makes them only as wide as the longest of what they say, so there's no empty box, and
+    they still line up). Where a label may be too long for that, every select in the card goes under its label, across the card,
     and the label is small and Text 2 (Languages, Show Word In). An iPhone's are the list's own rows: the label on the left,
     the choice ending at the card's right edge, and a long one (a guide's title) is cut there, never the label.
   - Two buttons that belong together are equally wide and fill the row (Vocabulary's Meaning and Past Form, under their
@@ -189,7 +190,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     show the App Store's price for the person's country;
   - the Pro badge on hover: just what Pro adds;
   - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
-    Offline Mode ("Offline Mode (iPhone & Android)" on the web, which hasn't got it), Custom Profile Photo. (Voice
+    Offline Mode ("Offline Mode in Apps" on the web, which hasn't got it), Custom Profile Photo. (Voice
     Summaries of Each Day goes before Offline Mode once voice summaries are on.)
 - **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. **Nothing says Max
   until there's a second language to change to** (`MAX_ON_SALE` in the web's `src/lib/features.ts`, which lists what else
@@ -699,7 +700,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   as plain icons at the end of the date's line.
 - **My notes' text:** the editor shows formatting as it's written, like a word processor, never the markers. Above the
   text box, a row of icon buttons (40 × 36, narrower on a small phone so they stay on one line, no border, the current
-  line's style tinted purple): **Title** (web `heading`, Apple `textformat.size`, Android `Title`), a small gap,
+  line's style tinted purple): **Title** (a T on all three: web `letterT`, Apple the letter itself, Android `Title`), a small gap,
   **Bold** (`bold`, `FormatBold`) and **Underline** (`underline`, `FormatUnderlined`), tinted when the cursor is in
   bold or underlined text, a small gap, **Bulleted List** (`list.bullet`, `FormatListBulleted`), **Numbered List**
   (`list.number`, `FormatListNumbered`), a small gap, then **Decrease Indent** and **Increase Indent**
@@ -707,18 +708,27 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   list item that can move. Title, Bulleted List and Numbered List turn the line(s) back to normal text when pressed
   again. On the phones the text box grows with the note; on iPhone and iPad only as far as the keyboard, and the text
   then scrolls inside it.
+  - Each button has a shortcut on a keyboard, and pointing at the button shows it and nothing else: Title Ctrl+Alt+1, Bold
+    Ctrl+B, Underline Ctrl+U, Bulleted List Ctrl+Shift+8, Numbered List Ctrl+Shift+7, the indents Shift+Tab and Tab (⌥⌘1, ⌘B,
+    ⌘U, ⇧⌘8 and ⇧⌘7 on a Mac or an iPad). Ctrl/⌘+Z undoes, a word at a time.
+  - Bullets and numbers look like the text: its colour and its weight, here and wherever the note shows. (Claude's notes in a
+    guide have theirs in the accent.)
   - Lists have three levels: • ◦ ▪ by level, and numbers 1., 2., 3. counted separately at each level and put right
     after every change. Tab and Shift-Tab change an item's level on a keyboard.
   - Enter in a list starts the next item at the same level; Enter on an empty item moves it back a level, or ends the
     list at the first. Backspace at the start of an item takes its bullet or number off (a deeper item moves back a
     level first).
+  - Bold and underline go on on the next line after Enter, until they're turned off.
   - Typing `- `, `* `, `1. ` or `## ` at the start of a line makes it that style.
   - Bold and Underline (and Ctrl/⌘+B, Ctrl/⌘+U) work on the selected text, line by line; when it's all bold already
     they take it off. With nothing selected, inside bold text they take it off, at the end of it they step out (what's
     typed next is plain), and anywhere else what's typed next is bold or underlined.
+  - Whatever is typed, deleted, typed over or pasted, the text around it keeps its look. New text looks like the first
+    character it replaces, or like the place it's typed at.
   - A note is stored as plain text the three apps share: `## ` a title, `- ` a bullet, `1. ` a numbered item, two
     spaces before the marker for each level below the first, `**bold**` and `<u>underlined</u>` (not `__`, which is
-    a blank in a question). A marker without its pair shows as it is.
+    a blank in a question). A marker without its pair shows as it is, so the editors always write them in pairs
+    (`noteFormat`), and a note is saved without empty pairs, or empty lines at either end.
   - Notes show formatted everywhere (a title in bold, bullets • ◦ ▪ and numbers indented by level, bold and
     underline), the guide's notes list included: each note there shows about four lines, formatted, the rest faded
     out, and the whole note opens it (its purple Korean isn't tappable in the list). A one-line preview drops the

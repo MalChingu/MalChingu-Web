@@ -400,9 +400,10 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-text .note-heading { font-size: 1.05rem; }
 .note-preview-line { display: block; }
 .note-preview-line.heading { font-weight: 700; }
-.note-dot { color: var(--accent); font-weight: 700; }
 .note-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .note-list li::marker { color: var(--accent); font-weight: 700; }
+/* In the learner's own notes, bullets and numbers look like the text. */
+.note-text .note-list li::marker { color: inherit; font-weight: inherit; }
 .note-lists { display: flex; flex-direction: column; gap: 4px; }
 .note-list .note-list { margin-top: 4px; }
 ul.note-list.level-2 { list-style-type: circle; }
@@ -548,6 +549,15 @@ progress::-moz-progress-bar { background: var(--accent-fill); }
 /* A label and its select: the label stays on one line, and every select is as wide, so they line up under each other. */
 label.form-row > span { white-space: nowrap; }
 .form-row select { min-width: 0; width: 65%; }
+/* A card's rows of a label and its select. On a wide screen the selects are only as wide as the longest of what they say, so
+   there's no empty box, and still line up. */
+.pick-rows { display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 600px) {
+  .pick-rows { display: grid; grid-template-columns: 1fr fit-content(65%); }
+  .pick-rows > * { grid-column: 1 / -1; }
+  .pick-rows > label.form-row { display: grid; grid-template-columns: subgrid; }
+  .pick-rows select { width: 100%; field-sizing: content; }
+}
 /* The two languages, and Show Word In on a phone, have longer labels: the label goes above, small, and the select under it takes
    the whole row. In Settings on a wide screen there's room for one line. */
 .language-row, .show-word-in { flex-direction: column; align-items: stretch; gap: 6px; }
@@ -1098,13 +1108,11 @@ button.achievement { cursor: pointer; }
 .ne-line[data-level="1"] { --level: 1; }
 .ne-line[data-level="2"] { --level: 2; }
 .ne-line[data-level="3"] { --level: 3; }
-.ne-line[data-level]::before { position: absolute; left: calc(var(--indent) * (var(--level, 1) - 1)); width: var(--indent);
-  color: var(--accent); font-weight: 700; }
+.ne-line[data-level]::before { position: absolute; left: calc(var(--indent) * (var(--level, 1) - 1)); width: var(--indent); }
 .ne-line[data-style="bullet"]::before { content: "•"; text-align: center; }
 .ne-line[data-style="bullet"][data-level="2"]::before { content: "◦"; }
 .ne-line[data-style="bullet"][data-level="3"]::before { content: "▪"; }
 .ne-line[data-style="numbered"]::before { content: attr(data-n) "."; text-align: left; font-variant-numeric: tabular-nums; }
-.filters { display: flex; flex-direction: column; gap: 10px; }
 .notebook-item { gap: 8px; }
 .note-body { white-space: normal; overflow-wrap: break-word; user-select: text; }
 /* The Notes panel's list: each note a tappable card, its text cut to four lines. */
