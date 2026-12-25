@@ -222,11 +222,14 @@ button:disabled { cursor: default; opacity: 0.45; }
 .tense-name { width: 70px; }
 .tense-form { flex: 1; display: flex; flex-direction: column; }
 
-.word-row { flex: 1; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; background: none; padding: 2px 0; text-align: left; }
+/* A word in a list. Without room for both sides, a phrase takes a second line at its spaces, then the meaning is cut short (the
+   word's own card has all of it), so the row stays in its card. */
+.word-row { flex: 1; width: 100%; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; background: none; padding: 2px 0; text-align: left; }
 .word-row-left, .word-row-right { display: flex; flex-direction: column; }
-.word-row-right { align-items: flex-end; }
+.word-row-left { flex-shrink: 100000; }   /* all of the shrinking, until it has no space left to break at */
+.word-row-right { align-items: flex-end; min-width: 0; }
 .word-row-hangul { font-weight: 600; font-size: 1.05rem; }
-.word-row-meaning { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.word-row-meaning { max-width: min(200px, 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Stats */
 /* Even rows (2 or 3 across) so no tile is left hanging on its own. */
@@ -848,7 +851,6 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .translate-known strong { color: var(--accent); font-size: 1.05rem; }
 /* Translate results: the text on the left, Listen on the right. */
 .translate-line, .translate-match { display: flex; align-items: center; gap: 6px; }
-.translate-match .word-row { min-width: 0; }
 /* What your words say, opening the word it comes from: the text, then a chevron under Listen. */
 .translate-open { display: flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: none; padding: 0; color: inherit; text-align: left; }
 .translate-out { display: flex; flex-direction: column; gap: 2px; }

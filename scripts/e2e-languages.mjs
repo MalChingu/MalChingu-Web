@@ -88,7 +88,8 @@ function account(code, { isNew = false } = {}) {
       pos: i ? "noun" : "verb", tenses: i ? null : { past: "챙겼어요", present: "챙겨요", future: "챙길 거예요" }, meaning_forms: w.forms ?? null,
       examples: [{ korean: i ? "짐이 무거워요." : "짐을 챙겼어요.", romanization: i ? "jimi mugeowoyo." : "jimeul chaenggyeosseoyo.", english: w.example }],
       level: "intermediate", source: "claude", guide_id: GUIDE, day_number: 1 })),
-    word_progress: [progress("먹다", 4, 6), progress("오다", 2, 3), progress("하다", 0, 2)],
+    // The last two have some of the longest meanings.
+    word_progress: [progress("먹다", 4, 6), progress("오다", 2, 3), progress("하다", 0, 2), progress("처음 뵙겠습니다", 1, 1), progress("떡볶이", 1, 1)],
     study_days: [{ ...row, day: today, quiz_answers: 1, quiz_correct: 1, flash_answers: 9, flash_correct: 7, dont_know: 1 }],
     study_guides: [{ ...row, id: GUIDE, title: guide.title, overview: guide.overview, start_date: today, total_days: 2, source_summary: "" }],
     guide_sessions: [day(1), day(2)],
@@ -361,12 +362,15 @@ function visiting(code, size, part = "") {
     const button = (key, blanks) => page.getByRole("button", { name: t(key, blanks), exact: true });
     const tab = (key) => page.locator(".tabs").getByRole("button", { name: t(key), exact: true }).click();
     const heading = (key) => page.getByRole("heading", { name: t(key), exact: true });
+    /** Scrolling closes a menu or a word's pop-up. The page hears of a scroll with its next frame, however busy the computer is. */
+    const scrolled = () => page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
+    const toTop = async () => { await page.evaluate(() => scrollTo(0, 0)); await scrolled(); };
     const close = async () => {
       await page.mouse.move(0, 0);   // off Upgrade to Pro, which opens again under the pointer
       await page.keyboard.press("Escape");
       await page.locator(".sheet-backdrop, .upgrade-modal").waitFor({ state: "detached" });
     };
-    return { context, page, look, button, tab, heading, close };
+    return { context, page, look, button, tab, heading, close, scrolled, toTop };
   };
 
   /** Opens something, looks it over and closes it. */
@@ -407,7 +411,7 @@ async function visit(code, size) {
   const server = standIn(account(code, { isNew: phone }));
   const { db, asked } = server;
   const site = await open(server, phone ? {} : { browserLocale: "en-US" });
-  const { page, look, button, tab, heading, close } = site;
+  const { page, look, button, tab, heading, close, scrolled, toTop } = site;
   await page.goto(SITE);
   if (phone) {
     const next = button("Continue");
@@ -526,7 +530,7 @@ async function visit(code, size) {
   // A purple form in the notes: what it means, in their own language.
   const purple = page.locator(".note-key", { hasText: "학교에" }).first();
   await purple.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(200);   // scrolling closes the pop-up
+  await scrolled();
   await purple.click();
   const means = await page.locator("#gloss-tip").innerText();
   await look("A word's meaning", false);
@@ -556,8 +560,7 @@ async function visit(code, size) {
   await page.locator(".note-rich").waitFor();
   await look("New Note");
   await page.keyboard.press("Escape");
-  await page.evaluate(() => scrollTo(0, 0));
-  await page.waitForTimeout(200);   // scrolling closes a menu
+  await toTop();
   await button("Guide Options").click();
   await page.getByRole("menuitem", { name: t("Edit Guide"), exact: true }).click();
   await page.getByRole("dialog", { name: t("Edit Guide"), exact: true }).waitFor();
@@ -619,7 +622,7 @@ async function visitMore(code, size) {
   const { t, phone, open, peek } = visiting(code, size, "m");
   const server = standIn(busyAccount(code)), { db } = server;
   const site = await open(server);
-  const { page, look, button, tab, heading, close } = site;
+  const { page, look, button, tab, heading, close, toTop } = site;
   const dialog = page.getByRole("dialog"), question = page.getByRole("alertdialog");
   const answerWith = (key, blanks) => question.getByRole("button", { name: t(key, blanks), exact: true }).click();
   const about = () => page.getByRole("radio", { name: t("About"), exact: true }).click();
@@ -682,8 +685,7 @@ async function visitMore(code, size) {
   await look("Challenge Friend, two of them");
   await page.keyboard.press("Escape");
   for (const [item, title, cancel] of [["Remove Friend", "Remove {name}?"], ["Block", "Block {name}?"], ["Report", "Report {name}?"]]) {
-    await page.evaluate(() => scrollTo(0, 0));
-    await page.waitForTimeout(200);   // scrolling closes a menu
+    await toTop();
     await button("{name} Options", { name: "Minji" }).click();
     if (item === "Report") await look("A friend's menu", false);
     await page.getByRole("menuitem", { name: t(item), exact: true }).click();
