@@ -11,7 +11,7 @@ import { VOICE_SUMMARIES } from "./features";
 export const BENEFITS: Record<PaidPlan, readonly string[]> = {
   pro: [msg("Unlimited Study Guides"), msg("Unlimited Guide Timeframes"), msg("Unlimited “My Words”"),
     ...(VOICE_SUMMARIES ? [msg("Voice Summaries of Each Day")] : []), msg("Offline Mode (iPhone & Android)"), msg("Custom Profile Photo")],
-  max: [msg("Learn Several Languages"), msg("Everything in Pro")],
+  max: [msg("Learn Several Languages"), msg("My Words in Every Language"), msg("Everything in Pro")],
 };
 
 /** "upgrade": what the plan adds and its price (and, clicked open, checkout). "badge": the badge of an account that has it,

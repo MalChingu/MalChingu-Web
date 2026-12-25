@@ -901,6 +901,8 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .confirm-buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 /* Longer labels ("Cancel Subscription") stay on one line; on the smallest phones the buttons then go under each other. */
 .confirm-buttons .button { flex: 1; min-width: max-content; padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+/* Between them: what Max keeps, with Upgrade to Max (changing the language to learn). */
+.confirm-upgrade { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--divider); }
 .button.destructive { background: var(--red-fill); color: var(--on-fill); border-color: transparent; }
 
 /* Page titles: at most two lines, shrunk by FitTitle when needed, never cut off. */
@@ -1461,6 +1463,9 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .guide-limit { flex-direction: row; align-items: center; gap: 12px; padding: 18px; }
 .guide-limit-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .guide-limit.full { box-shadow: inset 0 0 0 2px var(--warning-fill); }
+/* My Words on Max: how many are still being translated. */
+.carrying { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.carrying svg { flex: none; }
 /* Settings → Languages: Learn several languages, with Upgrade to Max. */
 .learn-several { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--divider); }
 /* Phones: the note, then the button under it at full width. */

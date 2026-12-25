@@ -14,9 +14,9 @@ import { dayString, wordOfTheDay as pickWordOfTheDay } from "../core/wordOfDay";
 import { readPlan, type Plan } from "../core/plan";
 import { msg, serverText, t, textLanguage } from "../core/text";
 import { readChallengeSettings } from "../core/challengeSettings";
-import { inLanguage } from "../core/learning";
+import { inLanguage, isTranslated, otherLanguages } from "../core/learning";
 import { paidPlan, readSubscription, type Interval, type PaidPlan, type Subscription } from "./subscription";
-import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage } from "./language";
+import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage, type LearningCode } from "./language";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
 import { forgetAccount } from "./keptNote";
@@ -82,6 +82,9 @@ async function functionMessage(error: unknown, fallback: string): Promise<string
   }
 }
 
+/** After words couldn't be translated, this long until the next try. */
+const CARRY_AGAIN_MS = 10 * 60_000;
+
 /** focus and visibilitychange events this close together are one return to the tab. */
 const SAME_RETURN_MS = 1000;
 
@@ -134,6 +137,14 @@ interface Store {
   record: (wordID: string, answer: Answer, quiz?: { day: string; word_id: string }) => Promise<boolean>;
   refresh: () => Promise<void>;
   updateSettings: (change: Partial<Settings>) => Promise<void>;
+  /** Changes the language to learn and loads what they have in it. It waits for the server, which can refuse (once a month
+   *  on Free and Pro) and deletes what the change deletes. Resolves to an error message, or null when it's done. */
+  changeLearning: (to: LearningCode) => Promise<string | null>;
+  /** On Max: how many of My Words are still to be translated into the language they're learning. `waiting`: not now, it's
+   *  tried again later. Null when there are none. */
+  carrying: { left: number; waiting: boolean } | null;
+  /** The same word in their other languages (core/learning.ts), by its id. */
+  otherLanguages: (wordID: string) => ReturnType<typeof otherLanguages>;
   deleteWord: (row: CustomWordRow) => Promise<void>;
   /** False when it couldn't be saved. */
   saveNote: (note: Pick<UserNoteRow, "body" | "guide_id" | "day_number" | "section"> & { id?: string }) => Promise<boolean>;
@@ -321,6 +332,57 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => { subscription.unsubscribe(); window.clearInterval(timer); };
   }, []);
 
+  /** Words deleted here. A load that began before the server deleted them still has them. */
+  const deletedWords = useRef(new Set<string>());
+  const loadWords = async () => (await selectAll<CustomWordRow>("custom_words", "id")).filter((w) => !deletedWords.current.has(w.id));
+
+  // On Max, My Words carry over into the language they're learning. The server translates a few with each call (the
+  // carry-words function), and they show up as they come. What's left goes on with a later load, or the next visit.
+  const [carrying, setCarrying] = useState<Store["carrying"]>(null);
+  /** The account's run, one at a time (a new object for each account). `told`: what my_plan said meanwhile. */
+  const carry = useRef({ running: false, told: 0, again: 0 });
+  const carryWords = useCallback(async (left: number) => {
+    const run = carry.current;
+    if (run.running) { run.told = left; return; }
+    if (left && Date.now() >= run.again) {
+      run.running = true;
+      run.told = 0;
+      /** In a row: another device is translating them, or there's too much to do. */
+      let waits = 0;
+      while (left) {
+        setCarrying({ left, waiting: false });
+        const { data: reply, error } = await supabase.functions.invoke<{ saved: number; left: number; wait?: number; tomorrow?: boolean }>("carry-words", { method: "POST" });
+        if (run !== carry.current) return;
+        waits = reply?.wait ? waits + 1 : 0;
+        const fewer = !!reply && (reply.saved > 0 || reply.left < left);
+        if (error || !reply || reply.tomorrow || waits > 3 || (!fewer && !reply.wait)) {
+          run.again = Date.now() + CARRY_AGAIN_MS;
+          break;
+        }
+        if (fewer) {
+          const customWords = await loadWords().catch(() => null);
+          if (run !== carry.current) return;
+          if (customWords) { edit("customWords"); setData((d) => ({ ...d, customWords })); }
+        }
+        if (reply.wait) await new Promise((done) => window.setTimeout(done, reply.wait! * 1000));
+        if (run !== carry.current) return;
+        // They may have changed to another language meanwhile.
+        left = reply.left || run.told;
+        run.told = 0;
+      }
+      run.running = false;
+    }
+    setCarrying(left ? { left, waiting: true } : null);
+  }, []);
+
+  /** What my_plan() says: the plan, its subscription, and the words to carry over. */
+  const takePlan = useCallback((raw: unknown) => {
+    const plan = raw as { plan?: unknown; words_to_carry?: unknown } | null;
+    setPlan(readPlan(plan?.plan));
+    setSubscription(readSubscription(raw));
+    void carryWords(Number(plan?.words_to_carry) || 0);
+  }, [carryWords]);
+
   /** Only the newest friends load is kept, so an older one finishing late can't undo a change. */
   const friendsLoad = useRef(0);
   const loadFriends = useCallback(async () => {
@@ -335,10 +397,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       supabase.rpc("friend_stats"),
     ]);
     if (ticket !== friendsLoad.current) return;
-    if (!p.error) {
-      setPlan(readPlan((p.data as { plan?: unknown } | null)?.plan));
-      setSubscription(readSubscription(p.data));
-    }
+    if (!p.error) takePlan(p.data);
     const error = f.error ?? c.error ?? me.error;
     if (error) {
       console.warn("Korimal: couldn't load friends", error);
@@ -349,7 +408,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       blocks: b.error ? [] : (b.data ?? []) as BlockRow[], stats: st.error ? [] : (st.data ?? []) as FriendStatsRow[],
       loaded: true, error: null });
     setCard((me.data as PublicCard | null) ?? null);
-  }, [userID]);
+  }, [userID, takePlan]);
 
   const refresh = useCallback(async () => {
     if (!userID) return;
@@ -360,7 +419,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const [profiles, customWords, progress, studyDays, guides, sessions, tasks, tokens, quizzes, notes, savedTranslations, practiceAttempts] = await Promise.all([
         selectAll<ProfileRow>("profiles", "user_id"),
-        selectAll<CustomWordRow>("custom_words", "id"),
+        loadWords(),
         selectAll<WordProgress>("word_progress", "word_id"),
         selectAll<StudyDay>("study_days", "day"),
         selectAll<StudyGuideRow>("study_guides", "id"),
@@ -405,6 +464,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setCard(undefined);
     setPlan(null);
     setSubscription(null);
+    setCarrying(null);
+    carry.current = { running: false, told: 0, again: 0 };
     setDataOK(false);
     setDuel(null);
     setAccountChecked(false);
@@ -463,14 +524,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const findWord = useCallback((id: string) => builtInWord(id) ?? myWordsList.find((w) => w.id === id.toLowerCase()) ?? null,
     [myWordsList, language]);
   const progressMap = useMemo(() => new Map(shown.progress.map((p) => [p.word_id, p])), [shown.progress]);
-  // Titles count every language, so changing language never takes one away.
+  // Titles count every language. A word that carried over is still one word.
   const earned = useMemo(() => {
     const guidesCompleted = data.guides.filter((g) => {
       const tasks = data.tasks.filter((t) => t.guide_id === g.id);
       return tasks.length > 0 && tasks.every((t) => t.done);
     }).length;
     return earnedAchievements(achievementProgress({ progress: data.progress, days: data.studyDays, today,
-      myWords: data.customWords.length, guidesCompleted,
+      myWords: data.customWords.filter((w) => !isTranslated(w)).length, guidesCompleted,
       tasksDone: data.tasks.filter((t) => t.done).length }));
   }, [data.guides, data.tasks, data.progress, data.studyDays, data.customWords, today]);
   const stats = useMemo(() => computeStats(shown.progress, shown.studyDays, today), [shown.progress, shown.studyDays, today]);
@@ -621,17 +682,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await settingsQueue.current;
   }, [userID]);
 
+  const changeLearning = useCallback(async (to: LearningCode) => {
+    if (!userID) return t("Sign in first.");
+    await settingsQueue.current;
+    const { error } = await supabase.from("profiles").upsert({ user_id: userID, learning: to, updated_at: now() }, { onConflict: "user_id" });
+    if (error) {
+      if (error.code === "P0001") return serverText(error.message);   // too soon
+      failed(error);
+      return t("Couldn't change the language. Please try again.");
+    }
+    edit("profile");
+    setData((d) => ({ ...d, profile: { ...d.profile, learning: to } }));
+    await refresh();
+    return null;
+  }, [userID, refresh, failed]);
+
   /** Deletes words for good; their progress goes with them (the database removes it too). */
   const deleteWords = useCallback(async (ids: string[]) => {
     if (ids.length === 0) return;
     const doomed = new Set(ids);
+    ids.forEach((id) => deletedWords.current.add(id));
     edit("customWords", "progress");
     setData((d) => ({ ...d, customWords: d.customWords.filter((w) => !doomed.has(w.id)),
       progress: d.progress.filter((p) => !doomed.has(p.word_id)) }));
     const { error } = await supabase.from("custom_words").delete().in("id", ids);
-    if (error) failed(error, ids.length === 1 ? msg("Couldn't delete the word. Please try again.") : msg("Couldn't delete the words. Please try again."));
+    if (!error) return;
+    ids.forEach((id) => deletedWords.current.delete(id));
+    failed(error, ids.length === 1 ? msg("Couldn't delete the word. Please try again.") : msg("Couldn't delete the words. Please try again."));
   }, []);
   const deleteWord = useCallback((row: CustomWordRow) => deleteWords([row.id]), [deleteWords]);
+  const sameWord = useCallback((id: string) => {
+    const row = data.customWords.find((w) => w.id.toLowerCase() === id.toLowerCase());
+    return row ? otherLanguages(row, data.customWords) : { any: false, from: null };
+  }, [data.customWords]);
 
   const setTaskDone = useCallback(async (task: GuideTaskRow, done: boolean) => {
     const stamp = now();
@@ -905,10 +988,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const refreshPlan = useCallback(async () => {
     if (!userID) return;
     const { data: p, error } = await supabase.rpc("my_plan");
-    if (error) return;
-    setPlan(readPlan((p as { plan?: unknown } | null)?.plan));
-    setSubscription(readSubscription(p));
-  }, [userID]);
+    if (!error) takePlan(p);
+  }, [userID, takePlan]);
 
   /** Calls billing/<route> and goes to the page it returns (Stripe's), or resolves to an error message. */
   const openBilling = useCallback(async (route: "checkout" | "portal", body: object, fallback: string) => {
@@ -948,7 +1029,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     session, ready, loading, error,
     loaded: loadedFor?.user === userID, languageReady: languageKnown || username === null || (loadedFor?.user === userID && !dataOK), todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, accountChecked, data: shown, settings, myWords, allWords, findWord,
     progressFor: (id) => progressMap.get(id), progressMap, stats, level, earned, wordOfTheDay,
-    dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, deleteWord, deleteWords,
+    dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, changeLearning, carrying,
+    otherLanguages: sameWord, deleteWord, deleteWords,
     setTaskDone, recordPractice, removeTask, deleteGuide, editGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
     connectorURL: connectorShown ? `${CONNECTOR_BASE_URL}?key=${connectorShown}` : null,
     createConnectorLink, revokeConnectorLink, signInWithApple, signInWithGoogle, signOut, deleteAccount,

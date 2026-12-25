@@ -437,11 +437,13 @@ function FitTitle({ text }: { text: string }) {
 }
 
 /** A small centred question with Cancel and a confirm button, used before anything is deleted or replaced. */
-export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = t("Cancel"), destructive = true, hideCancel = false, onConfirm, onCancel }: {
+export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = t("Cancel"), destructive = true, hideCancel = false, children, onConfirm, onCancel }: {
   title: string; message: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean; onConfirm: () => void;
   onCancel: () => void;
   /** Just the one button (a notice, like "Thanks" after a report). */
   hideCancel?: boolean;
+  /** Between the message and the buttons. */
+  children?: ReactNode;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
   const close = useRef(onCancel);
@@ -457,6 +459,7 @@ export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = t("C
       <div className="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
         <h2 id="confirm-title">{title}</h2>
         <p id="confirm-message" className="muted">{message}</p>
+        {children}
         <div className="confirm-buttons">
           {!hideCancel && <button ref={cancel} type="button" className="button full" onClick={onCancel}>{cancelLabel}</button>}
           <button ref={hideCancel ? cancel : undefined} type="button" className={`button full ${destructive ? "destructive" : "prominent"}`}

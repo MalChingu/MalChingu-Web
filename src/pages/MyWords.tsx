@@ -8,7 +8,8 @@ import type { CustomWordRow } from "../core/models";
 import { useStore } from "../lib/store";
 import { wordLimit } from "../core/plan";
 import { LimitNote } from "../components/Plan";
-import { msg, t, tn } from "../core/text";
+import { msg, sentences, t, tn } from "../core/text";
+import { learningName } from "../lib/language";
 
 /** Words and phrases the learner added through Claude. Delete one with its trash button,
  *  or several at once with Select. */
@@ -49,6 +50,7 @@ export function MyWords({ onBack }: { onBack: () => void }) {
         </>
       )}>
       {limit.full && <LimitNote label={limit.label ?? ""} message={limit.message ?? ""} full />}
+      {store.carrying && <Carrying {...store.carrying} />}
       {store.myWords.length > 0 && (
         <label className="search-field glass">
           <Icon name="search" size={18} className="muted" />
@@ -59,7 +61,7 @@ export function MyWords({ onBack }: { onBack: () => void }) {
       )}
       {store.myWords.length > 0 && words.length === 0 ? (
         <p className="muted center">{t("No words match “{query}”.", { query: query.trim() })}</p>
-      ) : words.length === 0 ? (
+      ) : words.length === 0 ? !store.carrying && (
         <Card padding={28}>
           <div className="center stack">
             <Icon name="textBook" size={36} className="muted" />
@@ -104,16 +106,31 @@ export function MyWords({ onBack }: { onBack: () => void }) {
       )}
       {help && <AddWordsHelp onClose={() => setHelp(false)} />}
       {deleting && (
-        <ConfirmDialog title={t("Delete {word}?", { word: deleting.hangul })} message={t("It's removed from My Words and flashcards on all your devices, with its progress.")}
+        <ConfirmDialog title={t("Delete {word}?", { word: deleting.hangul })} message={sentences(t("It's removed from My Words and flashcards on all your devices, with its progress."),
+          store.otherLanguages(deleting.id).any && t("It stays in your other languages."))}
           confirmLabel={t("Delete")} onCancel={() => setDeleting(null)} onConfirm={() => { store.deleteWord(deleting); setDeleting(null); }} />
       )}
       {confirmingMany && (
         <ConfirmDialog title={tn(chosen.length, "Delete {n} Word?", "Delete {n} Words?")}
-          message={t("They're removed from My Words and flashcards on all your devices, with their progress.")}
+          message={sentences(t("They're removed from My Words and flashcards on all your devices, with their progress."),
+            chosen.some((id) => store.otherLanguages(id).any) && t("They stay in your other languages."))}
           confirmLabel={t("Delete")} onCancel={() => setConfirmingMany(false)}
           onConfirm={() => { store.deleteWords(chosen); setConfirmingMany(false); stop(); }} />
       )}
     </Page>
+  );
+}
+
+/** On Max: the words that are still to come from their other languages (store.carrying). */
+function Carrying({ left, waiting }: { left: number; waiting: boolean }) {
+  const language = learningName(useStore().settings.learning);
+  return (
+    <p className="carrying small muted" role="status">
+      <Icon name="globe" size={18} />
+      <span>{waiting
+        ? tn(left, "{n} word is still to be translated to {language}. Korimal tries again later.", "{n} words are still to be translated to {language}. Korimal tries again later.", { language })
+        : tn(left, "Translating {n} word to {language}…", "Translating {n} words to {language}…", { language })}</span>
+    </p>
   );
 }
 

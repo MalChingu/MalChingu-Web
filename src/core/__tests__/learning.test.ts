@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inLanguage } from "../learning";
+import { changeWarning, deletedByChange, inLanguage, isTranslated, nextChange, otherLanguages } from "../learning";
 import type { CustomWordRow, GuideSessionRow, GuideTaskRow, PracticeAttemptRow, SavedTranslationRow, StudyGuideRow, UserNoteRow } from "../models";
 import type { WordProgress } from "../progress";
 
@@ -68,4 +68,57 @@ describe("one language on screen at a time", () => {
     expect(again.notes).toBe(korean.notes);
     expect(again.progress).toBe(korean.progress);
   });
+});
+
+describe("changing to another language", () => {
+  const now = Date.parse("2026-12-25T12:00:00Z");
+
+  it("is once in 30 days on Free and Pro, any time on Max", () => {
+    expect(nextChange(null, false, now)).toBeNull();
+    expect(nextChange(undefined, false, now)).toBeNull();
+    expect(nextChange("2026-12-24T12:00:00Z", false, now)?.toISOString()).toBe("2027-01-23T12:00:00.000Z");
+    expect(nextChange("2026-11-25T12:00:01Z", false, now)?.toISOString()).toBe("2026-12-25T12:00:01.000Z");
+    expect(nextChange("2026-11-25T12:00:00Z", false, now)).toBeNull();
+    expect(nextChange("2026-12-24T12:00:00Z", true, now)).toBeNull();
+  });
+
+  /** `guides` guides that list 바다 and 학교, and the words in My Words. */
+  const korean = (guides: number, ...words: string[]) => ({
+    guides: rows<StudyGuideRow>(...Array.from({ length: guides }, (_, i) => ({ id: `g${i}` }))),
+    sessions: rows<GuideSessionRow>(...Array.from({ length: guides }, (_, i) => ({ id: `s${i}`, guide_id: `g${i}`, vocabulary: i ? null : ["바다", "학교"] }))),
+    customWords: rows<CustomWordRow>(...words.map((hangul) => ({ id: hangul, hangul }))),
+  });
+
+  it("deletes guides and words on Free, words no guide lists on Pro, and nothing on Max", () => {
+    const data = korean(2, "바다", "도서관", "챙기다");
+    expect(deletedByChange(data, "free", false)).toEqual({ guides: 2, words: 3 });
+    expect(deletedByChange(data, "pro", false)).toEqual({ guides: 0, words: 2 });
+    expect(deletedByChange(data, "pro", true)).toEqual({ guides: 0, words: 0 });
+  });
+
+  it("says first what it deletes", () => {
+    const says = (plan: "free" | "pro", guides: number, ...words: string[]) => changeWarning(korean(guides, ...words), plan, "Korean");
+    expect(says("free", 2, "바다", "도서관")).toBe("Your 2 study guides and 2 words in My Words will be deleted. Your streak and stats stay. You can change again in 30 days.");
+    expect(says("free", 1)).toBe("Your 1 study guide will be deleted. Your streak and stats stay. You can change again in 30 days.");
+    expect(says("free", 0, "바다")).toBe("Your 1 word in My Words will be deleted. Your streak and stats stay. You can change again in 30 days.");
+    expect(says("free", 0)).toBe("Your streak and stats stay. You can change again in 30 days.");
+    expect(says("pro", 1, "바다", "도서관", "챙기다")).toBe("The 2 words you added to My Words will be deleted. Your Korean guides come back if you change back. You can change again in 30 days.");
+    expect(says("pro", 0, "도서관")).toBe("The word you added to My Words will be deleted. You can change again in 30 days.");
+    expect(says("pro", 1, "바다")).toBe("Your Korean guides come back if you change back. You can change again in 30 days.");
+    expect(says("pro", 0)).toBe("You can change again in 30 days.");
+  });
+});
+
+it("knows a word that carried over from another language", () => {
+  const [korean, spanish, japanese, own, old] = rows<CustomWordRow>({ id: "1", shared_id: "a", learning: "ko", source: "claude" },
+    { id: "2", shared_id: "a", learning: "es", source: "translated" }, { id: "3", shared_id: "a", learning: "ja", source: "translated" },
+    { id: "4", shared_id: "b", learning: "es", source: "manual" }, { id: "5" });
+  const all = [korean, spanish, japanese, own, old];
+  expect(otherLanguages(korean, all)).toEqual({ any: true, from: null });
+  expect(otherLanguages(spanish, all)).toEqual({ any: true, from: korean });
+  // The word it came from was deleted.
+  expect(otherLanguages(spanish, [spanish, japanese])).toEqual({ any: true, from: null });
+  expect(otherLanguages(spanish, [spanish, own])).toEqual({ any: false, from: null });
+  for (const word of [own, old]) expect(otherLanguages(word, all)).toEqual({ any: false, from: null });
+  expect(all.filter(isTranslated)).toEqual([spanish, japanese]);
 });

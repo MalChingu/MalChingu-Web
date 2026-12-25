@@ -194,10 +194,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. **Nothing says Max
   until there's a second language to change to** (`MAX_ON_SALE` in the web's `src/lib/features.ts`, which lists what else
   that takes). Then, on the web:
-  - **Upgrade to Max** is at the bottom of Settings → Languages for Free and Pro, and nowhere else: a divider, "Learn
-    several languages", and the button beside it (on phones under it, across the card);
-  - it opens the same popup as Upgrade to Pro, with Max's prices and two lines: Learn Several Languages, Everything in Pro.
-    Someone on Pro goes on to Stripe's page, which shows the difference before they pay it;
+  - **Upgrade to Max** is at the bottom of Settings → Languages for Free and Pro: a divider, "Learn several languages",
+    and the button beside it (on phones under it, across the card). It's also in the question before they change the
+    language they learn (section 5), and nowhere else;
+  - it opens the same popup as Upgrade to Pro, with Max's prices and three lines: Learn Several Languages, My Words in
+    Every Language, Everything in Pro. Someone on Pro goes on to Stripe's page, which shows the difference before they
+    pay it;
   - an account on Max has the same badge, saying Max, and Max's name and price in every text about its subscription
     ("Welcome to Korimal Max", "Cancel Korimal Max?", Keep Max). Resume starts the plan they had.
   The phone apps show a Max account as Pro until they get Max too.
@@ -240,8 +242,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     and a red Cancel Pro. A website subscription ends with the paid period; a trial ends without a charge. No pause.
 - **When Pro ends** (cancelled, unpaid or expired, a free trial included; not while a payment is being retried), the
   account goes back to the free plan's limits at once: a photo of your own becomes one of the preset pictures, picked
-  at random; only the 2 newest study guides and the 50 newest words in My Words are kept, for each language (the oldest go
-  first). The database does it, so it's the same on every device.
+  at random; only the 2 newest study guides and the 50 newest words in My Words are kept (the oldest go first), and guides
+  put away in another language go too. After Max, each language keeps its own 2 and 50. The database does it, so it's the
+  same on every device.
 - **After buying:** a "Welcome to Korimal Pro" sheet: the trial's end date and price, what Pro adds, and a large Done.
   On the web and Android it first says "Setting up Pro…" with a spinner until the plan says Pro.
 - **Delete Account (every platform, and korimal.com/delete-account):** above "Type delete my account", in semibold,
@@ -307,9 +310,25 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     plan's 2 guides and 50 words.
   - **Shared:** the day streak, Days Studied, the 14-day chart and friends. Each day also keeps which languages it counted
     for (at least one right answer in it, like the streak), so we can say "40 days of Korean in 2026".
-  - **Changing it:** Free and Pro learn one language and can change it once a month. The first change has no wait, and the
-    choice at sign-up isn't a change. Max changes any time. When Max ends, they keep the language they're in, and the others
-    are put away, not deleted.
+  - **Changing it**, in Settings → Languages. The database holds everyone to it:
+
+    | | Free | Pro | Max |
+    |---|---|---|---|
+    | How often | once a month | once a month | any time |
+    | My Words | deleted | those no guide uses are deleted | carry over, translated |
+    | Study guides | deleted | put away with their words | put away |
+    | Streak and stats | stay | stay | stay |
+
+    The first change has no wait, and the choice at sign-up isn't a change. What's put away comes back with its language.
+    When Max ends, they keep the language they're in, and the others are put away, not deleted.
+  - **Free and Pro are asked first:** "Change to Spanish?", what's deleted with its numbers, what comes back or stays, and
+    "You can change again in 30 days." Under a divider: what Max keeps, with Upgrade to Max. Then Cancel and a red Change
+    Language (not red when there's nothing to delete). After a change the select is locked like above, with "You can change
+    it again on Jan 24." under it. On Max it changes without a question.
+  - **My Words on Max** are translated a few at a time and show up as they come, with one muted line and a globe above them:
+    "Translating 34 words to Spanish…", or how many are still to come when it can't be done now. Words that are built in for
+    the language, or that it has no everyday word for, are left out. A translated word says what it was under its meaning
+    ("Translated from 도서관, Korean"). Deleting a word deletes it only in the language they're in, and says so.
 - **Tone:** tu in Italian, tú in Spanish (Latin American, and answers from Spain count too), 你 in Chinese, です・ます in
   Japanese.
 - **Every new text is in all five languages** and works in the longest: Italian and Spanish often need a third more room

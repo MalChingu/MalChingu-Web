@@ -62,6 +62,9 @@ export interface CustomWordRow {
   level?: Level | null;
   /** The language it's a word of (core/learning.ts); missing is Korean. */
   learning?: string;
+  /** The same for one word in every language it carried over to (Max). */
+  shared_id?: string;
+  /** "claude" (the connector), "manual", or "translated" from another language (Max). */
   source: string;
   guide_id: string | null;
   day_number: number | null;

@@ -919,5 +919,37 @@
  "Future": "Futuro",
  "What Does It Mean?": "Cosa significa?",
  "In a Sentence": "In una frase",
- "Tenses": "Tempi verbali"
+ "Tenses": "Tempi verbali",
+ "You can change it again on {date}.": "Prossimo cambio possibile: {date}.",
+ "Change to {language}?": "Cambiare lingua in {language}?",
+ "Change Language": "Cambia lingua",
+ "With Max you keep everything, and your words carry over, translated.": "Con Max conservi tutto e le tue parole passano alla nuova lingua, tradotte.",
+ "With Max your words carry over, translated.": "Con Max le tue parole passano alla nuova lingua, tradotte.",
+ "{n} study guides": {
+  "one": "{n} guida di studio",
+  "other": "{n} guide di studio"
+ },
+ "You can change again in 30 days.": "Potrai cambiare di nuovo tra 30 giorni.",
+ "The {n} words you added to My Words will be deleted.": {
+  "one": "Verrà eliminata {n} parola che hai aggiunto a Le mie parole.",
+  "other": "Verranno eliminate le {n} parole che hai aggiunto a Le mie parole."
+ },
+ "Your {language} guides come back if you change back.": "Le tue guide di {language} tornano se riprendi quella lingua.",
+ "Your {guides} and {words} in My Words will be deleted.": "Così elimini {guides} e {words} da Le mie parole.",
+ "Your {guides} will be deleted.": "Così elimini {guides}.",
+ "Your {words} in My Words will be deleted.": "Così elimini {words} da Le mie parole.",
+ "Your streak and stats stay.": "La tua serie e le statistiche restano.",
+ "Couldn't change the language. Please try again.": "Impossibile cambiare la lingua. Riprova.",
+ "My Words in Every Language": "Le mie parole in ogni lingua",
+ "It stays in your other languages.": "Resta nelle altre tue lingue.",
+ "They stay in your other languages.": "Restano nelle altre tue lingue.",
+ "{n} words are still to be translated to {language}. Korimal tries again later.": {
+  "one": "{n} parola è ancora da tradurre in {language}. Korimal riprova più tardi.",
+  "other": "{n} parole sono ancora da tradurre in {language}. Korimal riprova più tardi."
+ },
+ "Translating {n} words to {language}…": {
+  "one": "Traduzione di {n} parola in {language}…",
+  "other": "Traduzione di {n} parole in {language}…"
+ },
+ "Translated from {word}, {language}": "Tradotta da {word}, {language}"
 }
