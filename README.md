@@ -10,6 +10,7 @@ Korimal (코리말, formerly Malchingu) in the browser: the same Korean study ap
   and moves on, Ctrl+L listens, Ctrl+D is "I don't know", and the ? button lists the shortcuts.
 - **Guides**: study guides that Claude writes from your notes, day by day, with checkable tasks and vocabulary practice. Create Guide gives you a one-sentence request to paste into Claude. The round Notes button opens your notes and saved translations (a guide's own inside a guide) on two tabs, with **+** in its header for a new note; on a computer it floats above the button so the guide stays readable and scrollable. In Past Form practice, what you say goes in the answer box to check before you submit.
 - **Stats** and **Profile**: picture, name, level, appearance (System / Light / Dark), word-of-the-day settings, the Claude connector link (one per account, shown on every device), achievements and earned titles (see `src/core/achievements.ts`), and a listen button using the browser's Korean voice.
+- **Your language**: English, Italian, Spanish, Simplified Chinese or Japanese, chosen on the sign-in page, at sign-up or in Profile → Settings. Buttons, meanings, example sentences, hints, typed answers, Translate and Claude's new guides are all in it. Korean is the one language to learn for now. The phone apps are still in English.
 
 Not on the web: widgets, the lock screen and notifications. Those stay in the app.
 
@@ -42,6 +43,12 @@ npm run build && npm run e2e
 Runs the built site in a headless browser against an in-memory stand-in for Supabase (no account needed, no real data touched) and saves screenshots to `screenshots/`. It also checks both themes on every screen: text contrast (with axe-core), the look of the chosen option in tab controls, and that no native select menus are used. Needs Playwright with Chromium installed.
 
 ```bash
+npm run build && npm run e2e:languages
+```
+
+Opens every screen in all five languages on two phone sizes and a laptop, and looks for English left over, anything cut off or squeezed, and accessibility problems. `npm run e2e:languages -- it ja` runs only those languages, and `SHOTS=1` in front also saves a picture of each screen to `screenshots/languages`.
+
+```bash
 E2E_EMAIL=... E2E_PASSWORD=... npm run e2e:live
 ```
 
@@ -52,10 +59,11 @@ The same kind of run against the real Supabase project, signed in as an email te
 | Path | What |
 | --- | --- |
 | `src/core` | Word list and app logic ported from the Swift app, with tests |
+| `src/core/languages` | The site's texts in each language (`it.json`), and its meanings, examples and hints for the built-in words (`it.words.json`, built from `Tools/languages` in the iPhone repo) |
 | `src/lib` | Supabase client, the data store, settings, speech, picture resizing |
 | `src/components` | Shared pieces: cards, buttons, the quiz panel, icons |
 | `src/pages` | The screens |
-| `scripts/e2e.mjs` | Browser test |
+| `scripts/e2e.mjs`, `scripts/e2e-languages.mjs` | Browser tests: everything in English, and every screen in every language |
 
 There is no server of its own. The site talks to the Supabase project directly; row-level security limits every query to the signed-in user, exactly as for the app. Settings are the same `profiles.settings` record the app uses, and edits only change the fields the web knows about, so app-only settings (notification times, widget options) are left alone.
 

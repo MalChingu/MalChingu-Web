@@ -1,5 +1,5 @@
 {
-  "note": "Answers typed in the learner's own language (core/learner.ts). Each word has its meanings and forms as the language files write them; `right` and `wrong` are answers to its card in that form (dictionary when left out).",
+  "note": "Answers typed in the learner's own language (core/learner.ts). Each word has its meanings and forms as the language files write them; `right` and `wrong` are answers to its card in that form (dictionary when left out). Then what else reads or shows a language: guide notes (`noteLines`, `noteWords`, `points`, `practiceAnswers`), Korean typed in Latin letters (`typedKorean`) and the meanings under a hint's words (`underWords`, from the built-in words).",
   "answers": [
     { "language": "it", "word": { "id": "b-가다", "pos": "verb", "meanings": ["andare"], "forms": { "past": ["è andato", "sono andato", "andava", "andavo", "andò", "andai"], "present": ["va", "vado", "andando"] } }, "cards": [
       { "right": ["andare", "Andare", " andare. ", "andre"], "wrong": ["", "venire", "vado", "andato"] },
@@ -121,5 +121,49 @@
     { "language": "it", "word": { "id": "b-보다", "pos": "verb", "meanings": ["vedere", "guardare"], "forms": { "past": ["ha visto / ha guardato", "ho visto"], "present": ["vede / guarda"] } }, "form": "past", "answers": ["ha visto", "ha guardato"] },
     { "language": "it", "word": { "id": "b-보다", "pos": "verb", "meanings": ["vedere", "guardare"] }, "form": "dictionary", "answers": ["vedere", "guardare"] },
     { "language": "ja", "word": { "id": "b-가다", "pos": "verb", "meanings": ["行く"], "forms": { "dictionary": ["いく"] } }, "form": "dictionary", "answers": ["行く"] }
+  ],
+  "noteLines": [
+    { "language": "it", "line": "- 학교에 가요. (hakgyoe gayo.) — Vado a scuola.", "korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "own": "Vado a scuola." },
+    { "language": "es", "line": "- 마시다 (beber)", "korean": "마시다", "romanization": "masida", "own": "beber" },
+    { "language": "zh-Hans", "line": "- 학교에 가요. (hakgyoe gayo.) — 我去学校。", "korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "own": "我去学校。" },
+    { "language": "zh-Hans", "line": "- 학교에 가요.（hakgyoe gayo.）——我去学校。", "korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "own": "我去学校。" },
+    { "language": "zh-Hans", "line": "- 마시다（喝）", "korean": "마시다", "romanization": "masida", "own": "喝" },
+    { "language": "zh-Hans", "line": "- 하고 接在名词后面：동생하고 식당에 갔어요. — 我和弟弟去了餐厅。", "lead": "하고 接在名词后面：", "korean": "동생하고 식당에 갔어요.", "romanization": "dongsaenghago sikdange gasseoyo.", "own": "我和弟弟去了餐厅。" },
+    { "language": "ja", "line": "- 학교에 가요. (hakgyoe gayo.) — 学校に行きます。", "korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "own": "学校に行きます。" },
+    { "language": "ja", "line": "- 마시다（飲む）", "korean": "마시다", "romanization": "masida", "own": "飲む" },
+    { "language": "ja", "line": "- コーヒーはこう言います：커피를 마셔요. — コーヒーを飲みます。", "lead": "コーヒーはこう言います：", "korean": "커피를 마셔요.", "romanization": "keopireul masyeoyo.", "own": "コーヒーを飲みます。" }
+  ],
+  "noteWords": [
+    { "text": "Vado a scuola.", "count": 3 },
+    { "text": "È così", "count": 2 },
+    { "text": "我去学校。", "count": 2 },
+    { "text": "- **에** 表示目的地", "count": 4 },
+    { "text": "学校に行きます。", "count": 4 },
+    { "text": "| 가다 | 行く |\n|---|---|", "count": 2 }
+  ],
+  "points": [
+    { "text": "Una guida breve. Giorno 1: i saluti.", "points": ["Una guida breve.", "Giorno 1: i saluti."] },
+    { "text": "学习打招呼。第 1 天学习问候。第 2 天学习问路！", "points": ["学习打招呼。", "第 1 天学习问候。", "第 2 天学习问路！"] },
+    { "text": "「どこですか？」とたずねます。2日目は駅です。", "points": ["「どこですか？」とたずねます。", "2日目は駅です。"] }
+  ],
+  "practiceAnswers": [
+    { "answer": "어제. 어제, 오늘 e 내일 non prendono 에.", "accepted": ["어제"] },
+    { "answer": "어제。어제、오늘、내일 后面不加 에。", "accepted": ["어제"] },
+    { "answer": "집에（表示地点）", "accepted": ["집에"] },
+    { "answer": "갔어요、갔습니다", "accepted": ["갔어요", "갔습니다", "갔어요갔습니다"] }
+  ],
+  "typedKorean": [
+    { "language": "it", "text": "gayo", "korean": "가요" },
+    { "language": "it", "text": "naeil gayo", "korean": "내일 가요" },
+    { "language": "it", "text": "mani", "korean": null },
+    { "language": "es", "text": "gayo", "korean": "가요" },
+    { "language": "es", "text": "nada", "korean": null },
+    { "language": "ja", "text": "gayo", "korean": "가요" }
+  ],
+  "underWords": [
+    { "language": "it", "under": { "커피는": "caffè", "마셨어요": "bere (passato)", "마셔요": "bere", "안 마셔요": "non bere", "안 마셨어요": "non bere (passato)", "안": "non", "저는": "io" } },
+    { "language": "es", "under": { "커피는": "café", "마셨어요": "beber (pasado)", "마셔요": "beber", "안 마셔요": "no beber", "안 마셨어요": "no beber (pasado)", "안": "no", "저는": "yo" } },
+    { "language": "zh-Hans", "under": { "커피는": "咖啡", "마셨어요": "喝（过去）", "마셔요": "喝", "안 마셔요": "不喝", "안 마셨어요": "不喝（过去）", "안": "不", "저는": "我" } },
+    { "language": "ja", "under": { "커피는": "コーヒー", "마셨어요": "飲む（過去）", "마셔요": "飲む", "안 마셔요": "飲む（否定）", "안 마셨어요": "飲む（否定・過去）", "안": "〜ない", "저는": "私は" } }
   ]
 }

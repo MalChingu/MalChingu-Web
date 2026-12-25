@@ -42,7 +42,7 @@ export function Flashcards() {
 }
 
 const SOURCES: { value: FlashcardSource; label: string }[] = [
-  { value: "builtIn", label: msg("Built-in") }, { value: "mine", label: msg("My Words") }, { value: "mix", label: msg("Mix") },
+  { value: "builtIn", label: msg("Built-in") }, { value: "mine", label: msg("My Words|a choice") }, { value: "mix", label: msg("Mix") },
 ];
 /** What a card asks for, by the form it shows, and the same for screen readers. */
 const FORM_MEANING: Record<CardForm, string> = {
@@ -463,7 +463,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
                 <div className="answer-stack">
                   <span className="small muted">{mode === "past" ? t("Past form (polite)") : t(FORM_MEANING[form])}</span>
                   <div className="answer-row">
-                    <input ref={inputRef} className="flashcard-input" value={answer} lang={mode === "past" ? "ko" : textLanguage()} autoFocus={typing}
+                    <input ref={inputRef} className={`flashcard-input ${mode === "past" ? "beside-mic" : ""}`} value={answer} lang={mode === "past" ? "ko" : textLanguage()} autoFocus={typing}
                       placeholder={mode === "past" ? t("In Korean or English letters") : t("Meaning in English|own")}
                       autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
                       aria-label={mode === "past" ? t("Past form in Korean") : t(FORM_ANSWER[form])}

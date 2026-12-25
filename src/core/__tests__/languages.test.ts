@@ -1,0 +1,138 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { browserLanguage, LANGUAGES } from "../../lib/language";
+import type { CardForm } from "../englishForms";
+import { gloss } from "../gloss";
+import { overviewPoints } from "../guideOverview";
+import { HINT_LEXICON, setHintTexts, shortMeaning } from "../hints";
+import { acceptedAnswers } from "../koreanWords";
+import { answerRight, askableForms, shownAnswers } from "../learner";
+import { noteBlocks, noteExamples, noteWordCount } from "../noteMarkup";
+import { readRomanized } from "../romanized";
+import { romanize } from "../romanizer";
+import { setTexts, t, tn, type Texts, type Translation } from "../text";
+import { BUILT_IN, builtInWords, setWordTexts, type WordText } from "../wordBank";
+import { textsIn } from "./codeTexts";
+import cases from "./learner.cases.json";
+
+// Every language Korimal is in has everything: each text of the site, each built-in word, each hint word. A feature with a
+// new text fails here until the text is in all of core/languages/<code>.json.
+
+const files = import.meta.glob<unknown>("../languages/*.json", { import: "default", eager: true });
+interface LanguageWords { words: Record<string, WordText>; hints: Record<string, string> }
+const textsOf = (code: string) => files[`../languages/${code}.json`] as Texts;
+const wordsOf = (code: string) => files[`../languages/${code}.words.json`] as LanguageWords;
+const CODES = LANGUAGES.map((l) => l.code).filter((code) => code !== "en");
+
+const sources = Object.fromEntries(Object.entries(
+  import.meta.glob<string>("../../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
+).filter(([file]) => !/^\.\/|\.test\./.test(file)).map(([file, code]) => [file.replace(/^\.\.\/\.\.\//, "src/").replace(/^\.\.\//, "src/core/"), code]));
+const code = textsIn(sources);
+
+/** Shows the site in a language, as lib/language.ts does. */
+function show(language: string) {
+  const own = language === "en" ? null : wordsOf(language);
+  setTexts(language, language === "en" ? {} : textsOf(language));
+  setWordTexts(own?.words ?? null);
+  setHintTexts(own?.hints ?? null);
+}
+afterEach(() => show("en"));
+
+const blanks = (text: string) => [...new Set(text.match(/\{\w+\}/g) ?? [])].sort().join(" ");
+const versions = (text: Translation) => (typeof text === "string" ? [text] : [text.one, text.other]);
+
+describe("the site's own code", () => {
+  it("shows no text that isn't in t(), tn() or msg()", () => {
+    // The Privacy Policy and the Terms of Service are only in English, and say so.
+    expect(code.loose.filter((place) => !place.startsWith("src/pages/Legal.tsx"))).toEqual([]);
+  });
+  it("takes the built-in words from builtInWords(), which has them in the learner's language", () => {
+    expect(Object.keys(sources).filter((file) => file !== "src/core/wordBank.ts" && /\bBUILT_IN\b|\/words\.json/.test(sources[file]))).toEqual([]);
+  });
+});
+
+describe.each(CODES)("%s", (language) => {
+  it("has every text, with the same blanks, and none that isn't used", () => {
+    const texts = textsOf(language);
+    expect([...code.keys].filter(([key]) => !Object.hasOwn(texts, key)).map(([key, place]) => `${place} ${key}`), "missing").toEqual([]);
+    expect(Object.keys(texts).filter((key) => !code.keys.has(key)), "not used").toEqual([]);
+    expect(Object.entries(texts).filter(([key, text]) => versions(text).some((v) => !v.trim() || blanks(v) !== blanks(key))).map(([key]) => key),
+      "blanks").toEqual([]);
+  });
+
+  it("has every built-in word: meanings, three examples, and past and present for verbs and adjectives", () => {
+    const { words } = wordsOf(language);
+    expect(Object.keys(words).sort()).toEqual(BUILT_IN.map((w) => w.hangul).sort());
+    const full = (list: string[] | undefined) => !!list?.length && list.every((text) => text.trim());
+    expect(BUILT_IN.filter((w) => {
+      const own = words[w.hangul];
+      return !full(own.meanings) || own.examples.length !== w.examples.length || !full(own.examples)
+        || (w.tenses ? !full(own.forms?.past) || !full(own.forms?.present) : !!own.forms?.past || !!own.forms?.present);
+    }).map((w) => w.hangul)).toEqual([]);
+  });
+
+  it("has every hint word", () => {
+    const { hints } = wordsOf(language);
+    expect(Object.keys(hints).sort()).toEqual(Object.keys(HINT_LEXICON).sort());
+    expect(Object.keys(hints).filter((form) => !hints[form].trim())).toEqual([]);
+  });
+
+  it("takes every answer it shows, and every other one it has, on a word's own card", () => {
+    show(language);
+    const wrong: string[] = [];
+    for (const word of builtInWords()) {
+      for (const form of askableForms(word, ["dictionary", "past", "present"])) {
+        const all = [...shownAnswers(word, form), ...(form === "dictionary" ? word.meanings : []), ...(word.forms?.[form] ?? []).flatMap((a) => a.split("/"))];
+        for (const answer of all) if (!answerRight(answer, word, form)) wrong.push(`${word.hangul} (${form}): ${answer}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("asks every verb and adjective in its past and present too", () => {
+    show(language);
+    const all: CardForm[] = ["dictionary", "past", "present"];
+    expect(builtInWords().filter((w) => w.tenses && askableForms(w, all).length !== 3).map((w) => w.hangul)).toEqual([]);
+  });
+});
+
+it("fills the blanks and picks one or more", () => {
+  show("it");
+  expect(t("Day {day} of {total}", { day: 2, total: 7 })).toBe("Giorno 2 di 7");
+  expect([1, 2].map((n) => tn(n, "{n} word", "{n} words"))).toEqual(["1 parola", "2 parole"]);
+  show("ja");
+  expect([1, 2].map((n) => tn(n, "{n} word", "{n} words"))).toEqual(["1語", "2語"]);
+});
+
+describe("guides in the learner's own language", () => {
+  const joined = (spans: { text: string }[] | null | undefined) => (spans ? spans.map((s) => s.text).join("") : undefined);
+  it.each(cases.noteLines)("$language: $line", ({ line, lead, korean, romanization, own }) => {
+    const parts = noteExamples(noteBlocks(line)[0], romanize);
+    expect(parts?.map((p) => ({ lead: joined(p.lead), korean: joined(p.korean), romanization: p.romanization, own: joined(p.english) })))
+      .toEqual([{ lead, korean, romanization, own }]);
+  });
+  it.each(cases.noteWords)("$text is $count words", ({ text, count }) => { expect(noteWordCount(text)).toBe(count); });
+  it.each(cases.points)("overview: $text", ({ text, points }) => { expect(overviewPoints(text)).toEqual(points); });
+  it.each(cases.practiceAnswers)("answer: $answer", ({ answer, accepted }) => { expect(acceptedAnswers(answer)).toEqual(accepted); });
+});
+
+it.each(cases.typedKorean)("$language: $text typed into Translate is $korean", ({ language, text, korean }) => {
+  show(language);
+  expect(readRomanized(text, builtInWords())).toBe(korean);
+});
+
+it.each(cases.underWords)("$language: a hint's meanings are short enough to go under its words", ({ language, under }) => {
+  show(language);
+  const short = (form: string) => { const found = gloss(form, builtInWords()); return found && shortMeaning(found.meaning); };
+  expect(Object.fromEntries(Object.keys(under).map((form) => [form, short(form)]))).toEqual(under);
+});
+
+it("opens in the browser's language when Korimal is in it, else in English", () => {
+  const cases: [string[], string][] = [
+    [["it-IT", "en-US"], "it"], [["es-419", "es"], "es"], [["ja"], "ja"], [["en-GB"], "en"],
+    [["zh-CN", "zh"], "zh-Hans"], [["zh"], "zh-Hans"], [["zh-Hans-SG"], "zh-Hans"],
+    // Traditional Chinese isn't Simplified, though its browsers also list "zh"; the next one they list counts.
+    [["zh-TW", "zh", "en"], "en"], [["zh-HK", "zh", "ja"], "ja"],
+    [["fr-FR", "it"], "it"], [["fr-FR"], "en"], [["not a locale"], "en"], [[], "en"],
+  ];
+  for (const [locales, expected] of cases) expect(browserLanguage(locales), locales.join(", ")).toBe(expected);
+});

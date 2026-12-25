@@ -400,7 +400,7 @@ function places(c: ChallengeRow, players: ChallengePlayer[]): number[] {
 export function outcomeLine(c: ChallengeRow): string {
   const players = challengePlayers(c);
   const at = places(c, players);
-  const top = players.filter((_, i) => at[i] === 1);
+  const top = players.filter((_, i) => at[i] === 1).sort((a, b) => Number(b.me) - Number(a.me));   // "You" starts the sentence
   if (top.length === players.length) return t("It's a tie");
   if (top.length === 1) return top[0].me ? t("You win!") : t("{name} wins", { name: playerName(top[0]) });
   return t("{names} tie for first", { names: namesLine(top.map(playerName)) });

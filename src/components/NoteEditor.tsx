@@ -396,14 +396,14 @@ export function NoteEditor({ value, onChange, onSave }: { value: string; onChang
   return (
     <div className="note-editor">
       <div className="note-tools" role="toolbar" aria-label={t("Formatting")}>
-        {TOOLS.map((t) => {
-          const pressed = t.action === "bold" || t.action === "underline" ? inline[t.action] : t.action === current.style;
-          const disabled = (t.action === "indent" && (!list || current.level >= 3)) || (t.action === "outdent" && (!list || current.level <= 1));
+        {TOOLS.map((tool) => {
+          const pressed = tool.action === "bold" || tool.action === "underline" ? inline[tool.action] : tool.action === current.style;
+          const disabled = (tool.action === "indent" && (!list || current.level >= 3)) || (tool.action === "outdent" && (!list || current.level <= 1));
           return (
-            <button key={t.action} type="button" className={`note-tool ${pressed ? "on" : ""}`} title={t.label} aria-label={t.label}
-              aria-pressed={t.action === "indent" || t.action === "outdent" ? undefined : pressed} disabled={disabled}
-              onMouseDown={(e) => e.preventDefault()} onClick={() => run(t.action)}>
-              <Icon name={t.icon} size={20} />
+            <button key={tool.action} type="button" className={`note-tool ${pressed ? "on" : ""}`} title={t(tool.label)} aria-label={t(tool.label)}
+              aria-pressed={tool.action === "indent" || tool.action === "outdent" ? undefined : pressed} disabled={disabled}
+              onMouseDown={(e) => e.preventDefault()} onClick={() => run(tool.action)}>
+              <Icon name={tool.icon} size={20} />
             </button>
           );
         })}

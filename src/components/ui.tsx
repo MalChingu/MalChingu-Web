@@ -345,17 +345,21 @@ export function FloatingPanel({ title, onClose, children, trailing, leading, onO
   );
 }
 
-/** A row of options where one is chosen (the selected one is dark with light text). */
-/** `onChange` also gets the tapped option's button (e.g. to open the Upgrade modal from it). */
+/** A row of options where one is chosen (the selected one is dark with light text). Four are in two pairs, so they take
+ *  two rows of two where one row is too narrow for their labels.
+ *  `onChange` also gets the tapped option's button (e.g. to open the Upgrade modal from it). */
 export function Segmented<T extends string>({ options, value, onChange, label }: {
   options: { value: T; label: string }[]; value: T; onChange: (value: T, from: HTMLButtonElement) => void; label: string;
 }) {
+  const button = (o: { value: T; label: string }) => (
+    <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={value === o.value ? "on" : ""}
+      onClick={(e) => onChange(o.value, e.currentTarget)}>{o.label}</button>
+  );
   return (
     <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map((o) => (
-        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} className={value === o.value ? "on" : ""}
-          onClick={(e) => onChange(o.value, e.currentTarget)}>{o.label}</button>
-      ))}
+      {options.length === 4
+        ? [options.slice(0, 2), options.slice(2)].map((pair) => <span key={pair[0].value} className="segmented-pair">{pair.map(button)}</span>)
+        : options.map(button)}
     </div>
   );
 }
@@ -401,7 +405,8 @@ export function Page({ title, children, actions, centered, back, waiting, classN
   );
 }
 
-/** A page title that wraps onto at most two lines and shrinks (down to half size) rather than being cut off. */
+/** A page title. It gets smaller to stay on one line, down to 60%; a longer one takes two lines and gets smaller (down to 40%)
+ *  rather than being cut off or breaking a word. */
 function FitTitle({ text }: { text: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -409,9 +414,16 @@ function FitTitle({ text }: { text: string }) {
     if (!h1) return;
     const fit = () => {
       h1.style.fontSize = "";
+      h1.style.overflowWrap = "normal"; // a word that doesn't fit makes the title too wide…
       const base = parseFloat(getComputedStyle(h1).fontSize);
-      const twoLines = () => h1.scrollHeight <= parseFloat(getComputedStyle(h1).lineHeight) * 2 + 2 && h1.scrollWidth <= h1.clientWidth;
-      for (let step = 19; step >= 8 && !twoLines(); step--) h1.style.fontSize = `${(base * step) / 20}px`;
+      const fits = (lines: number) => h1.scrollHeight <= parseFloat(getComputedStyle(h1).lineHeight) * lines + 2 && h1.scrollWidth <= h1.clientWidth;
+      for (const [lines, smallest] of [[1, 12], [2, 8]]) {
+        for (let step = 20; step >= smallest; step--) {
+          h1.style.fontSize = step === 20 ? "" : `${(base * step) / 20}px`;
+          if (fits(lines)) return;
+        }
+      }
+      h1.style.overflowWrap = ""; // …and breaks only when even the smallest size is too big
     };
     fit();
     // Montserrat is wider than the fallback font: measure again once it has loaded.

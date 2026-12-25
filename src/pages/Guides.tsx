@@ -534,15 +534,13 @@ function CreateGuide({ onClose }: { onClose: () => void }) {
     <Sheet title={t("Create Guide")} onClose={onClose}>
       {!store.data.hasConnectorToken && (
         <Card>
-          <div className="stack">
-            <div className="connect-first">
-              <strong><Icon name="link" size={16} /> {t("Connect AI First")}</strong>
-              <Button compact onClick={() => {
-                onClose();
-                openConnectorSettings();
-              }}>{t("Set Up")}</Button>
-            </div>
+          <div className="connect-first">
+            <strong><Icon name="link" size={16} /> {t("Connect AI First")}</strong>
             <p className="muted small">{t("Guides are written by Claude or ChatGPT and saved to Korimal through a connector.")}</p>
+            <Button compact onClick={() => {
+              onClose();
+              openConnectorSettings();
+            }}>{t("Set Up")}</Button>
           </div>
         </Card>
       )}

@@ -837,7 +837,8 @@ try {
       check(await page.locator(".plan-profile").getByRole("button", { name: "Upgrade to Pro" }).isVisible(), "phone: Upgrade to Pro shows in Profile");
       check(await page.locator(".plan-profile").getByText("1 of 2 guides").isVisible(), "phone: Profile shows the guide count");
       const [text, upgradeBox] = [await page.locator(".plan-profile .plan-card-text").boundingBox(), await page.locator(".plan-profile .button").boundingBox()];
-      check(upgradeBox.x > text.x + text.width - 1, "phone: Upgrade to Pro sits to the right of the note");
+      const card = await page.locator(".plan-profile").boundingBox();
+      check(upgradeBox.y >= text.y + text.height && upgradeBox.width > card.width - 60, "phone: Upgrade to Pro sits under the note, as wide as the card");
     } else {
       // Wide screens: Upgrade to Pro at the bottom of the sidebar, above Text Size; not in Profile.
       const upgrade = page.locator(".tabs").getByRole("button", { name: "Upgrade to Pro" });

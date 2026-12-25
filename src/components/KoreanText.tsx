@@ -1,22 +1,28 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { koreanWordGaps } from "../core/koreanWords";
 import { canListen, heardNothing, listenOnce, type Heard } from "../lib/listen";
 import { Icon } from "./Icon";
-import { t } from "../core/text";
+import { t, unspaced } from "../core/text";
 
 /** Text with a faint dot in the gaps between Korean words (주말에 · 뭐 · 했어요?). The dot is drawn by CSS, so
  *  it isn't part of the text: copying gives plain spaces. */
 export function KoreanText({ text }: { text: string }) {
   const gaps = koreanWordGaps(text);
-  if (gaps.length === 0) return <>{text}</>;
+  if (gaps.length === 0) return <>{wholeWords(text)}</>;
   const parts: ReactNode[] = [];
   let from = 0;
   gaps.forEach((gap, i) => {
-    parts.push(text.slice(from, gap), <span key={i} className="kw-gap"> </span>);
+    parts.push(<Fragment key={`text${i}`}>{wholeWords(text.slice(from, gap))}</Fragment>, <span key={i} className="kw-gap"> </span>);
     from = gap + 1;
   });
-  parts.push(text.slice(from));
+  parts.push(<Fragment key="end">{wholeWords(text.slice(from))}</Fragment>);
   return <>{parts}</>;
+}
+
+/** Chinese and Japanese wrap anywhere, so the Korean words in them are marked, to stay in one piece (styles.css). */
+function wholeWords(text: string): ReactNode {
+  if (!unspaced()) return text;
+  return text.split(/(\p{Script=Hangul}+)/u).map((part, i) => (i % 2 ? <span key={i} className="korean-word">{part}</span> : part));
 }
 
 /** Only the Korean in an answer, for reading it aloud: "갔어요 (gasseoyo)" → "갔어요". */

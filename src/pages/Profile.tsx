@@ -215,7 +215,7 @@ export function Profile() {
           <p className="small muted">{t("Lets Claude or ChatGPT write study guides and add words to your Korimal. Add the link once, in either or both:")}</p>
           <ul className="small muted connector-steps">
             <li><Rich text={t("{claude} Settings → Connectors → Add custom connector. Name it Korimal and paste the link.")}
-              parts={{ claude: <strong>Claude:</strong> }} /></li>
+              parts={{ claude: <strong>{t("Claude:")}</strong> }} /></li>
             <li><Rich text={t("{chatgpt} (Plus plans): Settings → Apps & Connectors → Advanced, turn on Developer mode. Create, name it Korimal, paste the link, and choose No authentication. Pick it from + in a chat.")}
               parts={{ chatgpt: <strong>ChatGPT</strong> }} /></li>
           </ul>

@@ -93,9 +93,10 @@ export const sentences = (...parts: (string | null | undefined | false)[]) => pa
 export const commas = (...parts: (string | null | undefined | false)[]) =>
   parts.filter(Boolean).join(current.code === "ja" ? "、" : unspaced() ? "，" : ", ");
 
-/** "Ana, Ben and Cal" as the language lists names. */
+/** "Ana, Ben and Cal" as the language lists names (Chinese with a space between its characters and Latin ones, as elsewhere). */
 export function listText(items: string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   if (current.code === "en") return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
-  return new Intl.ListFormat(current.code, { type: "conjunction" }).format(items);
+  const list = new Intl.ListFormat(current.code, { type: "conjunction" }).format(items);
+  return current.code === "zh-Hans" ? list.replace(/(\w)和/g, "$1 和").replace(/和(\w)/g, "和 $1") : list;
 }

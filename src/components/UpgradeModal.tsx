@@ -8,8 +8,8 @@ import { Icon } from "./Icon";
 import { Segmented } from "./ui";
 import { t } from "../core/text";
 
-/** The sidebar's width less its inset (--side-width, 300px), wherever it opens. */
-const WIDTH = 284;
+/** Opened anywhere but the sidebar: wide enough for the longest line of what Pro adds. */
+const WIDTH = 316;
 const GAP = 10;
 /** Inside the sidebar: this far in from its edges. */
 const INSET = 8;
@@ -60,7 +60,7 @@ export function UpgradeModal() {
     const z = pageZoom();
     const vw = window.innerWidth / z;
     const vh = window.innerHeight / z;
-    // From the sidebar: inside it, edge to edge less a small inset. Anywhere else: the same width, by the control.
+    // From the sidebar: inside it, edge to edge less a small inset. Anywhere else: a little wider, by the control.
     const inSide = anchor && sidebar ? { left: sidebar.left / z + INSET, width: sidebar.width / z - 2 * INSET } : null;
     const w = inSide ? inSide.width : Math.min(WIDTH, vw - 32);
     el.style.width = `${w}px`;

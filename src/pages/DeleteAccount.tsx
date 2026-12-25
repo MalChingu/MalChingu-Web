@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { KoreanText } from "../components/KoreanText";
 import { DeleteSubscriptionNotice } from "../components/Plan";
 import { Rich } from "../components/Rich";
 import { Button } from "../components/ui";
@@ -78,7 +79,7 @@ export function DeleteAccount() {
   const button = <strong>{t("Delete Account")}</strong>;
   return (
     <>
-      <p>{t("This page is for deleting your account in Korimal (코리말), the Korean study app made by RezPoint Inc., on the web, iPhone, iPad and Android. Deleting your account removes it and all of its data for good, on every device.")}</p>
+      <p><KoreanText text={t("This page is for deleting your account in Korimal (코리말), the Korean study app made by RezPoint Inc., on the web, iPhone, iPad and Android. Deleting your account removes it and all of its data for good, on every device.")} /></p>
       <Section title={t("In the App")}>
         <ol className="legal-steps">
           <li><Rich text={t("Open {profile}, then {settings}.")} parts={{ profile: <strong>{t("Profile")}</strong>, settings: <strong>{t("Settings")}</strong> }} /></li>
