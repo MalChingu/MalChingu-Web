@@ -354,7 +354,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Segmented control:** a field-coloured capsule track. The chosen segment is inverted (Text fill, Base text).
   Three or more choices that don't fit a phone become a select ("Show Word In"). On the web a segment is as wide as its
   label with 12 px on each side, and they share what's left. Four that don't fit on one line make two rows of two
-  (Create Guide's Timeframe). An iPhone's segments are as wide as their labels need too.
+  (Create Guide's Timeframe). An iPhone's segments are equally wide; only the Timeframe's four are as wide as their labels
+  need.
 - **Select:** one shared style per platform. Web: the global `select` rule (`--select-pad`, see `CLAUDE.md`; a locked
   one has no arrow); Android: `SelectRow`; Apple: menu `Picker`, and `SelectRow` in a card.
 - **Switch rows:** the label wraps rather than running up to the switch (24dp gap on Android).
@@ -518,7 +519,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Android:** `Page` (`ui/Page.kt`): the same. The header is the list's first item and scrolls away; nothing is
   pinned. Behind the status bar is a strip of the page's own background (`washBackground()`, lined up with the
   window), so it can't be seen and scrolled cards disappear under the clock. Never a lighter or white band.
-- **Apple:** the system large title, which collapses into the navigation bar.
+- **Apple:** the system large title, which collapses into the navigation bar. One too long for its line gets just small
+  enough to fit (`fitTitle`), never cut off.
+- **A guide's centred title (Android, iPhone)** takes two lines between the buttons, getting smaller until they hold it.
 - **Offline (iPhone, iPad, Android):** while the phone has no connection, a small muted capsule with a crossed-out cloud
   (Apple: `wifi.slash`) and "Offline" stands beside the title, or centred under it where the title is centred (a guide's
   page, Today). On iPhone and iPad it's under a large title, where a subtitle goes.
