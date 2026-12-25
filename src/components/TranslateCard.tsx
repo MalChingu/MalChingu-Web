@@ -8,7 +8,7 @@ import { containsHangul, romanize } from "../core/romanizer";
 import { isEnter } from "../lib/keys";
 import { currentLanguage } from "../lib/language";
 import { useStore } from "../lib/store";
-import { canTranslate, translate, translateAI, type AITranslation } from "../lib/translator";
+import { canTranslate, translate, translateAI, usedUp, type AITranslation } from "../lib/translator";
 import { AIExtras, useKnownWords } from "./GuideNotes";
 import { Icon } from "./Icon";
 import { KoreanText, MicButton, heardNothing } from "./KoreanText";
@@ -43,6 +43,8 @@ type Result = {
   translation: string | null; state: "pending" | "done" | "failed" | "none";
   /** The AI translation's extras (dictionary form, note), when the translation came from it. */
   ai?: AITranslation | null;
+  /** Today's AI translations are used up: the hours until there are more. */
+  hoursLeft?: number | null;
 };
 
 /** The card's words for each direction. "en" is the learner's own language, whichever it is. */
@@ -93,7 +95,7 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
     const target: Language = korean ? "en" : "ko";
     // What your words say is the answer when they know it; the translator is only asked otherwise.
     if (korean ? gloss(query, words) : wordsMeaning(query, words).length) return;
-    const ai = await translateAI(query, source);
+    const { ai, hoursLeft } = await translateAI(query, source);
     if (ai) {
       // Romanized Korean ("haetgo"): the AI gives its Hangul and its English. Shown as that Korean, like "gayo".
       if (!korean && readRoman && ai.korean && !containsHangul(ai.translation)) {
@@ -113,7 +115,7 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
       }
     }
     if (!(await canTranslate(source, target))) {
-      setResult((r) => (r?.query === query ? { ...r, state: "none" } : r));
+      setResult((r) => (r?.query === query ? { ...r, state: "none", hoursLeft } : r));
       return;
     }
     const translation = await translate(query, source, target);
@@ -134,7 +136,7 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
       setResult((r) => (r?.query === translation ? { ...r, translation: english, state: english ? "done" : "failed" } : r));
       return;
     }
-    setResult((r) => (r?.query === query ? { ...r, translation, state: translation ? "done" : "failed" } : r));
+    setResult((r) => (r?.query === query ? { ...r, translation, state: translation ? "done" : "failed", hoursLeft } : r));
   };
 
   const submit = (e?: FormEvent) => {
@@ -253,9 +255,13 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
           ) : (
           <div className="stack small-gap">
             <span className="section-title">{t("Translation")}</span>
-            {result.state === "none" && <span className="small muted">{t("Couldn't translate this right now. Check you're online and signed in.")}</span>}
             {result.state === "pending" && <span className="small muted">{t("Translating…")}</span>}
-            {result.state === "failed" && <span className="small muted">{t("Couldn't translate this.")}</span>}
+            {(result.state === "none" || result.state === "failed") && (
+              <span className="small muted">
+                {result.hoursLeft ? usedUp(result.hoursLeft)
+                  : result.state === "none" ? t("Couldn't translate this right now. Check you're online and signed in.") : t("Couldn't translate this.")}
+              </span>
+            )}
             {result.state === "done" && result.translation && (
               // The translation, with Listen on the right (as for the text above) when it's Korean.
               <div className="translate-line">

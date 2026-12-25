@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { createPortal } from "react-dom";
 import { useStore } from "../lib/store";
 import { PER, PLAN_NAMES, PRICES, TRIAL_DAYS, checkoutLabel, checkoutLead, checkoutNote, yearlySaving,
-  type Interval, type PaidPlan } from "../lib/subscription";
-import { BENEFITS, setUpgradeOpener, type UpgradeRequest } from "../lib/upgrade";
+  type Interval } from "../lib/subscription";
+import { BENEFITS, INCLUDED, setUpgradeOpener, type UpgradeRequest } from "../lib/upgrade";
 import { pageZoom } from "../lib/zoom";
 import { Icon } from "./Icon";
 import { Segmented } from "./ui";
@@ -20,7 +20,7 @@ const INSET = 8;
  *  - Pointed at (an Upgrade button): what the plan adds, the two prices and the free trial, nothing to press.
  *  - Clicked open: the same, then the terms around the price, Start Free Trial (Stripe's checkout), and monthly or
  *    yearly at the bottom.
- *  - The badge of an account that has the plan: just what it adds.
+ *  - The badge of an account that has the plan: just all it has.
  *  Mounted once in App. */
 export function UpgradeModal() {
   const store = useStore();
@@ -96,8 +96,8 @@ export function UpgradeModal() {
   const body = (
       <div ref={card} className={`upgrade-modal glass ${hover ? "hovering" : ""}`} role="dialog" aria-modal={hover ? undefined : true}
         aria-label={buying ? t("Upgrade to {plan}", { plan: PLAN_NAMES[plan] }) : `Korimal ${PLAN_NAMES[plan]}`} style={place}>
-        {/* What the plan adds first, then the price at the bottom. The badge of an account that has it shows just the list. */}
-        <BenefitList plan={plan} />
+        {/* What the plan adds first, then the price at the bottom. The badge shows just the list, of all the account has. */}
+        <BenefitList lines={buying ? BENEFITS[plan] : INCLUDED[plan]} />
         {buying && hover && (
           // Pointed at: both prices and the trial, nothing to press (it goes as the pointer leaves).
           <div className="upgrade-price-block">
@@ -140,10 +140,10 @@ export function UpgradeModal() {
   ), document.body);
 }
 
-/** What a plan adds: a green ✓ and the feature, one per line. */
-export const BenefitList = ({ plan }: { plan: PaidPlan }) => (
+/** A plan's features: a green ✓ and the feature, one per line. */
+export const BenefitList = ({ lines }: { lines: readonly string[] }) => (
   <ul className="upgrade-benefits">
-    {BENEFITS[plan].map((b) => (
+    {lines.map((b) => (
       <li key={b}><Icon name="checkCircle" size={20} className="upgrade-check" /><span>{t(b)}</span></li>
     ))}
   </ul>

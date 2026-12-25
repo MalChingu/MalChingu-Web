@@ -71,7 +71,8 @@ function account(code, { isNew = false } = {}) {
   const guide = GUIDES[code];
   const row = { user_id: USER, created_at: stamp, updated_at: stamp };
   const day = (n) => ({ ...row, id: uuid(n), guide_id: GUIDE, day_number: n, title: guide.days[n - 1], goals: n === 1 ? guide.goals : [],
-    grammar_notes: n === 1 ? guide.notes : "", vocabulary: n === 1 ? ["가다", "보다", "학교", "챙기다", "짐"] : ["역"], notes_format: 2,
+    // The last line has a word that isn't in anyone's words.
+    grammar_notes: n === 1 ? `${guide.notes}\n\n- 시장에서 **참외를** 샀어요.` : "", vocabulary: n === 1 ? ["가다", "보다", "학교", "챙기다", "짐"] : ["역"], notes_format: 2,
     practice: n === 1 ? guide.practice : [], day_type: n === 1 ? "study" : "review", minutes: 30 });
   const friend = (n, user_id, name, avatar, status, direction) => ({ id: uuid(20 + n), user_id, direction, status,
     username: name.toLowerCase(), name, avatar, level: "beginner", email: null, created_at: stamp });
@@ -155,6 +156,8 @@ function standIn(db) {
     if (url.pathname === "/functions/v1/translate") {
       const body = request.postDataJSON();
       asked.push(body);
+      // Today's AI translations are used up: `usedUp` is the hours until there are more.
+      if (db.usedUp) return json({ error: "limit", hoursLeft: db.usedUp }, 429);
       return json({ translation: "표를 어디에서 살 수 있어요?", korean: "표를 어디에서 살 수 있어요?" });
     }
     // Max: My Words into another language. It takes forever, or can't be done now.
@@ -343,6 +346,8 @@ function visiting(code, size, part = "") {
     context.setDefaultTimeout(15000);
     await context.route(SUPABASE, server.answer);
     await context.route(/_vercel/, (route) => route.abort());
+    // This Chrome has its own translator, but would wait for its languages to download.
+    await context.addInitScript(() => { delete window.Translator; });
     if (signedIn) await context.addInitScript(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, JSON.stringify(session)]);
     const page = await context.newPage();
     page.on("pageerror", (e) => check(false, `${code} · ${size}: an error in the page: ${e.message}`));
@@ -542,6 +547,20 @@ async function visit(code, size) {
   check(means.includes(words["학교"].meanings[0]), `${code} · ${size}: 학교에 means “${words["학교"].meanings[0]}”`);
   await page.keyboard.press("Escape");
   await page.locator("#gloss-tip").waitFor({ state: "detached" });
+  // One that isn't in their words, once today's AI translations are used up: it says when there are more.
+  const usedUp = t("You've used up today's AI translations. You'll get more in {n} hours.", { n: 5 });
+  db.usedUp = 5;
+  const unknown = page.locator(".note-key", { hasText: "참외를" }).first();
+  await unknown.scrollIntoViewIfNeeded();
+  await scrolled();
+  await unknown.click();
+  await page.locator("#gloss-tip .gloss-translate").click();
+  await page.locator("#gloss-tip").getByText(usedUp, { exact: true }).waitFor();
+  await look("A word's meaning, used up for today", false);
+  await page.keyboard.press("Escape");
+  await page.locator("#gloss-tip").waitFor({ state: "detached" });
+  db.usedUp = null;
+  asked.length = 0;
   // Translate sends their language along, and knows their words.
   if (phone) await button("Open Translate").click();
   const box = page.locator(".translate-card textarea"), go = page.locator(".translate-card").getByRole("button", { name: t("Translate"), exact: true });
@@ -557,6 +576,12 @@ async function visit(code, size) {
   await known.waitFor();
   check(asked.length === 1 && (await known.innerText()).includes(words["가다"].meanings[0]), `${code} · ${size}: 갔어요 is from “${words["가다"].meanings[0]}” without asking`);
   await look("Translate, from your words");
+  db.usedUp = 5;
+  await box.fill("참외 주스");
+  await go.click();
+  await page.locator(".translate-card").getByText(usedUp, { exact: true }).waitFor();
+  await look("Translate, used up for today");
+  db.usedUp = null;
   if (phone) await close();
   await page.locator(".fab").last().click();
   await page.locator(".notes-list").waitFor();
@@ -646,6 +671,8 @@ async function visitMore(code, size) {
     await look(`Welcome to ${plan}`);
     await dialog.getByRole("button", { name: t("Done"), exact: true }).click();
     await look(`Profile, ${plan}`);
+    // The badge lists all the account has: on Max, Pro's lines too.
+    await peek(site, `Badge, ${plan}`, page.locator(phone ? ".plan-card .pro-badge" : ".tabs .pro-badge"), page.locator(".upgrade-modal"));
     await settings();
     await button("Turn Off Connector").waitFor();
     await look(`Settings, ${plan}`);

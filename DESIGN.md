@@ -200,8 +200,15 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - it opens the same popup as Upgrade to Pro, with Max's prices and three lines: Learn Several Languages, My Words in
     Every Language, Everything in Pro. Someone on Pro goes on to Stripe's page, which shows the difference before they
     pay it;
-  - an account on Max has the same badge, saying Max, and Max's name and price in every text about its subscription
-    ("Welcome to Korimal Max", "Cancel Korimal Max?", Keep Max). Resume starts the plan they had.
+  - an account on Max has Max's name and price in every text about its subscription ("Welcome to Korimal Max", "Cancel
+    Korimal Max?", Keep Max). Resume starts the plan they had;
+  - its badge is Pro's, saying Max, with **sparks** so the two aren't taken for each other. It's like a window onto a
+    campfire: small glowing specks in red and orange (`#FF3D1F`, `#FF5A1C`, `#FF7A1A`, `#FF9D2B`, with a light centre) drift
+    up from its bottom edge, behind the seal and the label, sway, flicker and fade. They're cut off at the badge's edges, so
+    none shows outside it. Where each starts, how far it gets, its sway, size and colour are random, and new every time. 30
+    in the sidebar, 13 on the small badge on phones. With Reduce Motion some rest where they are;
+  - on hover (a tap on phones) the badge lists all the account has: Learn Several Languages, My Words in Every Language, then
+    each of Pro's lines, not Everything in Pro.
   The phone apps show a Max account as Pro until they get Max too.
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
@@ -547,6 +554,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     (0.75rem, Text 2), so learners know it can now and then be wrong.
   - When neither can translate: "Couldn't translate this right now." (on a phone with no connection, "Couldn't
     translate this. You're offline.").
+  - **AI translations a day:** 30 for each account, 100 on Max (the translate function counts them). Text that was translated
+    before doesn't count. After that the device's own translator is used, and where there's none (most browsers) the web
+    says, also in the word pop-up: "You've used up today's AI translations. You'll get more in 5 hours."
   - **Offline (phones):** your words answer as always, else the phone's own translator once it has Korean. For Pro,
     Android downloads it by itself on Wi-Fi; on iPhone and iPad, where Apple's translator asks first, Pro has Download
     for Offline at the bottom of Translate until then.

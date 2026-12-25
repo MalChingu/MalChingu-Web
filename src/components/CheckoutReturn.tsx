@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../lib/store";
 import { PLAN_NAMES, subscriptionPrice, welcomeMessage, type PaidPlan } from "../lib/subscription";
+import { BENEFITS } from "../lib/upgrade";
 import { BenefitList } from "./UpgradeModal";
 import { Button, Card, LoadingSpinner, Sheet } from "./ui";
 import { t } from "../core/text";
@@ -48,7 +49,7 @@ export function CheckoutReturn() {
         {ready ? (
           <>
             {sub && <p className="checkout-welcome-lead">{welcomeMessage(sub, subscriptionPrice(sub))}</p>}
-            <BenefitList plan={bought} />
+            <BenefitList lines={BENEFITS[bought]} />
             <p className="small muted">{t("{plan} works in every Korimal app. Manage or cancel it anytime in Profile.", { plan })}</p>
           </>
         ) : waited ? (
