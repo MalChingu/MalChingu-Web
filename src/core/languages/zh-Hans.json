@@ -181,6 +181,7 @@
  "Translate": "翻译",
  "Translating…": "正在翻译…",
  "Couldn't translate this right now.": "暂时无法翻译。",
+ "You've used up today's AI translations. You'll get more in {n} hours.": "今天的 AI 翻译次数已用完。{n} 小时后可继续使用。",
  "Table": "表格",
  "Dialogue": "对话",
  "Tip": "小贴士",

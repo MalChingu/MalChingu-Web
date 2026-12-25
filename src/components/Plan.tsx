@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type AnimationEvent, type CSSProperties } from "react";
 import { planLimit } from "../core/plan";
 import { MAX_ON_SALE } from "../lib/features";
 import { useStore } from "../lib/store";
@@ -44,20 +44,42 @@ export function PlanCard({ className = "" }: { className?: string }) {
   );
 }
 
+const random = (from: number, to: number) => from + Math.random() * (to - from);
+/** A campfire's reds and oranges. */
+const GLOW = ["#ff3d1f", "#ff5a1c", "#ff7a1a", "#ff9d2b"];
+/** One spark's way up: where along the bottom it starts, how far it gets, how much it sways, its size and its colour. */
+const wayUp = () => ({ "--x": `${random(1, 98).toFixed(1)}%`, "--far": `${random(20, 58).toFixed(1)}px`, "--sway": `${random(-7, 7).toFixed(1)}px`,
+  "--size": `${random(1.6, 3.6).toFixed(1)}px`, "--glow": GLOW[Math.floor(random(0, GLOW.length))] });
+
+/** The sparks behind Max's badge, which is like a window onto a campfire: small glowing specks that drift up from the bottom, each at
+ *  its own pace, and take a new way every time, all of it random. */
+function Sparks() {
+  const [sparks] = useState(() => Array.from({ length: 30 }, () => {
+    const every = random(1.7, 3.8);
+    return { ...wayUp(), "--every": `${every.toFixed(2)}s`, "--wait": `${(-random(0, every)).toFixed(2)}s` } as CSSProperties;
+  }));
+  const again = (e: AnimationEvent<HTMLElement>) => {
+    for (const [name, value] of Object.entries(wayUp())) (e.target as HTMLElement).style.setProperty(name, value);
+  };
+  return <span className="sparks" aria-hidden="true" onAnimationIteration={again}>{sparks.map((style, i) => <i key={i} style={style} />)}</span>;
+}
+
 /** A pointer that can hover (a mouse or trackpad), as opposed to a touch screen. */
 const canHover = () => window.matchMedia?.("(hover: hover)").matches ?? true;
 
-/** The badge of an account on Pro or Max: pointed at (or focused), it shines and shows what the plan adds, which goes when
- *  the pointer leaves. On a touch screen a tap shows it instead. No price, nothing to buy. */
+/** The badge of an account on Pro or Max: pointed at (or focused), it shines and lists all the account has (on Max, Pro's
+ *  lines too), which goes when the pointer leaves. On a touch screen a tap shows it instead. No price, nothing to buy.
+ *  Max's is like a window with sparks behind it, so the two aren't taken for each other. */
 export function PlanBadge() {
   const plan: PaidPlan = useStore().max ? "max" : "pro";
   const name = PLAN_NAMES[plan];
   return (
-    <button type="button" className="pro-badge" aria-label={t("Korimal {plan}: what {plan} adds", { plan: name })}
+    <button type="button" className={`pro-badge ${plan}`} aria-label={t("Korimal {plan}: what {plan} adds", { plan: name })}
       onMouseEnter={(e) => showPlan(e.currentTarget, plan, "badge", true)} onMouseLeave={hidePlan}
       onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showPlan(e.currentTarget, plan, "badge", true); }} onBlur={hidePlan}
       onClick={(e) => { if (!canHover()) showPlan(e.currentTarget, plan, "badge"); }}>
       <Icon name="seal" size={16} /> {name}
+      {plan === "max" && <Sparks />}
     </button>
   );
 }

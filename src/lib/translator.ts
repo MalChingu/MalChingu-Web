@@ -2,6 +2,7 @@
 // also gives the dictionary form and what an ending adds; then the browser's own translator (Chrome and Edge on a
 // computer, on-device) when Groq can't be used. Other browsers without it then show only what the app knows itself.
 
+import { tn } from "../core/text";
 import { currentLanguage } from "./language";
 import { supabase } from "./supabase";
 
@@ -69,31 +70,36 @@ export type AITranslation = {
   note: string | null;
 };
 
-const asked = new Map<string, Promise<AITranslation | null>>();
+/** What came of asking the AI: its translation, or null when it can't be had (signed out, offline, no key). `hoursLeft` is
+ *  set when this account has used up today's AI translations: how long until it gets more. */
+export type AIAnswer = { ai: AITranslation | null; hoursLeft: number | null };
+const NOTHING: AIAnswer = { ai: null, hoursLeft: null };
 
-/** The AI translation, or null when it can't be had (signed out, offline, the daily cap, no key): callers then use
- *  the browser's translator. `context` is the sentence a word is in, so it's translated as used there. Gives up after
- *  10 seconds; answers are kept for the session. */
-export function translateAI(text: string, from: Language, context = ""): Promise<AITranslation | null> {
+const asked = new Map<string, Promise<AIAnswer>>();
+
+/** Asks the AI. Without a translation, callers use the browser's translator. `context` is the sentence a word is in, so
+ *  it's translated as used there. Gives up after 10 seconds; translations are kept for the session. */
+export function translateAI(text: string, from: Language, context = ""): Promise<AIAnswer> {
   const language = currentLanguage().code;
   const key = `${language}|${from}|${text}|${context}`;
   const known = asked.get(key);
   if (known) return known;
-  const answer = (async (): Promise<AITranslation | null> => {
+  const answer = (async (): Promise<AIAnswer> => {
     try {
       const body: Record<string, string> = { text, from, language };
       if (context && context !== text) body.context = context;
       const request = supabase.functions.invoke("translate", { body });
       const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 10_000));
       const reply = await Promise.race([request, timeout]);
-      if (!reply || reply.error) return null;
-      return readAI(reply.data);
+      if (!reply) return NOTHING;
+      if (!reply.error) return { ai: readAI(reply.data), hoursLeft: null };
+      return { ai: null, hoursLeft: readLimit(await (reply.error as { context?: Response }).context?.json()) };
     } catch {
-      return null;
+      return NOTHING;
     }
   })();
   asked.set(key, answer);
-  void answer.then((a) => { if (!a) asked.delete(key); });
+  void answer.then(({ ai }) => { if (!ai) asked.delete(key); });
   return answer;
 }
 
@@ -109,3 +115,14 @@ export function readAI(data: unknown): AITranslation | null {
     dictionaryMeaning: text(r.dictionaryForm) ? text(r.dictionaryMeaning) : null, note: text(r.note),
   };
 }
+
+/** The hours in the function's refusal once an account has used up today's translations; null for any other refusal. */
+export function readLimit(data: unknown): number | null {
+  const { error, hoursLeft } = (data ?? {}) as { error?: unknown; hoursLeft?: unknown };
+  return error === "limit" && typeof hoursLeft === "number" && hoursLeft >= 1 ? Math.ceil(hoursLeft) : null;
+}
+
+/** Why there's no translation, once an account has used up today's and the browser can't translate either. */
+export const usedUp = (hoursLeft: number) => tn(hoursLeft,
+  "You've used up today's AI translations. You'll get more in {n} hour.",
+  "You've used up today's AI translations. You'll get more in {n} hours.");

@@ -1446,6 +1446,31 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
   button.pro-badge::after { display: none; }
   button.pro-badge:hover { filter: brightness(1.08); }
 }
+/* Max's badge is a window onto a campfire's sparks: small red and orange specks that drift up from the bottom, behind its label,
+   sway, flicker and fade, cut off at its edges, so it isn't taken for Pro's. Plan.tsx gives each its own random way up. */
+.sparks { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.sparks i { position: absolute; left: var(--x); top: 100%; width: var(--size); height: var(--size); border-radius: 50%; opacity: 0;
+  background: radial-gradient(#ffe3a1 15%, var(--glow) 65%); box-shadow: 0 0 4px 0.6px var(--glow);
+  animation: spark-rise var(--every) var(--wait) linear infinite; }
+/* All in one animation, as each one more would cost the page more work. */
+@keyframes spark-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.7); }
+  8% { opacity: 1; transform: translate(calc(var(--sway) * 0.35), calc(var(--far) * -0.1)) scale(1.1); }
+  18% { opacity: 0.7; transform: translate(calc(var(--sway) * 0.8), calc(var(--far) * -0.21)) scale(0.7); }
+  28% { opacity: 1; transform: translate(var(--sway), calc(var(--far) * -0.32)) scale(1.2); }
+  42% { opacity: 0.65; transform: translate(calc(var(--sway) * 0.5), calc(var(--far) * -0.47)) scale(0.65); }
+  54% { opacity: 1; transform: translate(calc(var(--sway) * -0.2), calc(var(--far) * -0.6)) scale(1.1); }
+  68% { opacity: 0.5; transform: translate(calc(var(--sway) * -0.8), calc(var(--far) * -0.74)) scale(0.7); }
+  80% { opacity: 0.7; transform: translate(calc(var(--sway) * -0.9), calc(var(--far) * -0.85)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--sway) * -0.4), calc(var(--far) * -1)) scale(0.5); }
+}
+/* The small badge on phones has fewer. */
+@media (max-width: 899px) { .sparks i:nth-child(n + 14) { display: none; } }
+/* With reduced motion some rest where they are. */
+@media (prefers-reduced-motion: reduce) {
+  .sparks i { opacity: 0.95; transform: translateY(calc(var(--far) * -0.5)); }
+  .sparks i:nth-child(n + 17) { display: none; }
+}
 /* The note on the left, Upgrade to Pro on the right in line with it. */
 .plan-card { flex-direction: row; align-items: center; gap: 12px; padding: 18px; }
 .plan-card-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }

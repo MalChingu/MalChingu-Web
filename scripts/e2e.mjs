@@ -34,6 +34,8 @@ let STATS = [];
 let challengeCalls = [];
 let deleteCalls = 0;
 let TRANSLATE_AI = null;
+// The hours until the account gets more AI translations, once it has used up today's.
+let TRANSLATE_LIMIT = null;
 const translateCalls = [];
 /** The account's plan, as my_plan() returns it: free (2 guides at a time) or pro. */
 let PLAN = "free";
@@ -278,12 +280,13 @@ async function fakeSupabase(route) {
     return route.fulfill({ status: 206, contentType: "audio/wav", body: body.subarray(from, to + 1),
       headers: { "accept-ranges": "bytes", "content-range": `bytes ${from}-${to}/${body.length}` } });
   }
-  // AI translation: off (503, so the browser's translator is used) unless a check sets TRANSLATE_AI.
+  // AI translation: off (503, so the browser's translator is used) unless a check sets TRANSLATE_AI, or TRANSLATE_LIMIT.
   if (url.pathname === "/functions/v1/translate") {
     const body = request.postDataJSON() ?? {};
     translateCalls.push(body);
     const answer = TRANSLATE_AI?.[`${body.from}>${body.text}`] ?? TRANSLATE_AI?.[`${body.from}>*`];
-    return answer ? json(answer) : json({ error: "unavailable" }, 503);
+    if (answer) return json(answer);
+    return TRANSLATE_LIMIT ? json({ error: "limit", hoursLeft: TRANSLATE_LIMIT }, 429) : json({ error: "unavailable" }, 503);
   }
   if (url.pathname === "/rest/v1/rpc/username_available") return json(true);
   if (url.pathname === "/rest/v1/rpc/my_plan") {
@@ -854,7 +857,7 @@ try {
       // With a translator (a stand-in for Chrome's): romanized Korean it turns into Korean ("gom" → 곰) is shown as Korean
       // with its English, translated back; real English ("zebra") still translates to Korean.
       await page.evaluate(() => {
-        const answers = { "en>gom": "곰", "ko>곰": "bear", "en>zebra": "얼룩말" };
+        const answers = { "en>gom": "곰", "ko>곰": "bear", "en>zebra": "얼룩말", "ko>참외": "Korean melon" };
         window.Translator = {
           availability: async () => "available",
           create: async ({ sourceLanguage }) => ({ translate: async (t) => answers[`${sourceLanguage}>${t}`] ?? t }),
@@ -899,6 +902,23 @@ try {
       await card.locator(".translate-results", { hasText: "Couldn't translate this right now" }).waitFor({ timeout: 5000 });
       check(true, "AI translation unavailable and no browser translator: says it couldn't translate right now");
       TRANSLATE_AI = null;
+      // Once today's AI translations are used up, it says that instead, and when there are more, unless the browser can
+      // translate.
+      const usedUp = card.getByText("You've used up today's AI translations.", { exact: false });
+      const says = async () => (await card.locator(".translate-results").innerText()).replace(/\s+/g, " ");
+      for (const [hours, when] of [[5, "in 5 hours."], [1, "in 1 hour."]]) {
+        TRANSLATE_LIMIT = hours;
+        await translate("참외");
+        await usedUp.waitFor({ timeout: 5000 });
+        check((await says()).endsWith(`You've used up today's AI translations. You'll get more ${when}`), `today's AI translations are used up: it says so, and when there are more (${await says()})`);
+        if (hours === 5) await card.screenshot({ path: "screenshots/translate-used-up.png" });
+      }
+      await page.evaluate(() => { window.Translator = { availability: async () => "available", create: async () => ({ translate: async () => "Korean melon" }) }; });
+      await translate("참외");
+      await card.locator(".translate-out", { hasText: "Korean melon" }).waitFor({ timeout: 5000 });
+      check(await usedUp.count() === 0, "today's AI translations are used up, but the browser can translate: it shows that, and no message");
+      await page.evaluate(() => { delete window.Translator; });
+      TRANSLATE_LIMIT = null;
       await field.fill("");
     }
 
@@ -1653,6 +1673,7 @@ try {
     await page.waitForTimeout(400);
     const shine = await badge.evaluate((el) => getComputedStyle(el, "::after").transform);
     check(shine !== "none" && !shine.includes("-"), `pro: pointing at the badge sweeps a shine across it (${shine})`);
+    check(await badge.locator(".sparks").count() === 0, "pro: the badge has no sparks, which are Max's");
     // Pointing at the badge shows what Pro adds (inside the sidebar, a ✓ and the feature on each line, no price, no
     // buttons); it goes when the pointer leaves.
     const features = page.getByRole("dialog", { name: "Korimal Pro" });
@@ -1963,10 +1984,34 @@ try {
     // The badge and the subscription go by Max, and there's no Upgrade to Max any more.
     const badge = page.locator(".tabs .pro-badge");
     check((await badge.innerText()).trim() === "Max", "max: the sidebar's badge says Max");
+    // Sparks rise behind it all the time, but for someone who has reduced motion on.
+    const rising = () => badge.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.animationName === "spark-rise" && a.playState === "running").length);
+    check(await rising() === 30, `max: sparks rise behind the badge's label (${await rising()})`);
+    // From the bottom up, and each goes a new way every time (moved on to its next round here, not to wait for it).
+    const ways = () => badge.locator(".sparks i").evaluateAll((all) => all.map((i) => i.getAttribute("style")));
+    const [height, tops] = await badge.evaluate((el) => [el.clientHeight, [...el.querySelectorAll(".sparks i")].map((i) => Math.round(parseFloat(getComputedStyle(i).top)))]);
+    check(tops.every((top) => Math.abs(top - height) <= 1), `max: every spark starts at the badge's bottom edge (${height}: ${[...new Set(tops)]})`);
+    const before = await ways();
+    await badge.evaluate((el) => el.getAnimations({ subtree: true }).forEach((a) => { if (a.animationName === "spark-rise") a.currentTime += a.effect.getComputedTiming().duration; }));
+    await page.waitForTimeout(200);
+    const after = await ways();
+    check(new Set(before).size === 30 && after.every((way, i) => way !== before[i]), "max: the sparks' ways up are random, and new every time");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    check(await rising() === 0 && await badge.locator(".sparks i").evaluateAll((all) => all.every((i) => Number(getComputedStyle(i).opacity) > 0.9)), "max, reduced motion: the sparks rest behind the badge");
+    await page.emulateMedia({ reducedMotion: null });
+    // Like behind a window: under the label, and cut off at the badge's edges.
+    check(await badge.evaluate((el) => getComputedStyle(el).overflow === "hidden" && getComputedStyle(el.querySelector(".sparks")).zIndex === "-1"), "max: the sparks are behind the label and cut off at the badge's edges");
     await badge.hover();
     const adds = page.getByRole("dialog", { name: "Korimal Max" });
     await adds.waitFor();
-    check(await adds.locator(".upgrade-benefits li").count() === 3 && await adds.locator(".upgrade-price").count() === 0, "max: pointed at, the badge shows what Max adds, without a price");
+    const listed = await adds.locator(".upgrade-benefits li").allInnerTexts();
+    check(JSON.stringify(listed) === JSON.stringify(["Learn Several Languages", "My Words in Every Language", "Unlimited Study Guides", "Unlimited Guide Timeframes",
+      "Unlimited “My Words”", "Offline Mode (iPhone & Android)", "Custom Profile Photo"]) && await adds.locator(".upgrade-price").count() === 0,
+      `max: pointed at, the badge lists what Max adds and each of Pro's features, without a price (${listed.join(" | ")})`);
+    await page.waitForTimeout(350);
+    const [sidebar, list] = [await page.locator(".tabs").boundingBox(), await adds.boundingBox()];
+    check(list.x >= sidebar.x && list.x + list.width <= sidebar.x + sidebar.width && list.y >= 0, "max: the whole list fits inside the sidebar");
+    await page.screenshot({ path: "screenshots/max-features.png" });
     await page.mouse.move(640, 5);
     await adds.waitFor({ state: "detached" });
     await toSettings();
@@ -3722,7 +3767,7 @@ try {
   {
     const day = db.guide_sessions[0];
     const notes = day.grammar_notes;
-    day.grammar_notes = "- **주차장에서** 우유를 꺼냈어요.";
+    day.grammar_notes = "- **주차장에서** 우유를 꺼냈어요.\n- 시장에서 **참외를** 샀어요.";
     TRANSLATE_AI = { "ko>주차장에서": { translation: "from the parking lot", korean: null, dictionaryForm: "주차장", dictionaryMeaning: "parking lot", note: null } };
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await context.route("https://nxlsnpzfbazwlccxtwpt.supabase.co/**", fakeSupabase);
@@ -3743,8 +3788,19 @@ try {
     check(sent?.text === "주차장에서" && sent?.context === "주차장에서 우유를 꺼냈어요."
       && (await page.locator("#gloss-tip").innerText()).includes("from the parking lot"),
       `word pop-up: Translate asks the AI with the note line as context (${JSON.stringify(sent)}), and shows the AI label`);
-    day.grammar_notes = notes;
     TRANSLATE_AI = null;
+    // Once today's AI translations are used up, the pop-up says so too, and when there are more. (Without Chrome's own
+    // translator: this one has it, but would wait for its languages to download.)
+    TRANSLATE_LIMIT = 5;
+    await page.evaluate(() => { delete window.Translator; });
+    await page.keyboard.press("Escape");
+    await page.locator(".note-key", { hasText: "참외를" }).first().click();
+    await page.locator("#gloss-tip .gloss-translate").click();
+    await page.locator("#gloss-tip").getByText("You've used up today's AI translations. You'll get more in 5 hours.", { exact: true }).waitFor({ timeout: 5000 });
+    check(!(await page.locator("#gloss-tip").innerText()).includes("Couldn't translate"), "word pop-up: today's AI translations are used up, and it says when there are more");
+    await page.screenshot({ path: "screenshots/gloss-tip-used-up.png" });
+    TRANSLATE_LIMIT = null;
+    day.grammar_notes = notes;
     await context.close();
   }
 

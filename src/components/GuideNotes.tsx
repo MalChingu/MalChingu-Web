@@ -13,7 +13,7 @@ import { activeCustomWords, builtInWords } from "../core/wordBank";
 import { useStore } from "../lib/store";
 import { useLanguage } from "../lib/language";
 import { pageZoom } from "../lib/zoom";
-import { translate, translateAI, type AITranslation } from "../lib/translator";
+import { translate, translateAI, usedUp, type AITranslation } from "../lib/translator";
 import { Icon, type IconName } from "./Icon";
 import { SpeakButton } from "./ui";
 import { msg, t } from "../core/text";
@@ -103,6 +103,7 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
   const noted = useMemo(() => (!known && tip.block ? noteMeaning(tip.form, tip.block, romanize) : null), [known, tip.form, tip.block]);
   const [translation, setTranslation] = useState<string | null>(null);
   const [ai, setAI] = useState<AITranslation | null>(null);
+  const [hoursLeft, setHoursLeft] = useState<number | null>(null);
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
   const form = known?.form ?? cleanForm(tip.form);
   const spoken = form.replace(/^-/, "");
@@ -117,8 +118,9 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
   const run = async () => {
     setState("pending");
     const answer = await translateAI(spoken, "ko", tip.line);
-    setAI(answer);
-    const result = answer?.translation ?? await translate(spoken, "ko", "en");
+    setAI(answer.ai);
+    setHoursLeft(answer.hoursLeft);
+    const result = answer.ai?.translation ?? await translate(spoken, "ko", "en");
     setTranslation(result);
     setState(result ? "idle" : "failed");
   };
@@ -139,7 +141,7 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
           <span className="small muted">{t("Not in your words.")}</span>
           {state === "idle" && <button type="button" className="link small gloss-translate" onClick={run}>{t("Translate")}</button>}
           {state === "pending" && <span className="small muted">{t("Translating…")}</span>}
-          {state === "failed" && <span className="small muted">{t("Couldn't translate this right now.")}</span>}
+          {state === "failed" && <span className="small muted">{hoursLeft ? usedUp(hoursLeft) : t("Couldn't translate this right now.")}</span>}
         </>
       )}
     </div>,

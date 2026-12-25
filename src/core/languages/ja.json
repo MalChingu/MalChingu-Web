@@ -181,6 +181,7 @@
  "Translate": "翻訳",
  "Translating…": "翻訳中…",
  "Couldn't translate this right now.": "今は翻訳できません。",
+ "You've used up today's AI translations. You'll get more in {n} hours.": "今日のAI翻訳は上限に達しました。あと{n}時間でまた使えます。",
  "Table": "表",
  "Dialogue": "会話",
  "Tip": "ポイント",

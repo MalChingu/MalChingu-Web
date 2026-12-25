@@ -184,6 +184,10 @@
  "Translate": "Traduci",
  "Translating…": "Traduzione…",
  "Couldn't translate this right now.": "Impossibile tradurre adesso.",
+ "You've used up today's AI translations. You'll get more in {n} hours.": {
+  "one": "Hai esaurito le traduzioni IA di oggi. Ne avrai altre tra {n} ora.",
+  "other": "Hai esaurito le traduzioni IA di oggi. Ne avrai altre tra {n} ore."
+ },
  "Table": "Tabella",
  "Dialogue": "Dialogo",
  "Tip": "Consiglio",
