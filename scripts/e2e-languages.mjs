@@ -473,13 +473,14 @@ async function visit(code, size) {
       if (!phone) await peek(site, "Keyboard Shortcuts", button("Keyboard Shortcuts"), page.getByRole("dialog"));
     }
     // Two verbs can share a form (들었어요): then either one's answer could be the card's. (English works its forms out in the app.)
-    if (n === 5 || answers.length !== 1) await button("I don't know").click();
+    const gaveUp = n === 5 || answers.length !== 1;
+    if (gaveUp) await button("I don't know").click();
     else {
       await card.locator("input").fill(n === 4 ? "zzz" : answers[0]);
       await button("Submit answer").click();
       if (n < 4) check(await card.getByText(t("Correct!"), { exact: true }).count() === 1, `${code} · ${size}: “${answers[0]}” is right for ${shown} (${form})`);
     }
-    if (n === 1 || n > 3) await look(`Flashcard, ${n === 1 ? "right" : n === 4 ? "wrong" : "not known"}`);
+    if (n === 1 || n > 3) await look(`Flashcard, ${gaveUp ? "not known" : n === 4 ? "wrong" : "right"}`);
     await button(n === 5 ? "Finish round" : "Next card").click();
   }
   await button("New Round").waitFor();

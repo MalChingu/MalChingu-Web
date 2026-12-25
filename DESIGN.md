@@ -92,7 +92,8 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
 - **Chinese and Japanese pages (web):** Montserrat for Latin letters and digits, then the device's own Chinese or
   Japanese face (PingFang SC, Hiragino Sans, Noto). Korean keeps its own face there. Chinese may break between any two
   characters, Japanese between phrases where the browser knows them (`auto-phrase`).
-- **Small centred notes (web)** break into even lines, not one with a word left under it (`text-wrap: balance`).
+- **Small centred notes, section labels and the sign-in page's tagline (web)** break into even lines, not one with a word
+  left under it (`text-wrap: balance`).
 
 ## 4. Buttons
 
