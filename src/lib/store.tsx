@@ -510,7 +510,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [languageKnown, setLanguageKnown] = useState(() => rememberedLanguage() !== null);
   useEffect(() => {
     if (!accountLanguage) return;
-    if (takePickedLanguage() && currentLanguage().code !== accountLanguage) {
+    if (takePickedLanguage() && currentLanguage().code !== accountLanguage && currentLanguage().code !== settings.learning) {
       void updateSettings({ language: currentLanguage().code });
       setLanguageKnown(true);
     } else {

@@ -3,7 +3,7 @@ import { changeWarning, nextChange } from "../core/learning";
 import { shortDate } from "../core/subscription";
 import { t } from "../core/text";
 import { MAX_ON_SALE } from "../lib/features";
-import { LANGUAGES, LEARNING, learningName, pickLanguage, showLanguage, useLanguage, type LanguageCode, type LearningCode } from "../lib/language";
+import { firstToLearn, LANGUAGES, LEARNING, learningName, pickLanguage, showLanguage, useLanguage, type LanguageCode, type LearningCode } from "../lib/language";
 import { useStore } from "../lib/store";
 import { Icon } from "./Icon";
 import { UpgradeButton } from "./Plan";
@@ -25,8 +25,10 @@ function useLanguageChoice(show: (code: LanguageCode) => Promise<boolean>, chose
   return { value: loading ?? language, choose, failed };
 }
 
-/** The languages, each by its own name: someone who can't read the page still finds theirs. */
-const options = LANGUAGES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>);
+/** The languages, each by its own name: someone who can't read the page still finds theirs. The one they learn can't be
+ *  picked; before they've chosen one, a language that would leave them nothing to learn can't. */
+const options = (learning?: LearningCode) => LANGUAGES.map((l) =>
+  <option key={l.code} value={l.code} lang={l.code} disabled={l.code === learning || !firstToLearn(l.code)}>{l.name}</option>);
 
 const Failed = () => <p className="error small" role="alert">{t("Couldn't load this language. Check you're online, then reload the page.")}</p>;
 
@@ -37,7 +39,7 @@ export function LanguageCorner() {
     <div className="language-corner">
       <label>
         <Icon name="globe" size={20} />
-        <select value={value} aria-label={t("Your Language")} onChange={(e) => void choose(e.target.value as LanguageCode)}>{options}</select>
+        <select value={value} aria-label={t("Your Language")} onChange={(e) => void choose(e.target.value as LanguageCode)}>{options()}</select>
       </label>
       {failed && <Failed />}
     </div>
@@ -45,8 +47,8 @@ export function LanguageCorner() {
 }
 
 /** Your Language and Language to Learn, on the first page of sign-up and in Profile → Settings → Languages. The page
- *  changes to Your Language in place; `chosen` saves it. Language to Learn's select is locked while there's only one
- *  (`LEARNING`), or with `locked`. */
+ *  changes to Your Language in place; `chosen` saves it. Neither offers what the other is. Language to Learn's select is
+ *  locked while there's only one (`LEARNING`), or with `locked`. */
 export function LanguageFields({ chosen, learning, onLearning, locked = false }: {
   chosen?: (code: LanguageCode) => void; learning: LearningCode; onLearning: (code: LearningCode) => void; locked?: boolean;
 }) {
@@ -54,12 +56,12 @@ export function LanguageFields({ chosen, learning, onLearning, locked = false }:
   return (
     <>
       <label className="form-row language-row"><span>{t("Your Language")}</span>
-        <select value={value} onChange={(e) => void choose(e.target.value as LanguageCode)}>{options}</select>
+        <select value={value} onChange={(e) => void choose(e.target.value as LanguageCode)}>{options(learning)}</select>
       </label>
       {failed && <Failed />}
       <label className="form-row language-row"><span>{t("Language to Learn")}</span>
         <select value={learning} disabled={locked || LEARNING.length < 2} onChange={(e) => onLearning(e.target.value as LearningCode)}>
-          {LEARNING.map((l) => <option key={l.code} value={l.code}>{t(l.name)}</option>)}
+          {LEARNING.map((l) => <option key={l.code} value={l.code} disabled={l.code === value}>{t(l.name)}</option>)}
         </select>
       </label>
     </>

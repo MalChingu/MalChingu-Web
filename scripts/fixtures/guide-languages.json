@@ -113,5 +113,27 @@
     ],
     "note": "行き先のあとは 에、何かをする場所のあとは 에서。",
     "saved": "バス停はどこですか？"
+  },
+  "ko": {
+    "title": "여행 기초: 인사, 길 묻기, 도움 청하기",
+    "overview": "사람들에게 인사하고 길을 묻는 짧은 가이드예요. 1일차에는 인사와 가는 곳을 배워요. 2일차에는 역이 어디인지 물어봐요.",
+    "days": ["인사와 가는 곳", "길 묻기"],
+    "goals": ["처음 보는 사람에게 인사하기", "장소 뒤에 에 쓰기"],
+    "tasks": ["인사말을 소리 내어 읽기", "단어 카드로 단어 복습하기"],
+    "notes": "## 어디에 가요?\n이동을 나타내는 동사와 함께 쓰는 에는 **어디로** 가는지를 나타내요. 장소 바로 뒤에 띄어 쓰지 않고 붙여요.\n- **학교에** 가요. (hakgyoe gayo.) — I go to school.\n- 주말에 친구하고 바다에 갔어요. (jumare chinguhago badae gasseoyo.) — I went to the sea with a friend at the weekend.\n\n| 기본형 | 현재 | 과거 |\n|---|---|---|\n| 가다 (gada) to go | 가요 (gayo) | 갔어요 (gasseoyo) |\n| 보다 (boda) to see | 봐요 (bwayo) | 봤어요 (bwasseoyo) |\n\n> [!tip] 말할 때는 빼기도 해요\n> 말할 때는 에를 자주 빼요.\n> - 학교 가요. (hakgyo gayo.) — I go to school.\n\n:::dialogue\nA: 어디에 가요? (eodie gayo?) — Where are you going?\nB: 역에 가요. (yeoge gayo.) — I'm going to the station.\n:::",
+    "practice": [
+      { "title": "고르고 만들기", "instructions": "맞는 답을 탭한 다음, 타일을 순서대로 놓으세요.", "items": [
+        { "prompt": "학교__ 가요. (I go to school.)", "mode": "choice", "options": ["에", "를", "는"], "answer": "에", "hint": "어디로 가는지를 나타내요." },
+        { "prompt": "주말에 바다에 간다고 말해 보세요.", "mode": "tiles", "answer": "주말에 바다에 가요.", "distractors": ["바다를"] },
+        { "prompt": "“station”은 뭐라고 해요?", "mode": "reveal", "answer": "역 (yeok)" },
+        { "prompt": "주말에 어디에 가요?", "mode": "free", "answers": ["주말에 친구 집에 가요."] }
+      ] }
+    ],
+    "words": [
+      { "hangul": "챙기다", "meanings": ["to pack", "to take along"], "example": "I packed my luggage." },
+      { "hangul": "짐", "meanings": ["luggage", "bags"], "example": "The luggage is heavy." }
+    ],
+    "note": "가는 곳 뒤에는 에, 어떤 일이 일어나는 곳 뒤에는 에서.",
+    "saved": "Where is the bus stop?"
   }
 }

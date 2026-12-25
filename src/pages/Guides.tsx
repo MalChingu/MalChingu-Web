@@ -45,7 +45,9 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   const compact = useCompact();
   const floating = useFloatingTranslate(compact);
   const [translatePanel, setTranslatePanel] = useState<{ initial?: string } | null>(null);
-  useEffect(() => { if (notesPanel) setTranslatePanel(null); }, [notesPanel]);
+  /** Translate on the Study Guides page itself, which has no guide to save to. */
+  const [translating, setTranslating] = useState(false);
+  useEffect(() => { if (notesPanel) { setTranslatePanel(null); setTranslating(false); } }, [notesPanel]);
   useEffect(() => { if (!floating) setTranslatePanel(null); }, [floating]);
   // Right-click → Translate with the panel closed: open it with that text (an open panel takes it itself).
   useEffect(() => {
@@ -161,8 +163,12 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   }
 
   return (
-    <Page title={t("Study Guides")} actions={guides.length > 0
-      ? <RoundButton icon="plus" tint="glass" label={t("Create Guide")} onClick={() => setCreating(true)} size={38} /> : undefined}>
+    <Page title={t("Study Guides")} actions={<>
+      {store.plan === "pro" && (
+        <RoundButton icon="translate" tint="glass" label={t("Open Translate")} onClick={() => { setNotesPanel(null); setTranslating(!translating); }} size={38} />
+      )}
+      {guides.length > 0 && <RoundButton icon="plus" tint="glass" label={t("Create Guide")} onClick={() => setCreating(true)} size={38} />}
+    </>}>
       <button type="button" className="glass card nav-row" onClick={() => goNotebook("notes")}>
         <Icon name="pencil" size={20} className="accent" />
         <span className="grow">{t("My Notes")}</span>
@@ -193,6 +199,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
         );
       })}</div>}
       {creating && <CreateGuide onClose={() => setCreating(false)} />}
+      {translating && <TranslatePanel guideID={null} dayNumber={null} openSaved={() => openSavedTranslations(null, null)} onClose={() => setTranslating(false)} />}
       {panel(false)}
     </Page>
   );
@@ -228,6 +235,14 @@ function startingDay(guide: StudyGuideRow, days: number[]): number {
   return days.reduce((best, d) => (Math.abs(d - target) < Math.abs(best - target) || (Math.abs(d - target) === Math.abs(best - target) && d > best) ? d : best), days[0]);
 }
 
+/** Translate opened from a button: a sheet on a phone, a panel beside the page on anything wider. */
+function TranslatePanel({ onClose, ...card }: { guideID: string | null; dayNumber: number | null; initial?: string; openSaved: () => void; onClose: () => void }) {
+  const phone = useMediaQuery("(max-width: 899px)");
+  const inside = <TranslateCard {...card} inPanel />;
+  return phone ? <Sheet title={t("Translate")} onClose={onClose}>{inside}</Sheet>
+    : <FloatingPanel title={t("Translate")} onClose={onClose} onOutside={onClose}>{inside}</FloatingPanel>;
+}
+
 /** Whether Translate opens from its own button (zoomed in, or where the side column isn't beside the page). */
 function useFloatingTranslate(compact: boolean) {
   return useMediaQuery("(max-width: 1179px)") || compact;
@@ -247,7 +262,6 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
   const store = useStore();
   /** Translate is a button that opens a panel (a sheet on a phone) rather than a card in the side column. */
   const floating = useFloatingTranslate(compact);
-  const phone = useMediaQuery("(max-width: 899px)");
   const today = guideDayNumber(guide);
   const sessions = store.data.sessions.filter((s) => s.guide_id === guide.id).sort((a, b) => a.day_number - b.day_number);
   const dayNumbers = sessions.map((s) => s.day_number);
@@ -358,16 +372,13 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
 
       {floating && (
         <button type="button" className="fab fab-translate" aria-label={t("Open Translate")} title={t("Translate")} onClick={openTranslate}>
-          <Icon name="swap" size={24} strokeWidth={2.2} />
+          <Icon name="translate" size={24} strokeWidth={2.2} />
         </button>
       )}
-      {floating && translatePanel && (() => {
-        const card = <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} initial={translatePanel.initial} inPanel
-          openSaved={() => openSaved(session?.day_number ?? null)} />;
-        // A sheet on a phone, a panel beside the page on anything wider.
-        return phone ? <Sheet title={t("Translate")} onClose={closeTranslate}>{card}</Sheet>
-          : <FloatingPanel title={t("Translate")} onClose={closeTranslate} onOutside={closeTranslate}>{card}</FloatingPanel>;
-      })()}
+      {floating && translatePanel && (
+        <TranslatePanel guideID={guide.id} dayNumber={session?.day_number ?? null} initial={translatePanel.initial}
+          openSaved={() => openSaved(session?.day_number ?? null)} onClose={closeTranslate} />
+      )}
       <NoteFab waiting={noteWaiting} onClick={() => openNotes(session?.day_number ?? null)} />
       {confirmingDelete && (
         <ConfirmDialog title={t("Delete This Guide?")}

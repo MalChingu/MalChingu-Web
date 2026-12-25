@@ -451,7 +451,8 @@ try {
         && await learning.isDisabled() === !LEARNING[1] && await learning.inputValue() === "ko"
         && (await learning.locator("option").allInnerTexts()).join() === LEARNING.map(([, name]) => name).join(),
         `sign-up starts with Your Language filled in, and Language to Learn on Korean${LEARNING[1] ? "" : ", locked"}`);
-      check((await yours.locator("option").allInnerTexts()).join() === "English,Italiano,Español,简体中文,日本語", "each language is listed by its own name");
+      check((await yours.locator("option").allInnerTexts()).join() === "English,Italiano,Español,简体中文,日本語,한국어", "each language is listed by its own name");
+      check((await yours.locator("option:disabled").allInnerTexts()).join() === "한국어", "Your Language can't be the one to learn");
       const arrows = await Promise.all([yours, learning].map((el) => el.evaluate((s) => getComputedStyle(s).backgroundImage !== "none")));
       check(arrows[0] && arrows[1] === !!LEARNING[1], `only a select that can be changed has an arrow (${arrows})`);
       check(await setup.getByRole("button", { name: "Sign in with a Different Account" }).isVisible()
@@ -1291,6 +1292,8 @@ try {
       && await page.getByRole("combobox", { name: "Language to Learn", exact: true }).isDisabled() === !LEARNING[1]
       && await page.locator(".card").first().getByText("Languages", { exact: true }).isVisible(),
       `${scheme}: Settings starts with Languages: Your Language, and Language to Learn${LEARNING[1] ? "" : " locked"}`);
+    check((await page.getByRole("combobox", { name: "Your Language", exact: true }).locator("option:disabled").allInnerTexts()).join() === "한국어",
+      `${scheme}: in Settings, Your Language can't be the one they learn`);
 
     // Connector: one link per account. Creating shows it; the only way to a new one is to turn it off first.
     db.connector_tokens = [];
@@ -1298,8 +1301,19 @@ try {
     await settingsPart();
     await page.getByRole("button", { name: "Create Connector Link" }).click();
     await page.getByRole("button", { name: "Copy Connector Link" }).waitFor();
-    check(await page.getByText("kt_e2etestkey").isVisible() && await page.getByRole("button", { name: /Create/ }).count() === 0,
-      `${scheme}: an active link shows, with no button to make another`);
+    const link = page.locator(".connector-link");
+    check((await link.innerText()).trim().endsWith("?key=kt_************") && !(await page.locator("#connector").innerHTML()).includes("e2etestkey")
+      && await page.getByRole("button", { name: /Create/ }).count() === 0, `${scheme}: an active link shows with its key hidden, and no button to make another`);
+    const [linkBox, copyBox] = [await link.boundingBox(), await link.getByRole("button", { name: "Copy Connector Link" }).boundingBox()];
+    check(linkBox.x + linkBox.width - copyBox.x - copyBox.width <= 8, `${scheme}: the link is copied with the icon at the right of its box`);
+    // Without the clipboard's permission, what's copied goes through here.
+    await page.evaluate(() => { navigator.clipboard.writeText = async (text) => { window.copiedText = text; }; });
+    await link.getByRole("button", { name: "Copy Connector Link" }).click();
+    await link.getByRole("button", { name: "Copied" }).waitFor();
+    check(await page.evaluate(() => window.copiedText) === "https://www.korimal.com/mcp?key=kt_e2etestkey", `${scheme}: the icon copies the whole link`);
+    const outlines = await page.getByRole("button", { name: /^(Turn Off Connector|Delete Account)$/ }).evaluateAll((all) =>
+      all.map((b) => { const s = getComputedStyle(b); return [s.color, s.borderTopWidth, s.borderTopColor, s.backgroundColor, b.offsetHeight].join(" "); }));
+    check(outlines.length === 2 && outlines[0] === outlines[1] && !outlines[0].includes(" 0px "), `${scheme}: Turn Off Connector looks like Delete Account (${outlines.join(" | ")})`);
     await audit("Profile with a connector link");
     await page.getByRole("button", { name: "Turn Off Connector" }).click();
     check(await page.getByRole("alertdialog", { name: "Turn Off the Connector?" }).isVisible(), `${scheme}: turning off the link asks first`);
@@ -1310,8 +1324,8 @@ try {
     db.connector_tokens = [{ user_id: USER, token: "kt_otherdevice" }];
     await page.reload();
     await settingsPart();
-    await page.getByText("kt_otherdevice").waitFor({ timeout: 10000 });
-    check(true, `${scheme}: a link made on another device shows here`);
+    await page.locator(".connector-link").waitFor({ timeout: 10000 });
+    check(!(await page.locator("#connector").innerHTML()).includes("otherdevice"), `${scheme}: a link made on another device shows here, its key hidden too`);
     db.connector_tokens = [];
 
     // The Profile tab uses the learner's picture when there is one; an old default picture shows the default preset.
@@ -1475,7 +1489,7 @@ try {
     // Create Connector Link, refused because another device just made one, loads again to show it.
     db.connector_tokens = [{ user_id: USER, token: "kt_otherdevice" }];
     const refused = await comeBack(["visibilitychange", "focus"], "Create Connector Link");
-    check(refused.filter((p) => p === "guide_tasks").length === 2 && await page.getByText("kt_otherdevice").isVisible(),
+    check(refused.filter((p) => p === "guide_tasks").length === 2 && await page.locator(".connector-link").isVisible(),
       "a load the app asks for itself still runs right after coming back to the tab");
     db.connector_tokens = [];
     USER_GONE = true;
@@ -1529,6 +1543,7 @@ try {
     await page.locator(".tabs").getByRole("button", { name: "Upgrade to Pro" }).waitFor({ timeout: 15000 });
     await page.getByRole("heading", { name: "Study Guides" }).waitFor();
     check(await limit.count() === 0, "free, 1 guide: no limit note until both guides are used");
+    check(await page.getByRole("button", { name: "Open Translate" }).count() === 0, "free: Study Guides has no Translate button");
     check(await page.locator(".page-header").getByRole("button", { name: "Upgrade to Pro" }).count() === 0,
       "free: no Upgrade to Pro in the page header on the web (the sidebar has it)");
     // The sidebar's Upgrade to Pro: pointed at, what Pro adds shows; a click opens it to stay, with checkout.
@@ -1588,7 +1603,7 @@ try {
     check(modalBox.x >= sideBox.x && modalBox.x + modalBox.width <= sideBox.x + sideBox.width
       && await upgrade.locator(".upgrade-check").count() === 5 && await upgrade.getByText("Free:").count() === 0
       && JSON.stringify(lines) === JSON.stringify(["Unlimited Study Guides", "Unlimited Guide Timeframes", "Unlimited “My Words”",
-        "Offline Mode (iPhone & Android)", "Custom Profile Photo"])
+        "Offline Mode in Apps", "Custom Profile Photo"])
       && await upgrade.locator(".pro-badge").count() === 0 && await upgrade.getByText("Korimal Pro").count() === 0,
       `Upgrade to Pro fits inside the sidebar: a ✓ and the feature per line, then the price, no badge or Korimal Pro title (${lines.join(" | ")})`);
     const unselectable = await page.evaluate(() => ["upgrade-modal", "tabs"].map((c) => getComputedStyle(document.querySelector(`.${c}`)).userSelect));
@@ -1667,6 +1682,14 @@ try {
     await badge.waitFor({ timeout: 15000 });
     check((await badge.boundingBox()).y < (await page.locator(".tab.text-size").boundingBox()).y, "pro: the sidebar shows a Pro badge above Text Size");
     check(await limit.count() === 0 && await page.getByRole("button", { name: "Upgrade to Pro" }).count() === 0, "pro: no limit note or Upgrade button (header included)");
+    // Translate is beside + here, for Pro (and Max); a free account has it in a guide only.
+    const headerButtons = await page.locator(".page-actions button").evaluateAll((all) => all.map((b) => b.ariaLabel));
+    check(headerButtons.join(", ") === "Open Translate, Create Guide", `pro: Study Guides has Translate beside + (${headerButtons.join(", ")})`);
+    await page.getByRole("button", { name: "Open Translate" }).click();
+    await page.getByRole("dialog", { name: "Translate" }).locator("textarea").waitFor();
+    await page.screenshot({ path: "screenshots/guides-translate.png" });
+    await page.getByRole("dialog", { name: "Translate" }).getByRole("button", { name: "Close" }).click();
+    await page.getByRole("dialog", { name: "Translate" }).waitFor({ state: "detached" });
     await page.screenshot({ path: "screenshots/guides-pro.png" });
     // The Pro badge shines when pointed at and opens what Pro adds, without the price or a button.
     await badge.hover();
@@ -2006,7 +2029,7 @@ try {
     await adds.waitFor();
     const listed = await adds.locator(".upgrade-benefits li").allInnerTexts();
     check(JSON.stringify(listed) === JSON.stringify(["Learn Several Languages", "My Words in Every Language", "Unlimited Study Guides", "Unlimited Guide Timeframes",
-      "Unlimited “My Words”", "Offline Mode (iPhone & Android)", "Custom Profile Photo"]) && await adds.locator(".upgrade-price").count() === 0,
+      "Unlimited “My Words”", "Offline Mode in Apps", "Custom Profile Photo"]) && await adds.locator(".upgrade-price").count() === 0,
       `max: pointed at, the badge lists what Max adds and each of Pro's features, without a price (${listed.join(" | ")})`);
     await page.waitForTimeout(350);
     const [sidebar, list] = [await page.locator(".tabs").boundingBox(), await adds.boundingBox()];
@@ -4105,7 +4128,7 @@ try {
     const signOutHeight = (await page.getByRole("button", { name: "Sign Out" }).boundingBox()).height;
     await page.getByRole("radio", { name: "Settings" }).click();
     const deleteHeight = (await page.getByRole("button", { name: "Delete Account" }).boundingBox()).height;
-    const connectorHeight = (await page.getByRole("button", { name: /Connector/ }).first().boundingBox()).height;
+    const connectorHeight = (await page.getByRole("button", { name: /^(Create Connector Link|Turn Off Connector)$/ }).first().boundingBox()).height;
     check(Math.abs(signOutHeight - connectorHeight) < 0.5 && Math.abs(deleteHeight - connectorHeight) < 0.5,
       `Sign Out and Delete Account are as tall as the Connector buttons (${signOutHeight}, ${deleteHeight}, ${connectorHeight})`);
     await page.getByRole("button", { name: "Delete Account" }).scrollIntoViewIfNeeded();
@@ -4319,6 +4342,12 @@ try {
     await page.keyboard.type("Particles");
     await newNote.getByRole("button", { name: "Title" }).click();
     check(await newNote.getByRole("button", { name: "Title" }).getAttribute("aria-pressed") === "true", "Title shows it's on");
+    await page.keyboard.press("Control+Alt+Digit1");
+    const titleOff = await newNote.getByRole("button", { name: "Title" }).getAttribute("aria-pressed");
+    await page.keyboard.press("Control+Alt+Digit1");
+    check(titleOff === "false" && await newNote.getByRole("button", { name: "Title" }).getAttribute("aria-pressed") === "true", "Ctrl+Alt+1 turns Title off and on");
+    const tips = await newNote.locator(".note-tool").evaluateAll((tools) => tools.map((b) => b.title));
+    check(tips.join(" ") === "Ctrl+Alt+1 Ctrl+B Ctrl+U Ctrl+Shift+8 Ctrl+Shift+7 Shift+Tab Tab", `pointing at a button shows its shortcut (${tips.join(" ")})`);
     await page.keyboard.press("Enter");
     await page.keyboard.type("- 에서 for places");
     await page.keyboard.press("Enter");
@@ -4350,12 +4379,26 @@ try {
       line: l.querySelector(".ne-u") && getComputedStyle(l.querySelector(".ne-u")).textDecorationLine }));
     check(inline.b === "big" && inline.u === "me" && inline.shown === "second big me" && inline.bold === "700" && inline.line === "underline",
       `bold and underline show styled, with their markers hidden (${JSON.stringify(inline)})`);
+    // Enter keeps underline going until it's turned off, as in a word processor, and never shows a marker.
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("more");
+    check(await newNote.getByRole("button", { name: "Underline" }).getAttribute("aria-pressed") === "true"
+      && await box.locator(".ne-line").last().locator(".ne-u").textContent() === "more", "Enter in underlined text goes on underlined");
+    await page.keyboard.press("Control+u");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("last words");
+    await page.keyboard.press("Control+z");
+    check(await box.locator(".ne-line").last().innerText() === "last " && await box.locator(".ne-line").last().locator(".ne-u").count() === 0,
+      "Ctrl+U ends it, and Ctrl+Z takes back the last word");
+    check(!/[*<>]/.test(await box.innerText()), "no marker shows in the note");
+    const numbers = await box.locator(".ne-line[data-level]").first().evaluate((l) => [getComputedStyle(l, "::before").color, getComputedStyle(l).color]);
+    check(numbers[0] === numbers[1], `bullets and numbers are the text's colour (${numbers.join(", ")})`);
     await newNote.screenshot({ path: "screenshots/note-editor.png" });
     const before = db.user_notes.length;
     await newNote.getByRole("button", { name: "Save Note" }).click();
     await page.waitForTimeout(500);
     const saved = db.user_notes[before]?.body;
-    check(saved === "## Particles\n- 에서 for places\n  - 집에서 at home\n1. first\n2. second **big** <u>me</u>", `the note is saved as the shared plain text (${JSON.stringify(saved)})`);
+    check(saved === "## Particles\n- 에서 for places\n  - 집에서 at home\n1. first\n2. second **big** <u>me</u>\n3. <u>more</u>\n4. last", `the note is saved as the shared plain text (${JSON.stringify(saved)})`);
     db.user_notes = [];
     await page.keyboard.press("Escape");
     await newNote.waitFor({ state: "detached" });
@@ -4367,12 +4410,17 @@ try {
     check(await page.locator(".fab").count() === 0, "My Notes has no floating Add Note button");
     check(await page.locator('[aria-modal="true"]').count() === 0 && await page.getByRole("dialog").count() === 0,
       "going to My Notes with the notes panel open closes it (no centre modal)");
-    const inset = await page.locator(".filters select").first().evaluate((el) => {
+    const inset = await page.locator(".pick-rows select").first().evaluate((el) => {
       const cs = getComputedStyle(el);
       return { left: cs.paddingLeft, x: cs.backgroundPositionX };
     });
     check(inset.x.includes(inset.left) && inset.left === "12px", `the select arrow's right inset matches the text's left inset (${JSON.stringify(inset)})`);
-    await page.locator(".filters select").first().screenshot({ path: "screenshots/select.png" });
+    const guideBox = await page.locator(".pick-rows").evaluate((rows) => {
+      const [select, card] = [rows.querySelector("select").getBoundingClientRect(), rows.getBoundingClientRect()];
+      return { width: Math.round(select.width), right: Math.round(card.right - select.right) };
+    });
+    check(guideBox.width < 180 && guideBox.right === 0, `My Notes: on a wide screen the Guide select is only as wide as "All Guides" (${JSON.stringify(guideBox)})`);
+    await page.locator(".pick-rows select").first().screenshot({ path: "screenshots/select.png" });
     await context.close();
   }
 

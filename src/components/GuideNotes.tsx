@@ -395,7 +395,7 @@ export function NotePreview({ text }: { text: string }) {
       ) : (
         <span key={i} className={`note-preview-line ${b.kind === "heading" ? "heading" : ""}`}
           style={b.level ? { paddingLeft: `${(b.level - 1) * 1.1}em` } : undefined}>
-          {b.kind === "bullet" && <span className="note-dot" aria-hidden="true">{BULLETS[(b.level ?? 1) - 1]} </span>}
+          {b.kind === "bullet" && <span aria-hidden="true">{BULLETS[(b.level ?? 1) - 1]} </span>}
           {b.kind === "numbered" && `${b.number}. `}
           <Spans spans={b.spans} />
         </span>

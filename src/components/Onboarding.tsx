@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { isAvatarPreset, pickAvatarPreset } from "../core/avatars";
 import { normalizeUsername } from "../core/friends";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
-import { currentLanguage, LEARNING } from "../lib/language";
+import { currentLanguage, firstToLearn, LEARNING } from "../lib/language";
 import { useStore } from "../lib/store";
 import { AvatarImage, AvatarPicker } from "./Avatar";
 import { useUsernameCheck, useUsernameSuggestion, UsernameStatus } from "./Friends";
@@ -16,7 +16,7 @@ import { msg, t } from "../core/text";
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const store = useStore();
   const [step, setStep] = useState(0);
-  const [learning, setLearning] = useState(LEARNING[0].code);
+  const [learning, setLearning] = useState(() => firstToLearn(currentLanguage().code) ?? LEARNING[0].code);
   // Empty to start: you type your name in.
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");

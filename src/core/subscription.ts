@@ -1,7 +1,7 @@
 // Korimal Pro's and Max's subscription: what my_plan() says about it, the line under the plan in Profile, and the checkout
-// words. Shared with the iPhone/iPad app (Shared/Subscription.swift), checked by subscription.cases.json; the phone apps
-// don't know Max yet and show it as Pro. A subscription comes from Stripe (the website) or Apple (the app's in-app
-// purchase); prices are passed in as text ("$4.99/month"), because the App Store shows each country its own.
+// words. Shared with the iPhone/iPad (Shared/Subscription.swift) and Android (core/Subscription.kt) apps, checked by
+// subscription.cases.json. A subscription comes from Stripe (the website) or Apple (the app's in-app purchase); prices are
+// passed in as text ("$4.99/month"), because the App Store shows each country its own.
 
 import { msg, t, textLanguage, textLocale, tn } from "./text";
 

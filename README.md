@@ -10,7 +10,7 @@ Korimal (코리말, formerly Malchingu) in the browser: the same Korean study ap
   and moves on, Ctrl+L listens, Ctrl+D is "I don't know", and the ? button lists the shortcuts.
 - **Guides**: study guides that Claude writes from your notes, day by day, with checkable tasks and vocabulary practice. Create Guide gives you a one-sentence request to paste into Claude. The round Notes button opens your notes and saved translations (a guide's own inside a guide) on two tabs, with **+** in its header for a new note; on a computer it floats above the button so the guide stays readable and scrollable. In Past Form practice, what you say goes in the answer box to check before you submit.
 - **Stats** and **Profile**: picture, name, level, appearance (System / Light / Dark), word-of-the-day settings, the Claude connector link (one per account, shown on every device), achievements and earned titles (see `src/core/achievements.ts`), and a listen button using the browser's Korean voice.
-- **Your language**: English, Italian, Spanish, Simplified Chinese or Japanese, chosen on the sign-in page, at sign-up or in Profile → Settings. Buttons, meanings, example sentences, hints, typed answers, Translate and Claude's new guides are all in it. Korean is the one language to learn for now. The phone apps are still in English.
+- **Your language**: English, Italian, Spanish, Simplified Chinese, Japanese or Korean (never the one they learn), chosen on the sign-in page, at sign-up or in Profile → Settings. Buttons, meanings, example sentences, hints, typed answers, Translate and Claude's new guides are all in it. Korean is the one language to learn for now. The phone apps are still in English.
 
 Not on the web: widgets, the lock screen and notifications. Those stay in the app.
 
@@ -46,7 +46,7 @@ Runs the built site in a headless browser against an in-memory stand-in for Supa
 npm run build && npm run e2e:languages
 ```
 
-Opens every screen in all five languages on two phone sizes and a laptop, and looks for English left over, anything cut off or squeezed, and accessibility problems. `npm run e2e:languages -- it ja` runs only those languages, and `SHOTS=1` in front also saves a picture of each screen to `screenshots/languages`.
+Opens every screen in all six languages on two phone sizes and a laptop, and looks for English left over, anything cut off or squeezed, and accessibility problems. `npm run e2e:languages -- it ja` runs only those languages, and `SHOTS=1` in front also saves a picture of each screen to `screenshots/languages`.
 
 ```bash
 E2E_EMAIL=... E2E_PASSWORD=... npm run e2e:live

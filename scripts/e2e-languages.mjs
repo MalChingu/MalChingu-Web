@@ -30,6 +30,8 @@ const LANGUAGES = {
   es: { locale: "es-MX", ask: "¿Dónde puedo comprar un boleto?" },
   "zh-Hans": { locale: "zh-CN", ask: "在哪里可以买票？" },
   ja: { locale: "ja-JP", ask: "切符はどこで買えますか？" },
+  // Nobody has it while it's the only one to learn: this looks over its texts, with the words' meanings in English.
+  ko: { locale: "ko-KR", ask: "Where can I buy a ticket?" },
 };
 const SIZES = { small: { width: 320, height: 640 }, s24: { width: 360, height: 780 }, laptop: { width: 1280, height: 860 } };
 const sizesOf = (code) => Object.keys(SIZES).filter((size) => code !== "en" || size !== "laptop");
@@ -251,7 +253,7 @@ function layoutProblems(title) {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const el = node.parentElement, text = node.data.trim();
-    if (!text || el.closest("script, style, option, .sr-only, .typed, .connector-url, [aria-hidden=true]") || getComputedStyle(el).visibility === "hidden") continue;
+    if (!text || el.closest("script, style, option, .sr-only, .typed, [aria-hidden=true]") || getComputedStyle(el).visibility === "hidden") continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     const lines = [...range.getClientRects()].filter((r) => r.width > 0);
@@ -307,8 +309,9 @@ function textsIn(texts) {
 
 const INTERFACE = Object.keys(read("../src/core/languages/it.json"));
 /** A language's files: its texts, and its words' meanings and forms. English is in the code and words.json. */
-const filesOf = (code) => code !== "en" ? [read(`../src/core/languages/${code}.json`), read(`../src/core/languages/${code}.words.json`)]
-  : [Object.fromEntries(INTERFACE.map((key) => [key, key.split("|")[0]])), { words: Object.fromEntries(BUILT_IN.map((w) => [w.hangul, w])), hints: {} }];
+const filesOf = (code) => [code === "en" ? Object.fromEntries(INTERFACE.map((key) => [key, key.split("|")[0]])) : read(`../src/core/languages/${code}.json`),
+  code === "en" || code === "ko" ? { words: Object.fromEntries(BUILT_IN.map((w) => [w.hangul, { ...w, examples: w.examples.map((e) => e.english) }])),
+    hints: Object.fromEntries(Object.entries(HINTS).map(([form, [meaning]]) => [form, meaning])) } : read(`../src/core/languages/${code}.words.json`)];
 
 /** Finds English among texts: a whole text of the interface, with anything in its blanks, or a built-in word's meaning, example
  *  or hint. */
@@ -349,6 +352,8 @@ function visiting(code, size, part = "") {
     // This Chrome has its own translator, but would wait for its languages to download.
     await context.addInitScript(() => { delete window.Translator; });
     if (signedIn) await context.addInitScript(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, JSON.stringify(session)]);
+    // The page doesn't open in the one they'd be learning by itself.
+    if (code === "ko" && browserLocale === locale) await context.addInitScript(() => localStorage.setItem("korimal.language", "ko"));
     const page = await context.newPage();
     page.on("pageerror", (e) => check(false, `${code} · ${size}: an error in the page: ${e.message}`));
     /** Looks a screen over: no English, everything fits, accessible. `whole`: its picture is of the whole page (which scrolls
@@ -406,6 +411,8 @@ async function visit(code, size) {
     const select = page.getByRole("combobox", { name: t("Your Language"), exact: true });
     check(await select.inputValue() === code && await page.evaluate(() => document.documentElement.lang) === code,
       `${code} · ${size}: the sign-in page opens in the browser's language`);
+    check(await select.locator("option[value=ko]").innerText() === "한국어" && await select.locator("option:disabled").count() === (LEARNING[1] ? 0 : 1),
+      `${code} · ${size}: 한국어 is listed${LEARNING[1] ? "" : ", but can't be picked while Korean is the only one to learn"}`);
     await look("Sign-In");
     for (const [name, path] of [["Privacy Policy", "privacy"], ["Delete Account page", "delete-account"]]) {
       await page.goto(SITE + path);
@@ -446,8 +453,10 @@ async function visit(code, size) {
       await look(`Tour ${stop}`);
       await card.getByRole("button", { name: t(stop === "Stats" ? "Done" : "Next"), exact: true }).click();
     }
-    check(db.profiles[0].language === code && db.profiles[0].learning === "ko", `${code}: sign-up saves both languages`);
-    Object.assign(db.profiles[0], { deck_size: 5, flashcard_types: ["verb"], flashcard_forms: ["dictionary", "past", "present"] });
+    // Someone who speaks Korean gets another one to learn, once there is one.
+    const learns = LEARNING.find(([other]) => other !== code)?.[0] ?? "ko";
+    check(db.profiles[0].language === code && db.profiles[0].learning === learns, `${code}: sign-up saves both languages`);
+    Object.assign(db.profiles[0], { learning: "ko", deck_size: 5, flashcard_types: ["verb"], flashcard_forms: ["dictionary", "past", "present"] });
     await page.reload();
   }
   await page.getByRole("heading", { name: t("Welcome Back, {name}", { name: "Test" }), exact: true }).waitFor();
@@ -636,13 +645,17 @@ async function visit(code, size) {
   await look("Delete Account");
   await close();
   const other = code === "en" ? "it" : "en";
+  check(await language.locator("option[value=ko]:disabled").count() === 1 && await language.locator("option:disabled").count() === 1,
+    `${code} · ${size}: Your Language can't be the one they learn`);
   await language.selectOption(other);
   await page.getByText(textsIn(filesOf(other)[0])("Language to Learn"), { exact: true }).waitFor();
   await page.waitForFunction((lang) => document.documentElement.lang === lang, other);
   await page.waitForTimeout(300);
   check(db.profiles[0].language === other, `${code} · ${size}: changing Your Language changes the page in place and saves it`);
-  await language.selectOption(code);
-  await page.getByText(t("Language to Learn"), { exact: true }).waitFor();
+  if (code !== "ko") {
+    await language.selectOption(code);
+    await page.getByText(t("Language to Learn"), { exact: true }).waitFor();
+  }
   await site.context.close();
 }
 
@@ -818,7 +831,7 @@ async function visitMore(code, size) {
 }
 
 /** Someone whose browser is in English picks a language on the sign-in page: it stays after a reload, and the account they
- *  sign in to takes it. */
+ *  sign in to takes it. Not Korean, though, when the account learns it: that one stays as it was. */
 async function picking(code) {
   const t = textsIn(filesOf(code)[0]);
   const server = standIn(account(code));
@@ -833,9 +846,11 @@ async function picking(code) {
   await page.getByRole("button", { name: t("Sign in with Google"), exact: true }).waitFor();
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, JSON.stringify(session)]);
   await page.reload();
-  await page.getByRole("heading", { name: t("Welcome Back, {name}", { name: "Test" }), exact: true }).waitFor();
+  const learned = code === "ko", greeting = "Welcome Back, {name}";
+  await page.getByRole("heading", { name: learned ? "Welcome Back, Test" : t(greeting, { name: "Test" }), exact: true }).waitFor();
   await page.waitForTimeout(500);
-  check(server.db.profiles[0].language === code, `${code}: a language picked on the sign-in page stays, and the account takes it`);
+  check(server.db.profiles[0].language === (learned ? "en" : code),
+    `${code}: a language picked on the sign-in page stays${learned ? ", but not for an account that learns it" : ", and the account takes it"}`);
   await context.close();
 }
 
@@ -917,7 +932,7 @@ if (process.env.SHOTS) mkdirSync("screenshots/languages", { recursive: true });
 try {
   const runs = codes.flatMap((code) => [...sizesOf(code).flatMap((size) => [[`${code} · ${size}`, visit(code, size)], [`${code} · ${size}, more`, visitMore(code, size)],
     ...(LEARNING[1] ? [[`${code} · ${size}, changing`, visitChange(code, size)]] : [])]),
-    ...(code === "en" ? [] : [[`${code} · picking`, picking(code)]])]);
+    ...(code === "en" || (code === "ko" && !LEARNING[1]) ? [] : [[`${code} · picking`, picking(code)]])]);
   await Promise.all(runs.map(([name, run]) => run.catch((e) => check(false, `${name}: stopped: ${e.message.split("\n").slice(0, 3).join(" ")}`))));
 } finally {
   await browser.close();

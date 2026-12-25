@@ -27,6 +27,9 @@ const LINKS = {
   rezpoint: "https://rezpoint.xyz/",
 };
 
+/** The connector link's key, as it's shown: only how it starts. */
+const HIDDEN_KEY = `key=kt_${"*".repeat(12)}`;
+
 /** Set when Create Guide's Set Up sends the user here: Profile then opens on Settings, at Connector. */
 let connectorRequested = false;
 export function openConnectorSettings() {
@@ -63,7 +66,12 @@ export function Profile() {
 
   const earnedIDs = new Set(store.earned.map((a) => a.id));
   const title = shownTitle(settings.profile.title, store.earned);
-  const turnOff = <Button kind="danger" icon="x" full disabled={working} onClick={() => setConfirming("turnOff")}>{t("Turn Off Connector")}</Button>;
+  const turnOff = <Button kind="danger" full disabled={working} onClick={() => setConfirming("turnOff")}>{t("Turn Off Connector")}</Button>;
+  const copyLink = () => {
+    copyText(store.connectorURL!);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   if (friendID) return <FriendPage key={friendID} friendID={friendID} onBack={() => setFriendID(null)} onSwitch={setFriendID} />;
 
@@ -161,7 +169,6 @@ export function Profile() {
         <Card>
           <SectionTitle>{t("Languages")}</SectionTitle>
           <LanguageSettings />
-          <p className="small muted">{t("Claude writes new guides and words in your language. The ones you have stay as they are.")}</p>
           <LearnSeveral />
         </Card>
 
@@ -199,10 +206,14 @@ export function Profile() {
           <SectionTitle>{t("Connector")}</SectionTitle>
           {store.connectorURL ? (
             <div className="stack">
-              <code className="connector-url">{store.connectorURL}</code>
-              <Button kind="prominent" icon={copied ? "check" : "copy"} full onClick={() => { copyText(store.connectorURL!); setCopied(true); }}>
-                {copied ? t("Copied") : t("Copy Connector Link")}
-              </Button>
+              {/* Its key is a password, so it's hidden: the icon is the only way to copy it. */}
+              <div className="connector-link">
+                <code>{store.connectorURL.split("?")[0]}?<wbr />{HIDDEN_KEY}</code>
+                <button type="button" className="icon-button" aria-label={copied ? t("Copied") : t("Copy Connector Link")}
+                  title={copied ? t("Copied") : t("Copy Connector Link")} onClick={copyLink}>
+                  <Icon name={copied ? "check" : "copy"} size={20} />
+                </button>
+              </div>
               {turnOff}
             </div>
           ) : store.data.hasConnectorToken ? (

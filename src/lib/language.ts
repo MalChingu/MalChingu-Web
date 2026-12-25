@@ -9,10 +9,13 @@ import { setWordTexts, type WordText } from "../core/wordBank";
 // Signing in brings the account's, unless one was just picked on the sign-in page: then the account takes that one
 // (store.tsx). With nothing chosen yet, it's the browser's own language when Korimal is in it, else English.
 //
+// Someone's own language is never the one they learn. While Korean is the only one to learn, it's listed but can't be picked.
+//
 // A language is two files in core/languages: its texts (<code>.json) and its built-in words (<code>.words.json). They load
-// only for the people who use it. English has none: the code and words.json are in English.
+// only for the people who use it. English has none: the code and words.json are in English. Korean has only its texts: the
+// built-in words are Korean ones, for people who don't speak it.
 
-export type LanguageCode = "en" | "it" | "es" | "zh-Hans" | "ja";
+export type LanguageCode = "en" | "it" | "es" | "zh-Hans" | "ja" | "ko";
 
 /** The languages Korimal is in, each by its own name, in the order they're listed. `speech` is what the microphone
  *  listens for, `translator` what the browser's own translator calls it. */
@@ -22,11 +25,15 @@ export const LANGUAGES: { code: LanguageCode; name: string; speech: string; tran
   { code: "es", name: "Español", speech: "es-ES", translator: "es" },
   { code: "zh-Hans", name: "简体中文", speech: "zh-CN", translator: "zh" },
   { code: "ja", name: "日本語", speech: "ja-JP", translator: "ja" },
+  { code: "ko", name: "한국어", speech: "ko-KR", translator: "ko" },
 ];
 
 /** The languages to learn ("Language to Learn"): Korean, for now. */
 export type LearningCode = "ko";
 export const LEARNING: { code: LearningCode; name: string }[] = [{ code: "ko", name: msg("Korean") }];
+
+/** The first language to learn for someone who speaks this one; undefined when there's none, so it can't be Your Language. */
+export const firstToLearn = (own: LanguageCode): LearningCode | undefined => LEARNING.find((l) => l.code !== own)?.code;
 
 /** What a language to learn is called, for the middle of a sentence: only English gives it a capital there. */
 export function learningName(code: string | undefined): string {
@@ -53,13 +60,13 @@ function languageOf(locale: string): LanguageCode | null {
   }
 }
 
-/** The first of the browser's languages that Korimal is in, else English. */
+/** The first of the browser's languages that Korimal is in and that leaves one to learn, else English. */
 export function browserLanguage(locales: readonly string[]): LanguageCode {
   // A browser in Traditional Chinese also lists plain "zh", which would read as Simplified.
   const traditional = locales.some((l) => /^zh-(?:hant|tw|hk|mo)\b/i.test(l));
   for (const locale of locales) {
     const found = traditional && /^zh$/i.test(locale) ? null : languageOf(locale);
-    if (found) return found;
+    if (found && firstToLearn(found)) return found;
   }
   return "en";
 }
@@ -114,7 +121,7 @@ async function show(code: LanguageCode): Promise<boolean> {
     let texts: Texts = {};
     let words: LanguageWords | null = null;
     try {
-      if (code !== "en") [texts, words] = await Promise.all([file<Texts>(code), file<LanguageWords>(`${code}.words`)]);
+      if (code !== "en") [texts, words] = await Promise.all([file<Texts>(code), code === "ko" ? null : file<LanguageWords>(`${code}.words`)]);
     } catch (e) {
       console.warn("Korimal: couldn't load the language", code, e);
       return false;
