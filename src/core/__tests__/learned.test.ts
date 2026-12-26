@@ -13,6 +13,7 @@ import {
 } from "../learned";
 import { learnedExamples, shownSpans } from "../learnedNotes";
 import { answerRight, askableForms, shownAnswers } from "../learner";
+import { checkSpoken, checkTiles, type PracticeItem } from "../practice";
 import { LEVELS, type Word } from "../models";
 import { cellParts, noteBlocks, noteSpans, withoutRomanizationText } from "../noteMarkup";
 import { readRomanized } from "../romanized";
@@ -209,6 +210,8 @@ describe("a guide's notes in another language", () => {
     const found = cellParts(noteSpans(c.cell));
     expect({ text: spansText(found.korean), reading: found.romanization, meaning: found.english }).toEqual({ text: c.text, reading: c.reading, meaning: c.meaning });
   });
+  it.each(about(cases.tilesWithoutWho))("$learning, $placed for $item.answer", (c) => { setUp(c); expect(checkTiles(c.item as PracticeItem, c.placed)).toBe(c.expect); });
+  it.each(about(cases.saidWithoutWho))("$learning, said $heard for $item.answers", (c) => { setUp(c); expect(checkSpoken(c.item as PracticeItem, c.heard)).toBe(c.expect); });
   it.each(about(cases.withoutReadings))("$learning for $own, romanization off: $text", (c) => { setUp(c); expect(withoutRomanizationText(c.text)).toBe(c.shown); });
 });
 

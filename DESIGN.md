@@ -676,7 +676,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     until a tile is placed) at its right, and the tiles as pills under it. A tapped tile moves into the line
     (accent-tinted) and leaves the row below; tapping it in the line puts it back. ✓ checks the order exactly (trap
     tiles left over don't matter): the line turns green (✓, with Listen) or red (✗) with "Answer: …" and Listen
-    under it, then Try Again.
+    under it, then Try Again. Who did it can be left out where people do that (우리 in "우리 술 많이 마시고 이야기했어요"): the line is
+    green, and the whole sentence shows under it as "Answer: …" with Listen. Not when the item is about that word (저는 or 제가).
   - **Say It items:** a round accent microphone (36 px; red while listening on iPhone and Android, pulsing on the web)
     and "Say It"; once heard, "You said: …" in green with ✓ and Listen, or in red with ✗ and "Answer: …" under it.
     Saying it again tries again. What was heard is compared by `normalizeAnswer` (shared): one Unicode form,

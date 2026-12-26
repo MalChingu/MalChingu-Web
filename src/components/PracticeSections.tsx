@@ -174,7 +174,7 @@ function placedFrom(answer: string, tiles: string[]): number[] {
 
 /** Word tiles: tap tiles into the answer line in order (a tile leaves the row below; tap it in the line to put it
  *  back), then ✓ checks. The line turns green, or red with the answer; Try Again clears it. Trap tiles left over don't
- *  matter. */
+ *  matter, and neither does who did it ("우리"), as people leave that out: the whole sentence then shows too. */
 function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
   const tiles = useMemo(() => practiceTiles(item, `${seed}:tiles`), [item, seed]);
   const [placed, setPlaced] = useState<number[]>(() => (attempt ? placedFrom(attempt.answer, tiles) : []));
@@ -186,7 +186,9 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
     setChecked(true);
   };
   const state = result === true ? "right" : result === false ? "wrong" : "";
-  const answer = answerTiles(item).join(" ");
+  const answer = item.answer ?? answerTiles(item).join(" ");
+  // Right without who did it: the whole sentence shows under it, with its Listen there.
+  const shorter = state === "right" && placed.length < answerTiles(item).length;
   return (
     <>
       <div className={`practice-line ${state} ${placed.length ? "" : "empty"}`} aria-label={t("Your answer: tap the tiles in order")}>
@@ -198,7 +200,7 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
               aria-label={t("Remove {word}", { word: tiles[i] })} onClick={() => setPlaced(placed.filter((j) => j !== i))}>{tiles[i]}</button>
           ))}
         </span>
-        {state === "right" ? <SpeakButton text={koreanToSay(item.answer ?? answer)} size={18} />
+        {state === "right" ? !shorter && <SpeakButton text={koreanToSay(answer)} size={18} />
           : !checked && <RoundButton icon="check" tint="accent" label={t("Check")} size={36} onClick={check} disabled={placed.length === 0} />}
       </div>
       {!checked && (
@@ -208,9 +210,10 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
           ))}
         </div>
       )}
+      {shorter && <AnswerLine text={answer} say={answer} />}
       {state === "wrong" && (
         <>
-          <AnswerLine text={item.answer ?? answer} say={item.answer ?? answer} />
+          <AnswerLine text={answer} say={answer} />
           <button type="button" className="link small practice-again" onClick={() => { setPlaced([]); setChecked(false); }}>
             {t("Try Again")}
           </button>

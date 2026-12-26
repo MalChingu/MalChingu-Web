@@ -417,3 +417,29 @@ test("Quick picks", async () => {
   delete day.practice;
   db.practice_attempts = [];
 });
+
+// An answer without who did it is right: people leave that out in Korean. The whole sentence shows then, also after coming back.
+test("Tiles without who did it", async () => {
+  const day = db.guide_sessions[0], us = { prompt: "We drank a lot of alcohol and talked.", mode: "tiles", answer: "우리 술 많이 마시고 이야기했어요." };
+  day.practice = [{ title: "Build it", items: [us, { ...us, prompt: "I'm going to our house.", answer: "우리 집에 가요." }] }];
+  const page = await (await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+  const open = async () => {
+    await page.goto(`${site}#guides`);
+    await page.locator(".guide-card").first().click();
+    await page.locator(".day-card .section-toggle", { hasText: "Practice" }).click();
+    await page.locator(".practice-row").first().waitFor();
+  };
+  await open();
+  const row = page.locator(".practice-row").first(), other = page.locator(".practice-row").nth(1);
+  for (const tile of ["술", "많이", "마시고", "이야기했어요"]) await row.getByRole("button", { name: tile, exact: true }).click();
+  await row.getByRole("button", { name: "Check" }).click();
+  const said = async () => [await row.locator(".practice-line.right").count(), (await row.locator(".check-a").innerText()).replace(/\s+/g, " ").trim(), await row.locator(".practice-again").count()];
+  check(JSON.stringify(await said()) === JSON.stringify([1, "Answer: 우리 술 많이 마시고 이야기했어요.", 0]), `without 우리 it's right, and the whole sentence shows (${JSON.stringify(await said())})`);
+  await shot(row, "tiles-without-who");
+  await page.reload();
+  await open();
+  check(JSON.stringify(await said()) === JSON.stringify([1, "Answer: 우리 술 많이 마시고 이야기했어요.", 0]), "and it's still right after coming back");
+  for (const tile of ["집에", "가요"]) await other.getByRole("button", { name: tile, exact: true }).click();
+  await other.getByRole("button", { name: "Check" }).click();
+  check(await other.locator(".practice-line.wrong").count() === 1, "\"our house\" needs its 우리");
+});

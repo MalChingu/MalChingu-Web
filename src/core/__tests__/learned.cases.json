@@ -191,5 +191,22 @@
     {"learning": "zh-Hans", "own": "en", "text": "mai", "is": null},
     {"learning": "zh-Hans", "own": "it", "text": "mani", "is": null},
     {"learning": "es", "own": "en", "text": "escuela", "is": null}
+  ],
+  "tilesWithoutWho": [
+    {"learning": "es", "own": "en", "item": {"prompt": "I went to the market.", "mode": "tiles", "answer": "Yo fui al mercado."}, "placed": ["fui", "al", "mercado"], "expect": true},
+    {"learning": "es", "own": "en", "item": {"prompt": "The market closes at eight.", "mode": "tiles", "answer": "El mercado cierra a las ocho."}, "placed": ["mercado", "cierra", "a", "las", "ocho"], "expect": false},
+    {"learning": "es", "own": "en", "item": {"prompt": "I'm going with her.", "mode": "tiles", "answer": "Voy con ella."}, "placed": ["Voy", "con"], "expect": false},
+    {"learning": "it", "own": "en", "item": {"prompt": "Yesterday we ate at home.", "mode": "tiles", "answer": "Ieri noi abbiamo mangiato a casa."}, "placed": ["Ieri", "abbiamo", "mangiato", "a", "casa"], "expect": true},
+    {"learning": "ja", "own": "en", "item": {"prompt": "I'm a student.", "mode": "tiles", "answer": "私は学生です。", "tiles": ["私は", "学生", "です"]}, "placed": ["学生", "です"], "expect": true},
+    {"learning": "ja", "own": "en", "item": {"prompt": "I'm a student.", "mode": "tiles", "answer": "私は学生です。", "tiles": ["私", "は", "学生", "です"]}, "placed": ["学生", "です"], "expect": true},
+    {"learning": "ja", "own": "en", "item": {"prompt": "I'm a student.", "mode": "tiles", "answer": "私は学生です。", "tiles": ["私は", "学生", "です"], "distractors": ["私が"]}, "placed": ["学生", "です"], "expect": false},
+    {"learning": "zh-Hans", "own": "en", "item": {"prompt": "I bought two books.", "mode": "tiles", "answer": "我买了两本书。", "tiles": ["我", "买了", "两本", "书"]}, "placed": ["买了", "两本", "书"], "expect": false},
+    {"learning": "en", "own": "it", "item": {"prompt": "Sono andato al parco.", "mode": "tiles", "answer": "I went to the park."}, "placed": ["went", "to", "the", "park"], "expect": false}
+  ],
+  "saidWithoutWho": [
+    {"learning": "ja", "own": "en", "item": {"prompt": "Say: I'm a student.", "mode": "speak", "answers": ["私は学生です。"]}, "heard": ["学生です"], "expect": true},
+    {"learning": "ja", "own": "en", "item": {"prompt": "Say: I went home.", "mode": "speak", "answers": ["家に帰りました。"]}, "heard": ["私は家に帰りました"], "expect": true},
+    {"learning": "ja", "own": "en", "item": {"prompt": "Say: I'm a student.", "mode": "speak", "answers": ["私は学生です。"]}, "heard": ["彼は学生です"], "expect": false},
+    {"learning": "es", "own": "en", "item": {"prompt": "Say: I went to the market.", "mode": "speak", "answers": ["Yo fui al mercado."]}, "heard": ["fui al mercado"], "expect": true}
   ]
 }

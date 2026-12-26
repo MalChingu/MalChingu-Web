@@ -52,6 +52,8 @@ export function practiceKey(section: number, item: number): string {
   return `${section + 1}.${item + 1}`;
 }
 
+const TRAILING = /[.?!,~…。？！，、～]+$/u;
+
 const IN_BRACKETS = new RegExp(String.raw`\s*[(（][^()（）가-힣]*${OWN_LETTER}[^()（）가-힣]*[)）]`, "gu");
 
 /** An answer as it's compared: one Unicode form (NFC), "(romanization)" in brackets dropped, lower case, and every
@@ -70,17 +72,48 @@ export function spokenAnswers(item: PracticeItem): string[] {
   return item.answers?.length ? item.answers : item.answer ? [item.answer] : [];
 }
 
+/** Who did it, as a word of its own. People leave it out when it's clear: "(우리) 술 많이 마시고 이야기했어요" for "We drank a lot and talked".
+ *  Chinese and English need it. */
+const WHO: Partial<Record<string, Set<string>>> = Object.fromEntries(Object.entries({
+  ko: "저 저는 전 제가 나 나는 난 내가 우리 우리는 우린 우리가 저희 저희는 저희가 너 너는 넌 네가 니가 당신은 그는 그가 그녀는 그녀가 그들은 그들이",
+  ja: "私 私は 私が 僕 僕は 僕が 俺 俺は 俺が 私たち 私たちは 私たちが 僕たち 僕たちは 僕たちが あなたは 彼 彼は 彼が 彼女 彼女は 彼女が 彼らは",
+  es: "yo tú él ella usted nosotros nosotras ustedes ellos ellas", it: "io tu lui lei noi voi",
+}).map(([code, words]) => [code, new Set(words.split(" "))]));
+const saysWho = (word: string) => !!WHO[learnedCode()]?.has(word.toLowerCase());
+/** "with her" needs its "her". */
+const PREPOSITIONS = new Set("a con para de por en sin sobre entre hasta hacia per di da in su tra fra senza".split(" "));
+/** A bare 우리 or 저희 is also "our", which the prompt says then: "우리 집에 가요". */
+const OUR = /\b(?:our|my|nostr[oaie]|mi[oae]|miei|nuestr[oa]s?|mis?)\b|我们的|我们家|我的|我家|私たちの|うちの|私の|我が/i;
+
+/** Which of an answer's words it's right without. None when the item is about that word: a trap is another one of them (저는 or 제가). */
+function canGo(item: PracticeItem, words: string[]): boolean[] {
+  if ((item.distractors ?? []).some((d) => saysWho(d.trim()))) return words.map(() => false);
+  return words.map((word, i) => {
+    // Japanese pieces can have the particle as one of its own.
+    if (learnedUnspaced() && /^[はが]$/.test(word)) return i > 0 && saysWho(words[i - 1]);
+    if (!saysWho(word) || PREPOSITIONS.has(words[i - 1]?.toLowerCase())) return false;
+    return !/^(?:우리|저희)$/.test(word) || !OUR.test(item.prompt);
+  });
+}
+
 /** Whether a spoken answer is right: any of the recogniser's guesses matches any accepted answer once both are
- *  normalized. Null when nothing was heard. */
+ *  normalized, also when only one of the two says who did it. Null when nothing was heard. */
 export function checkSpoken(item: PracticeItem, heard: string[]): boolean | null {
   if (learnedCode() !== "ko") {
     const said = heard.filter((h) => /[\p{L}\p{N}]/u.test(h));
-    return said.length ? said.some((h) => spokenAnswers(item).some((a) => learnedSaid(h, a))) : null;
+    // (Spanish and Italian: learnedSaid does without it.)
+    const bare = (text: string) => (learnedCode() === "ja" ? text.replace(/^(?:私|僕|俺|私たち|僕たち|あなた|彼|彼女|彼ら)[はが]、?/, "") : text);
+    return said.length ? said.some((h) => spokenAnswers(item).some((a) => learnedSaid(h, a) || ((h === bare(h)) !== (a === bare(a)) && learnedSaid(bare(h), bare(a))))) : null;
   }
-  const said = heard.map(normalizeAnswer).filter((h) => h.length > 0);
+  const said = heard.filter((h) => normalizeAnswer(h).length > 0);
   if (said.length === 0) return null;
-  const accepted = spokenAnswers(item).map(normalizeAnswer).filter((a) => a.length > 0);
-  return said.some((h) => accepted.includes(h));
+  const bare = (text: string) => text.split(/\s+/).filter((w) => !saysWho(w.replace(TRAILING, ""))).join(" ");
+  return said.some((h) => spokenAnswers(item).some((a) => {
+    if (!normalizeAnswer(a)) return false;
+    if (normalizeAnswer(h) === normalizeAnswer(a)) return true;
+    const [one, other] = [bare(h), bare(a)];
+    return (one === h) !== (other === a) && normalizeAnswer(one).length > 0 && normalizeAnswer(one) === normalizeAnswer(other);
+  }));
 }
 
 /** Whether a picked option is the right one. */
@@ -110,8 +143,6 @@ export function choiceRows(options: string[], romanization = true): boolean {
   });
 }
 
-const TRAILING = /[.?!,~…。？！，、～]+$/u;
-
 /** A tiles item's pieces in the right order: `tiles`, or `answer` split on spaces, each without the punctuation at its
  *  end ("샀어요." → "샀어요"). */
 export function answerTiles(item: PracticeItem): string[] {
@@ -127,11 +158,13 @@ export function practiceTiles(item: PracticeItem, seed: string): string[] {
   return practiceShuffle([...answerTiles(item), ...traps], seed);
 }
 
-/** Whether tiles were placed in the right order: exactly the answer's pieces. Trap tiles left over don't matter; one
- *  placed makes it wrong. */
+/** Whether tiles were placed in the right order: exactly the answer's pieces, or those without who did it. Trap tiles left over
+ *  don't matter; one placed makes it wrong. */
 export function checkTiles(item: PracticeItem, placed: string[]): boolean {
-  const tiles = answerTiles(item);
-  return placed.length === tiles.length && placed.every((t, i) => t === tiles[i]);
+  const tiles = answerTiles(item), spare = canGo(item, tiles);
+  let n = 0;
+  for (const [i, tile] of tiles.entries()) if (tile === placed[n]) n++; else if (!spare[i]) return false;
+  return n > 0 && n === placed.length;
 }
 
 /** The prompt around its blank (the first run of two or more underscores, as in "집__ 있어요"), or null without one. */
