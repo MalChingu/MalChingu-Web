@@ -110,6 +110,20 @@ test("Newer guide days, and the same notes on an older one", async () => {
     `Show Romanization off is saved and hides the notes' romanization, tables and callouts included, and keeps a meaning in brackets (${guide.show_romanization}, ${JSON.stringify(hidden)})`);
   await shot(card.locator(".note-callout.irregular"), "notes-romanization-off");
   guide.show_romanization = true;
+  // A whole example in a table cell shows like any other: the Korean with Listen, its romanization and the translation, one under another.
+  const notesBefore = day.grammar_notes;
+  day.grammar_notes = "| | When to use it | Example |\n|---|---|---|\n| **우리** (uri) | casual, everyday | 우리 게임했어요. (uri geimhaesseoyo.) — We played games. |\n"
+    + "| **저희** (jeohui) | polite and humble: your own group, not including the listener | 거기는 저희 자리예요. (geogineun jeohui jariyeyo.) — Those are our seats. |";
+  card = await open();
+  const cells = await card.locator(".note-table tbody td:last-child .note-cell").evaluateAll((all) => all.map((c) => {
+    const parts = [...c.querySelectorAll(".note-korean, .note-roman, .note-english")], tops = parts.map((p) => p.getBoundingClientRect());
+    return { lines: parts.map((p) => p.innerText.trim()), under: tops.every((r, i) => !i || r.top >= tops[i - 1].bottom - 1) };
+  }));
+  check(JSON.stringify(cells) === JSON.stringify([{ lines: ["우리 게임했어요.", "uri geimhaesseoyo.", "We played games."], under: true },
+    { lines: ["거기는 저희 자리예요.", "geogineun jeohui jariyeyo.", "Those are our seats."], under: true }]),
+    `an example in a table has its Korean, romanization and translation on lines of their own (${JSON.stringify(cells)})`);
+  await shot(card.locator(".note-table-wrap"), "notes-table-examples");
+  day.grammar_notes = notesBefore;
   // The same notes on an older day: the older layout, no Listen on example lines.
   day.notes_format = null;
   card = await open();

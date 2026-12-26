@@ -1,5 +1,5 @@
 {
-  "_about": "noteMeaning(form, block, romanize) (the `noteMeaning` list): the English a note line gives for a tapped form that is its whole Korean example, else null. noteLineParts(block, romanize): a note line teaching a Korean sentence split into its Korean, romanization and English, each shown on its own line, with any lead-in before it (`lead`, the text up to its colon, only in cases that have one); null when the line isn't that shape. `korean` and `english` are the parts' text. Each input is one note line, parsed with noteBlocks. cellParts(spans) (the `cellParts` list): a table cell (parsed as the only cell of a one-column table) split into its Korean and the romanization in brackets after it, shown muted under it; null romanization when the cell isn't Korean followed by one bracket of Latin letters. A meaning in the brackets is `english` instead (only in cases that have one). The same file is in the iPhone/iPad/Mac app and Android (note-lines-cases.json).",
+  "_about": "noteMeaning(form, block, romanize) (the `noteMeaning` list): the English a note line gives for a tapped form that is its whole Korean example, else null. noteLineParts(block, romanize): a note line teaching a Korean sentence split into its Korean, romanization and English, each shown on its own line, with any lead-in before it (`lead`, the text up to its colon, only in cases that have one); null when the line isn't that shape. `korean` and `english` are the parts' text. Each input is one note line, parsed with noteBlocks. cellParts(spans) (the `cellParts` list): a table cell (parsed as the only cell of a one-column table) split into its Korean and the romanization in brackets after it, shown muted under it; null romanization when the cell isn't Korean followed by one bracket of Latin letters. A meaning in the brackets is `english` instead (only in cases that have one). cellExamples(spans, romanize) (the `cellExamples` list): a table cell that is a whole example, or several, each with what it means after a dash: its parts, shown on lines of their own like any other example; null for any other cell, which cellParts splits. The same file is in the iPhone/iPad/Mac app and Android (note-lines-cases.json).",
   "cases": [
     { "line": "- 저는 커피**는** 좋아하고 차**는** 안 좋아해요. (jeoneun keopineun joahago chaneun an joahaeyo.) — I like coffee, but not tea.",
       "expect": { "korean": "저는 커피는 좋아하고 차는 안 좋아해요.", "romanization": "jeoneun keopineun joahago chaneun an joahaeyo.", "english": "I like coffee, but not tea." } },
@@ -56,5 +56,17 @@
     {"cell": "받침 O (consonant)", "korean": "받침 O", "romanization": null, "english": "consonant"},
     {"cell": "2시 (du si)", "korean": "2시", "romanization": "du si"},
     {"cell": "2시 (two o'clock)", "korean": "2시", "romanization": null, "english": "two o'clock"}
+  ],
+  "cellExamples": [
+    {"cell": "우리 게임했어요. (uri geimhaesseoyo.) — We played games.", "expect": [{"korean": "우리 게임했어요.", "romanization": "uri geimhaesseoyo.", "english": "We played games."}]},
+    {"cell": "거기는 **저희** 자리예요. (geogineun jeohui jariyeyo.) — Those are our seats.", "expect": [{"korean": "거기는 저희 자리예요.", "romanization": "geogineun jeohui jariyeyo.", "english": "Those are our seats."}]},
+    {"cell": "학교에 가요. — I go to school.", "expect": [{"korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "english": "I go to school."}]},
+    {"cell": "가요. (gayo.) — I go. 와요. (wayo.) — I come.", "expect": [{"korean": "가요.", "romanization": "gayo.", "english": "I go."}, {"korean": "와요.", "romanization": "wayo.", "english": "I come."}]},
+    {"cell": "마셔요 (masyeoyo)", "expect": null},
+    {"cell": "**마시다** (to drink)", "expect": null},
+    {"cell": "마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)", "expect": null},
+    {"cell": "When to use it", "expect": null},
+    {"cell": "가요 (가)", "expect": null},
+    {"cell": "casual, everyday", "expect": null}
   ]
 }

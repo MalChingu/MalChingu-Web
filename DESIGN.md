@@ -639,8 +639,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   it; with the button beside the content, it keeps none and only scrolls when its days don't fit.
 - **Tables in guide notes (all apps):** a pipe table (a header row, then a `|---|` row) is drawn as a table of at
   most 5 columns: the header row tinted with the accent at 16% and bold, the other cells white, thin divider lines,
-  12pt corners. A cell is at most about 13em (190pt) wide and wraps; a cell's "(romanization)" or meaning ("마시다 (to
-  drink)") after its Korean shows as a muted second line (`cellParts`, shared). A table too wide for the card scrolls
+  12pt corners. A cell is at most about 13em (190pt) wide and wraps (one with an example 16em on the web); a cell's "(romanization)" or meaning ("마시다 (to
+  drink)") after its Korean shows as a muted second line (`cellParts`, shared). A whole example in a cell, with what it
+  means after a dash, shows like any other example: the Korean with Listen, its romanization and the translation, each on
+  a line of its own (`cellExamples`, shared). A table too wide for the card scrolls
   sideways inside its own box; the page never scrolls sideways. On small phones the web's cells and text are a little
   tighter, so three short columns fit without scrolling. A pipe line with no `|---|` row under it stays an
   ordinary line.

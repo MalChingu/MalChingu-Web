@@ -8,7 +8,7 @@ import { hintWords } from "../core/hints";
 import { KoreanText, koreanToSay } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
 import {
-  cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount,
+  cellExamples, cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount,
   withoutRomanization, type CalloutTone, type NoteBlock, type NoteLineParts, type NoteSpan,
 } from "../core/noteMarkup";
 import { readAs, romanize } from "../core/romanizer";
@@ -245,13 +245,13 @@ function LineText({ block, romanized }: { block: NoteBlock; romanized: boolean }
 }
 
 /** One example on a newer day: its lead-in, the Korean with Listen at its end, the romanization (unless the guide hides
- *  it) and the English, each on a line of its own. */
-function Example({ parts, romanization }: { parts: NoteLineParts; romanization: boolean }) {
+ *  it) and the English, each on a line of its own. `listen`: older days have no Listen in their notes. */
+function Example({ parts, romanization, listen = true }: { parts: NoteLineParts; romanization: boolean; listen?: boolean }) {
   const text = parts.korean.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim(), spoken = learnedCode() === "ko" ? koreanToSay(text) : text;
   return (
     <span className="note-example">
       {parts.lead && <span className="note-lead"><Spans spans={parts.lead} /></span>}
-      <span className="note-korean" lang={learnedCode()}><Spans spans={parts.korean} sentence />{spoken && <> <SpeakButton text={spoken} size={16} /></>}</span>
+      <span className="note-korean" lang={learnedCode()}><Spans spans={parts.korean} sentence />{listen && spoken && <SpeakButton text={spoken} size={16} />}</span>
       {romanization && parts.romanization && <span className="note-roman" lang={languageOfReading(learnedCode())}>{parts.romanization}</span>}
       {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}
     </span>
@@ -288,12 +288,19 @@ function listTree(run: NoteBlock[], romanized: boolean): ReactNode[] {
 }
 
 /** A table in the notes: the header row bold on a tint, each cell's romanization or meaning (written in brackets after
- *  its Korean) small and muted under it. A wide table scrolls sideways inside its own box, never the page. */
+ *  its Korean) small and muted under it, and a whole example in a cell like one on a line of its own. A wide table scrolls sideways inside its own box, never the page. */
 function NoteTable({ block }: { block: NoteBlock }) {
-  const { romanization } = useContext(NoteOptions);
+  const { romanization, newer } = useContext(NoteOptions);
   const [head = [], ...rows] = block.rows ?? [];
   const cell = (spans: NoteSpan[]) => {
-    const parts = cellParts(spans);
+    const parts = cellParts(spans), examples = cellExamples(spans, romanize);
+    if (examples) {
+      return (
+        <BlockContext.Provider value={{ kind: "paragraph", spans }}>
+          <span className="note-cell">{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} listen={newer} />)}</span>
+        </BlockContext.Provider>
+      );
+    }
     return (
       <BlockContext.Provider value={{ kind: "paragraph", spans }}>
         <span className="note-cell">

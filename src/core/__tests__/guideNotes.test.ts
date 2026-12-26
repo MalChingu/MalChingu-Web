@@ -2,7 +2,7 @@
 // How a guide's overview and a day's notes are read.
 import { describe, expect, it } from "vitest";
 import { overviewPoints } from "../guideOverview";
-import { cellParts, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount, withoutRomanization, withoutRomanizationText } from "../noteMarkup";
+import { cellExamples, cellParts, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount, withoutRomanization, withoutRomanizationText } from "../noteMarkup";
 import { isRomanization } from "../romanized";
 import { romanize as romanizeKorean } from "../romanizer";
 import noteExtrasCases from "./noteExtras.cases.json";
@@ -55,6 +55,10 @@ describe("note lines (shared cases)", () => {
 });
 
 describe("newer guide days (shared cases)", () => {
+  it.each(noteLinesCases.cellExamples)("a table cell: $cell", (c) => {
+    const found = cellExamples(noteBlocks(`| ${c.cell} |\n|---|`)[0].rows![0][0], romanizeKorean);
+    expect(found && found.map((e) => ({ korean: joined(e.korean), romanization: e.romanization, english: joined(e.english) }))).toEqual(c.expect);
+  });
   const joined = (spans: { text: string }[] | null) => (spans ? spans.map((s) => s.text).join("") : null);
   it.each(noteExtrasCases.examples)("examples: $line", (c) => {
     const parts = noteExamples(noteBlocks(c.line)[0], romanizeKorean);

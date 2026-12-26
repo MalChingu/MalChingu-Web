@@ -363,7 +363,9 @@ button:disabled { cursor: default; opacity: 0.45; }
 /* Newer guide days: one example per sentence (Korean with Listen, romanization, English), a little apart. */
 .note-example { display: block; }
 .note-example + .note-example { margin-top: 6px; }
-.note-korean .icon-button { width: 28px; height: 28px; margin: -6px 0 -6px -2px; vertical-align: middle; color: var(--accent); }
+/* Listen stays beside the last word: it takes no room of its own, so it never goes to a line by itself, and the text leaves some for it. */
+.note-korean:has(.icon-button) { padding-right: 30px; }
+.note-korean .icon-button { width: 28px; height: 28px; margin: -6px -30px -6px 2px; vertical-align: middle; color: var(--accent); }
 /* A dialogue: chat bubbles, the first speaker on the left and the next on the right, at most 80% wide. */
 .note-dialogue { display: flex; flex-direction: column; gap: 8px; margin: 2px 0; }
 .note-turn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -403,11 +405,13 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-table td + td, .note-table th + th { border-left: 1px solid var(--divider); }
 .note-cell { display: block; min-width: 4.5em; max-width: 13em; overflow-wrap: break-word; }
 .note-table th .note-cell { max-width: none; }
+/* A whole example gets a little more room, so that it takes fewer lines. */
+.note-cell:has(.note-example) { min-width: 10em; max-width: 16em; }
 /* Phones: a little smaller and tighter, so three short columns fit without scrolling. */
 @media (max-width: 420px) {
   .note-table { font-size: 0.94em; }
   .note-table th, .note-table td { padding: 7px 8px; }
-  .note-cell { min-width: 4em; }
+  .note-cell:not(:has(.note-example)) { min-width: 4em; }
 }
 .note-text .note-heading { font-size: 1.05rem; }
 .note-preview-line { display: block; }

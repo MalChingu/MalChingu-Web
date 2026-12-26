@@ -388,6 +388,15 @@ export function noteExamples(block: NoteBlock, romanize: (korean: string) => str
   return rest;
 }
 
+/** A table cell that's a whole example, or several, each with what it means after a dash: "우리 게임했어요. (uri geimhaesseoyo.) — We played
+ *  games." It's shown like any other example, each part on a line of its own. Null for a word, a form or a header, which cellParts splits. */
+export function cellExamples(spans: NoteSpan[], romanize: (korean: string) => string): NoteLineParts[] | null {
+  const { romanization, english } = cellParts(spans);
+  if (romanization || english) return null;
+  const examples = noteExamples({ kind: "paragraph", spans }, romanize);
+  return examples?.some((e) => e.english) ? examples : null;
+}
+
 /** A bracket of Latin letters right after Korean (and its full stop or ?): "가요. (gayo.)", "가요 (go)". */
 const INLINE_BRACKET = /(?<=[가-힣][.?!,~…。？！]{0,3}["'”’]?)\s*[(（]([^()（）가-힣]*[A-Za-z]{2,}[^()（）가-힣]*)[)）]/g;
 
