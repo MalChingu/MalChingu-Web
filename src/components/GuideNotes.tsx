@@ -11,7 +11,7 @@ import {
 import { romanize } from "../core/romanizer";
 import { activeCustomWords, builtInWords } from "../core/wordBank";
 import { useStore } from "../lib/store";
-import { useLanguage } from "../lib/language";
+import { useShown } from "../lib/language";
 import { pageZoom } from "../lib/zoom";
 import { translate, translateAI, usedUp, type AITranslation } from "../lib/translator";
 import { Icon, type IconName } from "./Icon";
@@ -23,7 +23,7 @@ const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/;
 /** The learner's words for explanations: guide words and My Words first, then the built-in ones. */
 export function useKnownWords(): Word[] {
   const { data } = useStore();
-  const language = useLanguage();
+  const language = useShown();
   // One list for everyone who asks: My Notes asks for every note, and with thousands of words, putting them in order takes a while.
   if (known?.rows !== data.customWords || known.language !== language) {
     known = { rows: data.customWords, language, words: [...activeCustomWords(data.customWords), ...builtInWords()] };

@@ -1,0 +1,167 @@
+{
+  "_about": "Learning a language other than Korean (core/learned.ts, core/learnedNotes.ts) and typing answers in Korean (core/learner.ts). The website, the iPhone and Android run the same cases with the same word files.",
+  "koreanAnswers": [
+    { "word": { "id": "b-en:go", "pos": "verb", "meanings": ["가다"], "forms": { "past": ["갔어요"], "present": ["가요"] } },
+      "cards": [
+        { "form": "dictionary", "right": ["가다", "가요", "간다", "갑니다", "가는", "가기", "가", " 가다. "], "wrong": ["갔어요", "오다", "가수", "나가다", "", "go"] },
+        { "form": "past", "right": ["갔어요", "갔다", "갔습니다", "갔어", "갔음"], "wrong": ["가요", "가다", "왔어요", "갑니다"] },
+        { "form": "present", "right": ["가요", "가다", "간다"], "wrong": ["갔어요", "와요"] }
+      ] },
+    { "word": { "id": "b-es:comer", "pos": "verb", "meanings": ["먹다"], "forms": { "past": ["먹었어요"], "present": ["먹어요"] } },
+      "cards": [
+        { "form": "dictionary", "right": ["먹다", "먹어요", "먹는다", "먹습니다", "먹는", "먹기", "먹어"], "wrong": ["먹었어요", "마시다", "막다"] },
+        { "form": "past", "right": ["먹었어요", "먹었다", "먹었습니다"], "wrong": ["먹어요", "막았어요"] }
+      ] },
+    { "word": { "id": "b-it:freddo", "pos": "adjective", "meanings": ["춥다", "차갑다"], "forms": { "present": ["추워요", "차가워요"] } },
+      "cards": [{ "form": "dictionary", "right": ["춥다", "추워요", "춥습니다", "추운", "차갑다", "차가운", "차가워요"], "wrong": ["덥다", "추수"] }] },
+    { "word": { "id": "b-en:study", "pos": "verb", "meanings": ["공부하다"], "forms": { "past": ["공부했어요"], "present": ["공부해요"] } },
+      "cards": [
+        { "form": "dictionary", "right": ["공부하다", "공부", "공부해요", "공부 하다", "공부합니다", "공부한다", "공부하는"], "wrong": ["공부했어요", "공주", "요리하다"] },
+        { "form": "past", "right": ["공부했어요", "공부했다", "공부 했어요"], "wrong": ["공부해요", "공부"] }
+      ] },
+    { "word": { "id": "b-zh-Hans:图书馆", "pos": "noun", "meanings": ["도서관"] },
+      "cards": [{ "form": "dictionary", "right": ["도서관", "도서간", "도 서 관"], "wrong": ["박물관", "도서", "도시"] }] },
+    { "word": { "id": "b-ja:長い", "pos": "adjective", "meanings": ["길다"], "forms": { "past": ["길었어요"], "present": ["길어요"] } },
+      "cards": [{ "form": "dictionary", "right": ["길다", "길어요", "깁니다", "긴"], "wrong": ["길", "길었어요", "짧다"] }] }
+  ],
+  "answers": [
+    { "learning": "es", "wanted": "fui", "reading": "", "right": ["fui", "Fui.", "yo fui"], "wrong": ["voy", "fue", "", "fu"] },
+    { "learning": "es", "wanted": "comí", "reading": "", "right": ["comí", "comi", "yo comí"], "wrong": ["como", "comió"] },
+    { "learning": "es", "wanted": "me levanté", "reading": "", "right": ["me levanté", "yo me levanté", "me levante"], "wrong": ["levanto", "me levanto"] },
+    { "learning": "es", "wanted": "biblioteca", "reading": "la biblioteca", "right": ["biblioteca", "la biblioteca", "una biblioteca", "Biblioteca"], "wrong": ["librería", "bibliotecas"] },
+    { "learning": "es", "wanted": "¿cómo estás?", "reading": "", "right": ["cómo estás", "¿Cómo estás?", "como estas"], "wrong": ["cómo está"] },
+    { "learning": "it", "wanted": "sono andato", "reading": "", "right": ["sono andato", "sono andata", "io sono andato", "Sono andato!"], "wrong": ["vado", "è andato", "andato", "sono andati via"] },
+    { "learning": "it", "wanted": "mi sono alzato", "reading": "", "right": ["mi sono alzato", "mi sono alzata", "io mi sono alzata"], "wrong": ["mi alzo", "si è alzato"] },
+    { "learning": "it", "wanted": "ho mangiato", "reading": "", "right": ["ho mangiato", "io ho mangiato"], "wrong": ["ho mangiata", "mangio", "ha mangiato"] },
+    { "learning": "it", "wanted": "amico", "reading": "l'amico", "right": ["amico", "l'amico", "un amico", "L’amico"], "wrong": ["amica", "amici"] },
+    { "learning": "it", "wanted": "città", "reading": "la città", "right": ["città", "citta", "la citta'"], "wrong": ["paese"] },
+    { "learning": "en", "wanted": "went", "reading": "", "right": ["went", "I went", "Went."], "wrong": ["go", "gone", "want"] },
+    { "learning": "en", "wanted": "will go", "reading": "", "right": ["will go", "I will go", "I'll go"], "wrong": ["go", "went"] },
+    { "learning": "en", "wanted": "don't know", "reading": "", "right": ["don't know", "dont know", "I don't know", "I don’t know"], "wrong": ["know"] },
+    { "learning": "ja", "wanted": "図書館", "reading": "としょかん · toshokan", "right": ["図書館", "としょかん", "トショカン", "toshokan", "Toshokan"], "wrong": ["図書", "本屋", "toshoka", "library"] },
+    { "learning": "ja", "wanted": "行きました", "reading": "いきました · ikimashita", "right": ["行きました", "いきました", "ikimashita", "行きました。"], "wrong": ["行きます", "ikimasu", "来ました"] },
+    { "learning": "ja", "wanted": "コーヒー", "reading": "koohii", "right": ["コーヒー", "こーひー", "koohii", "kōhī", "kohi"], "wrong": ["コピー", "kopii"] },
+    { "learning": "zh-Hans", "wanted": "图书馆", "reading": "túshūguǎn", "right": ["图书馆", "túshūguǎn", "tushuguan", "tu shu guan", "Tushuguan"], "wrong": ["图书", "书店", "tushu"] },
+    { "learning": "zh-Hans", "wanted": "你好吗？", "reading": "nǐ hǎo ma?", "right": ["你好吗", "你好吗？", "ni hao ma"], "wrong": ["你好", "ni hao"] }
+  ],
+  "said": [
+    { "learning": "es", "answer": "Voy a la escuela todos los días.", "right": ["voy a la escuela todos los días", "Voy a la escuela todos los dias", "voy a la escuela todo los días"], "wrong": ["voy a la escuela", "va a la escuela todas las noches", ""] },
+    { "learning": "it", "answer": "sono andato / sono andata", "right": ["sono andata", "Sono andato."], "wrong": ["andiamo"] },
+    { "learning": "en", "answer": "I went to school yesterday.", "right": ["I went to school yesterday", "i went to school, yesterday"], "wrong": ["I go to school yesterday morning", "I want to sleep"] },
+    { "learning": "ja", "answer": "学校に行きます。", "right": ["学校に行きます", "学校に 行きます。"], "wrong": ["学校へ行きました", "会社に行きます"] },
+    { "learning": "zh-Hans", "answer": "我去学校。", "right": ["我去学校", "我去学校。"], "wrong": ["我去医院", "他去学校"] }
+  ],
+  "readings": [
+    { "learning": "ja", "word": "行く", "under": "いく · iku", "form": "行きました", "reading": "いきました · ikimashita" },
+    { "learning": "ja", "word": "行く", "under": "いく · iku", "form": "行く", "reading": "いく · iku" },
+    { "learning": "ja", "word": "来る", "under": "くる · kuru", "form": "来ました", "reading": "きました · kimashita" },
+    { "learning": "ja", "word": "勉強する", "under": "べんきょうする · benkyousuru", "form": "勉強しました", "reading": "べんきょうしました · benkyoushimashita" },
+    { "learning": "ja", "word": "いい", "under": "ii", "form": "よかったです", "reading": "yokattadesu" },
+    { "learning": "ja", "word": "切る", "under": "きる · kiru", "form": "切って", "reading": "きって · kitte" },
+    { "learning": "es", "word": "ir", "under": "", "form": "fui", "reading": "" }
+  ],
+  "kana": [
+    { "kana": "がっこう", "letters": "gakkou" }, { "kana": "コーヒー", "letters": "koohii" }, { "kana": "きょう", "letters": "kyou" }, { "kana": "マッチ", "letters": "matchi" },
+    { "kana": "しゃしん", "letters": "shashin" }, { "kana": "きんえん", "letters": "kin'en" }, { "kana": "パーティー", "letters": "paatii" }, { "kana": "おちゃ", "letters": "ocha" }, { "kana": "こんにちは", "letters": "konnichiha" }
+  ],
+  "writtenIn": [
+    { "learning": "es", "own": "en", "text": "Voy a la escuela.", "is": "learned" }, { "learning": "es", "own": "en", "text": "I go to school.", "is": "own" },
+    { "learning": "es", "own": "en", "text": "¿Dónde está el baño?", "is": "learned" }, { "learning": "es", "own": "it", "text": "Vado a scuola con mia sorella.", "is": "own" },
+    { "learning": "es", "own": "it", "text": "Voy a la escuela con mi hermana.", "is": "learned" }, { "learning": "it", "own": "es", "text": "Domani vado al mare con gli amici.", "is": "learned" },
+    { "learning": "it", "own": "es", "text": "Mañana voy a la playa con los amigos.", "is": "own" }, { "learning": "en", "own": "it", "text": "She doesn't like coffee.", "is": "learned" },
+    { "learning": "en", "own": "it", "text": "Il passato di go", "is": "own" }, { "learning": "en", "own": "ko", "text": "과거형", "is": "own" },
+    { "learning": "en", "own": "ko", "text": "went", "is": "learned" }, { "learning": "ja", "own": "en", "text": "学校に行きます。", "is": "learned" },
+    { "learning": "ja", "own": "en", "text": "The particle", "is": "own" }, { "learning": "ja", "own": "zh-Hans", "text": "明日、学校に行きます。", "is": "learned" },
+    { "learning": "ja", "own": "zh-Hans", "text": "明天我去学校学习", "is": "own" }, { "learning": "zh-Hans", "own": "ja", "text": "我明天去学校学习", "is": "learned" },
+    { "learning": "zh-Hans", "own": "ja", "text": "明日、学校に行きます。", "is": "own" }, { "learning": "es", "own": "en", "text": "2 + 2", "is": null }
+  ],
+  "toSay": [
+    { "learning": "ja", "own": "en", "text": "学校に行きます。 (gakkou ni ikimasu.) — I go to school.", "say": "学校に行きます。" },
+    { "learning": "zh-Hans", "own": "it", "text": "去 (qù)", "say": "去" },
+    { "learning": "es", "own": "en", "text": "Voy a la escuela. (I go to school.)", "say": "Voy a la escuela." },
+    { "learning": "es", "own": "en", "text": "The past of to go", "say": "" },
+    { "learning": "en", "own": "ko", "text": "went (갔어요)", "say": "went" },
+    { "learning": "en", "own": "ko", "text": "과거형: went", "say": "went" }
+  ],
+  "hints": [
+    { "learning": "es", "own": "en", "sentence": "Mañana voy a comprarlo en la tienda.", "word": { "hangul": "tienda" }, "words": [["Mañana", "tomorrow"], ["voy a", "will"], ["comprarlo", "buy"], ["en", "in"], ["la", "the"], ["tienda.", null]] },
+    { "learning": "it", "own": "en", "sentence": "I bambini giocavano nel parco quando ha iniziato a piovere.", "word": { "hangul": "parco" }, "words": [["I", "the"], ["bambini", "child"], ["giocavano", "play (past)"], ["nel", "in the"], ["parco", null], ["quando", "when"], ["ha iniziato", "start (past)"], ["a", "to"], ["piovere.", "rain"]] },
+    { "learning": "en", "own": "es", "sentence": "She doesn't like the park.", "word": { "hangul": "like", "tenses": { "past": "liked", "present": "likes", "future": "will like" } }, "words": [["She", "ella"], ["doesn't", "no"], ["like", null], ["the", "el / la"], ["park.", "parque"]] },
+    { "learning": "ja", "own": "en", "sentence": "昨日のパーティーはとても楽しかったです。", "word": { "hangul": "楽しい", "tenses": { "past": "楽しかったです", "present": "楽しいです", "future": "" } }, "words": [["昨日の", "yesterday"], ["パーティーは", "party"], ["とても", "very"], ["楽しかったです。", null]] },
+    { "learning": "ja", "own": "en", "sentence": "宿題を忘れないでください。", "word": { "hangul": "宿題" }, "words": [["宿題を", null], ["忘れないでください。", "not forget"]] },
+    { "learning": "zh-Hans", "own": "en", "sentence": "我明天要和朋友去看一部新电影。", "word": { "hangul": "朋友" }, "words": [["我", "I"], ["明天", "tomorrow"], ["要", "will"], ["和", "and"], ["朋友", null], ["去", "go"], ["看", "look"], ["一部", "one"], ["新", "new"], ["电影。", "movie"]] }
+  ],
+  "asked": [
+    { "learning": "es", "sentence": "Fui a la tienda ayer.", "word": { "hangul": "ir", "tenses": { "past": "fui", "present": "voy", "future": "voy a ir" } }, "spans": [[0, 3]] },
+    { "learning": "es", "sentence": "Compramos pan y leche.", "word": { "hangul": "comprar" }, "spans": [[0, 9]] },
+    { "learning": "it", "sentence": "Ieri sono andata al mare.", "word": { "hangul": "andare", "tenses": { "past": "sono andato", "present": "vado", "future": "andrò" } }, "spans": [[5, 16]] },
+    { "learning": "en", "sentence": "The show was great.", "word": { "hangul": "how" }, "spans": [] },
+    { "learning": "ja", "sentence": "毎朝、新聞を読みます。", "word": { "hangul": "読む", "tenses": { "past": "読みました", "present": "読みます", "future": "" } }, "spans": [[6, 10]] },
+    { "learning": "zh-Hans", "sentence": "我喜欢看电影。", "word": { "hangul": "电影" }, "spans": [[4, 6]] }
+  ],
+  "notes": [
+    { "learning": "es", "own": "en", "line": "- **Voy <u>a la escuela</u>.** — I go to school.", "examples": [{ "lead": "", "text": "Voy a la escuela.", "reading": "", "meaning": "I go to school." }] },
+    { "learning": "es", "own": "en", "line": "- **ir** (to go)", "examples": [{ "lead": "", "text": "ir", "reading": "", "meaning": "to go" }] },
+    { "learning": "es", "own": "en", "line": "- **ir** (to go) — irregular in the past", "examples": [{ "lead": "", "text": "ir", "reading": "", "meaning": "(to go) — irregular in the past" }] },
+    { "learning": "es", "own": "en", "line": "- With places, use *a*: **Voy a casa.** — I go home.", "examples": [{ "lead": "With places, use *a*:", "text": "Voy a casa.", "reading": "", "meaning": "I go home." }] },
+    { "learning": "es", "own": "en", "line": "- **No vino.** — He didn't come. **Por eso me fui.** — So I left.", "examples": [{ "lead": "", "text": "No vino.", "reading": "", "meaning": "He didn't come." }, { "lead": "", "text": "Por eso me fui.", "reading": "", "meaning": "So I left." }] },
+    { "learning": "es", "own": "en", "line": "- The past of **ir** is **fui**.", "examples": null },
+    { "learning": "es", "own": "en", "line": "- **Remember:** the past of **ir** is **fui**.", "examples": null },
+    { "learning": "es", "own": "en", "line": "- Voy a la escuela. — I go to school.", "examples": [{ "lead": "", "text": "Voy a la escuela.", "reading": "", "meaning": "I go to school." }] },
+    { "learning": "it", "own": "es", "line": "- **Vado a scuola.** — Voy a la escuela.", "examples": [{ "lead": "", "text": "Vado a scuola.", "reading": "", "meaning": "Voy a la escuela." }] },
+    { "learning": "en", "own": "ko", "line": "- **I <u>went</u> to school.** — 학교에 갔어요.", "examples": [{ "lead": "", "text": "I went to school.", "reading": "", "meaning": "학교에 갔어요." }] },
+    { "learning": "en", "own": "ko", "line": "- **library** (/ˈlaɪbreri/) — 도서관", "examples": [{ "lead": "", "text": "library", "reading": "/ˈlaɪbreri/", "meaning": "도서관" }] },
+    { "learning": "ja", "own": "en", "line": "- **学校<u>に</u>行きます。** (gakkou ni ikimasu.) — I go to school.", "examples": [{ "lead": "", "text": "学校に行きます。", "reading": "gakkou ni ikimasu.", "meaning": "I go to school." }] },
+    { "learning": "ja", "own": "en", "line": "- **行く** (to go)", "examples": [{ "lead": "", "text": "行く", "reading": "", "meaning": "to go" }] },
+    { "learning": "ja", "own": "en", "line": "- **行く** (iku) — to go", "examples": [{ "lead": "", "text": "行く", "reading": "iku", "meaning": "to go" }] },
+    { "learning": "ja", "own": "en", "line": "- **行く** (いく) — to go", "examples": [{ "lead": "", "text": "行く", "reading": "いく", "meaning": "to go" }] },
+    { "learning": "ja", "own": "zh-Hans", "line": "- **学校に行きます。** (gakkou ni ikimasu.) — 我去学校。", "examples": [{ "lead": "", "text": "学校に行きます。", "reading": "gakkou ni ikimasu.", "meaning": "我去学校。" }] },
+    { "learning": "zh-Hans", "own": "en", "line": "- **我去学校。** (wǒ qù xuéxiào.) — I go to school. **他也去。** (tā yě qù.) — He goes too.", "examples": [{ "lead": "", "text": "我去学校。", "reading": "wǒ qù xuéxiào.", "meaning": "I go to school." }, { "lead": "", "text": "他也去。", "reading": "tā yě qù.", "meaning": "He goes too." }] },
+    { "learning": "zh-Hans", "own": "ja", "line": "- **我去学校。** (wǒ qù xuéxiào.) — 学校に行きます。", "examples": [{ "lead": "", "text": "我去学校。", "reading": "wǒ qù xuéxiào.", "meaning": "学校に行きます。" }] },
+    { "learning": "zh-Hans", "own": "it", "line": "- **去** (andare)", "examples": [{ "lead": "", "text": "去", "reading": "", "meaning": "andare" }] }
+  ],
+  "cells": [
+    { "learning": "es", "own": "en", "cell": "**fui** (I went)", "text": "fui", "reading": null, "meaning": "I went" },
+    { "learning": "es", "own": "en", "cell": "Past (simple)", "text": "Past (simple)", "reading": null, "meaning": null },
+    { "learning": "ja", "own": "en", "cell": "行<u>き</u>ました (ikimashita)", "text": "行きました", "reading": "ikimashita", "meaning": null },
+    { "learning": "ja", "own": "en", "cell": "行く (to go)", "text": "行く", "reading": null, "meaning": "to go" },
+    { "learning": "zh-Hans", "own": "en", "cell": "去 (qù)", "text": "去", "reading": "qù", "meaning": null },
+    { "learning": "zh-Hans", "own": "en", "cell": "Verb", "text": "Verb", "reading": null, "meaning": null }
+  ],
+  "withoutReadings": [
+    { "learning": "ja", "own": "en", "text": "学校に行きます。 (gakkou ni ikimasu.) — I go to school.", "shown": "学校に行きます。 — I go to school." },
+    { "learning": "ja", "own": "en", "text": "行く (to go)", "shown": "行く (to go)" },
+    { "learning": "zh-Hans", "own": "en", "text": "Say 你好 (nǐ hǎo) to her.", "shown": "Say 你好 to her." },
+    { "learning": "es", "own": "en", "text": "ir (to go)", "shown": "ir (to go)" }
+  ],
+  "pastStarts": [
+    { "learning": "es", "word": "ir", "past": "fui", "start": "f" }, { "learning": "it", "word": "mangiare", "past": "ho mangiato", "start": "ho m" },
+    { "learning": "en", "word": "go", "past": "went", "start": "w" }, { "learning": "ja", "word": "行く", "past": "行きました", "start": "行き" }, { "learning": "ja", "word": "食べる", "past": "食べました", "start": "食べま" }
+  ],
+  "duelPool": [
+    { "learning": ["ko", "ko"], "in": ["가다", "음악", "안녕하세요", "학교"], "out": [] },
+    { "learning": ["ko", "es"], "in": ["가다", "커피", "겨울"], "out": ["안녕하세요", "집", "카메라"] },
+    { "learning": ["es", "es", "es"], "in": ["가다", "커피"], "out": ["안녕하세요"] },
+    { "learning": ["ko", "ko", "ja"], "in": ["먹다", "두껍다"], "out": ["안녕하세요"] }
+  ],
+  "duelCards": [
+    { "learning": "es", "own": "en", "word": "가다", "shown": "ir", "under": "", "right": ["to go", "go"], "wrong": ["to come"] },
+    { "learning": "es", "own": "ko", "word": "가다", "shown": "ir", "under": "", "right": ["가다", "가요"], "wrong": ["오다"] },
+    { "learning": "es", "own": "ja", "word": "가다", "shown": "ir", "under": "", "right": ["行く", "いく"], "wrong": ["来る"] },
+    { "learning": "es", "own": "en", "word": "나라", "shown": "país", "under": "el país", "right": ["country"], "wrong": ["city"] },
+    { "learning": "it", "own": "en", "word": "무겁다", "shown": "pesante", "under": "", "right": ["heavy", "to be heavy"], "wrong": ["light", "to be light"] },
+    { "learning": "en", "own": "it", "word": "두껍다", "shown": "thick", "under": "/θɪk/", "right": ["spesso"], "wrong": ["sottile"] },
+    { "learning": "ja", "own": "en", "word": "듣다", "shown": "聞く", "under": "きく · kiku", "right": ["to listen", "to hear"], "wrong": ["to speak"] },
+    { "learning": "zh-Hans", "own": "en", "word": "겨울", "shown": "冬天", "under": "dōngtiān", "right": ["winter"], "wrong": ["summer"] }
+  ],
+  "glosses": [
+    { "learning": "es", "own": "en", "form": "fui", "meaning": "Past of ir · to go", "word": "ir" },
+    { "learning": "es", "own": "en", "form": "comprarlo", "meaning": "buy", "word": "comprar" },
+    { "learning": "es", "own": "en", "form": "Escuela.", "meaning": "school", "word": "escuela" },
+    { "learning": "it", "own": "es", "form": "sono andato", "meaning": "Pasado de andare · ir", "word": "andare" },
+    { "learning": "ja", "own": "en", "form": "行きました", "meaning": "Past of 行く · to go", "word": "行く" },
+    { "learning": "zh-Hans", "own": "en", "form": "学校", "meaning": "school", "word": "学校" },
+    { "learning": "es", "own": "en", "form": "Voy a la tienda", "meaning": null, "word": null },
+    { "learning": "es", "own": "en", "form": "zzyzx", "meaning": null, "word": null }
+  ]
+}

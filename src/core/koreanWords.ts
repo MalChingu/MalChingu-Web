@@ -4,7 +4,8 @@
 //  - checking a spoken or typed Korean answer,
 //  - finding a word's form in an example sentence to highlight it.
 
-import type { Tenses } from "./models";
+import { formReading, learnedCode, learnedRight, learnedSaid } from "./learned";
+import type { Tenses, Word } from "./models";
 import { romanize } from "./romanizer";
 
 const HANGUL = /[ᄀ-ᇿ㄰-㆏ꥠ-꥿가-힯ힰ-퟿]/;
@@ -145,6 +146,7 @@ const slipsAllowed = (candidate: string) => (candidate.length >= LONG_ANSWER ? M
  *  they sound (가써요 for 갔어요), so an answer can also be typed in English letters (gasseoyo); a long answer without a
  *  blank may have a small slip. */
 export function saidRight(spoken: string, answer: string, question = ""): boolean {
+  if (learnedCode() !== "ko") return learnedSaid(spoken, answer);
   const said = koreanLetters(spoken);
   const typedLatin = said.length === 0 ? soundKey(spoken) : "";
   if (said.length === 0 && typedLatin.length === 0) return false;
@@ -179,8 +181,10 @@ export function expectedSpeech(question: string, answer: string): string[] {
 }
 
 /** The past form typed or said for a Past Form card, ignoring spaces and punctuation. One that sounds the same
- *  (가써요 for 갔어요) is right, and so is its romanization typed in English letters (gasseoyo). */
-export function pastFormRight(given: string, past: string): boolean {
+ *  (가써요 for 갔어요) is right, and so is its romanization typed in English letters (gasseoyo). `word` is the card's, for how a form in
+ *  another language is read (core/learned.ts). */
+export function pastFormRight(given: string, past: string, word?: Pick<Word, "hangul" | "romanization" | "learning">): boolean {
+  if (learnedCode() !== "ko") return learnedRight(given, past, word ? formReading(past, word) : "");
   const g = soundKey(given);
   return g.length > 0 && koreanLetters(past).length > 0 && (koreanLetters(given) === koreanLetters(past) || g === soundKey(past));
 }

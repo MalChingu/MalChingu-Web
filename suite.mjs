@@ -6,7 +6,8 @@
 //   npm run suite                    the suites          (outside the website's folder: node suite.mjs)
 //   npm run suite flashcards pro     two suites, on every platform
 //   npm run suite ui android         one platform
-//   npm run suite languages it       one language
+//   npm run suite languages it       the site and the apps in one language
+//   npm run suite learning es        learning one language
 //   npm run suite changed            only what the latest change touches
 //   npm run suite all                everything
 //
@@ -125,6 +126,8 @@ function sharedFiles() {
     if (!web.includes("*")) { rows.push([web, iphone, android]); continue; }
     const [folder, end] = [dirname(web), basename(web).slice(1)];
     for (const name of readdirSync(join(REPOS.web, folder)).filter((n) => n.endsWith(end))) {
+      // A whole folder: its files have the same names everywhere.
+      if (!end) { rows.push([`${folder}/${name}`, iphone.replace("*", name), android.replace("*", name)]); continue; }
       const short = name.slice(0, -end.length);
       if (end === ".json" && short.includes(".")) continue;
       rows.push([`${folder}/${name}`, iphone.replace("*", kebab(short)), android.replace("*", kebab(short))]);
@@ -214,6 +217,9 @@ const TOOLS = join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "kor
 
 // ---------------------------------------------------------------- the website
 
+/** Whether a browser test is about one of the languages asked for (languages-it.mjs, learning-es.mjs), or about none. */
+const isAsked = (path, languages) => { const [, its] = /(?:languages|learning)-([\w-]+)\.mjs$/.exec(path) ?? []; return !languages.length || !its || languages.includes(its); };
+
 async function runWeb(tests, { all, suites, languages }) {
   const dir = REPOS.web, results = [], cannot = [];
   if (!existsSync(join(dir, "node_modules"))) return { results, cannot: ["the website's packages aren't installed: run `npm install` in its folder"] };
@@ -224,7 +230,7 @@ async function runWeb(tests, { all, suites, languages }) {
     jobs.push({ name: "web-units", weight: 2, start: async () => {
       const report = join(LOGS, "web-units.json");
       rmSync(report, { force: true });
-      const { out } = await run("web-units", bin("vitest"), ["run", "--reporter=json", `--outputFile=${report}`, ...units.map((t) => t.path)], { cwd: dir });
+      const { out } = await run("web-units", bin("vitest"), ["run", "--reporter=json", `--outputFile=${report}`, ...units.map((t) => t.path)], { cwd: dir, env: { KORIMAL_LANGUAGES: languages.join(",") } });
       if (!existsSync(report)) return results.push({ file: "vitest", test: "the unit tests", ok: false, message: out.trim().split("\n").slice(-12).join("\n") });
       for (const file of JSON.parse(readFileSync(report, "utf8")).testResults) {
         const name = relative(dir, file.name).split(sep).join("/");
@@ -245,7 +251,7 @@ async function runWeb(tests, { all, suites, languages }) {
     // The copy with a second language and Max on sale: for what's hidden until then, and in a full run for everything.
     const versions = browser.flatMap((t) => [[t, "real"], ...(all || (suites.includes("max") && t.suites.includes("max")) ? [[t, "onsale"]] : [])])
       .filter(([t, version]) => (/^\/\/ Only: (\w+)$/m.exec(t.code)?.[1] ?? version) === version)
-      .filter(([t]) => !languages.length || !/languages-([\w-]+)\.mjs$/.test(t.path) || languages.includes(/languages-([\w-]+)\.mjs$/.exec(t.path)[1]));
+      .filter(([t]) => isAsked(t.path, languages));
     const built = await run("web-build", process.execPath, ["tests/browser/lib/site.mjs", ...new Set(versions.map(([, v]) => v))], { cwd: dir });
     if (built.code) return { results: [{ file: "build", test: "the site builds", ok: false, message: built.out.trim().split("\n").slice(-12).join("\n") }], cannot };
     // The dates suite runs some tests again on days that go wrong more easily: "// Days: 2028-02-29T10:00, Europe/Rome 2027-03-28T01:50".
@@ -258,7 +264,7 @@ async function runWeb(tests, { all, suites, languages }) {
       const name = `web-${basename(test.path, ".mjs")}${version === "onsale" ? "-onsale" : ""}${day ? `-${day.replace(/\W+/g, "-")}` : ""}`;
       const [, place, moment] = /^(?:(\w+\/\w+) )?(\S+)$/.exec(day ?? "") ?? [];
       // The languages open several windows at the same time. What measures time has the computer to itself.
-      jobs.push({ name, weight: /^\/\/ Alone$/m.test(test.code) ? CPUS : /\/(languages|ui-screens)-/.test(test.path) ? CPUS / 3 : 1, start: async () => {
+      jobs.push({ name, weight: /^\/\/ Alone$/m.test(test.code) ? CPUS : /\/(languages|learning|ui-screens)-/.test(test.path) ? CPUS / 3 : 1, start: async () => {
         const notes = join(LOGS, `${name}.jsonl`), began = Date.now();
         rmSync(notes, { force: true });
         const { code, out, log } = await run(name, process.execPath, [test.path], { cwd: dir, env: { KORIMAL_RESULTS: notes, KORIMAL_SITE: version, NODE_NO_WARNINGS: "1",
@@ -446,22 +452,22 @@ function changedFiles(dir) {
 /** What a change touches: suites per platform, whole platforms, and test files that changed themselves. */
 function touched(tests) {
   const why = [], chosen = new Set(), dirs = { web: REPOS.web, android: REPOS.android, iphone: REPOS.iphone };
-  // The languages whose own texts changed; with anything else in the languages suite, all of them.
-  const spoken = new Set();
+  // The languages whose own texts changed; with anything else in the languages suite or the learning one, all of them.
+  const spoken = new Set(), inLanguages = (suites) => suites.includes("languages") || suites.includes("learning");
   let all = false;
   for (const [repo, dir] of Object.entries(dirs)) {
     if (!dir) continue;
     for (const path of changedFiles(dir)) {
       const platform = repo === "iphone" && onServer(path) ? "server" : repo;
       const own = tests.find((t) => t.platform === platform && t.path === path);
-      if (own) { chosen.add(own); all ||= own.suites.includes("languages"); why.push([platform, path, "itself"]); continue; }
+      if (own) { chosen.add(own); all ||= inLanguages(own.suites); why.push([platform, path, "itself"]); continue; }
       // A test's own files (shared cases, sample data, helpers): the tests that name them, or all of them.
       const named = HELPERS.some((folder) => folder.test(path)) && tests.filter((t) => t.platform === platform && !t.suites.includes("live") && t.code.includes(basename(path).replace(/\.\w+$/, "")));
-      if (named?.length) { named.forEach((t) => { chosen.add(t); all ||= t.suites.includes("languages"); }); why.push([platform, path, plural(named.length, "test file")]); continue; }
+      if (named?.length) { named.forEach((t) => { chosen.add(t); all ||= inLanguages(t.suites); }); why.push([platform, path, plural(named.length, "test file")]); continue; }
       const everything = matchesAny(LIST.everything[platform], path, platform) || (named && /\.(mjs|ts|swift|kt|json|sql)$/.test(path));
       const suites = Object.keys(SUITES).filter((s) => matchesAny(SUITES[s].covers[platform], path, platform) && s !== "live");
       const isShared = suites.includes("languages") && /(?:languages|texts|sample)\/([\w-]+?)(\.words|\.app)?\.json$/.exec(path)?.[1];
-      if (isShared && !everything) spoken.add(isShared); else if (everything || suites.includes("languages")) all = true;
+      if (isShared && !everything) spoken.add(isShared); else if (everything || inLanguages(suites)) all = true;
       if (everything || suites.length) why.push([platform, path, everything ? "everything there" : suites.join(", ") + (isShared ? ` (${isShared})` : "")]);
       tests.filter((t) => t.platform === platform && !t.suites.includes("live") && (everything || t.suites.some((s) => suites.includes(s)))).forEach((t) => chosen.add(t));
       // A suite whose tests are all somewhere else (what goes to the stores is checked beside the website).
@@ -486,7 +492,8 @@ function list(tests) {
   say(paint.bold("\nThe Korimal test suite\n"));
   say("  npm run suite flashcards         one suite, on every platform");
   say("  npm run suite free android       on one platform: web, iphone, android or server");
-  say("  npm run suite languages it       one language: en, it, es, zh-Hans, ja or ko");
+  say("  npm run suite languages it       the site and the apps in one language: en, it, es, zh-Hans, ja or ko");
+  say("  npm run suite learning es        learning one language");
   say("  npm run suite ui compare         which screens look different from the merged version");
   say("  npm run suite changed            only what the latest change touches (changed list: only says what that is)");
   say("  npm run suite all                everything");
@@ -624,7 +631,7 @@ async function main(words) {
 
   if (asked.includes("list")) {
     for (const p of everywhere) {
-      const its = chosen.filter((t) => t.platform === p && (!languages.length || !/languages-([\w-]+)\.mjs$/.test(t.path) || languages.includes(/languages-([\w-]+)\.mjs$/.exec(t.path)[1])));
+      const its = chosen.filter((t) => t.platform === p && isAsked(t.path, languages));
       if (its.length) say(`  ${PLATFORMS[p].padEnd(9)}${plural(its.length, "file")}: ${its.map((t) => basename(t.path).replace(/(\.test)?\.\w+$/, "")).join(", ")}`);
     }
     say("");

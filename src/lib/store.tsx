@@ -1,6 +1,7 @@
 import { achievementProgress, earnedAchievements, type Achievement } from "../core/achievements";
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { CustomWordRow, GuideSessionRow, GuideTaskRow, PracticeAttemptRow, SavedTranslationRow, StudyGuideRow, UserNoteRow, Word } from "../core/models";
 import { noteSection } from "../core/models";
 import { computeStats, emptyDay, emptyProgress, estimateLevel, recordOnDay, recordOnWord,
@@ -16,9 +17,12 @@ import { msg, serverText, t, textLanguage } from "../core/text";
 import { readChallengeSettings } from "../core/challengeSettings";
 import { duelPool, wordIn } from "../core/duelWords";
 import { inLanguage, isTranslated, otherLanguages } from "../core/learning";
+import { learnedCode } from "../core/learned";
 import { insist, isConnectionError } from "./insist";
 import { paidPlan, readSubscription, type Interval, type PaidPlan, type Subscription } from "./subscription";
-import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage, wordsIn, type LanguageCode, type LearningCode } from "./language";
+import {
+  COULDNT_LOAD, currentLanguage, loadLanguage, rememberedLanguage, rememberLanguage, rememberLearning, showLanguage, takePickedLanguage, useShown, type LanguageCode, type LearningCode,
+} from "./language";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
 import { forgetAccount } from "./keptNote";
@@ -104,12 +108,8 @@ export const USERNAME_RULE = msg("Use 3–20 letters, numbers, dots or underscor
  *  settings). `friend` names the others: "Ana", or "Ana and Ben". */
 export interface Duel { id: string; words: Word[]; friend: string; seconds: number; hints: boolean; group: boolean }
 
-/** A duel's words as the cards of someone learning `learning` show them. Null when that language's words can't be loaded (offline). */
-async function duelCards(words: Word[], learning: string): Promise<Word[] | null> {
-  if (learning === "ko") return words;
-  const texts = await wordsIn(learning);
-  return texts && words.map((w) => wordIn(w, learning, textLanguage(), texts, builtInWords()));
-}
+/** A duel's words as the cards of someone learning `learning` show them. */
+const duelCards = (words: Word[], learning: string): Word[] => words.map((w) => wordIn(w, learning, textLanguage()));
 
 export interface Store {
   session: Session | null;
@@ -117,9 +117,10 @@ export interface Store {
   loading: boolean;
   /** The account's data has been loaded at least once since the page opened. */
   loaded: boolean;
-  /** Whether the page is in the account's language. In a browser that hasn't shown one before it isn't until the account
-   *  has loaded, and the app waits for it instead of changing language a moment later. */
+  /** Whether the page is in the account's language, with the words of the one they learn. In a browser that hasn't shown them before it isn't
+   *  until the account has loaded, and the app waits for it instead of changing a moment later. `languageFailed`: they can't be loaded. */
   languageReady: boolean;
+  languageFailed: boolean;
   /** Today's quiz has been loaded, so it shows its real state instead of changing a moment later. */
   todayLoaded: boolean;
   error: string | null;
@@ -151,6 +152,8 @@ export interface Store {
    *  waits for the server, which can refuse (once a month on Free and Pro) and deletes what the change deletes. Resolves to an
    *  error message, or null when it's done. */
   changeLearning: (to: LearningCode, own?: LanguageCode) => Promise<string | null>;
+  /** Changes only Your Language; null, or why it didn't. */
+  changeOwnLanguage: (own: LanguageCode) => Promise<string | null>;
   /** On Max: how many of My Words are still to be translated into the language they're learning. `waiting`: not now, it's
    *  tried again later. Null when there are none. */
   carrying: { left: number; waiting: boolean } | null;
@@ -254,7 +257,7 @@ export function useStore(): Store {
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   // Everything below shows again when the language changes; what's kept with useMemo and holds words has it in its list.
-  const language = useLanguage();
+  const language = useShown();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -513,20 +516,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const { learning } = settings;
   const shown = useMemo(() => inLanguage(data, learning), [data, learning]);
 
-  // The page follows the account's language, unless one was just picked on the sign-in page: then the account takes that
+  // The page follows the account's languages, unless one was just picked on the sign-in page: then the account takes that
   // one. An account still signing up has none yet; it's asked, with the page's own filled in.
   const username = card === undefined ? undefined : card?.username ?? null;
   const accountLanguage = dataOK && username ? settings.language : null;
-  const [languageKnown, setLanguageKnown] = useState(() => rememberedLanguage() !== null);
+  const [languageFailed, setLanguageFailed] = useState(false);
   useEffect(() => {
     if (!accountLanguage) return;
-    if (takePickedLanguage() && currentLanguage().code !== accountLanguage && currentLanguage().code !== settings.learning) {
-      void updateSettings({ language: currentLanguage().code });
-      setLanguageKnown(true);
-    } else {
-      void showLanguage(accountLanguage).then(() => setLanguageKnown(true));
+    if (takePickedLanguage() && currentLanguage().code !== accountLanguage && currentLanguage().code !== learning) {
+      void updateSettings({ language: currentLanguage().code });   // then this runs again
+      return;
     }
-  }, [accountLanguage]);   // eslint-disable-line react-hooks/exhaustive-deps
+    setLanguageFailed(false);
+    void showLanguage(accountLanguage, learning).then((shown) => setLanguageFailed(!shown));
+  }, [accountLanguage, learning]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Without the words of the language they learn there's nothing to show. Without the page's own language there still is.
+  const languageReady = accountLanguage ? language === `${accountLanguage}>${learning}` || (languageFailed && learnedCode() === learning)
+    : rememberedLanguage() !== null || username === null || (loadedFor?.user === userID && !dataOK);
   const myWordsList = useMemo(() => activeCustomWords(shown.customWords), [shown.customWords]);
   const myWords = useMemo(() => [...shown.customWords]
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)), [shown.customWords]);
@@ -696,8 +702,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const changeLearning = useCallback(async (to: LearningCode, own?: LanguageCode) => {
     if (!userID) return t("Sign in first.");
+    const language = own ?? settings.language, show = await loadLanguage(language, to);
+    if (!show) return t(COULDNT_LOAD);
     await settingsQueue.current;
-    // Both at once: one can't be what the other still is. The page follows the account's language by itself.
+    // Both at once: one can't be what the other still is.
     const change = { learning: to, ...(own && { language: own }) };
     const { error } = await supabase.from("profiles").upsert({ user_id: userID, ...change, updated_at: now() }, { onConflict: "user_id" });
     if (error) {
@@ -706,10 +714,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return t("Couldn't change the language. Please try again.");
     }
     edit("profile");
-    setData((d) => ({ ...d, profile: { ...d.profile, ...change } }));
+    // The page and what it shows of the account in the same moment, so no word of one language is taken for the other's.
+    flushSync(() => { show(); setData((d) => ({ ...d, profile: { ...d.profile, ...change } })); });
+    rememberLanguage(language);
+    rememberLearning(to);
     await refresh();
     return null;
-  }, [userID, refresh, failed]);
+  }, [userID, refresh, failed, settings.language]);
+  const changeOwnLanguage = useCallback(async (own: LanguageCode) => {
+    const show = await loadLanguage(own, learning);
+    if (!show) return t(COULDNT_LOAD);
+    flushSync(() => { show(); void updateSettings({ language: own }); });
+    rememberLanguage(own);
+    return null;
+  }, [learning, updateSettings]);
 
   /** Deletes words for good; their progress goes with them (the database removes it too). */
   const deleteWords = useCallback(async (ids: string[]) => {
@@ -932,9 +950,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const challengeFriend = useCallback(async (friends: FriendRow[], kind: "duel" | "week") => {
     if (friends.length === 0 || friends.some((f) => !f.user_id)) return t("They haven't accepted yet.");
     const rules = settings.challenge;
-    const pool = duelPool(builtInWords(), [learning, ...friends.map((f) => f.learning ?? "ko")]);
-    const words = kind === "duel" ? await duelCards(pickDuelWords(pool, rules.cards), learning) : [];
-    if (!words) return t("Couldn't load the words. Check your connection.");
+    const pool = duelPool([learning, ...friends.map((f) => f.learning ?? "ko")]);
+    const words = kind === "duel" ? duelCards(pickDuelWords(pool, rules.cards), learning) : [];
     const { data: id, error } = await supabase.rpc("start_challenge",
       { p_kind: kind, p_friends: friends.map((f) => f.user_id), p_words: kind === "duel" ? words.map((w) => w.id) : null });
     await loadFriends();
@@ -947,9 +964,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [loadFriends, friendsMessage, settings.challenge, learning]);
   const cancelDuel = useCallback((id: string) => callFriends("cancel_duel", { p_id: id }), [callFriends]);
 
-  const playDuel = useCallback(async (c: ChallengeRow) => {
-    const words = await duelCards((c.words ?? []).map((id) => builtInWord(id)).filter((w): w is Word => w !== null), learning);
-    if (!words) { setError(t("Couldn't load the words. Check your connection.")); return; }
+  const playDuel = useCallback((c: ChallengeRow) => {
+    const words = duelCards((c.words ?? []).map((id) => builtInWord(id)).filter((w): w is Word => w !== null), learning);
     const others = challengePlayers(c).filter((p) => !p.me);
     const rules = readChallengeSettings(c.settings);
     if (words.length) {
@@ -1027,9 +1043,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const store: Store = {
     session, ready, loading, error,
-    loaded: loadedFor?.user === userID, languageReady: languageKnown || username === null || (loadedFor?.user === userID && !dataOK), todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, accountChecked, data: shown, settings, myWords, allWords, findWord,
+    loaded: loadedFor?.user === userID, languageReady, languageFailed, todayLoaded: loadedFor?.user === userID && loadedFor.day === today, setError, accountChecked, data: shown, settings, myWords, allWords, findWord,
     progressFor: (id) => progressMap.get(id), progressMap, stats, level, earned, wordOfTheDay,
-    dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, changeLearning, carrying,
+    dailyQuiz: quiz, submitDaily, giveUpDaily, revealDailyHint, record, refresh, updateSettings, changeLearning, changeOwnLanguage, carrying,
     otherLanguages: sameWord, deleteWord, deleteWords,
     setTaskDone, recordPractice, removeTask, deleteGuide, editGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
     connectorURL: connectorShown ? `${CONNECTOR_BASE_URL}?key=${connectorShown}` : null,

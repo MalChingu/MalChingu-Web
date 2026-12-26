@@ -24,7 +24,13 @@ export const displayLabel: Record<DisplayMode, string> = {
 };
 
 /** `english` is the sentence in the learner's own language, whichever it is (the phone apps know it by this name). */
-export interface Example { korean: string; romanization: string; english: string }
+export interface Example {
+  korean: string; romanization: string; english: string;
+  /** Which of the sentence's words are the one it's an example of, by number, for the built-in words of a language other than Korean
+   *  (core/learned.ts). */
+  asked?: number[];
+}
+/** `future` is empty in Japanese, which has no future form. */
 export interface Tenses { past: string; present: string; future: string }
 
 /** What counts as a word's answer in a language other than English, by the card's form (core/learner.ts; English works its
@@ -33,7 +39,7 @@ export interface Tenses { past: string; present: string; future: string }
 export interface MeaningForms { dictionary?: string[]; past?: string[]; present?: string[] }
 
 export interface Word {
-  /** Built-in words use "b-" + hangul; custom words use their row id (lowercase uuid). */
+  /** Built-in words use "b-" + hangul, or "b-es:" + the word in another language; custom words use their row id (lowercase uuid). */
   id: string;
   hangul: string;
   romanization: string;

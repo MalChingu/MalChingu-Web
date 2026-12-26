@@ -23,11 +23,11 @@ import nodeTest, { after } from "node:test";
 import { CHANCE, MOVED, fixChance, moveClock } from "./clock.mjs";
 import { SPANISH } from "./account.mjs";
 import { SESSION_KEY, SUPABASE, answer, reset, server, session, spanish } from "./server.mjs";
-import { LEARNING, MAX_ON_SALE, VERSION, serve } from "./site.mjs";
+import { ALL_OPEN, LEARNING, MAX_ON_SALE, VERSION, serve } from "./site.mjs";
 
 export * from "./account.mjs";
 export { SESSION_KEY, STRIPE, SUPABASE, answer, db, server, session, silentWav, spanish, stripePages } from "./server.mjs";
-export { LEARNING, MAX_ON_SALE };
+export { ALL_OPEN, LEARNING, MAX_ON_SALE };
 
 const require = createRequire(import.meta.url);
 const { chromium, firefox, webkit } = require("playwright");

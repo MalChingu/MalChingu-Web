@@ -1,8 +1,8 @@
 // The site the browser tests open: this checkout, built, and served by the rules of vercel.json as korimal.com is. In two versions:
 //
 //   real     the site as it is.
-//   onsale   the site as it will be with a second language to learn (Spanish) and Korimal Max on sale, so what's hidden
-//            today is tested before anyone sees it. Only the copy is changed, never the code (see ON_SALE).
+//   onsale   the site as it will be with all six languages to learn and Korimal Max on sale, so what's hidden today is
+//            tested before anyone sees it. Only the copy is changed, never the code (see ON_SALE).
 //
 // Each version is built again only when the code changed, into node_modules/.cache, so `dist` isn't touched.
 //
@@ -22,26 +22,22 @@ const read = (file) => readFileSync(join(ROOT, file), "utf8");
 /** Which version this run checks (KORIMAL_SITE=onsale for the other one). */
 export const VERSION = process.env.KORIMAL_SITE === "onsale" ? "onsale" : "real";
 
-const NAMES = { it: "Spagnolo", es: "Español", "zh-Hans": "西班牙语", ja: "スペイン語", ko: "스페인어" };
 const swap = (from, to) => (code, file) => {
   if (code.split(from).length !== 2) throw new Error(`${file} no longer has "${from}" once: update ON_SALE in tests/browser/lib/site.mjs`);
   return code.replace(from, to);
 };
-/** What the on-sale copy changes. The languages' files get the new language's name. */
+/** What the on-sale copy changes. */
 const ON_SALE = {
-  "src/lib/features.ts": [swap("export const MAX_ON_SALE = false;", "export const MAX_ON_SALE = true;")],
-  "src/lib/languages.ts": [swap('export type LearningCode = "ko";', 'export type LearningCode = "ko" | "es";'),
-    swap('[{ code: "ko", name: msg("Korean") }]', '[{ code: "ko", name: msg("Korean") }, { code: "es", name: msg("Spanish") }]')],
-  ...Object.fromEntries(Object.entries(NAMES).map(([code, name]) => [`src/core/languages/${code}.json`,
-    [(text) => JSON.stringify({ ...JSON.parse(text), Spanish: name })]])),
+  "src/lib/features.ts": [swap("export const MAX_ON_SALE = false;", "export const MAX_ON_SALE = true;"), swap("export const ALL_LANGUAGES_OPEN = false;", "export const ALL_LANGUAGES_OPEN = true;")],
 };
 /** A source file as this version has it. */
 export const source = (file, version = VERSION) => ((version === "onsale" && ON_SALE[file]) || []).reduce((code, change) => change(code, file), read(file));
 
-/** Whether Korimal Max is on sale (src/lib/features.ts), and the languages to learn, [code, name] each (src/lib/languages.ts):
- *  the checks follow both. */
+/** Whether Korimal Max is on sale and every language can be learned (src/lib/features.ts), and the languages to learn, [code, name] each, in
+ *  the select's order (src/lib/languages.ts): the checks follow all of it. */
 export const MAX_ON_SALE = /^export const MAX_ON_SALE = true;/m.test(source("src/lib/features.ts"));
-export const LEARNING = [...source("src/lib/languages.ts").matchAll(/\{ code: "([\w-]+)", name: msg\("(\w+)"\) \}/g)].map(([, code, name]) => [code, name]);
+export const ALL_OPEN = /^export const ALL_LANGUAGES_OPEN = true;/m.test(source("src/lib/features.ts"));
+export const LEARNING = [...source("src/lib/languages.ts").matchAll(/\{ code: "([\w-]+)", name: msg\("(\w+)"\), speech/g)].map(([, code, name]) => [code, name]).filter(([code]) => ALL_OPEN || code === "ko");
 
 const plugin = { name: "korimal-on-sale", enforce: "pre", transform(code, id) {
   const file = relative(ROOT, id.split("?")[0]).split(sep).join("/");

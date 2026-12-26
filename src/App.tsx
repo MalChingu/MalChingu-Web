@@ -5,8 +5,8 @@ import { nextZoom } from "./lib/zoom";
 import { isNewNoteShortcut, requestNewNote, shortcutBlocked } from "./lib/newNote";
 import type { Word } from "./core/models";
 import { Icon, type IconName } from "./components/Icon";
-import { LoadingSpinner, Logo, RoundButton } from "./components/ui";
-import { currentLanguage, useLanguage } from "./lib/language";
+import { Button, LoadingSpinner, Logo, RoundButton } from "./components/ui";
+import { COULDNT_LOAD, currentLanguage, useLanguage } from "./lib/language";
 import { useStore } from "./lib/store";
 import { Flashcards, Round, type PracticeMode } from "./pages/Flashcards";
 import { Guides } from "./pages/Guides";
@@ -158,6 +158,14 @@ export function App() {
   // No username can also mean the account was deleted on another device: onboarding waits until the server has said it
   // still exists (if not, it signs out to the sign-in page instead).
   if ((store.username === undefined && !store.friendsLoaded) || (store.username === null && (!store.loaded || !store.accountChecked)) || !store.languageReady) {
+    if (store.languageFailed) {
+      return (
+        <div className="app-background loading-screen checking-setup"><div className="stack center">
+          <p role="alert">{t(COULDNT_LOAD)}</p>
+          <Button kind="prominent" onClick={() => window.location.reload()}>{t("Try Again")}</Button>
+        </div></div>
+      );
+    }
     return <div className="app-background loading-screen checking-setup" aria-busy="true"><LoadingSpinner /></div>;
   }
   // First sign-in: name, username and picture before anything else.

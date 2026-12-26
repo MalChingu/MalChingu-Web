@@ -3,12 +3,10 @@ import { changeWarning, nextChange } from "../core/learning";
 import { shortDate } from "../core/subscription";
 import { sentences, t } from "../core/text";
 import { MAX_ON_SALE } from "../lib/features";
-import { LANGUAGES, LEARNING, learningName, showLanguage, useLanguage, type LanguageCode, type LearningCode } from "../lib/language";
+import { COULDNT_LOAD, LANGUAGES, LEARNING, learningName, showLanguage, useLanguage, type LanguageCode, type LearningCode } from "../lib/language";
 import { useStore } from "../lib/store";
 import { UpgradeButton } from "./Plan";
 import { Button, ConfirmDialog } from "./ui";
-
-const FAILED = () => t("Couldn't load this language. Check you're online, then reload the page.");
 
 const TWO_LANGUAGES = () => t("Pick two different languages.");
 
@@ -52,7 +50,7 @@ export function SignUpLanguages({ learning, onLearning }: { learning: LearningCo
     <>
       <LanguageFields own={loading ?? language} onOwn={(code) => void show(code)} learning={learning} onLearning={onLearning} />
       {language === learning && <p className="small muted" role="status">{TWO_LANGUAGES()}</p>}
-      {failed && <p className="error small" role="alert">{FAILED()}</p>}
+      {failed && <p className="error small" role="alert">{t(COULDNT_LOAD)}</p>}
     </>
   );
 }
@@ -71,17 +69,11 @@ export function LanguageSettings() {
   const { own, learning } = picked ?? { own: settings.language, learning: settings.learning };
   const pick = (languages: { own: LanguageCode; learning: LearningCode }) => { setError(null); setPicked(languages); };
   const newOwn = own !== settings.language, newLearning = learning !== settings.learning;
-  /** Only Your Language: the page has to be able to show it. */
-  const saveOwn = async () => {
-    if (!(await showLanguage(own))) return FAILED();
-    void store.updateSettings({ language: own });
-    return null;
-  };
   const save = async () => {
     setAsking(false);
     setError(null);
     setSaving(true);
-    setError(newLearning ? await store.changeLearning(learning, newOwn ? own : undefined) : await saveOwn());
+    setError(newLearning ? await store.changeLearning(learning, newOwn ? own : undefined) : await store.changeOwnLanguage(own));
     setSaving(false);
     setPicked(null);
   };

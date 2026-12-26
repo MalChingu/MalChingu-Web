@@ -8,6 +8,7 @@
 //    another word.
 //  - Japanese: だ, です, な or する at the end, who did it, and which kana. A word in kanji counts in kana too (`dictionary`
 //    in MeaningForms). No slips either.
+//  - Korean: any way to say the verb (가다, 가요, 간다, 갑니다, 가는), spaces, and 하다 behind a noun (공부). One slip in a longer word.
 //
 // Korean doesn't say who did something, so "I went" and "she went" both count: the word lists have both. The cases are in
 // __tests__/learner.cases.json.
@@ -138,6 +139,50 @@ function unspacedRight(answer: string, accepted: string[], form: CardForm, langu
   return accepted.some((a) => unspacedKeys(a, form, language).some((k) => given.includes(k)));
 }
 
+// ---------------------------------------------------------------- Korean
+
+/** A syllable with another final consonant: 가 and ㄴ (4) is 간. 0 takes it away. */
+const withFinal = (syllable: string, final: number) => String.fromCharCode(syllable.charCodeAt(0) - ((syllable.charCodeAt(0) - 0xac00) % 28) + final);
+const finalOf = (syllable: string) => (/^[가-힣]$/.test(syllable) ? (syllable.charCodeAt(0) - 0xac00) % 28 : -1);
+const N = 4, L = 8, B = 17, H = 27;
+
+/** A verb or adjective in the ways people type it, from its dictionary form (먹다 → 먹습니다, 먹는다, 먹는, 먹기). The 해요 forms aren't here:
+ *  they're in the word lists. */
+export function koreanForms(word: string): string[] {
+  if (!/[가-힣]다$/.test(word)) return [word];
+  const stem = word.slice(0, -1), start = stem.slice(0, -1), last = stem.slice(-1), final = finalOf(last);
+  const open = final === 0 || final === L, bare = open ? withFinal(last, 0) : last;
+  const forms = [word, `${stem}기`, open ? `${start}${withFinal(last, B)}니다` : `${stem}습니다`];
+  forms.push(open ? `${start}${withFinal(last, N)}다` : `${stem}는다`, `${start}${bare}는`, open ? `${start}${withFinal(last, N)}` : `${stem}은`);
+  if (final === B) forms.push(`${start}${withFinal(last, 0)}운`);   // 춥다 → 추운
+  if (final === H) forms.push(`${start}${withFinal(last, N)}`);     // 파랗다 → 파란
+  if (/.하다$/.test(word)) forms.push(word.slice(0, -2));           // 공부하다 → 공부
+  return forms;
+}
+
+/** 갔어요 → 갔어, 갔다, 갔습니다; 가요 → 가. */
+function politeForms(form: string, past: boolean): string[] {
+  const short = form.replace(/요$/, "");
+  return past && /[가-힣]어$/.test(short) ? [form, short, ...["다", "습니다", "음", "었어요", "었다"].map((end) => short.slice(0, -1) + end)] : [form, short];
+}
+
+const koreanKey = (text: string) => withoutBrackets(text.normalize("NFC").toLowerCase()).replace(/[^\p{L}\p{N}]+/gu, "");
+
+function koreanRight(answer: string, word: Asked, form: CardForm): boolean {
+  const given = koreanKey(answer);
+  if (!given) return false;
+  const now = [...each([...word.meanings, ...(word.forms?.dictionary ?? [])]).flatMap((m) => koreanForms(m.trim())), ...each(word.forms?.present ?? []).flatMap((f) => politeForms(f.trim(), false))];
+  const then = each(word.forms?.past ?? []).flatMap((f) => politeForms(f.trim(), true));
+  // "랑 / 이랑" can be typed whole, too.
+  if (form === "dictionary") now.push(...word.meanings);
+  const accepted = new Set((form === "past" ? then : now).map(koreanKey)), others = new Set((form === "past" ? now : then).map(koreanKey));
+  if (accepted.has(given)) return true;
+  if (others.has(given)) return false;
+  // One letter (ㅏ, ㄱ) of a word of three syllables or more: 도서간 for 도서관.
+  const letters = given.normalize("NFD");
+  return [...accepted].some((a) => a.length >= 3 && distance(letters, a.normalize("NFD"), 1) <= 1);
+}
+
 // ---------------------------------------------------------------- What the pages use
 
 /** Whether an answer is right for a word shown in a form: its meaning, or what its past or present form means. */
@@ -146,9 +191,12 @@ export function answerRight(answer: string, word: Asked, form: CardForm = "dicti
   const own = word.forms?.[form] ?? [];
   if (language === "en") {
     // A word saved in another language comes with its past and present; English works them out.
-    return form === "dictionary" ? isCorrectAnswer(answer, [...word.meanings, ...own])
+    // Korean's adjectives are "to be heavy", so someone who learns both may type that for "pesado", too.
+    const heavy = word.pos === "adjective" ? answer.replace(/^\s*(?:to )?be /i, "") : answer;
+    return form === "dictionary" ? isCorrectAnswer(answer, [...word.meanings, ...own]) || (heavy !== answer && isCorrectAnswer(heavy, word.meanings))
       : own.length ? isCorrectAnswer(answer, own) : formAnswerRight(answer, word, form);
   }
+  if (language === "ko") return koreanRight(answer, word, form);
   // Japanese has one form for "to go" and "goes": 行く, or politely 行きます.
   const accepted = each(form === "dictionary" ? [...word.meanings, ...own, ...(language === "ja" ? word.forms?.present ?? [] : [])] : own);
   const rules = LATIN[language];
@@ -175,6 +223,7 @@ export function askableForms(word: Pick<Word, "tenses" | "pos" | "forms">, chose
 export function meaningKey(text: string): string {
   const language = textLanguage();
   if (language === "en") return text.toLowerCase().replace(/^to\s+/, "").replace(/\s*\(.*?\)\s*/g, " ").trim();
+  if (language === "ko") return koreanKey(text);
   const rules = LATIN[language];
   return rules ? withoutAccents(without(latinWords(text), rules.articles)) : unspacedKey(text, language);
 }

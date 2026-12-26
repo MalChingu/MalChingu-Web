@@ -2,11 +2,14 @@
 // Only: onsale
 // Duels between friends who learn different languages: everyone gets the same words, each in the language they learn.
 import { readFileSync } from "node:fs";
-import { COMPUTER, FRIEND, LEARNING, PHONE, USER, check, db, server, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
+import { COMPUTER, FRIEND, PHONE, USER, check, db, server, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../src/core/${path}`, import.meta.url), "utf8"));
-const WORDS = Object.fromEntries(read("words.json").map((w) => [w.id, w])), SPANISH = read("languages/es.words.json").words, CLEAR = new Set(read("duelWords.json").map((w) => `b-${w}`));
-const [, [other]] = LEARNING[1] ? LEARNING : [[], ["es"]];
+const WORDS = Object.fromEntries(read("words.json").map((w) => [w.id, w])),
+  DUELS = read("learn/duels.json"), CLEAR = new Set(Object.keys(DUELS.words).map((w) => `b-${w}`));
+/** How a duel's word is said in a language. */
+const saidIn = (hangul, code) => DUELS.words[hangul].split("¦")[DUELS.languages.indexOf(code)];
+const other = "es";
 const player = (more) => ({ username: null, avatar: "Rocket", accepted: true, done: false, score: null, correct: 0, total: 0, ...more });
 
 /** Minji, a friend who learns `theirs`, and this account, which learns `mine`; on Minji's page. */
@@ -71,7 +74,7 @@ test("Learning Korean, against a friend who learns Spanish", async () => {
   const rows = page.locator(".duel-review-row"), theirs = rows.locator(".duel-answer-word");
   await theirs.first().waitFor();
   const words = await rows.evaluateAll((list) => list.map((r) => ({ mine: r.querySelector(".word-row-hangul").textContent, theirs: [...r.querySelectorAll(".duel-answer-word")].map((w) => [w.textContent, w.lang]) })));
-  check(words.length === 5 && words.every((w, n) => w.mine === WORDS[ids[n]].hangul && w.theirs.length === 1 && SPANISH[w.mine].meanings.includes(w.theirs[0][0]) && w.theirs[0][1] === other),
+  check(words.length === 5 && words.every((w, n) => w.mine === WORDS[ids[n]].hangul && w.theirs.length === 1 && saidIn(w.mine, other) === w.theirs[0][0] && w.theirs[0][1] === other),
     `the review has each word as each of them saw it (${words.map((w) => `${w.mine} · ${w.theirs[0]?.[0]}`).join(", ")})`);
   await shot(page, "duel-review-two-languages", { fullPage: true });
 });
@@ -85,11 +88,12 @@ test("Learning Spanish, against a friend who learns Korean", async () => {
   });
   await page.getByRole("button", { name: "Play Duel" }).click();
   await card.waitFor();
-  check(await card.locator(".headline-roman").count() === 0, "a Spanish card has no romanization");
+  check(await card.locator(".headline-roman").count() === 0, "a Spanish verb has nothing under it");
   await card.getByRole("button", { name: "Listen" }).first().click();
   check(JSON.stringify(await page.evaluate(() => window.__spoken)) === JSON.stringify([["ir", "es-ES"]]), "Listen says it with a Spanish voice");
   await card.getByRole("button", { name: "Show Hint" }).click();
-  check(SPANISH["가다"].examples.includes(await card.locator(".hint [lang=es]").innerText()) && await card.locator(".glossed").count() === 0, `its hint is a sentence in Spanish (${await card.locator(".hint").innerText()})`);
+  const hint = (await card.locator(".hint").innerText()).replace(/\n/g, " ");
+  check(/[a-z]/i.test(hint) && !/[가-힣]/.test(hint) && await card.locator(".hint .glossed").count() === 1, `its hint is a sentence in Spanish, with what its words mean (${hint})`);
   await shot(page, "duel-in-spanish");
   // "hacer" is to do and to make: either is right.
   const shown = await play(page, ids, (id) => (id === "b-하다" ? "to make" : id === "b-커피" ? "tea" : WORDS[id].meanings[0]));
@@ -106,13 +110,4 @@ test("Learning Spanish, against a friend who learns Korean", async () => {
   const words = await page.locator(".duel-review-row").evaluateAll((list) => list.map((r) => [r.querySelector(".word-row-hangul").textContent, r.querySelector(".duel-answer-word")?.textContent].join(" · ")));
   check(words.join() === ids.map((id) => `${said[id]} · ${WORDS[id].hangul}`).join(), `the review: ${words.join(", ")}`);
   check(await page.getByText("You win!").isVisible(), "and the higher score wins");
-});
-
-test("When the words of the language can't be loaded", async () => {
-  const { page, friend } = await together(other, "ko", { viewport: COMPUTER }, (context) => context.route(/assets\/es\.words-/, (route) => route.abort()));
-  await friend.getByRole("button", { name: "Challenge Friend" }).click();
-  await friend.getByRole("button", { name: /^Flashcard Duel/ }).click();
-  await friend.getByRole("button", { name: "Start", exact: true }).click();
-  await page.getByText("Couldn't load the words. Check your connection.").waitFor();
-  check(!server.challengeCalls.some((c) => c.fn === "start_challenge") && await page.locator(".duel-screen").count() === 0, "it says so, and no duel is started");
 });

@@ -17,10 +17,12 @@
 // paragraph as it's written.
 
 import { OWN_WRITING } from "./koreanWords";
+import { learnedCode } from "./learned";
+import { learnedCell, learnedExamples, readingCuts } from "./learnedNotes";
 import { isRomanization } from "./romanized";
+import { sliceSpans, spansText, type NoteSpan } from "./spans";
 
-/** `underline` is set (true) only on underlined text or bold. */
-export type NoteSpan = { kind: "text" | "bold" | "pron"; text: string; underline?: true };
+export type { NoteSpan };
 /** One turn of a dialogue: who says it (left out when the line names nobody) and what they say. */
 export type NoteTurn = { speaker?: string; spans: NoteSpan[] };
 export type CalloutTone = "tip" | "mistake" | "irregular";
@@ -134,6 +136,7 @@ const OTHER_BRACKET = new RegExp(String.raw`[(（][^()（）가-힣]*${OWN_WRITI
  *  마셔요 (셔 underlined) and "masyeoyo"; "마시다 (to drink)" → 마시다 and "to drink". Both null when the cell isn't Korean
  *  followed by one bracket of Latin, Chinese or Japanese writing (a header, "ㅏ / ㅗ", English, two romanized forms). */
 export function cellParts(spans: NoteSpan[]): { korean: NoteSpan[]; romanization: string | null; english: string | null } {
+  if (learnedCode() !== "ko") return learnedCell(spans);
   const text = spans.map((s) => s.text).join("");
   const m = text.match(CELL_BRACKET);
   // Two romanized forms in one cell ("마셔요 (masyeoyo) / 마셨어요 (masyeosseoyo)") stay as written.
@@ -216,7 +219,7 @@ function koreanStop(text: string): number {
 }
 
 export function noteRomanization(block: NoteBlock, romanize: (korean: string) => string): string | null {
-  if (block.kind === "heading") return null;
+  if (block.kind === "heading" || learnedCode() !== "ko") return null;
   const text = block.spans.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim();
   if (!/^[가-힣]/.test(text)) return null;
   // Already romanized: "(jeoneun keopineun joahago)".
@@ -241,6 +244,10 @@ const LEAD_IN = /(?::\s+|：\s*)[가-힣]/;
 
 export function noteLineParts(block: NoteBlock, romanize: (korean: string) => string): NoteLineParts | null {
   if (block.kind === "heading") return null;
+  if (learnedCode() !== "ko") {
+    const examples = learnedExamples(block.spans);
+    return examples?.length === 1 ? examples[0] : null;
+  }
   const whole = exampleParts(block.spans, romanize);
   if (whole) return whole;
   // A lead-in: everything up to ": " before the Korean example.
@@ -287,18 +294,6 @@ function exampleParts(spans: NoteSpan[], romanize: (korean: string) => string): 
   return { lead: null, korean, romanization: roman ?? romanize(spoken).trim(), english };
 }
 
-/** The spans covering characters `from` to `to` of their joined text. */
-function sliceSpans(spans: NoteSpan[], from: number, to: number): NoteSpan[] {
-  const out: NoteSpan[] = [];
-  let at = 0;
-  for (const s of spans) {
-    const start = Math.max(from, at), end = Math.min(to, at + s.text.length);
-    if (end > start) out.push({ ...s, text: s.text.slice(start - at, end - at) });
-    at += s.text.length;
-  }
-  return out;
-}
-
 /** Only the Hangul syllables, for comparing a tapped form with a line's Korean. */
 const syllables = (text: string) => Array.from(text).filter((c) => /[가-힣]/.test(c)).join("");
 
@@ -308,8 +303,9 @@ const syllables = (text: string) => Array.from(text).filter((c) => /[가-힣]/.t
 export function noteMeaning(form: string, block: NoteBlock, romanize: (korean: string) => string): string | null {
   const parts = noteLineParts(block, romanize);
   if (!parts?.english) return null;
-  const tapped = syllables(form);
-  if (!tapped || tapped !== syllables(parts.korean.map((s) => s.text).join(""))) return null;
+  const same = learnedCode() === "ko" ? syllables : (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const tapped = same(form);
+  if (!tapped || tapped !== same(spansText(parts.korean))) return null;
   const english = parts.english.map((s) => s.text).join("").trim();
   return english || null;
 }
@@ -379,6 +375,7 @@ function examplesFrom(spans: NoteSpan[], romanize: (korean: string) => string): 
  *  line isn't examples (it shows as written). */
 export function noteExamples(block: NoteBlock, romanize: (korean: string) => string): NoteLineParts[] | null {
   if (block.kind === "heading" || block.kind === "table" || block.kind === "dialogue" || block.kind === "callout") return null;
+  if (learnedCode() !== "ko") return learnedExamples(block.spans);
   const whole = examplesFrom(block.spans, romanize);
   if (whole) return whole;
   const text = block.spans.map((s) => s.text).join("");
@@ -396,6 +393,7 @@ const INLINE_BRACKET = /(?<=[가-힣][.?!,~…。？！]{0,3}["'”’]?)\s*[(�
 
 /** Where a text has romanization in brackets after its Korean, for hiding it. Brackets with a meaning aren't in it. */
 function romanizationCuts(text: string): [number, number][] {
+  if (learnedCode() !== "ko") return readingCuts(text);
   return [...text.matchAll(INLINE_BRACKET)].filter((m) => isRomanization(m[1], text.slice(0, m.index)))
     .map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);
 }

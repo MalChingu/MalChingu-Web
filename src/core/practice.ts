@@ -13,6 +13,7 @@
 // A section's score ("X / Y correct") counts every item but free ones whose latest attempt was right.
 
 import { OWN_LETTER } from "./koreanWords";
+import { learnedCode, learnedSaid, learnedUnspaced, piecesOf } from "./learned";
 import { cellParts, withoutRomanizationText } from "./noteMarkup";
 
 export type PracticeMode = "choice" | "tiles" | "speak" | "reveal" | "free";
@@ -72,6 +73,10 @@ export function spokenAnswers(item: PracticeItem): string[] {
 /** Whether a spoken answer is right: any of the recogniser's guesses matches any accepted answer once both are
  *  normalized. Null when nothing was heard. */
 export function checkSpoken(item: PracticeItem, heard: string[]): boolean | null {
+  if (learnedCode() !== "ko") {
+    const said = heard.filter((h) => /[\p{L}\p{N}]/u.test(h));
+    return said.length ? said.some((h) => spokenAnswers(item).some((a) => learnedSaid(h, a))) : null;
+  }
   const said = heard.map(normalizeAnswer).filter((h) => h.length > 0);
   if (said.length === 0) return null;
   const accepted = spokenAnswers(item).map(normalizeAnswer).filter((a) => a.length > 0);
@@ -92,15 +97,16 @@ export function optionParts(option: string, romanization = true): { text: string
   return romanization ? { text, romanization: parts.romanization } : { text: withoutRomanizationText(text), romanization: null };
 }
 
-/** The most characters an option can have and still be a chip. */
+/** The most characters an option can have and still be a chip. A Korean, Japanese or Chinese one is as wide as two of our letters. */
 export const CHIP_MAX = 10;
+const chipMax = () => (learnedCode() === "ko" || learnedUnspaced() ? CHIP_MAX : 18);
 
 /** Whether a choice item's options show as rows across the card, one under another, instead of chips: when any of them
  *  is longer than a chip or has a romanization line. */
 export function choiceRows(options: string[], romanization = true): boolean {
   return options.some((o) => {
     const parts = optionParts(o, romanization);
-    return parts.romanization !== null || parts.text.length > CHIP_MAX;
+    return parts.romanization !== null || parts.text.length > chipMax();
   });
 }
 
@@ -111,6 +117,7 @@ const TRAILING = /[.?!,~…。？！，、～]+$/u;
 export function answerTiles(item: PracticeItem): string[] {
   const given = (item.tiles ?? []).map((t) => t.trim()).filter((t) => t.length > 0);
   if (given.length) return given;
+  if (learnedUnspaced()) return piecesOf(item.answer ?? "").map((p) => p.text);
   return (item.answer ?? "").trim().split(/\s+/u).map((t) => t.replace(TRAILING, "")).filter((t) => t.length > 0);
 }
 

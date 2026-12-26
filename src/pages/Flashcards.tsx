@@ -541,8 +541,8 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
                     )}
                   </div>
                   {hint && (hintShown ? <HintView hint={hint} lang={word.learning}
-                    glossed={hint.kind === "example" && !word.learning && hintHasEnglish(store.level, 0, 1)
-                      ? hintWords(hint.example.korean, word, store.allWords) : null} /> : (
+                    glossed={hint.kind === "example" && hintHasEnglish(store.level, 0, 1)
+                      ? hintWords(hint.example.korean, word, store.allWords, hint.example.asked) : null} /> : (
                     <button type="button" className="link small hint-button" onClick={() => { setHintShown(true); if (typing) inputRef.current?.focus(); }}>
                       <Icon name="bulb" size={16} /> {t("Show Hint")}
                     </button>

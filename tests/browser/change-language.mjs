@@ -3,7 +3,7 @@
 // are told and lose, and My Words carrying over on Max. On an S24, with a guide, its two words and one they added.
 import { LEARNING, MAX_ON_SALE, check, db, server, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
 
-const [code, name] = LEARNING[1] ?? [];
+const [code, name] = LEARNING.find(([language]) => language === "es") ?? [];
 const words = () => db.custom_words.map((w) => `${w.hangul} ${w.learning}`).join();
 const inThirtyDays = new Date(Date.now() + 30 * 86400000).toLocaleDateString("en", { month: "short", day: "numeric" });
 const active = { source: "stripe", status: "active", interval: "month", renews_at: new Date(Date.now() + 33 * 86400000).toISOString(), trial_available: false };
@@ -234,4 +234,21 @@ test("Max: the translator is busy, or can't be used now", { on: "onsale" }, asyn
   await page.getByRole("button", { name: /My Words/ }).click();
   await page.getByText(`3 words are still to be translated to ${name}. Korimal tries again later.`).waitFor();
   check(await page.getByText("No Words Yet").count() === 0, "max: when it can't be done now, My Words says how many are still to come");
+});
+
+test("When the words of the language they learn can't be loaded", { on: "onsale" }, async () => {
+  Object.assign(server, { plan: "pro", subscription: { ...active, plan: "max" }, others: {} });
+  db.profiles[0].learning = "es";
+  const context = await signedIn({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+  let broken = true;
+  await context.route(/assets\/es\.en-/, (route) => (broken ? route.abort() : route.continue()));
+  const page = await context.newPage();
+  await page.goto(site);
+  await page.getByText("Couldn't load this language. Check you're online, then reload the page.").waitFor();
+  check(await page.locator(".tabs").count() === 0, "it says so, and shows no Korean words in place of the Spanish ones");
+  await shot(page, "language-not-loaded");
+  broken = false;
+  await page.getByRole("button", { name: "Try Again" }).click();
+  await page.getByRole("heading", { name: "Welcome Back, Test" }).waitFor();
+  check(/^[a-z¿¡áéíóúüñ ]+$/i.test(await page.locator(".headline-hangul").first().innerText()), "Try Again loads it, and the word of the day is a Spanish one");
 });

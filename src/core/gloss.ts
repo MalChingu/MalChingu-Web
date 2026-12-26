@@ -3,6 +3,7 @@
 // and their tenses. Free and offline; anything else goes to the browser's translator, if it has one.
 // The same rules as Shared/Gloss.swift and Android's core/Gloss.kt; the three share gloss-cases.json.
 
+import { formReading, learnedCode, pieceMeaning, piecesOf, sameWord } from "./learned";
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
 import { msg, t } from "./text";
@@ -152,9 +153,28 @@ function explain(s: string, words: Word[]): Explained | null {
   return null;
 }
 
+/** A form of another language someone learns: one of their words or its past, present or future, else what the sentences' small
+ *  meanings say of it ("comprarlo" → comprar). Several words at once are for the translator. */
+function learnedGloss(s: string, words: Word[]): Gloss | null {
+  if (!s) return null;
+  const word = words.find((w) => sameWord(s, w.hangul));
+  if (word) return { form: s, romanization: word.romanization, meaning: first(word), word };
+  for (const w of words) {
+    const tense = (["past", "present", "future"] as const).find((t) => w.tenses?.[t] && sameWord(s, w.tenses[t]));
+    if (tense) return { form: s, romanization: formReading(w.tenses![tense], w), ...say(GLOSS[tense], w) };
+  }
+  const pieces = piecesOf(s), [piece] = pieces;
+  if (pieces.length !== 1 || !piece) return null;
+  const meaning = pieceMeaning(piece);
+  if (!meaning) return null;
+  const from = words.find((w) => w.learning && w.id.startsWith("b-") && piecesOf(w.hangul).length === 1 && piecesOf(w.hangul)[0].gloss === piece.gloss) ?? null;
+  return { form: s, romanization: "", meaning, word: from };
+}
+
 /** Null when the form isn't Korean or the app doesn't know it. */
 export function gloss(form: string, words: Word[]): Gloss | null {
   const s = cleanForm(form);
+  if (learnedCode() !== "ko") return learnedGloss(s, words);
   if (!containsHangul(s)) return null;
   const found = explain(s, words);
   return found ? { form: s, romanization: romanize(s.replace(/^-/, "")), ...found } : null;

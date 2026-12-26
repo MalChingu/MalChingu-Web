@@ -12,7 +12,7 @@ import { VoiceSummary } from "../components/VoiceSummary";
 import { TranslateCard } from "../components/TranslateCard";
 import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, Toggle, WordRow, useMediaQuery } from "../components/ui";
 import { overviewPoints } from "../core/guideOverview";
-import { useLanguage } from "../lib/language";
+import { useShown } from "../lib/language";
 import { useStore } from "../lib/store";
 import { maxGuideDays, planLimit } from "../core/plan";
 import { upgradeToPro } from "../lib/upgrade";
@@ -331,7 +331,7 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
   const side = useWindowHighColumn();
   // Each day lists its words by spelling: built-in words and My Words, each spelling once.
   const mine = useMemo(() => store.myWords.map(customToWord), [store.myWords]);
-  const language = useLanguage();
+  const language = useShown();
   const wordsByDay = useMemo(() => new Map(sessions.map((s) => [s.day_number, guideDayWords(s.vocabulary ?? [], mine)])),
     [sessions, mine, language]);
   const vocabulary = useMemo(() => guideDayWords(sessions.flatMap((s) => s.vocabulary ?? []), mine), [sessions, mine, language]);

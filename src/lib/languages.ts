@@ -1,4 +1,5 @@
 import { msg } from "../core/text";
+import { ALL_LANGUAGES_OPEN } from "./features";
 
 // The languages Korimal is in and the ones it teaches, and which one a browser gets. Showing one is lib/language.ts's. This file
 // brings nothing else along, as every public page runs it before it shows (site/early.ts).
@@ -16,13 +17,23 @@ export const LANGUAGES: { code: LanguageCode; name: string; speech: string; tran
   { code: "ko", name: "한국어", speech: "ko-KR", translator: "ko" },
 ];
 
-/** The languages to learn ("Language to Learn"): Korean, for now. */
-export type LearningCode = "ko";
-export const LEARNING: { code: LearningCode; name: string }[] = [{ code: "ko", name: msg("Korean") }];
+/** The languages Korimal teaches, by their English names, in the same order. `speech` is the voice that reads them and what the microphone
+ *  listens for: Spanish is Latin America's, as its words are (carro, jugo, computadora). */
+export type LearningCode = LanguageCode;
+export const TAUGHT: { code: LearningCode; name: string; speech: string }[] = [
+  { code: "en", name: msg("English"), speech: "en-US" },
+  { code: "it", name: msg("Italian"), speech: "it-IT" },
+  { code: "es", name: msg("Spanish"), speech: "es-MX" },
+  { code: "zh-Hans", name: msg("Chinese"), speech: "zh-CN" },
+  { code: "ja", name: msg("Japanese"), speech: "ja-JP" },
+  { code: "ko", name: msg("Korean"), speech: "ko-KR" },
+];
+/** Those that can be picked ("Language to Learn"): only Korean, until the others are open (lib/features.ts). */
+export const LEARNING = TAUGHT.filter((l) => ALL_LANGUAGES_OPEN || l.code === "ko");
 
-/** The first language to learn for someone who speaks this one; undefined when there's none (for Korean, while it's the only one
- *  to learn). */
-export const firstToLearn = (own: LanguageCode): LearningCode | undefined => LEARNING.find((l) => l.code !== own)?.code;
+/** What sign-up starts with for someone who speaks this one: Korean, and English for Korean speakers. Undefined while there's nothing
+ *  else to learn. */
+export const firstToLearn = (own: LanguageCode): LearningCode | undefined => LEARNING.find((l) => l.code === (own === "ko" ? "en" : "ko"))?.code;
 
 export const isLanguage = (code: unknown): code is LanguageCode => LANGUAGES.some((l) => l.code === code);
 export const isLearning = (code: unknown): code is LearningCode => LEARNING.some((l) => l.code === code);
@@ -57,6 +68,7 @@ export const locales = () => (navigator.languages?.length ? navigator.languages 
 // ---------------------------------------------------------------- what this browser remembers
 
 const KEY = "korimal.language";
+const LEARNING_KEY = "korimal.learning";
 const PICKED_KEY = "korimal.languagePicked";
 
 function read(key: string): string | null {
@@ -77,6 +89,12 @@ export function rememberedLanguage(): LanguageCode | null {
   return isLanguage(saved) ? saved : null;
 }
 export const rememberLanguage = (code: LanguageCode) => write(KEY, code);
+/** The language that was being learned here last, so the app opens with its words. */
+export function rememberedLearning(): LearningCode {
+  const saved = read(LEARNING_KEY);
+  return isLearning(saved) ? saved : "ko";
+}
+export const rememberLearning = (code: LearningCode) => write(LEARNING_KEY, code === "ko" ? null : code);
 
 /** One picked on a public page: the account they sign in to takes it. */
 export function rememberPicked(code: LanguageCode): void {

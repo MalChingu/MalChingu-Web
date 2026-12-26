@@ -31,3 +31,7 @@ export const VOICE_SUMMARIES = false;
  *  - set this to true, and give the Terms and the Privacy Policy the day's date and what changed (pages/Legal.tsx).
  *    The tests then check the button and its popup, instead of that nothing says Max. */
 export const MAX_ON_SALE = false;
+
+/** Learning English, Spanish, Italian, Chinese and Japanese too, and Korean speakers learning them (lib/languages.ts). Off until native speakers
+ *  have read their words and the server takes them; then all five open at the same time, together with Max. */
+export const ALL_LANGUAGES_OPEN = false;

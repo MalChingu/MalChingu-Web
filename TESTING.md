@@ -11,7 +11,8 @@ npm run suite changed list        says what that is, without running it
 npm run suite flashcards          one topic, on every platform
 npm run suite free android        one kind of account, on one platform
 npm run suite ui iphone           the look of one platform
-npm run suite languages it        one language
+npm run suite languages it        the site and the apps in one language
+npm run suite learning es         learning one language: its words, rules and screens
 npm run suite billing,connector   several at once
 npm run suite all                 everything
 npm run suite ui compare          which screens look different from the merged version, side by side
@@ -33,7 +34,7 @@ take about an hour on a Mac for all of them, one device after another, and a few
 | | |
 |---|---|
 | **Accounts and money** | `free` `pro` `max` `billing` |
-| **Features** | `today` `flashcards` `words` `guides` `notes` `translate` `friends` `stats` `account` `public` |
+| **Features** | `today` `flashcards` `words` `guides` `notes` `learning` `translate` `friends` `stats` `account` `public` |
 | **Apps only** | `offline` `widget` (with notifications) |
 | **Claude and safety** | `connector` `security` |
 | **Across everything** | `sync` `dates` `voice` `speed` `release` |

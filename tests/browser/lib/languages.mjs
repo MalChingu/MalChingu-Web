@@ -383,7 +383,7 @@ async function visit(code, size, design) {
       await card.getByRole("button", { name: t(stop === "Stats" ? "Done" : "Next"), exact: true }).click();
     }
     // Someone who speaks Korean gets another one to learn, once there is one.
-    const learns = LEARNING.find(([other]) => other !== code)?.[0] ?? "ko";
+    const learns = code === "ko" && LEARNING[1] ? "en" : "ko";
     check(db.profiles[0].language === code && db.profiles[0].learning === learns, `${code}: sign-up saves both languages`);
     Object.assign(db.profiles[0], { learning: "ko", deck_size: 5, flashcard_types: ["verb"], flashcard_forms: ["dictionary", "past", "present"] });
     await page.reload();
@@ -798,7 +798,7 @@ async function picking(code) {
 /** Changing the language to learn, once there's a second one: the question on Free and Pro, the lock after a change, and My
  *  Words on Max while they carry over, when they can't, and once they have. */
 async function visitChange(code, size) {
-  const { t, open } = visiting(code, size, "c"), [other] = LEARNING[1];
+  const { t, open } = visiting(code, size, "c"), other = otherOf(code);
   const server = standIn(account(code)), { db } = server, free = db.custom_words[0];
   db.custom_words.push({ ...free, id: uuid(12), hangul: "도서관", romanization: "doseogwan", pos: "noun", tenses: null, source: "manual", guide_id: null, day_number: null });
   db.custom_words.forEach((w, i) => Object.assign(w, { shared_id: uuid(70 + i), learning: "ko" }));
@@ -867,8 +867,10 @@ async function visitChange(code, size) {
   await look("Delete translated words");
   await site.context.close();
 }
-/** The other language to learn, as it's said in the middle of a sentence. */
-const learningName = (code, t) => (code === "en" ? LEARNING[1][1] : t(LEARNING[1][1]).toLowerCase());
+/** Another language to learn than Korean: Spanish, or Italian for someone who speaks it. */
+const otherOf = (code) => (code === "es" ? "it" : "es");
+/** What it's called in the middle of a sentence. */
+const learningName = (code, t) => { const [, name] = LEARNING.find(([language]) => language === otherOf(code)); return code === "en" ? name : t(name).toLowerCase(); };
 
 /** Each goes through dozens of screens, beside several others: on a busy computer that takes a while. */
 const LONG = { timeout: 300_000 };

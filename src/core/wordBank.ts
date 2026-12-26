@@ -15,24 +15,37 @@ export interface WordText {
 }
 
 const bank = (all: Word[]) => ({ all, byID: new Map(all.map((w) => [w.id, w])), byHangul: new Map(all.map((w) => [w.hangul, w])) });
-let shown = bank(BUILT_IN);
+/** The Korean words in the learner's own language, and what's shown: those, or the words of another language they learn. */
+let korean = bank(BUILT_IN), shown = korean;
 
 /** Shows the built-in words in a language from now on; null is English. Their ids stay, so progress and streaks do too. */
 export function setWordTexts(texts: Record<string, WordText> | null): void {
-  shown = bank(!texts ? BUILT_IN : BUILT_IN.map((w) => {
+  const follows = shown === korean;
+  korean = bank(!texts ? BUILT_IN : BUILT_IN.map((w) => {
     const own = texts[w.hangul];
     return own ? { ...w, meanings: own.meanings, forms: own.forms,
       examples: w.examples.map((e, i) => ({ ...e, english: own.examples[i] ?? e.english })) } : w;
   }));
+  if (follows) shown = korean;
 }
 
-/** The built-in words in English, by their Korean, as the other languages' files have them. */
-export const englishTexts = (): Record<string, WordText> =>
-  Object.fromEntries(BUILT_IN.map((w) => [w.hangul, { meanings: w.meanings, examples: w.examples.map((e) => e.english) }]));
+/** Shows the words of another language someone learns (setLearned, core/learned.ts) from now on; null is Korean's. */
+export function setLearnedWords(words: Word[] | null): void {
+  shown = words?.length ? bank(words) : korean;
+}
 
-/** The built-in words in the learner's language. */
+const folded = (s: string) => withoutAccents(s.toLowerCase()).replace(/[\s\-'’.]/g, "");
+
+/** The built-in words of the language being learned, in the learner's own. */
 export const builtInWords = () => shown.all;
-export const builtInWord = (id: string) => shown.byID.get(id) ?? null;
+/** One of them, or a Korean one: a duel between people who learn different languages knows its words by their Korean ("b-가다"). */
+export const builtInWord = (id: string) => shown.byID.get(id) ?? korean.byID.get(id) ?? null;
+/** The Korean ones, whatever is being learned. */
+export const koreanBuiltInWords = () => korean.all;
+
+/** The words worth guessing: not those written the same in both languages, which half of Italian's and Spanish's longer words nearly are
+ *  ("problema" is "problema"). */
+export const guessableWords = () => shown.all.filter((w) => !w.learning || !w.meanings.some((m) => folded(m) === folded(w.hangul)));
 
 export const customToWord = (row: CustomWordRow): Word => ({
   id: row.id.toLowerCase(), hangul: row.hangul, romanization: row.romanization, meanings: row.meanings,
@@ -69,8 +82,6 @@ export function guideDayWords(spellings: string[], mine: Word[]): Word[] {
   }
   return out;
 }
-
-const folded = (s: string) => withoutAccents(s.toLowerCase()).replace(/[\s\-'’.]/g, "");
 
 /** The My Words search: the Hangul, the romanization (spaces and hyphens ignored) or any meaning contains the query. */
 export function matchesSearch(word: Pick<Word, "hangul" | "romanization" | "meanings" | "forms">, query: string): boolean {

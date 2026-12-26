@@ -70,7 +70,7 @@
       "group": "Features",
       "about": "Study guides: their days, notes, tasks, Practice, and Create Guide",
       "covers": {
-        "web": ["src/pages/{Guides.tsx,guideDates.ts}", "src/components/{PracticeSections,GuideNotes,ContinueIn,KoreanText}.tsx", "src/core/{guideOverview,guideRequest,noteMarkup,practice,gloss,romanizer}.ts", "src/pages/SampleGuide.tsx", "src/site/sample/**"],
+        "web": ["src/pages/{Guides.tsx,guideDates.ts}", "src/components/{PracticeSections,GuideNotes,ContinueIn,KoreanText}.tsx", "src/core/{guideOverview,guideRequest,noteMarkup,learnedNotes,spans,practice,gloss,romanizer}.ts", "src/pages/SampleGuide.tsx", "src/site/sample/**"],
         "iphone": ["KTalk/Views/{GuidesView,GuideNotesView,PracticeView,KoreanText}.swift", "Shared/{GuideOverview,GuideRequest,NoteMarkup,Practice,Gloss,Dates}.swift"],
         "android": ["ui/guides/**", "ui/components/{GuideNotes,Practice,KoreanText}.kt", "core/{Guides,GuideVocabulary,NoteMarkup,Practice,Gloss,Dates}.kt"]
       }
@@ -82,6 +82,16 @@
         "web": ["src/pages/Notebook.tsx", "src/components/{NoteEditor,NoteMenu,GuideNotes}.tsx", "src/core/noteFormat.ts", "src/lib/{keptNote,newNote,keys}.ts"],
         "iphone": ["KTalk/Views/{NotebookView,NoteEditorView}.swift", "Shared/{NoteFormat,NoteDraft}.swift"],
         "android": ["ui/notes/**", "core/{NoteFormat,NoteDraft}.kt"]
+      }
+    },
+    "learning": {
+      "group": "Features",
+      "about": "The languages people learn besides Korean: their words, sentences, forms, typed answers, notes and screens. All, or one: npm run suite learning es",
+      "covers": {
+        "web": ["src/core/{learned,learnedNotes,spans,learning,wordBank,hints}.ts", "src/core/learn/**", "src/lib/{language,languages}.ts"],
+        "iphone": ["Shared/{Learned,LearnedNotes,Language,WordBank,Hints}.swift", "Shared/learn/**"],
+        "android": ["core/{Learned,LearnedNotes,Language,Hints}.kt", "resources/learn/**"],
+        "server": ["supabase/functions/{mcp,translate,transcribe,carry-words}/**"]
       }
     },
     "translate": {
@@ -272,9 +282,15 @@
     { "web": "src/core/languages/ja.json", "iphone": "Shared/languages/ja.json", "android": "app/src/main/resources/languages/ja.json" },
     { "web": "src/core/languages/ja.words.json", "iphone": "Shared/languages/ja.words.json", "android": "app/src/main/resources/languages/ja.words.json" },
     { "web": "src/core/languages/ko.json", "iphone": "Shared/languages/ko.json", "android": "app/src/main/resources/languages/ko.json" },
-    { "web": "src/core/__tests__/*.cases.json", "iphone": "KTalkTests/*-cases.json", "android": "app/src/test/resources/*-cases.json" }
+    { "web": "src/core/__tests__/*.cases.json", "iphone": "KTalkTests/*-cases.json", "android": "app/src/test/resources/*-cases.json" },
+    { "web": "src/core/learn/*", "iphone": "Shared/learn/*", "android": "app/src/main/resources/learn/*" }
   ],
-  "gaps": [],
+  "gaps": [
+    { "platform": "iphone", "shared": "src/core/learn/*", "missing": "the words of the other languages to learn" },
+    { "platform": "android", "shared": "src/core/learn/*", "missing": "the words of the other languages to learn" },
+    { "platform": "iphone", "shared": "src/core/__tests__/learned.cases.json", "missing": "the rules of the other languages to learn" },
+    { "platform": "android", "shared": "src/core/__tests__/learned.cases.json", "missing": "the rules of the other languages to learn" }
+  ],
   "prove": {
     "web": { "bring": ["node_modules"], "copies": 2 },
     "server": { "bring": [], "copies": 2 },

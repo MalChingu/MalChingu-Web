@@ -11,6 +11,7 @@
 import { cleanForm, GLOSS, gloss } from "./gloss";
 import lexicon from "./hintWords.json";
 import { formInSentence } from "./koreanWords";
+import { askedPieces, learnedCode, pieceMeaning, piecesToShow } from "./learned";
 import type { Tenses, Word } from "./models";
 import type { Level } from "./progress";
 import { blanksOf, t, textLanguage } from "./text";
@@ -79,8 +80,16 @@ export function shortMeaning(meaning: string): string {
   return textLanguage() === "en" && /^[A-Z][a-z]/.test(plain) ? plain[0].toLowerCase() + plain.slice(1) : plain;
 }
 
-/** The sentence's words, each with its English, the asked-about word (in any of its forms) left without. */
-export function hintWords(sentence: string, target: { hangul: string; tenses?: Tenses | null }, words: Word[]): HintWord[] {
+/** The sentence's words, each with its English, the asked-about word (in any of its forms) left without. `asked` says which it is in a
+ *  built-in sentence of a language other than Korean (Example.asked). */
+export function hintWords(sentence: string, target: { hangul: string; tenses?: Tenses | null }, words: Word[], asked?: number[]): HintWord[] {
+  if (learnedCode() !== "ko") {
+    const its = askedPieces(sentence, target, asked);
+    return piecesToShow(sentence).map(({ text, piece, number }) => {
+      const isTarget = its.includes(number);
+      return { text, english: isTarget ? null : pieceMeaning(piece), target: isTarget };
+    });
+  }
   const span = formInSentence(sentence, target);
   const tokens = Array.from(sentence.matchAll(/\S+/g), (m) => ({ text: m[0], start: m.index ?? 0, end: (m.index ?? 0) + m[0].length }));
   const known = [...words, ...shown.words];
