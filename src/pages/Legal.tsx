@@ -12,7 +12,7 @@ function Privacy() {
   return (
     <>
       <p>
-        Korimal (코리말, formerly Malchingu) is {ALL_LANGUAGES_OPEN ? "an app for learning Korean and other languages" : "a Korean study app"} made
+        Korimal (코리말, formerly Malchingu) is {ALL_LANGUAGES_OPEN ? "an app for learning Korean and other languages," : "a Korean study app"} made
         by RezPoint Inc. ("we", "our") for the web, iPhone, iPad and Android. The iPad app also runs on Macs with an Apple chip. This policy covers all of them: what Korimal
         stores about you, why, and the choices you have. Korimal has no ads and does not sell or rent your information.
       </p>
