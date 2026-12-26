@@ -58,7 +58,7 @@ export function QuizPanel({ session, onSubmit, onGiveUp, onRevealHint }: {
             <div key={i} className="hint-open">
               <div className="small muted strong">{t("Hint {n}", { n: i + 1 })}</div>
               <ExampleView example={example} showEnglish={false}
-                glossed={hintHasEnglish(store.level, i, HINT_SLOTS) ? hintWords(example.korean, session.word, store.allWords, example.asked) : null} />
+                glossed={hintHasEnglish(store.level, i, HINT_SLOTS) ? hintWords(example.korean, session.word, store.allWords, example) : null} />
             </div>
           );
         }

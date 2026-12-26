@@ -1,6 +1,6 @@
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { cleanForm, gloss } from "../core/gloss";
+import { cleanForm, glossInSentence } from "../core/gloss";
 import type { NoteSection, Word } from "../core/models";
 import { learnedCode } from "../core/learned";
 import { shownSpans } from "../core/learnedNotes";
@@ -116,7 +116,7 @@ function lineOf(el: HTMLElement): string {
 /** What a purple form means: from the learner's words first, then the English its note line already gives (when the
  *  form is the line's whole example), else the AI translation, else the browser's translator. */
 function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: () => void; leave: () => void }) {
-  const known = useMemo(() => gloss(tip.form, words), [tip.form, words]);
+  const known = useMemo(() => glossInSentence(tip.form, words), [tip.form, words]);
   const noted = useMemo(() => (!known && tip.block ? noteMeaning(tip.form, tip.block, romanize) : null), [known, tip.form, tip.block]);
   const [translation, setTranslation] = useState<string | null>(null);
   const [ai, setAI] = useState<AITranslation | null>(null);

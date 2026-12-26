@@ -129,7 +129,7 @@ const lexicons = new WeakMap<Word[], string[]>();
 export function koreanLexicon(words: Word[]): string[] {
   const cached = lexicons.get(words);
   if (cached) return cached;
-  const out: string[] = Object.keys(hintWords);
+  const out: string[] = Object.keys(hintWords).filter((key) => !/[ #-]/.test(key));
   const add = (text: string | undefined) => {
     if (text) for (const part of text.split(/\s+/)) { const w = part.replace(/[^가-힣]/g, ""); if (w) out.push(w); }
   };

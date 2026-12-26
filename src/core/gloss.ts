@@ -4,6 +4,7 @@
 // The same rules as Shared/Gloss.swift and Android's core/Gloss.kt; the three share gloss-cases.json.
 
 import { formReading, learnedCode, pieceMeaning, piecesOf, sameWord } from "./learned";
+import { endingSays, koreanForm } from "./koreanForms";
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
 import { msg, t } from "./text";
@@ -47,9 +48,9 @@ const TABLE: Record<string, string> = {
 /** Longest first, so 에서는 is tried before 에서 and 는, and 이랑 before 랑. */
 const PARTICLES: [string, string][] = [
   ["에서는", msg("at / from (as the topic)|particle")], ["에게는", msg("to (as the topic)|particle")], ["한테는", msg("to (as the topic)|particle")],
-  ["께서는", msg("topic (polite)|particle")], ["에서도", msg("at / from, too|particle")], ["에게서", msg("from|particle")],
+  ["께서는", msg("topic (polite)|particle")], ["에서도", msg("at / from, too|particle")], ["에게서", msg("from|particle")], ["한테서", msg("from|particle")],
   ["에서", msg("at / from|particle")], ["에는", msg("at / in (as the topic)|particle")], ["에도", msg("at / to, too|particle")], ["에게", msg("to|particle")], ["한테", msg("to|particle")],
-  ["께서", msg("subject (polite)|particle")], ["까지", msg("until / to|particle")], ["부터", msg("from|particle")], ["보다", msg("than|particle")], ["처럼", msg("like|particle")],
+  ["께서", msg("subject (polite)|particle")], ["까지", msg("until / to|particle")], ["부터", msg("from|particle")], ["보다", msg("than|particle")], ["처럼", msg("like|particle")], ["만큼", msg("as much as|particle")], ["마다", msg("every|particle")], ["밖에", msg("only|particle")], ["까지는", msg("until / to|particle")], ["부터는", msg("from|particle")], ["으로는", msg("by / to|particle")], ["로는", msg("by / to|particle")],
   ["으로", msg("by / to|particle")], ["이나", msg("or|particle")], ["하고", msg("and / with|particle")], ["이랑", msg("and / with|particle")], ["랑", msg("and / with|particle")],
   ["은", msg("topic|particle")], ["는", msg("topic|particle")], ["이", msg("subject|particle")], ["가", msg("subject|particle")], ["을", msg("object|particle")], ["를", msg("object|particle")],
   ["와", msg("and / with|particle")], ["과", msg("and / with|particle")], ["로", msg("by / to|particle")], ["도", msg("also|particle")], ["만", msg("only|particle")], ["께", msg("to|particle")],
@@ -79,6 +80,8 @@ export const GLOSS = {
   and: msg("{word} · {meaning} + -고 (and)"),
   notAnd: msg("Not · {word} · {meaning} + -고 (and)"),
   particle: msg("{word} ({meaning}) + {particle} · {name}"),
+  ending: msg("{word} · {meaning} + {ending}"),
+  endingSays: msg("{word} · {meaning} + {ending} ({note})"),
 };
 
 type Hit = { word: Word; tense: "past" | "present" | "future" | null };
@@ -178,4 +181,14 @@ export function gloss(form: string, words: Word[]): Gloss | null {
   if (!containsHangul(s)) return null;
   const found = explain(s, words);
   return found ? { form: s, romanization: romanize(s.replace(/^-/, "")), ...found } : null;
+}
+
+/** The same for a word in a sentence, where any form can come up: 매워서 is "맵다 · to be spicy + -서 (so)". */
+export function glossInSentence(form: string, words: Word[]): Gloss | null {
+  const known = gloss(form, words);
+  if (known || learnedCode() !== "ko") return known;
+  const s = cleanForm(form), f = containsHangul(s) ? koreanForm(s, words) : null;
+  if (!f) return null;
+  const note = endingSays(f, /[?？]/.test(form)), ending = "-" + f.ending, { word } = f, meaning = first(word);
+  return { form: s, romanization: romanize(s), word, meaning: f.ending ? t(note ? GLOSS.endingSays : GLOSS.ending, { word: word.hangul, meaning, ending, note }) : `${word.hangul} · ${meaning}` };
 }

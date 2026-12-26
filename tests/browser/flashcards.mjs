@@ -150,3 +150,27 @@ test("Hints by level, and the answer box", async () => {
   await shot(page.locator(".flashcard-bottom"), "flashcard-hint-white");
   await shot(page, "flashcard-hint-glossed");
 });
+
+// Every word of a hint has its meaning under it, also in a sentence Claude wrote for a guide's word: worked out from the word and its
+// ending, or as Claude gave it (the 2nd one: 온천 and 빙수 are in no list).
+test("A guide word's hint, word by word", async () => {
+  const row = { user_id: USER, tenses: null, source: "claude", guide_id: null, day_number: null, pos: "noun", level: "beginner", created_at: stamp, updated_at: stamp };
+  const sentences = { 저희: ["거기는 저희 자리예요.", "geogineun jeohui jariyeyo.", "Those are our seats.", "거기는 there · 저희 — · 자리예요. seat (is)"],
+    온천: ["온천에서 빙수를 먹었어요.", "oncheoneseo bingsureul meogeosseoyo.", "We had shaved ice at the hot spring.", "온천에서 — · 빙수를 shaved ice · 먹었어요. ate"],
+    시장: ["시장에서 산 과일이 싸고 맛있어요.", "sijangeseo san gwairi ssago masisseoyo.", "The fruit I bought at the market is cheap and delicious.", "시장에서 — · 산 buy (past) · 과일이 fruit · 싸고 to be cheap · 맛있어요. to be delicious"] };
+  db.custom_words = Object.entries(sentences).map(([hangul, [korean, romanization, english]], i) => ({ ...row, id: `77777777-7777-4777-8777-77777777770${i}`, hangul, romanization: "", meanings: ["x"],
+    examples: [{ korean, romanization, english, ...(hangul === "온천" ? { words: [["온천에서", "at the hot spring"], ["빙수를", "shaved ice"], ["먹었어요", "ate"]] } : {}) }] }));
+  const page = await visit("#flashcards", { viewport: { width: 360, height: 780 } });
+  await page.getByRole("button", { name: "Recently Added Words" }).click();
+  for (let i = 0; i < 3; i++) {
+    await page.locator(".hint-button").click();
+    const pairs = await page.locator(".hint .glossed-word").evaluateAll((all) => all.map((w) => [...w.children].map((x) => x.textContent.trim() || "—").join(" ")));
+    const word = Object.keys(sentences).find((w) => pairs.join(" · ").startsWith(sentences[w][3].split(" ")[0]));
+    check(pairs.join(" · ") === sentences[word]?.[3], `${word}: every word has its meaning, but the one asked about (${pairs.join(" · ")})`);
+    const cut = await page.locator(".hint").evaluate((h) => h.scrollWidth - h.clientWidth);
+    check(cut <= 0, `${word}: the hint fits 360 px`);
+    await shot(page.locator(".hint"), `hint-word-by-word-${i + 1}`);
+    await page.getByRole("button", { name: "I don't know" }).click();
+    if (i < 2) await page.getByRole("button", { name: "Next card" }).click();
+  }
+});

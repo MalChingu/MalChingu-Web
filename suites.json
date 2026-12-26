@@ -52,9 +52,9 @@
       "group": "Features",
       "about": "Flashcards: rounds, answers, hints, forms, levels and the timer",
       "covers": {
-        "web": ["src/pages/Flashcards.tsx", "src/core/{flashcardHint,progress,englishForms,koreanWords,hints,answerChecker,learner,rounds}.ts", "src/lib/lastRound.ts", "src/core/hintWords.json"],
-        "iphone": ["KTalk/Views/FlashcardsView.swift", "Shared/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner,Rounds}.swift", "Shared/hint-words.json"],
-        "android": ["ui/flashcards/**", "core/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner,Rounds}.kt", "resources/hint-words.json"]
+        "web": ["src/pages/Flashcards.tsx", "src/core/{flashcardHint,progress,englishForms,koreanWords,hints,answerChecker,learner,rounds}.ts", "src/lib/lastRound.ts", "src/core/hintWords.json", "src/core/{koreanForms,meaningIn}.ts"],
+        "iphone": ["KTalk/Views/FlashcardsView.swift", "Shared/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner,Rounds}.swift", "Shared/hint-words.json", "Shared/{KoreanForms,MeaningIn}.swift"],
+        "android": ["ui/flashcards/**", "core/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner,Rounds}.kt", "resources/hint-words.json", "core/{KoreanForms,MeaningIn}.kt"]
       }
     },
     "words": {
@@ -70,9 +70,9 @@
       "group": "Features",
       "about": "Study guides: their days, notes, tasks, Practice, and Create Guide",
       "covers": {
-        "web": ["src/pages/{Guides.tsx,guideDates.ts}", "src/components/{PracticeSections,GuideNotes,ContinueIn,KoreanText}.tsx", "src/core/{guideOverview,guideRequest,noteMarkup,learnedNotes,spans,practice,gloss,romanizer}.ts", "src/pages/SampleGuide.tsx", "src/site/sample/**"],
-        "iphone": ["KTalk/Views/{GuidesView,GuideNotesView,PracticeView,KoreanText}.swift", "Shared/{GuideOverview,GuideRequest,NoteMarkup,Practice,Gloss,Dates}.swift"],
-        "android": ["ui/guides/**", "ui/components/{GuideNotes,Practice,KoreanText}.kt", "core/{Guides,GuideVocabulary,NoteMarkup,Practice,Gloss,Dates}.kt"]
+        "web": ["src/pages/{Guides.tsx,guideDates.ts}", "src/components/{PracticeSections,GuideNotes,ContinueIn,KoreanText}.tsx", "src/core/{guideOverview,guideRequest,noteMarkup,learnedNotes,spans,practice,gloss,koreanForms,romanizer}.ts", "src/pages/SampleGuide.tsx", "src/site/sample/**"],
+        "iphone": ["KTalk/Views/{GuidesView,GuideNotesView,PracticeView,KoreanText}.swift", "Shared/{GuideOverview,GuideRequest,NoteMarkup,Practice,Gloss,KoreanForms,Dates}.swift"],
+        "android": ["ui/guides/**", "ui/components/{GuideNotes,Practice,KoreanText}.kt", "core/{Guides,GuideVocabulary,NoteMarkup,Practice,Gloss,KoreanForms,Dates}.kt"]
       }
     },
     "notes": {

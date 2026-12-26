@@ -393,6 +393,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **The keyboard:** on phones and tablets (Android, iPhone, iPad, the web on a touch screen) nothing focuses an answer
   box on its own, so the on-screen keyboard only comes up when the box is tapped. With a mouse and keyboard (the web on
   a computer) a flashcard's box is ready to type in.
+- **Small meanings in hints:** at the levels that get them, every word of a hint has its meaning under it in the learner's language, but the
+  one being asked about.
+  - It's the meaning the word has in that sentence: 차 is "tea" in "차를 마실 거예요", and 써요 "to wear" with 안경. The sentence's
+    translation tells which (`meaningIn`), and a verb's can come from the noun before it (`hintWords.json`).
+  - An ending is in brackets behind it, as "(past)" always was: 매워서 "spicy (so)", 자리예요 "seat (is)" (`koreanForms`).
+  - Claude gives them for the sentences it writes, word by word. Without them the app works them out; a word it doesn't know has none.
 - **Word levels:** every word has one of the learner levels: Beginner, Upper Beginner, Intermediate, Advanced.
   Built-in words take theirs from the National Institute of Korean Language's Basic Korean Dictionary grades (초급
   split into Beginner and Upper Beginner, 중급 Intermediate, 고급 Advanced; phrases the dictionary doesn't grade are
@@ -400,7 +406,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Levels aren't shown on words; they choose the word of the day and filter flashcards.
 - **Built-in words:** 1,000 (421 Beginner, 279 Upper Beginner, 167 Intermediate, 133 Advanced), built from
   `Tools/words/*.txt` in the iPhone repo by `wordgen`, one line per word ending in its level, and copied unchanged to
-  the web and Android. Every word in their example sentences has hint English (`hintWords.json`). The database's table
+  the web and Android. The database's table
   has a language, a word and a level per row: the Korean words, and everyday words of English, Italian, Spanish, Chinese
   and Japanese with levels on their own language's scale, kept for when Korimal teaches those. No app shows them.
 - **Profile's About the App:** the logo, Korimal, then the version and "© <current year> RezPoint Inc." (RezPoint Inc.

@@ -26,6 +26,9 @@ export interface Example {
   /** Which of the sentence's words are the one it's an example of, by number, for the built-in words of a language other than Korean
    *  (core/learned.ts). */
   asked?: number[];
+  /** The sentence word by word, each with what it means there in the learner's language: the small meanings under a hint. Claude gives
+   *  them with a guide's words. */
+  words?: [string, string][];
 }
 /** `future` is empty in Japanese, which has no future form. */
 export interface Tenses { past: string; present: string; future: string }
