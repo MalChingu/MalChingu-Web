@@ -16,7 +16,9 @@ const GUIDES = read("../fixtures/learned-guides.json");
 const PICTURES = process.env.KORIMAL_SHOTS ?? "screenshots/languages";
 /** The voice each is listened for in, and how an answer from the AI in it is read. */
 const VOICE = { en: "en-US", es: "es-MX", it: "it-IT", ja: "ja-JP", "zh-Hans": "zh-CN" };
+/** How that's read as it's kept, and as it's shown to someone who speaks `own`: kana to Korean and Chinese speakers (core/readings.ts). */
 const READING = { ja: "eki wa doko desu ka?", "zh-Hans": "chēzhàn zài nǎlǐ?" };
+const shownReading = (learned, own) => (learned === "ja" && ["ko", "zh-Hans"].includes(own) ? "えきはどこですか？" : READING[learned]);
 const STATION = { en: "Where is the station?", es: "¿Dónde está la estación?", it: "Dov'è la stazione?", ja: "駅はどこですか？", "zh-Hans": "车站在哪里？", ko: "역이 어디예요?" };
 
 /** The built-in words of a language as they are for someone who speaks `own`: the first line of each file (core/learned.ts reads them). */
@@ -119,7 +121,7 @@ async function visitPair(learned, own, size) {
   await go.click();
   await translate.locator(".translate-out").waitFor();
   check(server.asked.length === 1 && server.asked[0].from === "en" && server.asked[0].language === own && server.asked[0].learning === learned, `${pair}: Translate asks from their language into the one they learn (${JSON.stringify(server.asked)})`);
-  check(await translate.locator(".translate-out .translate-text").getAttribute("lang") === learned && await translate.locator(".translate-out").innerText() === [STATION[learned], READING[learned]].filter(Boolean).join("\n"),
+  check(await translate.locator(".translate-out .translate-text").getAttribute("lang") === learned && await translate.locator(".translate-out").innerText().then((text) => text.replace(/ (?=[ぁ-ん])/g, "")) === [STATION[learned], shownReading(learned, own)].filter(Boolean).join("\n"),
     `${pair}: and shows it${READING[learned] ? " with how it's read" : ""}`);
   await look("Translate");
   await translate.getByRole("button", { name: t("Save"), exact: true }).click();

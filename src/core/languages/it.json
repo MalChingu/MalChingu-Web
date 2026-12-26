@@ -589,6 +589,7 @@
  "Your free trial ends {date} and you won't be charged.": "La tua prova gratuita termina il {date} e non ti verrà addebitato nulla.",
  "You keep {plan} until {date}, then your account goes back to free. You won't be charged again.": "Hai {plan} fino al {date}, poi il tuo account torna gratuito. Non ti verrà addebitato altro.",
  "Your subscription ends and you won't be charged again.": "Il tuo abbonamento termina e non ti verrà addebitato altro.",
+ "Your other languages are put away then, not deleted, and come back with Max.": "Le altre lingue vengono messe da parte, non eliminate, e tornano con Max.",
  "Your Korimal {plan} subscription is cancelled straight away, and you won't be charged again.": "Il tuo abbonamento a Korimal {plan} viene annullato subito e non ti verrà addebitato altro.",
  "Deleting your account doesn't cancel your App Store subscription or free trial. Apple keeps billing until you cancel it.": "Eliminare l'account non annulla l'abbonamento o la prova gratuita dell'App Store. Apple continua ad addebitare finché non annulli.",
  "Your {n}-day free trial has started. It ends {date}, then {price}.": "La tua prova gratuita di {n} giorni è iniziata. Termina il {date}, poi {price}.",

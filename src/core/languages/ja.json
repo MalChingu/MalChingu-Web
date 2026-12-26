@@ -568,6 +568,7 @@
  "Your free trial ends {date} and you won't be charged.": "無料トライアルは{date}に終了し、料金は発生しません。",
  "You keep {plan} until {date}, then your account goes back to free. You won't be charged again.": "{date}まで{plan}を使えます。その後は無料アカウントに戻り、今後の請求はありません。",
  "Your subscription ends and you won't be charged again.": "サブスクリプションは終了し、今後の請求はありません。",
+ "Your other languages are put away then, not deleted, and come back with Max.": "ほかの言語は削除されずに保管され、Maxに戻るとまた使えます。",
  "Your Korimal {plan} subscription is cancelled straight away, and you won't be charged again.": "Korimal {plan}のサブスクリプションはすぐに解約され、今後の請求はありません。",
  "Deleting your account doesn't cancel your App Store subscription or free trial. Apple keeps billing until you cancel it.": "アカウントを削除しても、App Storeのサブスクリプションや無料トライアルは解約されません。ご自身で解約するまで、Appleからの請求が続きます。",
  "Your {n}-day free trial has started. It ends {date}, then {price}.": "{n}日間の無料トライアルが始まりました。{date}に終了し、その後は{price}です。",

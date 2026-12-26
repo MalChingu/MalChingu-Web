@@ -13,7 +13,8 @@
   - A new or changed text needs its line in all five files in `src/core/languages/` (`it.json`, `es.json`, `zh-Hans.json`,
     `ja.json`, `ko.json`) in the same commit. `languages.test.ts` fails while one is missing or left over.
   - The public pages' texts are in `src/site/texts/<code>.json` instead, and the sample guide's in `src/site/sample/<code>.json`. The
-    phone apps don't have those. In Korean there are only the few pages that everybody needs.
+    phone apps don't have those. The Korean ones aren't a translation: they're about learning English, with a sample guide in English.
+  - How a word is read depends on who reads it (`core/readings.ts`): show a reading with `shownReading` or `readAs`, never as it's kept.
   - `src/core/languages/<code>.words.json` (meanings, examples and hints of the built-in words) is built from
     `Tools/languages` in `malchingu-swift`. Change it there, not here.
   - `src/core/learn/` (the words of the other languages to learn, their sentences split into words, and what each means) is built from

@@ -341,12 +341,26 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
     | Learning | Under a word | A word's forms | Under a sentence |
     |---|---|---|---|
-    | Korean | gada | 갔어요, 가요, 갈 거예요 | its romanization |
-    | English | /ˈlaɪbreri/ | went, goes, will go | nothing |
+    | Korean | how it's read | 갔어요, 가요, 갈 거예요 | how it's read |
+    | English | how it's said, for some (below) | went, goes, will go | nothing |
     | Spanish, Italian | a noun with its article: la biblioteca | with "I": fui, voy, voy a ir | nothing |
-    | Japanese | としょかん · toshokan | 行きました, 行きます (it has no future) | how it's read, in our letters |
+    | Japanese | how it's read | 行きました, 行きます (it has no future) | how it's read |
     | Chinese | túshūguǎn | none, so there are no Past Form cards | its pinyin |
 
+  - **How it's read is what beginner's books in the reader's own language show** (`core/readings.ts`, shared):
+
+    | Learning | Speakers of | |
+    |---|---|---|
+    | Korean | English, Italian, Spanish, Chinese | our letters: gada |
+    | Korean | Japanese | katakana: カダ |
+    | Japanese | English, Italian, Spanish | kana and our letters: としょかん · toshokan (a sentence only our letters) |
+    | Japanese | Korean, Chinese | kana: としょかん (a sentence with a space between its words) |
+    | Chinese | everyone | pinyin |
+    | English | Chinese, Japanese | phonetic symbols: /ˈlaɪbreri/ |
+    | English | Italian, Spanish, Korean | nothing |
+
+    It's the same everywhere a reading shows: words, sentences, hints, notes, exercises, Translate. What's kept is the same for all of them,
+    and the app works out the rest. "Romanization" further down in this guide means this line.
   - **Nothing says "Korean" for another language:** a text names the language ("Past form in Spanish"), or shows a sample of it.
   - Words of the language are marked as its own everywhere, titles included, so they get its font: Japanese and Chinese have their system
     fonts on every page, as Montserrat has none of their characters. They wrap anywhere; Listen never stands alone on a line.
@@ -902,6 +916,8 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **What they're for:** saying what someone gets, first of all "Turn Your Tutor's Notes Into a Study Plan". Plain, short sentences.
   Prices and limits come from the app's own code. No made-up reviews, numbers of users or logos of others, and nothing about Max
   until it's on sale.
+- **They're about learning Korean,** in every language but Korean: there they're about learning English, with its own sample guide (a tutor
+  called Emma). The other languages are one section of the home page (each a greeting on a card: Hola, Ciao) and one question.
 - **They look like the app,** with more air: the wash, glass cards, the same buttons. Titles in the middle, 2.1–3.2 rem (sections
   1.6–2.1 rem), with 76 px between sections. A page is up to 1,160 px wide, plans and the last card 880, questions and documents 820.
 - **Header:** the logo and Korimal (home), Sample Guide, Pricing, FAQ, Contact, the language with a globe, and Sign In (glass,
@@ -909,9 +925,11 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
   round glass button), with the rest in its menu; the sign-in page has the language there instead of Sign In.
 - **Signed in,** Open Korimal takes the place of Sign In and Start Free.
 - **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
-  Days, which opens Upgrade to Pro once they're in.
+  Days, which opens Upgrade to Pro once they're in. Max's card has the same button in glass, as Pro's is the prominent one.
+- **Three plans** (once Max is on sale) are side by side on a computer, over the page's whole width. In the table on a phone each row is
+  what it's about on a line of its own, with the three values under it, and the plans' names stay at the top while it scrolls.
 - **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps; a day of a guide;
-  Today, a flashcard and Stats in a phone's frame; four more things; the two plans; four questions; Start Free.
+  Today, a flashcard and Stats in a phone's frame; four more things; the other languages; the plans; four questions; Start Free.
 - **Pictures of the app are the app,** in the page's language, taken with a made-up account (`node tests/pictures.mjs`). Take them
   again when what's in them looks different. Each has a text that says what's in it.
 - **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept or
@@ -919,8 +937,8 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
 - **A link in the middle of a text** is semibold and in the accent colour, so it's not only the colour that says so.
 - **Languages:** each page has an address in each language (`/pricing`, `/it/pricing`). One without a language opens in the reader's,
-  and the select and the languages at the bottom go to the same page in another. In Korean there are only the ones everybody needs
-  (Sign In, the Privacy Policy, Terms and Delete Account): on the others, 한국어 goes to Sign In. Search engines aren't told of them
-  until there's a second language to learn.
+  and the select and the languages at the bottom go to the same page in another. While Korean is the only one to learn, in Korean there are only the
+  ones everybody needs (Sign In, the Privacy Policy, Terms and Delete Account): on the others, 한국어 goes to Sign In, and search engines
+  aren't told of them.
 - **The Privacy Policy, Terms and Delete Account** have the other two at the top.
 - **An address there's nothing at** says "There's Nothing Here", with the way home.

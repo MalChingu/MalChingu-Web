@@ -568,6 +568,7 @@
  "Your free trial ends {date} and you won't be charged.": "免费试用将于{date}结束，不会向你收费。",
  "You keep {plan} until {date}, then your account goes back to free. You won't be charged again.": "{plan} 可使用至{date}，之后账号恢复为免费版。不会再次收费。",
  "Your subscription ends and you won't be charged again.": "订阅将结束，不会再次收费。",
+ "Your other languages are put away then, not deleted, and come back with Max.": "届时其他语言会收起来，不会删除，重新开通 Max 就会恢复。",
  "Your Korimal {plan} subscription is cancelled straight away, and you won't be charged again.": "你的 Korimal {plan} 订阅会立即取消，不会再次收费。",
  "Deleting your account doesn't cancel your App Store subscription or free trial. Apple keeps billing until you cancel it.": "删除账号不会取消 App Store 的订阅或免费试用。在你取消之前，Apple 会继续收费。",
  "Your {n}-day free trial has started. It ends {date}, then {price}.": "你的 {n} 天免费试用已开始，{date}结束，之后 {price}。",
