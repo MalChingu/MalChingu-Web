@@ -3,6 +3,7 @@
 // better. Firefox has no recogniser: its microphone works only for answers, through Whisper. When Whisper can't be
 // reached the browser's own guesses are used, as before.
 
+import { account } from "./account";
 import { supabase } from "./supabase";
 import { SpeechGate } from "./speechGate";
 import { otherSoundStarting } from "./speech";
@@ -46,8 +47,8 @@ function expect(recognition: Recognition, expected: string[]) {
   }
 }
 
-/** Whether the browser can record an answer for Whisper. */
-const canRecord = () => typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
+/** Whether the browser can record an answer for Whisper, which needs an account. */
+const canRecord = () => account.exists && typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined";
 
 /** Whether there's a microphone button: the browser's recogniser, or (for answers sent to Whisper) recording. */
 export const canListen = (whisper = false) => Recognizer() !== undefined || (whisper && canRecord());

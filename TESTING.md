@@ -30,7 +30,7 @@ platform still lacks. It exits with an error when something failed.
 | | |
 |---|---|
 | **Accounts and money** | `free` `pro` `max` `billing` |
-| **Features** | `today` `flashcards` `words` `guides` `notes` `translate` `friends` `stats` `account` |
+| **Features** | `today` `flashcards` `words` `guides` `notes` `translate` `friends` `stats` `account` `public` |
 | **Apps only** | `offline` `widget` (with notifications) |
 | **Claude and safety** | `connector` `security` |
 | **Across everything** | `sync` `dates` `voice` `speed` `release` |
@@ -59,6 +59,7 @@ Everything runs on made-up accounts and a private copy of the server. Nobody rea
   - `// Days: 2028-02-29T10:00, Europe/Rome 2027-03-28T01:50` also runs a test on those days, in `dates` and `all`.
   - `// Alone` measures time, so nothing runs beside it.
   - `lib/real.mjs` opens the site on the real rules: the private copy of the server.
+  - `node tests/pictures.mjs` takes the home page's pictures of the app again, in every language, when what's in them looks different.
 - **Server:** `supabase/tests/*_test.ts` and `supabase/functions/**/*_test.ts` in `malchingu-swift`. A real Postgres and PostgREST with
   every migration, and the functions themselves. Only Stripe, Apple, the AI, Google's voices and the push services are
   stand-ins; requests to Stripe are checked against Stripe's own specification.

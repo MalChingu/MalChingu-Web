@@ -1,4 +1,4 @@
-// Suites: release, account
+// Suites: public, release, account
 // Pages for everyone: the sitemap, robots.txt, the canonical address, and korimal.com/delete-account.
 import { browser, check, server, shot, signedIn, signedOut, site, test } from "./lib/korimal.mjs";
 
@@ -52,10 +52,10 @@ test("korimal.com's public pages", async () => {
   await p1.setViewportSize({ width: 390, height: 844 });
   for (const page of ["privacy", "terms"]) {
     await p1.goto(`${site}${page}`);
-    const top = p1.locator(".legal-bar").getByRole("link", { name: "Delete Account" });
-    check(await top.isVisible() && await top.getAttribute("href") === "/delete-account" && (await top.boundingBox()).y < 120,
+    const top = p1.locator(".legal-links").getByRole("link", { name: "Delete Account" });
+    check(await top.isVisible() && await top.getAttribute("href") === "/delete-account" && (await top.boundingBox()).y < 200,
       `the ${page} page has Delete Account at the top`);
-    await shot(p1.locator(".legal-bar"), `legal-bar-${page}`);
+    await shot(p1, `legal-top-${page}`);
   }
   await p1.goto(`${site}privacy`);
   check(await p1.locator('.legal-body a[href="/delete-account"]').count() >= 1, "the privacy policy also links to it where it covers deletion");

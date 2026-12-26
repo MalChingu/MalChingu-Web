@@ -12,7 +12,7 @@ import { Button, Card, ConfirmDialog, Logo, Page, RoundButton, SectionTitle, Seg
 import { FeedbackSheet } from "../components/Feedback";
 import { initials } from "../lib/settings";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
-import { speak, useKoreanVoice } from "../lib/speech";
+import { speak, useVoice } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { keptNote } from "../lib/keptNote";
 import { msg, sentences, t } from "../core/text";
@@ -52,7 +52,7 @@ export function Profile() {
     connectorRequested = false;
     setTimeout(() => document.getElementById("connector")?.scrollIntoView({ block: "center" }), 100);
   }, []);
-  const voice = useKoreanVoice();
+  const voice = useVoice();
   // A phone is too narrow for "Romanization" in a third of the card: Show Word In is a select there.
   const narrow = useMediaQuery("(max-width: 479px)");
   // Without the sidebar (which has Feedback at its bottom), Feedback is a round button at the top right.

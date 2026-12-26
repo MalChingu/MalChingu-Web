@@ -4,6 +4,7 @@
 
 import { tn } from "../core/text";
 import { currentLanguage } from "./language";
+import { account } from "./account";
 import { supabase } from "./supabase";
 
 /** Korean, or the learner's own language: "en" stands for it, whichever it is, as in saved_translations. */
@@ -80,6 +81,7 @@ const asked = new Map<string, Promise<AIAnswer>>();
 /** Asks the AI. Without a translation, callers use the browser's translator. `context` is the sentence a word is in, so
  *  it's translated as used there. Gives up after 10 seconds; translations are kept for the session. */
 export function translateAI(text: string, from: Language, context = ""): Promise<AIAnswer> {
+  if (!account.exists) return Promise.resolve(NOTHING);
   const language = currentLanguage().code;
   const key = `${language}|${from}|${text}|${context}`;
   const known = asked.get(key);

@@ -5,19 +5,22 @@ import { challengeDays, challengeIncludes, challengeNeedsMe, challengePlayers, d
   weekStatus, REPORT_REASONS, type ChallengePlayer, type ChallengeRow, type FriendRow, type ReportReason,
   type UserSearchRow } from "../core/friends";
 import { CHALLENGE_OPTIONS, challengePlayable, challengeTitle, readChallengeSettings } from "../core/challengeSettings";
-import { builtInWord } from "../core/wordBank";
+import { builtInWord, builtInWords, type WordText } from "../core/wordBank";
+import { wordIn } from "../core/duelWords";
+import type { Word } from "../core/models";
 import { displayRomanization } from "../core/romanizer";
 import { levelLabel, type Level } from "../core/progress";
 import { dayString } from "../core/wordOfDay";
 import { USERNAME_REFUSED, nameAllowed } from "../core/names";
 import { AvatarImage } from "./Avatar";
 import { isEnter } from "../lib/keys";
+import { wordsIn } from "../lib/language";
 import { initials } from "../lib/settings";
 import { USERNAME_RULE, useStore } from "../lib/store";
 import { Icon, type IconName } from "./Icon";
 import { ActionMenu, Button, Card, ConfirmDialog, Page, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, Toggle,
   type MenuAction } from "./ui";
-import { commas, sentences, t } from "../core/text";
+import { commas, sentences, t, textLanguage } from "../core/text";
 
 // Profile → About → Friends: a row of friends' pictures, then ⚡ Challenge Friends, Friend Requests (with a count of
 // requests to you) and +;
@@ -416,6 +419,16 @@ export function standingsLine(c: ChallengeRow, finished = true): string {
   return [...parts, ...(finished ? [outcomeLine(c)] : [])].join(" · ");
 }
 
+/** The built-in words in the languages a duel was played in, as they load; Korean needs none. */
+function useWordsIn(languages: string[]): Record<string, Record<string, WordText>> {
+  const [texts, setTexts] = useState<Record<string, Record<string, WordText>>>({});
+  const needed = [...new Set(languages)].filter((code) => code !== "ko").sort().join();
+  useEffect(() => {
+    for (const code of needed ? needed.split(",") : []) void wordsIn(code).then((words) => { if (words) setTexts((all) => ({ ...all, [code]: words })); });
+  }, [needed]);
+  return texts;
+}
+
 /** A duel gone over word by word: each word with what everyone answered, right or wrong. Others' answers show once
  *  everyone has played. */
 function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; first: string; onBack: () => void }) {
@@ -425,14 +438,20 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
   const done = duelFinished(c);
   const answers = new Map(players.map((p) => [p, new Map(((p.me ? p.answers ?? c.my_answers : p.answers) ?? []).map((a) => [a.word_id, a]))]));
   const words = (c.words ?? []).map((id) => builtInWord(id)).filter((w): w is NonNullable<typeof w> => !!w);
+  // Each player had the words in the language they were learning.
+  const learned = (p?: ChallengePlayer) => p?.learning ?? "ko";
+  const texts = useWordsIn(players.map(learned));
+  const shownTo = (p: ChallengePlayer | undefined, w: Word) => (texts[learned(p)] ? wordIn(w, learned(p), textLanguage(), texts[learned(p)], builtInWords()) : w);
   const waitingFor = namesLine(others.filter((p) => !p.done).map(playerName));
-  const answerLine = (p: ChallengePlayer, wordID: string) => {
-    const a = answers.get(p)?.get(wordID);
+  const answerLine = (p: ChallengePlayer, w: Word) => {
+    const a = answers.get(p)?.get(w.id);
+    const theirs = learned(p) !== learned(me) && (learned(p) === "ko" || !!texts[learned(p)]);
     const text = !p.done ? t("Not played yet") : a ? (a.answer || t("I don't know")) : p.me || done ? "—" : t("Shown once everyone has played");
     return (
       <span key={p.user_id || "me"} className={`duel-answer ${a ? (a.correct ? "right" : "wrong") : "unplayed"}`}>
         {a ? <Icon name={a.correct ? "check" : "x"} size={14} strokeWidth={3} /> : null}
         <span className="duel-answer-who">{playerName(p)}</span>
+        {theirs && <span className="duel-answer-word" lang={learned(p)}>{shownTo(p, w).hangul}</span>}
         <span className="duel-answer-text">{text}</span>
       </span>
     );
@@ -453,20 +472,23 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
       {!(me?.answers ?? c.my_answers) && <p className="muted center small">{t("The answers weren't saved for this duel.")}</p>}
       <Card>
         <div className="divided">
-          {words.map((w) => (
-            <div key={w.id} className="duel-review-row">
-              <div className="row">
-                <span className="grow stack tiny-gap">
-                  <span className="word-row-hangul" lang="ko">{w.hangul}</span>
-                  <span className="small muted">{displayRomanization(w)} · {w.meanings[0]}</span>
-                </span>
-                <SpeakButton text={w.hangul} size={18} />
+          {words.map((w) => {
+            const mine = shownTo(me, w);
+            return (
+              <div key={w.id} className="duel-review-row">
+                <div className="row">
+                  <span className="grow stack tiny-gap">
+                    <span className="word-row-hangul" lang={mine.learning ?? "ko"}>{mine.hangul}</span>
+                    <span className="small muted">{mine.learning ? mine.meanings[0] : `${displayRomanization(mine)} · ${mine.meanings[0]}`}</span>
+                  </span>
+                  <SpeakButton text={mine.hangul} size={18} lang={mine.learning} />
+                </div>
+                <div className="duel-answers">
+                  {[...(me ? [me] : []), ...others].map((p) => answerLine(p, w))}
+                </div>
               </div>
-              <div className="duel-answers">
-                {[...(me ? [me] : []), ...others].map((p) => answerLine(p, w.id))}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </Card>
       </div>
@@ -497,20 +519,24 @@ function ChallengeChoices({ group, choosable = group, busy, run, onStarted }: {
   const duelExtras = rules.seconds && rules.hints ? t("{n} seconds a card, hints on.", { n: rules.seconds })
     : rules.seconds ? t("{n} seconds a card.", { n: rules.seconds }) : rules.hints ? t("Hints on.") : "";
   const pick = t("Pick at least one friend.");
+  /** Whether some of them learn another language: a duel's words are the same ones all the same, each in its own (core/duelWords.ts). */
+  const mixed = (who: FriendRow[]) => who.some((f) => (f.learning ?? "ko") !== store.settings.learning);
   // Every text a choice can show while picking (`choosable`: the friends that can be picked), so each card keeps the
   // height of its longest one and the sheet doesn't resize as friends are picked.
-  const duelText = (n: "none" | "open" | "ready", plural: boolean, name: string) => n === "none" ? pick
+  const duelText = (n: "none" | "open" | "ready", plural: boolean, name: string, who = group) => n === "none" ? pick
     : n === "open" ? (plural ? t("Finish your current duel with them first.") : t("Finish your current duel with {name} first.", { name }))
     : sentences(plural ? t("{n} words, the same for everyone. The highest score wins.", { n: rules.cards })
-      : t("{n} words, the same for both of you. The higher score wins.", { n: rules.cards }), duelExtras);
-  const weekText = (n: "none" | "open" | "ready", plural: boolean, name: string) => n === "none" ? pick
+      : t("{n} words, the same for both of you. The higher score wins.", { n: rules.cards }),
+    mixed(who) && t("Each of you gets them in the language you learn."), duelExtras);
+  const weekText = (n: "none" | "open" | "ready", plural: boolean, name: string, who = group) => n === "none" ? pick
     : n === "open" ? (plural ? t("You already have a challenge with them.") : t("You already have a challenge with {name}.", { name }))
     : sentences(plural ? t("Starts when everyone accepts.") : t("Starts when {name} accepts.", { name }),
-      t("Whoever gets the most answers right out of all they answer in {n} days wins.", { n: rules.days }));
+      t("Whoever gets the most answers right out of all they answer in {n} days wins.", { n: rules.days }),
+      mixed(who) && t("Answers in every language count."));
   const longest = choosable.map((f) => shortLabel(f)).reduce((a, b) => (b.length > a.length ? b : a), first);
-  const reserve = (text: (n: "none" | "open" | "ready", plural: boolean, name: string) => string) =>
-    [text("none", false, ""), text("open", false, longest), text("open", true, ""), text("ready", false, longest),
-      ...(choosable.length > 1 ? [text("ready", true, "")] : [])];
+  const reserve = (text: typeof duelText) =>
+    [text("none", false, ""), text("open", false, longest), text("open", true, ""), text("ready", false, longest, choosable),
+      ...(choosable.length > 1 ? [text("ready", true, "", choosable)] : [])];
   const duelOff = none || openDuel;
   const weekOff = none || openWeek;
   // A pick that can't be started any more (friends changed) is let go.

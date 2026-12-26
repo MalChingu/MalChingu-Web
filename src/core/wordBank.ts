@@ -26,6 +26,10 @@ export function setWordTexts(texts: Record<string, WordText> | null): void {
   }));
 }
 
+/** The built-in words in English, by their Korean, as the other languages' files have them. */
+export const englishTexts = (): Record<string, WordText> =>
+  Object.fromEntries(BUILT_IN.map((w) => [w.hangul, { meanings: w.meanings, examples: w.examples.map((e) => e.english) }]));
+
 /** The built-in words in the learner's language. */
 export const builtInWords = () => shown.all;
 export const builtInWord = (id: string) => shown.byID.get(id) ?? null;
@@ -33,7 +37,7 @@ export const builtInWord = (id: string) => shown.byID.get(id) ?? null;
 export const customToWord = (row: CustomWordRow): Word => ({
   id: row.id.toLowerCase(), hangul: row.hangul, romanization: row.romanization, meanings: row.meanings,
   pos: row.pos, examples: row.examples ?? [], tenses: row.tenses, level: row.level ?? null,
-  ...(row.meaning_forms ? { forms: row.meaning_forms } : {}),
+  ...(row.meaning_forms ? { forms: row.meaning_forms } : {}), ...(row.learning && row.learning !== "ko" ? { learning: row.learning } : {}),
 });
 
 /** The learner's own words, oldest first. */

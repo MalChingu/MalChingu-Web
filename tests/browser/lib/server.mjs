@@ -147,10 +147,10 @@ const RPC = {
     const profile = db.profiles.find((r) => r.user_id === USER);
     const id = `c-${server.challengeCalls.length}`;
     const players = [{ user_id: USER, me: true, host: true, name: "Test Learner", username: null, avatar: null, accepted: true, done: false,
-      score: null, correct: 0, total: 0 }, ...args.p_friends.map((fid) => {
+      score: null, correct: 0, total: 0, learning: profile?.learning ?? "ko" }, ...args.p_friends.map((fid) => {
       const f = server.friends.find((x) => x.user_id === fid);
       return { user_id: fid, me: false, host: false, name: f?.name ?? null, username: f?.username ?? null, avatar: f?.avatar ?? null,
-        accepted: args.p_kind === "duel", done: false, score: null, correct: 0, total: 0 };
+        accepted: args.p_kind === "duel", done: false, score: null, correct: 0, total: 0, learning: f?.learning ?? "ko" };
     })];
     const rules = profile?.challenge_settings ?? {};
     const settings = args.p_kind === "duel" ? { v: 1, hints: !!rules.hints, seconds: rules.seconds ?? 0, cards: args.p_words.length }
@@ -169,7 +169,7 @@ const RPC = {
   submit_duel(args) {
     server.challengeCalls.push({ fn: "submit_duel", ...args });
     server.challenges = server.challenges.map((c) => c.id === args.p_id ? { ...c, my_done: true, my_score: args.p_score,
-      players: c.players?.map((p) => p.me ? { ...p, done: true, score: args.p_score, answers: args.p_answers } : p) } : c);
+      players: c.players?.map((p) => p.me ? { ...p, done: true, score: args.p_score, answers: args.p_answers, learning: db.profiles.find((r) => r.user_id === USER)?.learning ?? "ko" } : p) } : c);
     return null;
   },
   // Like the real function: the friendship goes and they join your blocked list.

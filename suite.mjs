@@ -449,7 +449,7 @@ function touched(tests) {
       if (named?.length) { named.forEach((t) => { chosen.add(t); all ||= t.suites.includes("languages"); }); why.push([platform, path, plural(named.length, "test file")]); continue; }
       const everything = matchesAny(LIST.everything[platform], path, platform) || (named && /\.(mjs|ts|swift|kt|json|sql)$/.test(path));
       const suites = Object.keys(SUITES).filter((s) => matchesAny(SUITES[s].covers[platform], path, platform) && s !== "live");
-      const isShared = suites.includes("languages") && /languages\/([\w-]+?)(\.words|\.app)?\.json$/.exec(path)?.[1];
+      const isShared = suites.includes("languages") && /(?:languages|texts|sample)\/([\w-]+?)(\.words|\.app)?\.json$/.exec(path)?.[1];
       if (isShared && !everything) spoken.add(isShared); else if (everything || suites.includes("languages")) all = true;
       if (everything || suites.length) why.push([platform, path, everything ? "everything there" : suites.join(", ") + (isShared ? ` (${isShared})` : "")]);
       tests.filter((t) => t.platform === platform && !t.suites.includes("live") && (everything || t.suites.some((s) => suites.includes(s)))).forEach((t) => chosen.add(t));

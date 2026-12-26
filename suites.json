@@ -23,7 +23,7 @@
       "group": "Accounts and money",
       "about": "Max: words that carry over, changing language any time, 100 AI translations, the badge. Also on a copy with a second language and Max on sale",
       "covers": {
-        "web": ["src/lib/{features,language}.ts", "src/core/learning.ts", "src/components/{Plan,Language}.tsx"],
+        "web": ["src/lib/{features,language,languages}.ts", "src/core/learning.ts", "src/components/{Plan,Language}.tsx"],
         "iphone": ["KTalk/Views/{PlanViews,Sparks,LanguageViews}.swift", "Shared/Language.swift"],
         "android": ["ui/components/{Plan,Sparks,Language}.kt", "core/Language.kt"],
         "server": ["supabase/functions/carry-words/**"]
@@ -70,7 +70,7 @@
       "group": "Features",
       "about": "Study guides: their days, notes, tasks, Practice, and Create Guide",
       "covers": {
-        "web": ["src/pages/{Guides.tsx,guideDates.ts}", "src/components/{PracticeSections,GuideNotes,ContinueIn,KoreanText}.tsx", "src/core/{guideOverview,guideRequest,noteMarkup,practice,gloss,romanizer}.ts"],
+        "web": ["src/pages/{Guides.tsx,guideDates.ts}", "src/components/{PracticeSections,GuideNotes,ContinueIn,KoreanText}.tsx", "src/core/{guideOverview,guideRequest,noteMarkup,practice,gloss,romanizer}.ts", "src/pages/SampleGuide.tsx", "src/site/sample/**"],
         "iphone": ["KTalk/Views/{GuidesView,GuideNotesView,PracticeView,KoreanText}.swift", "Shared/{GuideOverview,GuideRequest,NoteMarkup,Practice,Gloss,Dates}.swift"],
         "android": ["ui/guides/**", "ui/components/{GuideNotes,Practice,KoreanText}.kt", "core/{Guides,GuideVocabulary,NoteMarkup,Practice,Gloss,Dates}.kt"]
       }
@@ -88,7 +88,7 @@
       "group": "Features",
       "about": "Translate: your own words, the AI, the daily limit, and Korean typed in English letters",
       "covers": {
-        "web": ["src/components/TranslateCard.tsx", "src/lib/translator.ts", "src/core/{romanized,deromanize,gloss}.ts"],
+        "web": ["src/components/TranslateCard.tsx", "src/lib/translator.ts", "src/core/{romanized,deromanize,gloss}.ts", "src/lib/account.ts"],
         "iphone": ["KTalk/Views/TranslatePanel.swift", "Shared/{Romanized,Deromanize,Gloss}.swift"],
         "android": ["ui/translate/**", "data/Translator.kt", "core/Gloss.kt"],
         "server": ["supabase/functions/translate/**"]
@@ -98,9 +98,9 @@
       "group": "Features",
       "about": "Friends, requests, duels and challenges, reporting and blocking",
       "covers": {
-        "web": ["src/components/Friends.tsx", "src/core/{friends,challengeSettings,names}.ts"],
-        "iphone": ["KTalk/Views/FriendsView.swift", "Shared/{Friends,ChallengeSettings,Names}.swift"],
-        "android": ["ui/profile/Friends.kt", "core/{Friends,ChallengeSettings,Names}.kt"]
+        "web": ["src/components/Friends.tsx", "src/core/{friends,challengeSettings,names}.ts", "src/core/{duelWords.ts,duelWords.json}", "src/lib/speech.ts"],
+        "iphone": ["KTalk/Views/FriendsView.swift", "Shared/{Friends,ChallengeSettings,Names}.swift", "Shared/DuelWords.swift", "Shared/duel-words.json"],
+        "android": ["ui/profile/Friends.kt", "core/{Friends,ChallengeSettings,Names,DuelWords}.kt", "resources/duel-words.json"]
       }
     },
     "stats": {
@@ -116,10 +116,18 @@
       "group": "Features",
       "about": "Signing in and up, the profile, settings, feedback, and deleting an account",
       "covers": {
-        "web": ["src/pages/{Profile,SignIn,DeleteAccount,Legal}.tsx", "src/components/{Onboarding,Avatar,Feedback,Language}.tsx", "src/core/{avatars,names,serverMessages}.ts", "src/lib/{accountGone,avatar,settings}.ts"],
+        "web": ["src/pages/{Profile,SignIn,DeleteAccount,Legal}.tsx", "src/components/{Onboarding,Avatar,Feedback,Language}.tsx", "src/core/{avatars,names,serverMessages}.ts", "src/lib/{accountGone,avatar,settings}.ts", "src/lib/{signIn,session}.ts"],
         "iphone": ["KTalk/Views/{ProfileView,SignInView,OnboardingView,AvatarViews,FeedbackSheet,InAppBrowser,SplashView,MalchinguLogo}.swift", "KTalk/Backend/Keychain.swift", "Shared/{AvatarPresets,Names}.swift"],
         "android": ["ui/{profile,signin,onboarding,splash}/**", "ui/components/MalchinguLogo.kt", "data/GoogleSignIn.kt", "core/{AvatarPresets,Names,AccountGone}.kt"],
         "server": ["supabase/functions/delete-account/**"]
+      }
+    },
+    "public": {
+      "group": "Features",
+      "about": "korimal.com for someone who isn't signed in: home, the sample guide, pricing, questions, contact and signing in, in every language, and what a search engine gets",
+      "covers": {
+        "web": ["src/site/**", "src/islands.tsx", "tools/**", "index.html", "vercel.json", "vite.config.ts", "public/robots.txt", "public/pictures/**", "src/pages/{SignIn,SampleGuide,DeleteAccount,Legal}.tsx",
+          "src/components/{Logo,Section}.tsx", "src/lib/{account,clipboard,contact,languages,session,signIn,subscription,upgrade}.ts", "src/core/plan.ts"]
       }
     },
     "offline": {
@@ -145,7 +153,7 @@
       "group": "Claude and safety",
       "about": "The connector for Claude and ChatGPT: signing in with the link, every tool, each plan's limits, wrong input",
       "covers": {
-        "web": ["src/components/ContinueIn.tsx", "src/core/guideRequest.ts"],
+        "web": ["src/components/ContinueIn.tsx", "src/core/guideRequest.ts", "src/lib/clipboard.ts"],
         "iphone": ["Shared/GuideRequest.swift"],
         "android": ["core/Guides.kt"],
         "server": ["supabase/functions/mcp/**"]
@@ -183,7 +191,7 @@
       "group": "Across everything",
       "about": "Listen, the microphone and spoken answers",
       "covers": {
-        "web": ["src/lib/{speech,speechGate,listen,voiceSummary}.ts", "src/components/VoiceSummary.tsx"],
+        "web": ["src/lib/{speech,speechGate,listen,voiceSummary}.ts", "src/components/VoiceSummary.tsx", "src/lib/account.ts"],
         "iphone": ["KTalk/Views/{Listener,Speaker,VoiceSetupSheet,VoiceSummaryPlayer}.swift", "Shared/SayWordIntent.swift"],
         "android": ["speech/**", "ui/guides/VoiceSummaryRow.kt", "ui/profile/VoiceSetupSheet.kt"],
         "server": ["supabase/functions/{transcribe,voice-summary}/**"]
@@ -193,7 +201,7 @@
       "group": "Across everything",
       "about": "How fast pages open on a slow phone and with a very full account, and how big the site's files get",
       "covers": {
-        "web": ["package.json", "vite.config.ts", "src/core/words.json"],
+        "web": ["package.json", "vite.config.ts", "src/core/words.json", "src/site/early.ts", "tools/**"],
         "iphone": ["Shared/words.json"],
         "android": ["app/src/main/resources/words.json"],
         "server": ["supabase/migrations/**"]
@@ -212,7 +220,7 @@
       "group": "How it looks",
       "about": "Every screen: glitches, layout, and the platform's design with DESIGN.md's own choices",
       "covers": {
-        "web": ["src/styles.css", "src/pages/*.tsx", "src/components/*.tsx", "src/lib/zoom.ts", "DESIGN.md"],
+        "web": ["src/styles.css", "src/pages/*.tsx", "src/components/*.tsx", "src/site/*.tsx", "src/lib/{zoom,useZoom}.ts", "DESIGN.md"],
         "iphone": ["KTalk/ContentView.swift", "KTalk/Views/*.swift", "KTalkWidgets/*.swift"],
         "android": ["ui/**"]
       }
@@ -221,7 +229,7 @@
       "group": "How it looks",
       "about": "Every screen and text in all six languages, or in one: npm run suite languages it",
       "covers": {
-        "web": ["src/core/languages/**", "src/core/{text,learner}.ts", "src/lib/language.ts", "src/components/{Rich,Language}.tsx"],
+        "web": ["src/core/languages/**", "src/core/{text,learner}.ts", "src/lib/language.ts", "src/components/{Rich,Language}.tsx", "src/lib/languages.ts", "src/site/{texts,sample}/**", "src/site/addresses.json"],
         "iphone": ["Shared/languages/**", "Shared/{Text,Language,Learner}.swift", "KTalk/Views/LanguageViews.swift", "KTalk/*.lproj/**"],
         "android": ["resources/languages/**", "core/{Text,Language,Learner}.kt", "ui/components/Language.kt"]
       }
@@ -235,7 +243,7 @@
   },
   "everything": {
     "_about": "A change here can break anything on that platform, so all of its tests run.",
-    "web": ["src/{App,main}.tsx", "src/lib/store.tsx", "src/core/{models,text}.ts", "src/globals.d.ts", "package-lock.json", "tsconfig.json", "tests/browser/lib/**"],
+    "web": ["src/{App,main,startApp}.tsx", "src/lib/store.tsx", "src/core/{models,text}.ts", "src/globals.d.ts", "package-lock.json", "tsconfig.json", "tests/browser/lib/**"],
     "iphone": ["KTalk/{AppModel,KTalkApp}.swift", "KTalk/Backend/SampleServer.swift", "Shared/{Models,Text}.swift", "Tools/CommandLine.Package.swift"],
     "android": ["ui/MalchinguApp.kt", "MainActivity.kt", "data/{AppRepository,AppContainer}.kt", "core/{Models,Text,Json}.kt", "app/build.gradle.kts", "gradle/libs.versions.toml", "build.gradle.kts", "gradle.properties", "settings.gradle.kts"],
     "server": ["supabase/migrations/**", "supabase/tests/lib/**"]
@@ -254,6 +262,7 @@
     { "web": "DESIGN.md", "iphone": "DESIGN.md", "android": "DESIGN.md" },
     { "web": "src/core/words.json", "iphone": "Shared/words.json", "android": "app/src/main/resources/words.json" },
     { "web": "src/core/hintWords.json", "iphone": "Shared/hint-words.json", "android": "app/src/main/resources/hint-words.json" },
+    { "web": "src/core/duelWords.json", "iphone": "Shared/duel-words.json", "android": "app/src/main/resources/duel-words.json" },
     { "web": "src/core/languages/it.json", "iphone": "Shared/languages/it.json", "android": "app/src/main/resources/languages/it.json" },
     { "web": "src/core/languages/it.words.json", "iphone": "Shared/languages/it.words.json", "android": "app/src/main/resources/languages/it.words.json" },
     { "web": "src/core/languages/es.json", "iphone": "Shared/languages/es.json", "android": "app/src/main/resources/languages/es.json" },

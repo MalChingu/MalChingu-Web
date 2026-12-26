@@ -1,0 +1,19 @@
+{
+  "about": "Duels between people who learn different languages (core/duelWords.ts), the same for the website, the iPhone/iPad app and Android. `pool`: which of these built-in words a duel is picked from, by the languages its players are learning. `cards`: a built-in word on the card of someone who learns `learning` and speaks `speaks`, from the built-in words' files; `kana` is what else a Japanese answer can be.",
+  "pool": [
+    { "learning": ["ko", "ko"], "words": ["가다", "음악", "안녕하세요", "학교"], "expected": ["가다", "음악", "안녕하세요", "학교"] },
+    { "learning": ["es", "es", "es"], "words": ["가다", "음악", "안녕하세요"], "expected": ["가다", "음악", "안녕하세요"] },
+    { "learning": ["ko", "es"], "words": ["가다", "음악", "안녕하세요", "커피", "겨울"], "expected": ["가다", "커피", "겨울"] },
+    { "learning": ["ko", "ko", "ja"], "words": ["먹다", "학교", "두껍다"], "expected": ["먹다", "두껍다"] }
+  ],
+  "cards": [
+    { "word": "가다", "learning": "ko", "speaks": "en", "shown": "가다", "romanization": "gada", "meanings": ["to go", "go"], "example": "저는 학교에 가요.", "means": "I go to school." },
+    { "word": "가다", "learning": "es", "speaks": "en", "shown": "ir", "romanization": "", "meanings": ["to go", "go"], "example": "Voy a la escuela.", "means": "I go to school." },
+    { "word": "가다", "learning": "es", "speaks": "it", "shown": "ir", "romanization": "", "meanings": ["andare"], "example": "Voy a la escuela.", "means": "Vado a scuola." },
+    { "word": "가다", "learning": "es", "speaks": "ja", "shown": "ir", "romanization": "", "meanings": ["行く"], "kana": ["いく"], "example": "Voy a la escuela.", "means": "私は学校に行きます。" },
+    { "word": "가다", "learning": "es", "speaks": "ko", "shown": "ir", "romanization": "", "meanings": ["가다"], "example": "Voy a la escuela.", "means": "저는 학교에 가요." },
+    { "word": "두껍다", "learning": "en", "speaks": "it", "shown": "thick", "romanization": "", "meanings": ["spesso"], "example": "This book is thick.", "means": "Questo libro è spesso." },
+    { "word": "하다", "learning": "es", "speaks": "en", "shown": "hacer", "romanization": "", "meanings": ["to do", "do", "to make", "make"], "example": null, "means": null },
+    { "word": "듣다", "learning": "ja", "speaks": "en", "shown": "聞く", "romanization": "", "meanings": ["to listen", "to hear", "listen", "hear", "to ask", "ask"], "example": null, "means": null }
+  ]
+}

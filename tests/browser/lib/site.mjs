@@ -1,4 +1,4 @@
-// The site the browser tests open: this checkout, built and served as `vite preview` does. In two versions:
+// The site the browser tests open: this checkout, built, and served by the rules of vercel.json as korimal.com is. In two versions:
 //
 //   real     the site as it is.
 //   onsale   the site as it will be with a second language to learn (Spanish) and Korimal Max on sale, so what's hidden
@@ -8,10 +8,12 @@
 //
 //   node tests/browser/lib/site.mjs            builds both
 import { createHash } from "node:crypto";
+import { createServer } from "node:http";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { extname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build, preview } from "vite";
+import { gzipSync } from "node:zlib";
+import { build } from "vite";
 
 export const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const CACHE = join(ROOT, "node_modules/.cache/korimal-suite");
@@ -28,7 +30,7 @@ const swap = (from, to) => (code, file) => {
 /** What the on-sale copy changes. The languages' files get the new language's name. */
 const ON_SALE = {
   "src/lib/features.ts": [swap("export const MAX_ON_SALE = false;", "export const MAX_ON_SALE = true;")],
-  "src/lib/language.ts": [swap('export type LearningCode = "ko";', 'export type LearningCode = "ko" | "es";'),
+  "src/lib/languages.ts": [swap('export type LearningCode = "ko";', 'export type LearningCode = "ko" | "es";'),
     swap('[{ code: "ko", name: msg("Korean") }]', '[{ code: "ko", name: msg("Korean") }, { code: "es", name: msg("Spanish") }]')],
   ...Object.fromEntries(Object.entries(NAMES).map(([code, name]) => [`src/core/languages/${code}.json`,
     [(text) => JSON.stringify({ ...JSON.parse(text), Spanish: name })]])),
@@ -36,10 +38,10 @@ const ON_SALE = {
 /** A source file as this version has it. */
 export const source = (file, version = VERSION) => ((version === "onsale" && ON_SALE[file]) || []).reduce((code, change) => change(code, file), read(file));
 
-/** Whether Korimal Max is on sale (src/lib/features.ts), and the languages to learn, [code, name] each (src/lib/language.ts):
+/** Whether Korimal Max is on sale (src/lib/features.ts), and the languages to learn, [code, name] each (src/lib/languages.ts):
  *  the checks follow both. */
 export const MAX_ON_SALE = /^export const MAX_ON_SALE = true;/m.test(source("src/lib/features.ts"));
-export const LEARNING = [...source("src/lib/language.ts").matchAll(/\{ code: "([\w-]+)", name: msg\("(\w+)"\) \}/g)].map(([, code, name]) => [code, name]);
+export const LEARNING = [...source("src/lib/languages.ts").matchAll(/\{ code: "([\w-]+)", name: msg\("(\w+)"\) \}/g)].map(([, code, name]) => [code, name]);
 
 const plugin = { name: "korimal-on-sale", enforce: "pre", transform(code, id) {
   const file = relative(ROOT, id.split("?")[0]).split(sep).join("/");
@@ -55,7 +57,7 @@ function madeFrom() {
     if (statSync(full).isDirectory()) return readdirSync(full).sort().forEach((name) => name !== "__tests__" && add(`${path}/${name}`));
     hash.update(path).update(readFileSync(full));
   };
-  ["src", "public", "index.html", "vite.config.ts", "package.json", "package-lock.json", "tests/browser/lib/site.mjs"].forEach(add);
+  ["src", "public", "tools", "index.html", "vite.config.ts", "package.json", "package-lock.json", "tests/browser/lib/site.mjs"].forEach(add);
   return hash.digest("hex").slice(0, 16);
 }
 
@@ -81,11 +83,32 @@ export async function built(version = VERSION) {
   return folder;
 }
 
-/** Serves a version on a free port, inside the calling script, so it can't outlive the run, however that ends. */
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp",
+  ".ico": "image/x-icon", ".xml": "application/xml", ".txt": "text/plain; charset=utf-8" };
+/** What Vercel answers at an address: a file (`file`), a longer or shorter address (`to`), or a page that says there's nothing here. */
+export function answerAt(folder, path) {
+  const rules = JSON.parse(read("vercel.json")), is = (file) => existsSync(join(folder, file)) && statSync(join(folder, file)).isFile();
+  const headers = Object.fromEntries((rules.headers ?? []).filter((h) => new RegExp(`^${h.source}$`).test(path)).flatMap((h) => h.headers.map((x) => [x.key, x.value])));
+  if (path !== "/" && path.endsWith("/") && rules.trailingSlash === false) return { status: 308, headers, to: path.replace(/\/+$/, "") || "/" };
+  for (const file of [path, `${path}/index.html`]) if (path !== "/" ? is(file) : is("index.html") && file !== path) return { status: 200, headers, file };
+  // A version from before there were pages for each address (tests/compare.mjs) has one for all of them.
+  return is("404.html") ? { status: 404, headers, file: "404.html" } : { status: 200, headers, file: "index.html" };
+}
+
+/** Serves a version on a free port, inside the calling script, so it can't outlive the run, however that ends. Texts and code are
+ *  packed for the way, as Vercel does. */
 export async function serve(version = VERSION) {
-  const outDir = await built(version);
-  const server = await preview({ root: ROOT, logLevel: "error", build: { outDir }, preview: { port: 0, host: "localhost" } });
-  return { url: server.resolvedUrls.local[0], close: () => server.close() };
+  const folder = await built(version), packed = new Map();
+  const pack = (file) => { if (!packed.has(file)) packed.set(file, gzipSync(readFileSync(join(folder, file)))); return packed.get(file); };
+  const server = createServer((request, response) => {
+    const { pathname, search } = new URL(request.url, "http://localhost"), { status, headers, file, to } = answerAt(folder, decodeURIComponent(pathname));
+    const type = to ? "" : TYPES[extname(file)] ?? "application/octet-stream", packs = /text|script|json|xml/.test(type) && /gzip/.test(request.headers["accept-encoding"] ?? "");
+    response.writeHead(status, { ...headers, ...(to ? { Location: to + search } : { "Content-Type": type }), ...(packs ? { "Content-Encoding": "gzip" } : {}),
+      ...(pathname.startsWith("/assets/") ? { "Cache-Control": "public, max-age=31536000, immutable" } : { "Cache-Control": "public, max-age=0, must-revalidate" }) });
+    response.end(to || request.method === "HEAD" ? undefined : packs ? pack(file) : readFileSync(join(folder, file)));
+  });
+  await new Promise((ready) => server.listen(0, "localhost", ready));
+  return { url: `http://localhost:${server.address().port}/`, close: () => { server.closeAllConnections(); return new Promise((done) => server.close(done)); } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

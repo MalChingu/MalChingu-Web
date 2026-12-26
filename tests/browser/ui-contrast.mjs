@@ -91,7 +91,7 @@ test("Every screen and dialog: contrast, width and a phone's edges", async () =>
 test("The sign-in page's contrast, on a light and a dark device", async () => {
   for (const scheme of ["light", "dark"]) {
     const page = await (await signedOut({ viewport: { width: 1280, height: 900 }, colorScheme: scheme })).newPage();
-    await page.goto(site);
+    await page.goto(`${site}login`);
     await page.getByRole("button", { name: "Sign in with Apple" }).waitFor();
     await page.addScriptTag({ content: AXE });
     const bad = await page.evaluate(async () => (await window.axe.run(document, { runOnly: ["color-contrast"] })).violations.length);

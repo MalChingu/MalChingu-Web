@@ -154,15 +154,15 @@ function ExampleLine({ word, prefer }: { word: Word; prefer?: string }) {
   const example: Example | undefined = (prefer ? word.examples.find((e) => e.korean.includes(prefer)) : undefined) ?? word.examples[0];
   if (!example) return null;
   const range = formInSentence(example.korean, word);
-  const k = example.korean;
+  const k = example.korean, lang = word.learning ?? "ko";
   return (
     <div className="example-line">
       <div className="row center-row">
-        <span lang="ko" className="example-korean">
+        <span lang={lang} className="example-korean">
           {range ? <><KoreanText text={k.slice(0, range[0])} /><strong className="accent"><KoreanText text={k.slice(range[0], range[1])} /></strong>
             <KoreanText text={k.slice(range[1])} /></> : <KoreanText text={k} />}
         </span>
-        <SpeakButton text={k} size={18} />
+        <SpeakButton text={k} size={18} lang={lang} />
       </div>
       {example.romanization && <span className="small muted romanization">{example.romanization}</span>}
       <span className="small muted">{example.english}</span>
@@ -343,7 +343,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
       if (helpOpen || leaving || !word) return;
       if (e.ctrlKey && !e.metaKey && !e.altKey) {
         const key = e.key.toLowerCase();
-        if (key === "l") { e.preventDefault(); speak(phase.kind === "revealed" && mode === "past" ? word.tenses?.past ?? shown : shown); return; }
+        if (key === "l") { e.preventDefault(); speak(phase.kind === "revealed" && mode === "past" ? word.tenses?.past ?? shown : shown, word.learning); return; }
         if (key === "d") { e.preventDefault(); if (answering) swipeLeft(); return; }
       }
       // By the key's place, not its letter: Option+H on a Mac types "˙".
@@ -351,7 +351,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
         e.preventDefault();
         if (!answering || !hint || e.repeat) return;
         setHintShown(true);
-        if (e.code === "KeyL" && hint.kind === "example") speak(hint.example.korean);
+        if (e.code === "KeyL" && hint.kind === "example") speak(hint.example.korean, word.learning);
         return;
       }
       if (e.target instanceof HTMLInputElement) return;
@@ -456,7 +456,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
                 {form !== "dictionary" && <span className="pos-tag form-tag">{t(FORM_LABEL[form]).toUpperCase()}</span>}
               </div>
               <KoreanHeadline word={form === "dictionary" ? word : { ...word, hangul: shown, romanization: romanize(shown) }} mode="both" size={54} />
-              <SpeakButton text={shown} size={24} />
+              <SpeakButton text={shown} size={24} lang={word.learning} />
             </div>
             <div className="flashcard-bottom">
               {phase.kind === "answering" ? (
@@ -484,8 +484,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
                       }} />
                     )}
                   </div>
-                  {hint && (hintShown ? <HintView hint={hint}
-                    glossed={hint.kind === "example" && word && hintHasEnglish(store.level, 0, 1)
+                  {hint && (hintShown ? <HintView hint={hint} lang={word.learning}
+                    glossed={hint.kind === "example" && !word.learning && hintHasEnglish(store.level, 0, 1)
                       ? hintWords(hint.example.korean, word, store.allWords) : null} /> : (
                     <button type="button" className="link small hint-button" onClick={() => { setHintShown(true); if (typing) inputRef.current?.focus(); }}>
                       <Icon name="bulb" size={16} /> {t("Show Hint")}
@@ -611,14 +611,14 @@ function ShortcutsSheet({ onClose }: { onClose: () => void }) {
 
 /** The card's hint: an example sentence in Korean with its romanization (not the English, which would give the answer
  *  away; up to Intermediate, each other word's English shows under it), or the answer's first letter. */
-function HintView({ hint, glossed }: { hint: FlashcardHint; glossed: HintWord[] | null }) {
+function HintView({ hint, glossed, lang = "ko" }: { hint: FlashcardHint; glossed: HintWord[] | null; lang?: string }) {
   if (hint.kind === "start") return <p className="hint small" role="status"><Rich text={t("Starts with “{letter}…”")} parts={{ letter: <strong>{hint.text}</strong> }} /></p>;
   const { example } = hint;
   return (
     <div className="hint" role="status">
       <div className="row center-row">
-        {glossed ? <GlossedKorean words={glossed} /> : <span lang="ko"><KoreanText text={example.korean} /></span>}
-        <SpeakButton text={example.korean} size={16} />
+        {glossed ? <GlossedKorean words={glossed} /> : <span lang={lang}><KoreanText text={example.korean} /></span>}
+        <SpeakButton text={example.korean} size={16} lang={lang} />
       </div>
       {example.romanization && <span className="small muted">{example.romanization}</span>}
     </div>

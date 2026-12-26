@@ -1,31 +1,9 @@
-import { useEffect, type ReactNode } from "react";
-import { Copyright } from "../components/ui";
+import type { ReactNode } from "react";
+import { Contact, Section } from "../components/Section";
 import { MAX_ON_SALE, VOICE_SUMMARIES } from "../lib/features";
-import { msg, t, textLanguage, textLocale } from "../core/text";
-import { Contact, DeleteAccount, Section } from "./DeleteAccount";
 
-// The Privacy Policy (/privacy), Terms of Service (/terms) and the Delete Account page (/delete-account, the link
-// Google Play asks for), on Korimal's own site and in its design. They open without signing in, in the language the page
-// opened in; the two documents themselves are only in English, and say so in the others.
-
-export type LegalKind = "privacy" | "terms" | "delete-account";
-
-export function legalKind(pathname: string): LegalKind | null {
-  const path = pathname.replace(/\/+$/, "");
-  return path === "/privacy" ? "privacy" : path === "/terms" ? "terms" : path === "/delete-account" ? "delete-account" : null;
-}
-
-const TITLE: Record<LegalKind, string> = { privacy: msg("Privacy Policy"), terms: msg("Terms of Service"), "delete-account": msg("Delete Your Account") };
-const LINK: Record<LegalKind, string> = { privacy: msg("Privacy Policy"), terms: msg("Terms of Service"), "delete-account": msg("Delete Account") };
-const HEADING: Record<LegalKind, string> = {
-  privacy: "Korimal Privacy Policy", terms: "Korimal Terms of Service", "delete-account": msg("Delete Your Korimal Account"),
-};
-const UPDATED: Record<LegalKind, string> = { privacy: "2026-12-25", terms: "2026-12-23", "delete-account": "2026-12-23" };
-/** What this version changed, under the date. It's the only notice of a change, so keep it in step with the text. */
-const CHANGED: Partial<Record<LegalKind, string>> = {
-  privacy: "We keep which languages you study each day, and when you last changed the language you're learning. On Dec 24: the languages you choose, where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs.",
-  terms: "What happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs.",
-};
+// The Privacy Policy and the Terms of Service: the documents themselves, only in English. korimal.com/privacy and /terms show them
+// (site/Documents.tsx). What the questions page says about plans, payments and data comes from here: change them together.
 
 const External = ({ href, children }: { href: string; children: ReactNode }) =>
   <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
@@ -59,6 +37,7 @@ function Privacy() {
           <li>Anyone signed in to Korimal can search for your username and see it with your profile picture and level. They cannot see your name or email address this way.</li>
           <li>Your friends, and people you send a friend request to, also see your display name.</li>
           <li>Nobody is shown your email address. Friends are added by username only.</li>
+          <li>Your friends can see which language you're learning: in a Flashcard Duel, each of you gets the same words in the language you learn. So can the others in a duel or challenge with you.</li>
           <li>In a Flashcard Duel, everyone in it sees each other's score and answers once all have played. In an Endurance Challenge (3, 7 or 14 days), everyone in it sees how many answers the others got right, and how many they answered, during those days. A duel or challenge can include up to 5 friends of the person who starts it; everyone in it sees the others' name, username and picture, even if they aren't friends with each other. Friends do not see your words, notes, guides or other study data.</li>
         </ul>
         <ul>
@@ -293,35 +272,15 @@ function Terms() {
   );
 }
 
-/** One of the documents, with Korimal's header and footer. */
-export function Legal({ kind }: { kind: LegalKind }) {
-  useEffect(() => { document.title = `Korimal | ${t(TITLE[kind])}`; }, [kind]);
-  // At the top: the other pages, Delete Account always among them (the link Google Play asks for).
-  const others = (["privacy", "terms", "delete-account"] as LegalKind[]).filter((k) => k !== kind);
-  const english = textLanguage() === "en";
-  const own = kind === "delete-account";
-  const updated = new Date(`${UPDATED[kind]}T00:00:00`)
-    .toLocaleDateString(own && !english ? textLocale() : "en-US", { month: "short", day: "numeric", year: "numeric" });
-  return (
-    <div className="app-background legal">
-      <header className="legal-bar">
-        <span className="legal-brand"><img src="/icon-192.png" alt="" width={32} height={32} /> Korimal</span>
-        <nav className="legal-links" aria-label={t("Korimal pages")}>
-          {others.map((k) => <a key={k} className="legal-switch" href={`/${k}`}>{t(LINK[k])}</a>)}
-        </nav>
-      </header>
-      {!own && !english && <p className="legal-english">{t("This page is only in English.")}</p>}
-      <main className="glass card legal-card" lang={own ? undefined : "en"}>
-        <h1>{own ? t(HEADING[kind]) : HEADING[kind]}</h1>
-        <div className="legal-updated">
-          <p>{own ? t("Last Updated: {date}", { date: updated }) : `Last Updated: ${updated}`}</p>
-          {CHANGED[kind] && <p>What Changed: {CHANGED[kind]}</p>}
-        </div>
-        <div className="legal-body">{kind === "privacy" ? <Privacy /> : kind === "terms" ? <Terms /> : <DeleteAccount />}</div>
-      </main>
-      <footer className="legal-footer">
-        <Copyright />
-      </footer>
-    </div>
-  );
-}
+/** The documents. `updated` is the day each was last changed and `changed` what that version changed: it's the only notice of a
+ *  change, so keep both in step with the text. */
+export const DOCUMENTS = {
+  privacy: {
+    Text: Privacy, title: "Korimal Privacy Policy", updated: "Last Updated: Dec 26, 2026",
+    changed: "What Changed: Friends can see which language you're learning. On Dec 25: we keep which languages you study each day, and when you last changed the language you're learning. On Dec 24: the languages you choose, where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs.",
+  },
+  terms: {
+    Text: Terms, title: "Korimal Terms of Service", updated: "Last Updated: Dec 23, 2026",
+    changed: "What Changed: What happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs.",
+  },
+};

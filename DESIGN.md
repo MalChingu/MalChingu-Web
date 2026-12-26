@@ -68,8 +68,9 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
   design. Don't use components that default to them (`FilledTonalButton`, `ElevatedButton`, tonal chips); a round button in a row is
   `RoundButton`, purple.
 - **Text can be read:** 4.5 to 1 against what's behind it, 3 to 1 for large text and icons (what `npm run suite ui` checks). Three
-  are paler by choice: white on the Pro gradient, small green or red text straight on the page (3.9), and Apple's own green and orange on
-  the iPhone.
+  are paler by choice: white on the Pro gradient, small green or red text straight on the page (3.9), and Apple's own colours on
+  the iPhone: its green, orange and red, and the grey of `Color.secondary` (never `.secondary` inside something grey already, which
+  fades it twice).
   On a tinted card (the Notes panel, a guide's callouts, a dialogue's right side, the web's Upgrade pop-up) Text 2 is 72% instead of
   60%. "Didn't know" is never written in the yellow of its button, which can't be read on white.
 
@@ -97,8 +98,8 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
 - **Chinese and Japanese pages (web):** Montserrat for Latin letters and digits, then the device's own Chinese or
   Japanese face (PingFang SC, Hiragino Sans, Noto). Korean keeps its own face there. Chinese may break between any two
   characters, Japanese between phrases where the browser knows them (`auto-phrase`).
-- **Small centred notes, section labels and the sign-in page's tagline (web)** break into even lines, not one with a word
-  left under it (`text-wrap: balance`).
+- **Small centred notes, section labels and the titles of korimal.com's public pages (web)** break into even lines, not one with a
+  word left under it (`text-wrap: balance`).
 
 ## 4. Buttons
 
@@ -114,7 +115,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Large | 52px tall | Full-width actions under a card's content | `large full` | `GlassButton(large = true)`, 52dp min | `.controlSize(.large)` |
 | Round icon | 36–60px circle, white icon | Red ✕ / green ✓ answer buttons, accent →, glass for neutral page actions (+, ?, ⋯, Back, the top bar's ✕): white glass with a black icon, never purple (on iPhone the bar's buttons get `.tint(.primary)`) | `RoundButton` | `RoundIconButton` + `RoundTint` | circle `.glass` / `roundButton` |
 | Quick mark | Outlined ✓ / ✕ circle icon, no fill, 40px target | Accept / decline / cancel beside a row's arrow; ✓ before ✕, and every ✕ in one column | `QuickButton` | `QuickButton` (Friends.kt) | `quickButton` |
-| Text link | Accent text, no box | Secondary navigation (Sign in with a Different Account, RezPoint Inc.) | `.link`, `<a>` | `TextButton` | `.buttonStyle(.plain)` + `.tint` |
+| Text link | Accent text, no box. Small ones (Hint, Try Again, Restore Purchases) have room for a finger around them | Secondary navigation (Sign in with a Different Account, RezPoint Inc.) | `.link`, `<a>` | `TextButton` | `.buttonStyle(.plain)` + `.tint`; small: `SmallButton` (`muted` in grey) |
 | Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
 | Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | two capsules drawn by the app: Apple's own button doesn't follow the app's language |
 
@@ -325,7 +326,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Where they're chosen.** Each language goes by its own name (Italiano, 简体中文), so everyone finds theirs, and the page
   changes in place:
   - **the sign-in page:** a globe and a select at the top right, Your Language only. It opens in the browser's or the
-    phone's language if Korimal has it, else in English;
+    phone's language if Korimal has it, else in English. On the web every public page has it (section 13);
   - **sign-up**, now 4 steps: the first is "Welcome to Korimal" with Your Language, Language to Learn and Continue, then
     the name, the username and the picture;
   - **Profile → Settings → Languages**, the first card: the same two.
@@ -506,11 +507,22 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   with the row's swipe action (Cancel Duel, Cancel Challenge, Decline, Leave or Delete) as a red icon at the top right, never text: the leave icon (a door and an arrow), or a trash for Delete;
   after it runs, the page goes back. A duel you haven't played or a challenge shows its players, status and ⚡ Play
   Duel or Decline / Accept in a card. A duel you've played shows its review, below.
+- **Friends who learn different languages** duel with the same words, each in the language they learn: one sees 가다, the other "ir",
+  and each types what it means in their own language. The most right answers win. (Only the website shows cards in another language
+  so far, and nobody can learn one until there's a second.)
+  - The words are then built-in ones that say one clear thing in every language and aren't written the same in two (524 of the 1,000,
+    in `duel-words.json`, made by `Tools/languages/duel-words.mjs`). What's right is any meaning of the word shown: "hacer" is to do and to
+    make.
+  - Such a card has no romanization. Its hint is a sentence in that language, without English under its words, and Listen has a voice
+    of it, or isn't there.
+  - Challenge Friend says "Each of you gets them in the language you learn.", and for an Endurance Challenge "Answers in every language
+    count."
 - **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or
   "Waiting for Jin to play"); a group shows everyone's score, best first, instead. Then a card with a row per word: the
   Korean, its romanization · meaning and Listen, then "You" and each other player's answer with ✓ or ✗ ("I don't
   know" for none). Others' answers show only once everyone has played: "Not played yet" for one who hasn't, "Shown
-  once everyone has played" for one who has.
+  once everyone has played" for one who has. Someone who had the words in another language has theirs in grey before what they
+  typed: "jugar → to play".
 - **Deleting a finished duel or challenge (no Clear):** swipe the row left on iPhone, iPad and Android (Delete, above),
   or its page's Delete. A trash button at the row's end on the web. It goes at once, only for you.
 - **A word's streak** (word lists, Best Streaks): a flame and the current streak, grey; orange (filled on iPhone, iPad
@@ -782,9 +794,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
 ## 10. Splash (iPhone, iPad, Android)
 
-- **When:** each launch, not when coming back to the app. The web has none (its sign-in page has the logo and typing).
+- **When:** each launch, not when coming back to the app. The web has none.
 - **Looks:** the wash, the blinking logo (120) popping in, then "Korimal" (42, heavy) and "코리말" (Title 2 / `titleLarge`,
-  bold) typed out under it with an accent caret (gone once the name is typed), like the sign-in page's typing. Each letter appears in its final,
+  bold) typed out under it with an accent caret (gone once the name is typed), like the typing on the apps' sign-in page. Each letter appears in its final,
   centred place (the line never re-centres as it grows).
 - **Timing (the same everywhere):** logo at once; English first, from 0.35s at 80ms a letter; a 0.4s beat; then
   Korean at 120ms a syllable; done at about 2.1s. Never both at once. It stays until the app has loaded (whether the
@@ -837,3 +849,33 @@ The word of the day on the home screen. Tapping it opens the word, to guess it o
   large as fits instead, with smaller lines under it. The caption, "Tap to guess" and an example only show where there's
   room left. No line is ever cut off by the button.
 - **On a tinted or clear iPhone home screen** the circle is see-through, so the icon still shows.
+
+## 13. korimal.com's public pages (web)
+
+For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign In, and the Privacy Policy, Terms and Delete Account.
+`/` is the app itself for someone who is, and the home page never shows first.
+
+- **What they're for:** saying what someone gets, first of all "Turn Your Tutor's Notes Into a Study Plan". Plain, short sentences.
+  Prices and limits come from the app's own code. No made-up reviews, numbers of users or logos of others, and nothing about Max
+  until it's on sale.
+- **They look like the app,** with more air: the wash, glass cards, the same buttons. Titles in the middle, 2.1–3.2 rem (sections
+  1.6–2.1 rem), with 76 px between sections. A page is up to 1,160 px wide, plans and the last card 880, questions and documents 820.
+- **Header:** the logo and Korimal (home), Sample Guide, Pricing, FAQ, Contact, the language with a globe, and Sign In (glass,
+  compact). The page's own name is in the accent colour. It scrolls away with the page. Under 940 px it's the logo, Sign In and ☰ (a
+  round glass button), with the rest in its menu; the sign-in page has the language there instead of Sign In.
+- **Signed in,** Open Korimal takes the place of Sign In and Start Free.
+- **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
+  Days, which opens Upgrade to Pro once they're in.
+- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps; a day of a guide;
+  Today, a flashcard and Stats in a phone's frame; four more things; the two plans; four questions; Start Free.
+- **Pictures of the app are the app,** in the page's language, taken with a made-up account (`node tests/pictures.mjs`). Take them
+  again when what's in them looks different. Each has a text that says what's in it.
+- **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept or
+  sent. Its lesson and tutor (Jisoo) are made up, and its words are built-in ones.
+- **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
+- **A link in the middle of a text** is semibold and in the accent colour, so it's not only the colour that says so.
+- **Languages:** each page has an address in each language (`/pricing`, `/it/pricing`). One without a language opens in the reader's,
+  and the select and the languages at the bottom go to the same page in another. There are none in Korean until there's a second
+  language to learn.
+- **The Privacy Policy, Terms and Delete Account** have the other two at the top.
+- **An address there's nothing at** says "There's Nothing Here", with the way home.

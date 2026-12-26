@@ -1,0 +1,199 @@
+// Suites: public, account, billing
+// Only: real
+// How korimal.com's pages for everyone work: the home page, the language a page opens in, someone who's signed in already, back from
+// signing in, Try Pro, and the header, menu and buttons they all have. (What's in each page's HTML: public-html.mjs.)
+import { readFileSync } from "node:fs";
+import { COMPUTER, PHONE, answer, check, server, session, shot, signedIn, signedOut, site, test } from "./lib/korimal.mjs";
+
+const PRICES = /pro: \{ month: \{ amount: "([^"]+)".*?year: \{ amount: "([^"]+)"/.exec(readFileSync(new URL("../../src/lib/subscription.ts", import.meta.url), "utf8")).slice(1);
+
+/** Goes to an address, which may go on to another one before it shows. */
+async function open(page, path) {
+  await page.goto(site + path).catch(() => {});   // the first address may be left before it has loaded
+  await page.waitForFunction(() => document.readyState === "complete" && getComputedStyle(document.documentElement).visibility === "visible");
+  const { pathname, hash, search } = new URL(page.url());
+  return { at: pathname + search + hash, language: await page.evaluate(() => document.documentElement.lang) };
+}
+/** Notes whether a public page shows, even for one frame. */
+const watch = (page) => page.addInitScript(() => {
+  const look = () => { if (document.querySelector(".site-main")?.checkVisibility({ visibilityProperty: true })) sessionStorage.setItem("saw", "a public page"); requestAnimationFrame(look); };
+  requestAnimationFrame(look);
+});
+const saw = (page) => page.evaluate(() => { const seen = sessionStorage.getItem("saw"); sessionStorage.removeItem("saw"); return seen; });
+/** Google's sign-in page, which says yes at once and comes back with a code, as Supabase does. Says what it was asked. */
+async function google(context) {
+  const asked = [];
+  await context.route(/\/auth\/v1\/authorize/, (route) => {
+    const url = new URL(route.request().url()), back = new URL(url.searchParams.get("redirect_to"));
+    asked.push(url);
+    back.searchParams.set("code", "a-code");
+    return route.fulfill({ contentType: "text/html", body: `<script>location.replace(${JSON.stringify(back.href)})</script>` });
+  });
+  return asked;
+}
+/** The stand-in server, which gives the session for that code, once. */
+const knows = (route) => {
+  const { pathname, searchParams } = new URL(route.request().url());
+  if (pathname !== "/auth/v1/token" || searchParams.get("grant_type") !== "pkce") return answer(route);
+  const right = route.request().postDataJSON().auth_code === "a-code" && route.request().postDataJSON().code_verifier;
+  return route.fulfill({ status: right ? 200 : 400, contentType: "application/json", body: JSON.stringify(right ? session : { error_code: "bad_code" }) });
+};
+
+test("The home page", async () => {
+  const context = await signedOut({ viewport: COMPUTER }), asked = [], page = await context.newPage();
+  context.on("request", (r) => asked.push(r.url()));
+  await open(page, "");
+  check(await page.getByRole("heading", { level: 1 }).innerText() === "Turn Your Tutor's Notes Into a Study Plan", "it says first what Korimal is for");
+  check(await page.locator(".hero .paper").isVisible() && await page.locator(".hero .day-item").count() === 6, "with an example beside it: the tutor's notes, and the plan they became");
+  const { height } = COMPUTER, start = page.locator(".hero").getByRole("link", { name: "Start Free" }), sample = page.locator(".hero").getByRole("link", { name: "Open a Sample Guide" });
+  check((await start.boundingBox()).y < height && (await sample.boundingBox()).y < height, "Start Free and Open a Sample Guide are there without scrolling");
+  const text = await page.locator("main").innerText(), prices = ["$0", ...PRICES];
+  check(prices.length === 3 && prices.every((price) => text.includes(price)), `what it costs (${prices.join(", ")})`);
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((next) => setTimeout(next, 60)); } });
+  await page.waitForLoadState("networkidle");
+  const pictures = await page.evaluate(() => [...document.images].map((i) => ({ src: new URL(i.currentSrc).pathname, loaded: i.complete && i.naturalWidth > 0 })));
+  check(pictures.length === 4 && pictures.every((p) => p.loaded), `and what it looks like: ${pictures.length} pictures of the app (${pictures.map((p) => p.src.split("/").pop()).join(", ")})`);
+  await shot(page, "home", { fullPage: true });
+  const elsewhere = asked.filter((url) => !url.startsWith(site) && !/^data:|^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url));
+  check(!elsewhere.length, `a visitor's browser asks nobody but korimal.com for anything, and Google for the letters${elsewhere.length ? ` (${elsewhere.slice(0, 3)})` : ""}`);
+  check(!asked.some((url) => /startApp|supabase/.test(url)), "and doesn't download the app");
+  await start.click();
+  await page.waitForURL(`${site}login`);
+  await page.getByRole("button", { name: "Sign in with Google" }).waitFor();
+  check(true, "Start Free goes to signing in");
+});
+
+test("A page opens in the reader's language", async () => {
+  const reads = async (locale, path) => { const context = await signedOut({ viewport: COMPUTER, locale }), page = await context.newPage(); return { page, ...await open(page, path) }; };
+  for (const [locale, path, at, language] of [["it-CH", "pricing", "/it/pricing", "it"], ["es-MX", "", "/es", "es"], ["zh-CN", "contact", "/zh/contact", "zh-Hans"], ["ja-JP", "sample-guide", "/ja/sample-guide", "ja"],
+    ["zh-TW", "", "/", "en"], ["fr-FR", "faq", "/faq", "en"], ["ko-KR", "login", "/login", "en"], ["it-IT", "privacy", "/it/privacy", "it"]]) {
+    const found = await reads(locale, path);
+    check(found.at === at && found.language === language, `a browser in ${locale}: /${path} is ${found.at}, in ${found.language}`);
+  }
+  const { page, at } = await reads("es-ES", "faq#cancel");
+  check(at === "/es/faq#cancel" && await page.locator("#cancel").evaluate((d) => d.open), `a link to a question goes on to it in the other language, and opens it (${at})`);
+  check((await open(page, "ja/pricing")).language === "ja", "an address with a language stays in it, whatever the browser's");
+
+  // Picking another one goes to its address, and is remembered.
+  const english = await reads("en-US", "faq#cancel"), select = english.page.locator(".site-bar > .site-language select");
+  check(await select.locator("option:disabled").allInnerTexts().then((names) => names.join()) === "한국어", "한국어 can't be picked while Korean is the only one to learn");
+  await select.selectOption("it");
+  await english.page.waitForURL(`${site}it/faq#cancel`);
+  check(true, "picking Italiano opens the same page in Italian");
+  check((await open(english.page, "contact")).at === "/it/contact", "and the next page opens in Italian too");
+  await english.page.locator(".site-footer").getByRole("link", { name: "English" }).click();
+  await english.page.waitForURL(`${site}contact`);
+  check((await open(english.page, "pricing")).at === "/pricing", "until English is picked again, here at the bottom of the page");
+});
+
+test("Someone who's signed in goes straight to the app", async () => {
+  const page = await (await signedIn({ viewport: COMPUTER })).newPage(), welcome = page.getByRole("heading", { name: /^Welcome Back/ });
+  await watch(page);
+  for (const path of ["", "it", "#stats"]) {
+    await page.goto("about:blank");
+    await page.goto(site + path).catch(() => {});
+    await (path === "#stats" ? page.getByRole("heading", { name: "Stats" }) : welcome).waitFor();
+    check(new URL(page.url()).pathname === "/" && !await saw(page), `/${path} is the app, and the home page never shows first`);
+  }
+  await open(page, "pricing");
+  const bar = page.locator(".site-bar");
+  check(await bar.getByRole("link", { name: "Open Korimal" }).isVisible() && !await bar.getByRole("link", { name: "Sign In" }).isVisible(), "the other pages stay open, with Open Korimal instead of Sign In");
+  await bar.getByRole("link", { name: "Open Korimal" }).click();
+  await welcome.waitFor();
+  await page.goto(`${site}login`).catch(() => {});
+  await welcome.waitFor();
+  check(true, "signing in again isn't needed: /login goes on to the app");
+});
+
+test("Signing in, and back", async () => {
+  const context = await signedOut({ viewport: COMPUTER, server: knows, locale: "it-IT" }), page = await context.newPage(), asked = await google(context);
+  await watch(page);
+  await open(page, "login");
+  await page.getByRole("button", { name: "Accedi con Google" }).click();
+  await page.getByRole("heading", { name: /^Welcome Back/ }).waitFor();   // the account is in English
+  check(asked.length === 1 && asked[0].searchParams.get("provider") === "google" && new URL(asked[0].searchParams.get("redirect_to")).pathname === "/" && asked[0].searchParams.get("code_challenge"), "Sign in with Google goes to Google once, and comes back to /");
+  check(!/code=/.test(page.url()), "the code isn't left in the address");
+
+  // Pressed before its code is there: it's pressed again once it is.
+  const slow = await signedOut({ viewport: COMPUTER, server: knows }), early = await slow.newPage(), later = await google(slow);
+  await slow.route(/\/assets\/islands/, async (route) => { await new Promise((next) => setTimeout(next, 900)); return route.continue(); });
+  await early.goto(`${site}login`, { waitUntil: "commit" });
+  await early.getByRole("button", { name: "Sign in with Apple" }).click();
+  await early.waitForTimeout(100);
+  check(!later.length && await early.locator("[data-island]").getAttribute("aria-busy") === "true", "a button pressed on a slow connection waits");
+  await early.getByRole("heading", { name: /^Welcome Back/ }).waitFor();
+  check(later.length === 1 && later[0].searchParams.get("provider") === "apple", "and does its work, once, when it can");
+
+  // Google or Apple said no: the sign-in page again, never the home page.
+  const refused = await (await signedOut({ viewport: COMPUTER })).newPage();
+  await watch(refused);
+  await refused.goto(`${site}?error=access_denied&error_code=provider_error&error_description=Cancelled`).catch(() => {});
+  await refused.waitForURL(/\/login/);
+  await refused.getByRole("button", { name: "Sign in with Google" }).waitFor();
+  check(!refused.url().includes("error"), `after a refusal it's the sign-in page, with a tidy address (${new URL(refused.url()).pathname})`);
+});
+
+test("Try Pro on the pricing page", async () => {
+  const context = await signedOut({ viewport: COMPUTER, server: knows }), page = await context.newPage(), upgrade = page.getByRole("dialog", { name: "Upgrade to Pro" });
+  await google(context);
+  await open(page, "pricing");
+  await page.getByRole("link", { name: /Try Pro Free for 7 Days/ }).click();
+  await page.waitForURL(`${site}login?plan=pro`);
+  await page.getByRole("button", { name: "Sign in with Google" }).click();
+  await upgrade.waitFor();
+  check(true, "signing in from there opens Upgrade to Pro");
+  await page.keyboard.press("Escape");
+  await upgrade.waitFor({ state: "detached" });
+  await page.reload();
+  await page.getByRole("heading", { name: /^Welcome Back/ }).waitFor();
+  await page.waitForTimeout(600);
+  check(await upgrade.count() === 0, "once: not again the next time");
+  await open(page, "pricing");
+  await page.getByRole("link", { name: /Try Pro Free for 7 Days/ }).click();
+  await upgrade.waitFor();
+  check(true, "someone who's signed in gets there without signing in again");
+
+  // Someone who has Pro is just in the app.
+  server.plan = "pro";
+  await open(page, "pricing");
+  await page.getByRole("link", { name: /Try Pro Free for 7 Days/ }).click();
+  await page.getByRole("heading", { name: /^Welcome Back/ }).waitFor();
+  await page.waitForTimeout(600);
+  check(await upgrade.count() === 0, "on Pro already, nothing's offered");
+});
+
+test("The menu, the questions, and copying the address", async () => {
+  const phone = await signedOut({ viewport: PHONE, hasTouch: true, isMobile: true, permissions: ["clipboard-read", "clipboard-write"] }), page = await phone.newPage();
+  await open(page, "contact");
+  const menu = page.locator(".site-menu"), list = menu.locator("nav"), button = menu.locator("summary");
+  check(!await page.locator(".site-bar > .site-nav").isVisible() && !await list.isVisible(), "on a phone the pages are in a menu");
+  await button.tap();
+  check((await list.locator("a:visible").allInnerTexts()).join() === "Sample Guide,Pricing,FAQ,Contact" && await list.locator('[aria-current="page"]').innerText() === "Contact", "which lists them, and says which one this is");
+  await shot(page, "menu");
+  await page.touchscreen.tap(24, PHONE.height - 60);
+  check(!await list.isVisible(), "a tap beside it closes it");
+  await button.tap();
+  await page.keyboard.press("Escape");
+  check(!await list.isVisible() && await button.evaluate((b) => b === document.activeElement), "and so does Escape");
+  const copy = page.locator("[data-copy]"), address = await page.locator(".contact-address").innerText();
+  await copy.tap();
+  await page.getByText("Copied", { exact: true }).waitFor();
+  check(await page.evaluate(() => navigator.clipboard.readText()) === address && /^\S+@rezpoint\.xyz$/.test(address), `Copy the Address copies it (${address})`);
+  check((await page.getByRole("link", { name: "Write an Email" }).getAttribute("href")).startsWith(`mailto:${address}`), "Write an Email writes to it");
+  await page.getByRole("link", { name: "How to Cancel" }).tap();
+  await page.waitForURL(`${site}faq#cancel`);
+  const question = page.locator("#cancel");
+  check(await question.evaluate((d) => d.open) && await question.locator("summary").evaluate((s) => s.getBoundingClientRect().top >= 0 && s.getBoundingClientRect().top < innerHeight), "How to Cancel opens that question, on the screen");
+  await question.locator("summary").tap();
+  check(!await question.evaluate((d) => d.open), "a question closes with another tap");
+
+  // With only a keyboard: over the header at once, and the select and links in their order.
+  const keys = await (await signedOut({ viewport: COMPUTER })).newPage();
+  await open(keys, "pricing");
+  await keys.keyboard.press("Tab");
+  const skip = keys.getByRole("link", { name: "Skip to the page" });
+  check(await skip.evaluate((a) => a === document.activeElement && a.getBoundingClientRect().top >= 0), "the first Tab offers to skip the header");
+  await keys.keyboard.press("Enter");
+  await keys.keyboard.press("Tab");
+  check(await keys.evaluate(() => !!document.activeElement.closest("main")), "which goes on in the page itself");
+});

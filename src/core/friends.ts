@@ -20,6 +20,8 @@ export interface FriendRow {
   level: Level | null;
   email: string | null;
   created_at: string;
+  /** The language they're learning, once they've accepted (missing from an older server). */
+  learning?: string | null;
 }
 
 /** A row of `my_challenges()`. `friend_*`, `their_*` and `sent` are about the first other player (host first), as
@@ -70,6 +72,8 @@ export interface ChallengePlayer {
   answers?: DuelAnswer[] | null;
   correct: number;
   total: number;
+  /** The language they played the duel in, or until then the one they're learning (missing from an older server). */
+  learning?: string | null;
 }
 
 /** One card of a duel as played: the word, what was typed (empty for "I don't know") and whether it was right. */

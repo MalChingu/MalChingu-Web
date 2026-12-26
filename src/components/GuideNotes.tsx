@@ -450,12 +450,12 @@ export function GuideSection({ icon, title, actions, below, section, startOpen =
 /** The day's notes from Claude, formatted from their simple Markdown. On a newer day (`newer`), notes longer than
  *  NOTE_FOLD_WORDS words fold into their sections; what comes before the first heading stays open. `romanization`:
  *  the guide's switch in Edit Guide. */
-export function GuideNotes({ text, newer = false, romanization = true }: { text: string; newer?: boolean; romanization?: boolean }) {
+export function GuideNotes({ text, newer = false, romanization = true, startOpen }: { text: string; newer?: boolean; romanization?: boolean; startOpen?: boolean }) {
   const blocks = useMemo(() => noteBlocks(text), [text]);
   const fold = newer && noteWordCount(text) > NOTE_FOLD_WORDS;
   const options = useMemo(() => ({ newer, romanization }), [newer, romanization]);
   return (
-    <GuideSection icon="book" title={t("Notes")} section="notes">
+    <GuideSection icon="book" title={t("Notes")} section="notes" startOpen={startOpen}>
       <NoteOptions.Provider value={options}>
         <GlossTips>
           <div className="notes-panel">

@@ -3,14 +3,13 @@ import { changeWarning, nextChange } from "../core/learning";
 import { shortDate } from "../core/subscription";
 import { t } from "../core/text";
 import { MAX_ON_SALE } from "../lib/features";
-import { firstToLearn, LANGUAGES, LEARNING, learningName, pickLanguage, showLanguage, useLanguage, type LanguageCode, type LearningCode } from "../lib/language";
+import { firstToLearn, LANGUAGES, LEARNING, learningName, showLanguage, useLanguage, type LanguageCode, type LearningCode } from "../lib/language";
 import { useStore } from "../lib/store";
-import { Icon } from "./Icon";
 import { UpgradeButton } from "./Plan";
 import { ConfirmDialog } from "./ui";
 
-/** Choosing the learner's own language. `show` loads it and shows the page in it; the choice stands once that worked. */
-function useLanguageChoice(show: (code: LanguageCode) => Promise<boolean>, chosen?: (code: LanguageCode) => void) {
+/** Choosing the learner's own language: the page shows in it once it's here, and only then does the choice stand. */
+function useLanguageChoice(chosen?: (code: LanguageCode) => void) {
   const language = useLanguage();
   /** The one being loaded, so the select shows it at once. */
   const [loading, setLoading] = useState<LanguageCode | null>(null);
@@ -18,33 +17,19 @@ function useLanguageChoice(show: (code: LanguageCode) => Promise<boolean>, chose
   const choose = async (code: LanguageCode) => {
     setFailed(false);
     setLoading(code);
-    const shown = await show(code);
+    const shown = await showLanguage(code);
     setLoading(null);
     if (shown) chosen?.(code); else setFailed(true);
   };
   return { value: loading ?? language, choose, failed };
 }
 
-/** The languages, each by its own name: someone who can't read the page still finds theirs. The one they learn can't be
- *  picked; before they've chosen one, a language that would leave them nothing to learn can't. */
-const options = (learning?: LearningCode) => LANGUAGES.map((l) =>
+/** The languages, each by its own name: someone who can't read the page still finds theirs. The one they learn can't be picked, nor
+ *  one that would leave them nothing to learn. */
+const options = (learning: LearningCode) => LANGUAGES.map((l) =>
   <option key={l.code} value={l.code} lang={l.code} disabled={l.code === learning || !firstToLearn(l.code)}>{l.name}</option>);
 
 const Failed = () => <p className="error small" role="alert">{t("Couldn't load this language. Check you're online, then reload the page.")}</p>;
-
-/** The sign-in page's top right corner: a globe and the language. The account they sign in to takes it. */
-export function LanguageCorner() {
-  const { value, choose, failed } = useLanguageChoice(pickLanguage);
-  return (
-    <div className="language-corner">
-      <label>
-        <Icon name="globe" size={20} />
-        <select value={value} aria-label={t("Your Language")} onChange={(e) => void choose(e.target.value as LanguageCode)}>{options()}</select>
-      </label>
-      {failed && <Failed />}
-    </div>
-  );
-}
 
 /** Your Language and Language to Learn, on the first page of sign-up and in Profile → Settings → Languages. The page
  *  changes to Your Language in place; `chosen` saves it. Neither offers what the other is. Language to Learn's select is
@@ -52,7 +37,7 @@ export function LanguageCorner() {
 export function LanguageFields({ chosen, learning, onLearning, locked = false }: {
   chosen?: (code: LanguageCode) => void; learning: LearningCode; onLearning: (code: LearningCode) => void; locked?: boolean;
 }) {
-  const { value, choose, failed } = useLanguageChoice(showLanguage, chosen);
+  const { value, choose, failed } = useLanguageChoice(chosen);
   return (
     <>
       <label className="form-row language-row"><span>{t("Your Language")}</span>

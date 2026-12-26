@@ -4,7 +4,7 @@ import { LEARNING, PHONE, check, db, visit, shot, signedIn, signedOut, site, tes
 
 test("The sign-in page", async () => {
   const page = await (await signedOut({ viewport: { width: 390, height: 844 } })).newPage();
-  await page.goto(site);
+  await page.goto(`${site}login`);
   await page.getByRole("button", { name: "Sign in with Apple" }).waitFor();
   check(true, "sign-in page renders");
   await shot(page, "sign-in");

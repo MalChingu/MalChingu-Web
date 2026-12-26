@@ -10,7 +10,8 @@ Korimal (코리말, formerly Malchingu) in the browser: the same Korean study ap
   and moves on, Ctrl+L listens, Ctrl+D is "I don't know", and the ? button lists the shortcuts.
 - **Guides**: study guides that Claude writes from your notes, day by day, with checkable tasks and vocabulary practice. Create Guide gives you a one-sentence request to paste into Claude. The round Notes button opens your notes and saved translations (a guide's own inside a guide) on two tabs, with **+** in its header for a new note; on a computer it floats above the button so the guide stays readable and scrollable. In Past Form practice, what you say goes in the answer box to check before you submit.
 - **Stats** and **Profile**: picture, name, level, appearance (System / Light / Dark), word-of-the-day settings, the Claude connector link (one per account, shown on every device), achievements and earned titles (see `src/core/achievements.ts`), and a listen button using the browser's Korean voice.
-- **Your language**: English, Italian, Spanish, Simplified Chinese, Japanese or Korean (never the one they learn), chosen on the sign-in page, at sign-up or in Profile → Settings. Buttons, meanings, example sentences, hints, typed answers, Translate and Claude's new guides are all in it. Korean is the one language to learn for now. The phone apps are still in English.
+- **korimal.com** for someone who isn't signed in: home, a sample guide that works without an account, pricing, questions, contact and signing in, each a page of its own in five languages.
+- **Your language**: English, Italian, Spanish, Simplified Chinese, Japanese or Korean (never the one they learn), chosen on a public page, at sign-up or in Profile → Settings. Buttons, meanings, example sentences, hints, typed answers, Translate and Claude's new guides are all in it. Korean is the one language to learn for now.
 
 Not on the web: widgets, the lock screen and notifications. Those stay in the app.
 
@@ -48,6 +49,7 @@ lists the suites: one test suite for the website, the server, Android and the iP
 | `src/lib` | Supabase client, the data store, settings, speech, picture resizing |
 | `src/components` | Shared pieces: cards, buttons, the quiz panel, icons |
 | `src/pages` | The screens |
+| `src/site`, `tools/pages.mjs` | korimal.com's public pages, and what makes them when the site is built: a page for each address and language, the sitemap, and what search engines and chats show |
 | `tests/browser`, `tests/live` | Tests that open the site in a browser, and the ones for the real server |
 | `suite.mjs`, `suites.json` | The test suite, the same in all three repositories |
 
@@ -55,7 +57,7 @@ There is no server of its own. The site talks to the Supabase project directly; 
 
 ## Deploying
 
-The site is a static build (`npm run build` → `dist/`). On Vercel, import this repo with the defaults (Vite is detected); `vercel.json` sends every page to `index.html`. Page views go to Vercel Web Analytics once it's enabled on the project's Analytics tab.
+The site is a static build (`npm run build` → `dist/`). On Vercel, import this repo with the defaults (Vite is detected); every page is a file of its own, and `vercel.json` passes the connector on to Supabase. `npm run dev` draws the public pages as they're asked for. Page views go to Vercel Web Analytics once it's enabled on the project's Analytics tab.
 
 ## One-time setup for Sign in with Apple on the web
 
@@ -64,7 +66,7 @@ The app's native sign-in already works. The web needs a few more pieces, done on
 1. **Apple Developer → Certificates, Identifiers & Profiles → Identifiers → +** → **Services IDs**. Description `Korimal Web`, identifier e.g. `com.rezpoint.ktalk.web`. Enable **Sign in with Apple** → **Configure**: primary App ID `com.rezpoint.ktalk`; **Domains** `nxlsnpzfbazwlccxtwpt.supabase.co`; **Return URLs** `https://nxlsnpzfbazwlccxtwpt.supabase.co/auth/v1/callback`. Save.
 2. **Keys → +**: enable **Sign in with Apple** (configure it with the same primary App ID), download the `.p8` file, and note the Key ID and your Team ID.
 3. **Supabase → Authentication → Sign In / Providers → Apple**: in **Client IDs** add the Services ID next to the app's bundle ID, e.g. `com.rezpoint.ktalk,com.rezpoint.ktalk.web`. In **Secret Key (for OAuth)** paste a client secret generated from the `.p8` key, Key ID, Team ID and Services ID (Supabase's Apple guide links a generator). Save.
-4. **Supabase → Authentication → URL Configuration**: set **Site URL** to the web address, and add it plus `http://localhost:5173` under **Redirect URLs**.
+4. **Supabase → Authentication → URL Configuration**: set **Site URL** to the web address, and add it plus `http://localhost:5173` under **Redirect URLs**. Signing in comes back to `/`, and from the Delete Account page to that one.
 
 The client secret expires after at most 6 months. Make a new one from the same `.p8` key and paste it into Supabase before then, or web sign-in stops working (the app is unaffected).
 
@@ -74,4 +76,4 @@ Google is already set up in **Supabase → Authentication → Sign In / Provider
 
 ## The logo
 
-The logo is drawn inline (`Logo` in `src/components/ui.tsx`, the same drawing as `public/logo.svg`) so its eyes can blink: every few seconds on the home page, and once each time the pointer moves onto the sidebar logo or the About the App logo in Profile when signed in. Reduced motion stops the home page loop.
+The logo is drawn inline (`Logo` in `src/components/Logo.tsx`, the same drawing as `public/logo.svg`) so its eyes can blink: every few seconds on the sign-in page, and once each time the pointer moves onto the sidebar logo or the About the App logo in Profile when signed in. Reduced motion stops it.

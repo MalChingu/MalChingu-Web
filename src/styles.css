@@ -675,20 +675,9 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .connector-link code { flex: 1; min-width: 0; font-size: 0.8rem; overflow-wrap: anywhere; user-select: none; -webkit-user-select: none; }
 
 /* Sign in */
-/* The intro and the sign-in button sit together as one group in the middle of the screen. */
-.sign-in { position: relative; min-height: calc(100dvh / var(--zoom, 1)); display: flex; flex-direction: column; align-items: center; gap: 32px; padding: 64px 24px 24px; text-align: center; }
-/* The language, in the top right corner. */
-.language-corner { position: absolute; top: calc(16px + env(safe-area-inset-top)); right: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-.language-corner label { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
-.language-corner .error { max-width: 260px; text-align: right; }
-@media (min-width: 900px) { .language-corner { top: 24px; right: 24px; } }
-/* The page's content in the middle of the window; the Terms and Privacy footer at the very bottom. */
-.sign-in-main { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 56px; }
-/* Home page footer: the copyright, centred. */
-.home-footer { width: 100%; text-align: center; color: var(--text-2); font-size: 0.9rem; }
-.sign-in-top, .sign-in-bottom { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.sign-in-bottom { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
 .logo { border-radius: 30px; box-shadow: 0 16px 32px rgba(40, 30, 120, 0.25); }
-/* The logo's eyes blink: twice, quickly, like the app's animated logo. Every few seconds on the home page; once each
+/* The logo's eyes blink: twice, quickly, like the app's animated logo. Every few seconds on the sign-in page; once each
    time the pointer moves onto the sidebar logo. */
 .logo-eye { transform-box: fill-box; transform-origin: center; }
 .blink-loop .logo-eye { animation: logo-blink 3.6s ease-in-out 0.8s infinite; }
@@ -697,15 +686,7 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 @keyframes logo-blink-once { 0%, 100% { transform: none; } 25%, 75% { transform: scaleY(0.12); } 50% { transform: scaleY(1); } }
 @media (prefers-reduced-motion: reduce) { .blink-loop .logo-eye { animation: none; } }
 .brand-logo { flex: none; cursor: default; }
-.brand { font-size: 2.6rem; font-weight: 800; font-family: var(--font-display); }
 .lead { font-size: 1.2rem; color: var(--text-2); }
-.sign-in-top .lead { margin: -6px 0 0; }
-.korean-name { font-size: 1.5rem; font-weight: 700; color: var(--text); }
-/* Home page: the features typed out one at a time, with a blinking caret. Its own line height, so nothing jumps. */
-.typed { margin: 8px 0 0; min-height: 1.4em; font-size: clamp(1.75rem, 6vw, 2.25rem); font-weight: 800; letter-spacing: -0.01em; color: var(--accent); display: inline-flex; align-items: center; }
-.typed .caret { display: inline-block; width: 3px; height: 1.1em; margin-left: 3px; border-radius: 1px; background: var(--accent); animation: caret-blink 1s steps(1) infinite; }
-@keyframes caret-blink { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .typed .caret { animation: none; } }
 .legal-consent { max-width: 460px; text-wrap: balance; }
 .legal-consent a { color: var(--accent); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .apple-button {
@@ -1136,23 +1117,13 @@ button.achievement { cursor: pointer; }
 .saved-source { color: var(--text-2); }
 .saved-translation { font-weight: 600; font-size: 1.05rem; }
 
-/* The Privacy Policy and Terms of Service (/privacy, /terms): one readable glass card, in light or dark mode. */
-.legal { min-height: calc(100dvh / var(--zoom, 1)); display: flex; flex-direction: column; align-items: center;
-  gap: 24px; padding: 20px 16px 40px; }
-.legal-bar, .legal-card, .legal-footer { width: 100%; max-width: 820px; }
-.legal-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 0; }
-.legal-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; }
-.legal-brand img { border-radius: 8px; }
-.legal-switch, .legal-footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
-.legal-bar { flex-wrap: wrap; }
+/* The Privacy Policy, the Terms and Delete Account: one readable glass card. */
+.legal-card { max-width: 820px; margin: 0 auto; }
 /* On the two documents, for readers in another language: they're only in English. */
-.legal-english { max-width: 820px; color: var(--text-2); text-align: center; }
-.legal-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; font-size: 0.95rem; margin-left: auto; }
-@media (max-width: 420px) {
-  .legal-brand { font-size: 1.05rem; gap: 8px; }
-  .legal-brand img { width: 28px; height: 28px; }
-  .legal-links { font-size: 0.82rem; gap: 4px 12px; }
-}
+/* Above a document: the others, and that this one is only in English. */
+.legal-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; margin-bottom: -60px; }
+.legal-links a { padding-block: 8px; font-weight: 600; }
+.legal-english { max-width: 820px; margin: 0 auto -60px; color: var(--text-2); text-align: center; }
 .legal-card { padding: 32px 24px; gap: 0; }
 .legal-card h1 { font-size: clamp(1.8rem, 6vw, 2.6rem); font-weight: 800; text-align: center; letter-spacing: -0.02em; }
 .legal-updated { display: grid; gap: 4px; justify-items: center; text-align: center; color: var(--text-2); font-size: 0.9rem; margin: 10px 0 28px; }
@@ -1170,12 +1141,9 @@ button.achievement { cursor: pointer; }
 /* Apple and Google side by side, stacking only on a phone too narrow for both. */
 .provider-row { display: flex; flex-wrap: wrap; gap: 12px; }
 .provider-row .apple-button, .provider-row .google-button { flex: 1 1 220px; width: auto; height: 48px; font-size: 1rem; white-space: nowrap; }
-.legal-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; color: var(--text-2); font-size: 0.9rem; }
 /* The © in the copyright quietly links to rezpoint.xyz: same colour, no underline, no pointer, nothing on hover. */
-a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.easter-egg:hover {
-  color: inherit; font-weight: inherit; text-decoration: none; cursor: text;
-}
-@media (min-width: 700px) { .legal { padding: 32px 24px 56px; } .legal-card { padding: 44px 48px; } }
+a.easter-egg, a.easter-egg:hover { color: inherit; font-weight: inherit; text-decoration: none; cursor: text; }
+@media (min-width: 700px) { .legal-card { padding: 44px 48px; } }
 
 /* Flashcards: the one hint per card. */
 .hint-button { display: inline-flex; align-items: center; gap: 4px; align-self: center; margin-top: 4px; }
@@ -1289,6 +1257,8 @@ a.easter-egg, a.easter-egg:hover, .legal-footer a.easter-egg, .legal-footer a.ea
 .duel-answer.right svg { color: var(--green); }
 .duel-answer.wrong svg { color: var(--red); }
 .duel-answer-who { font-weight: 600; min-width: 56px; }
+.duel-answer-word { color: var(--text-2); }
+.duel-answer-word::after { content: " →" / ""; }
 .duel-answer-text { color: var(--text); overflow-wrap: anywhere; }
 .duel-answer.unplayed .duel-answer-text { color: var(--text-2); }
 .challenge-option { display: flex; align-items: flex-start; gap: 12px; text-align: left; padding: 14px; border-radius: 18px;
@@ -1580,3 +1550,143 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 
 /* Profile → Connector: the Claude and ChatGPT setup steps. */
 .connector-steps { margin: 4px 0 8px; padding-left: 18px; display: grid; gap: 6px; }
+
+/* ---------------------------------------------------------------- korimal.com's public pages (src/site) */
+
+/* site/early.ts says on the page itself who's looking: someone signed in gets the app at /, and Open Korimal elsewhere. */
+.in-app #site, .signed-in .when-out, :root:not(.signed-in) .when-in { display: none; }
+
+.site { display: flex; flex-direction: column; align-items: center; gap: 56px; }
+.site-bar, .site-main, .site-footer { width: 100%; max-width: 1160px; padding: 0 20px; }
+.skip-link { position: absolute; top: 12px; left: 16px; z-index: 40; padding: 12px 18px; border-radius: 999px; background: var(--popover); box-shadow: var(--shadow); font-weight: 600; }
+.skip-link:not(:focus) { clip-path: inset(50%); }
+
+/* The header scrolls away with the page. On a phone the pages and the language are behind ☰. */
+.site-bar { position: relative; z-index: 30; display: flex; align-items: center; gap: 10px 14px; padding-top: 14px; }
+.site-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: var(--text); }
+.site-nav { display: flex; }
+.site-nav a, .site-menu nav a { padding: 12px; font-weight: 600; color: var(--text); }
+.site-nav a:hover, .site-menu nav a:hover, .site-footer a:hover, .site [aria-current] { color: var(--accent); }
+.site-language { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.site-menu { display: none; }
+.site-menu summary { width: 44px; height: 44px; list-style: none; cursor: pointer; }
+.site-menu summary::-webkit-details-marker { display: none; }
+.site-menu nav { position: absolute; top: calc(100% + 8px); right: 20px; display: flex; flex-direction: column; min-width: 240px; padding: 12px; border-radius: var(--radius); background: var(--popover); }
+.site-menu nav .site-language { margin-top: 6px; padding: 14px 12px 4px; border-top: 1px solid var(--divider); }
+.site-menu nav select { flex: 1; }
+@media (max-width: 939px) {
+  .site-nav, .site-bar > .site-language { display: none; }
+  .site-bar.at-login > .site-language { display: flex; }
+  .site-menu { display: block; }
+}
+@media (max-width: 379px) {
+  .site-bar { gap: 10px; padding-inline: 14px; }
+  .site-brand { font-size: 1.1rem; }
+  .site-bar > .site-language svg { display: none; }
+}
+
+.site-main { flex: 1; display: flex; flex-direction: column; gap: 76px; }
+:is(.hero-text, .site-head, .login) h1 { font-size: clamp(2.1rem, 8vw, 3.2rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+:is(.site-section, .site-end) > h2, .sample-title { font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.2; font-weight: 800; text-wrap: balance; }
+:is(.site-steps, .site-screens, .site-more, .site-plans) h3 { font-size: 1.15rem; font-weight: 700; }
+.site-main .lead { max-width: 640px; text-wrap: pretty; }
+/* A link in the middle of a text doesn't only differ by its colour. */
+.site-main p > a:not(.button) { font-weight: 600; }
+.site-section { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+.site-section .lead { margin-top: -8px; }
+.site-section > .link { padding: 10px; }
+.site-head { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; margin-bottom: -28px; }
+.site a.button:not(.prominent) { color: var(--text); }
+
+/* Home: what Korimal does, in words and beside them as a picture of it. */
+.hero { display: grid; gap: 44px; align-items: center; }
+.hero-text { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.hero-name { font-weight: 700; color: var(--accent); }
+.hero-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+@media (max-width: 599px) {
+  .hero-text { align-items: center; text-align: center; }
+  .hero-buttons, .hero-buttons .button { width: 100%; }
+}
+/* The tutor's notes as they came, on lined paper, and the days they became. */
+.from-notes { display: grid; justify-items: center; }
+.paper { width: 100%; max-width: 420px; padding: 18px 18px 22px 40px; border-radius: 8px; box-shadow: var(--shadow); transform: rotate(-1.5deg); line-height: 30px; text-align: left;
+  background: linear-gradient(90deg, transparent 27px, var(--accent-soft) 27px 29px, transparent 29px), repeating-linear-gradient(transparent 0 29px, var(--divider) 29px 30px), var(--field); background-position: 0 0, 0 18px, 0 0; }
+.paper .section-title { display: block; line-height: 30px; }
+.from-notes-arrow { display: grid; place-items: center; width: 44px; height: 44px; margin: -14px 0; border-radius: 50%; background: var(--accent-fill); color: var(--on-fill); z-index: 1; transform: rotate(90deg); }
+.from-notes .day-list { max-width: 420px; }
+.from-notes .day-item { padding: 6px 8px; }
+.from-notes .day-item:hover { background: none; }
+.from-notes .day-item-title, .from-notes .section-title { white-space: normal; }
+@media (min-width: 640px) {
+  .from-notes { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
+  .from-notes-arrow { margin: 0 -14px; transform: none; }
+}
+@media (min-width: 1060px) { .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr); gap: 36px; } }
+
+.site-steps, .site-screens, .site-more, .site-plans { display: grid; gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.site-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.site-more { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.site-more.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.site-steps .card, .site-more .card { padding: 22px; gap: 10px; }
+.site-more .link { margin-top: auto; padding: 8px 0; }
+
+/* Pictures of the app: a computer's window, and three phones. */
+.shot-frame { display: block; overflow: hidden; border: 1px solid var(--glass-border); border-radius: 22px; background: var(--base); box-shadow: 0 24px 60px rgba(40, 30, 120, 0.18); }
+.shot-frame img { display: block; width: 100%; height: auto; }
+.shot-frame.phone { border: 7px solid var(--text); border-radius: 38px; }
+.site-screens { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 40px 28px; justify-items: center; margin-bottom: 12px; }
+.site-screens figure { display: flex; flex-direction: column; gap: 20px; max-width: 300px; margin: 0; }
+.site-screens figcaption { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 699px) { .wide-shot .shot-frame { width: 100%; max-width: 340px; border: 7px solid var(--text); border-radius: 38px; } }
+
+/* The two plans, and their table. */
+.site-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); max-width: 880px; margin: 0 auto; }
+.site-plans .card { padding: 26px 24px; }
+.site-plans .button { margin-top: auto; }
+.plan-price { font-size: 1.1rem; }
+.plan-price strong { font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; }
+.plan-all { font-weight: 600; }
+.plan-lines { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.plan-lines li { display: flex; gap: 10px; }
+.plan-lines svg { flex: none; margin-top: 1px; }
+.plan-table { max-width: 880px; padding: 8px 20px; }
+.plan-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.plan-table th, .plan-table td { padding: 13px 8px; border-top: 1px solid var(--divider); text-align: center; }
+.plan-table thead :is(th, td) { border-top: 0; font-size: 1.1rem; font-weight: 700; }
+.plan-table tbody th { padding-left: 0; font-weight: 500; text-align: left; }
+.plan-table thead td { width: 42%; }
+@media (max-width: 599px) { .plan-table { padding: 6px 14px; } .plan-table th, .plan-table td { padding: 12px 5px; font-size: 0.92rem; } }
+
+/* Questions that open where they are. */
+.questions { max-width: 820px; padding: 6px 22px; gap: 0; }
+.question + .question { border-top: 1px solid var(--divider); }
+.question summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 14px 0; font-weight: 700; list-style: none; cursor: pointer; }
+.question summary::-webkit-details-marker { display: none; }
+.question .chev { flex: none; color: var(--text-2); transition: transform 0.2s; }
+.question[open] .chev { transform: rotate(90deg); }
+.question-answer { display: flex; flex-direction: column; gap: 10px; padding: 0 0 20px; line-height: 1.6; }
+
+.site-end { align-items: center; gap: 16px; max-width: 880px; margin: 0 auto; padding: 40px 24px; text-align: center; }
+.contact-card { align-items: center; gap: 16px; max-width: 640px; margin: 0 auto; padding: 32px 24px; text-align: center; }
+.contact-address { font-size: clamp(1rem, 4.6vw, 1.35rem); font-weight: 700; overflow-wrap: anywhere; }
+
+.login { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+.login [data-island] { width: 100%; margin-top: 14px; }
+[data-island][aria-busy] { cursor: progress; opacity: 0.7; }
+
+/* The sample guide: what was sent, then the guide. */
+.sample-source { display: grid; gap: 20px; align-items: center; justify-items: center; width: 100%; max-width: 880px; margin: 0 auto -32px; }
+.sample-request { max-width: 420px; padding: 22px; font-weight: 500; }
+@media (min-width: 700px) { .sample-source { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; } }
+[data-island="sample-guide"] { scroll-margin-top: 16px; }
+.sample-title { margin-bottom: 18px; text-align: center; }
+/* Before its own code is here it says the day the site was built. */
+[data-island]:not([data-live]) :is(.day-switcher-label .small, .day-item .small, .today-badge) { visibility: hidden; }
+
+.site-footer { display: flex; flex-direction: column; gap: 28px; margin-top: 24px; padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+.site-footer-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 24px 16px; padding-top: 32px; border-top: 1px solid var(--divider); }
+.site-footer nav { display: flex; flex-direction: column; align-items: flex-start; }
+.site-footer h2 { margin-bottom: 4px; }
+.site-footer nav a { padding: 8px 0; color: var(--text); }
+@media (pointer: coarse) { .site-footer nav a, .legal-links a { min-width: 44px; padding-block: 11px; } }
+.site-copyright { color: var(--text-2); font-size: 0.9rem; text-align: center; }

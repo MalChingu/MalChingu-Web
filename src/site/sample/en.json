@@ -1,0 +1,219 @@
+{
+  "title": "Talking About Your Weekend",
+  "overview": "Say where you went and what you did there, with 에 and 에서.\nTurn everyday verbs into the past: 가요 → 갔어요.\nBe ready to tell Jisoo about your weekend on day 7.",
+  "lesson": [
+    "Lesson 6 with Jisoo",
+    "에 = where you GO: 학교에 가요",
+    "에서 = where you DO it: 카페에서 공부해요",
+    "past: 가요 → 갔어요, 먹어요 → 먹었어요, 해요 → 했어요",
+    "words: 주말, 친구, 바다, 시장",
+    "homework!! 5 sentences about my weekend"
+  ],
+  "request": "Make me a study guide from these notes for the next 7 days. My next lesson is on day 7.",
+  "days": [
+    {
+      "title": "Where You're Going: 에",
+      "goals": [
+        "Say where you're going and when",
+        "Ask someone where they're going"
+      ],
+      "tasks": [
+        "Read the notes and say every example out loud (10 min)",
+        "Answer every item in Practice (10 min)",
+        "Go through the Meaning flashcards until you know all nine words (5 min)"
+      ],
+      "notes": "## 에 marks where you're going\nPut <u>에</u> right after the place, with no space. It goes with 가다 (gada), to go, and 오다 (oda), to come.\n- **학교**<u>에</u> 가요. (hakgyoe gayo.) — I'm going to school.\n- **바다**<u>에</u> 가요. (badae gayo.) — I'm going to the sea.\n- 친구가 **집**<u>에</u> 와요. (chinguga jibe wayo.) — A friend is coming to my house.\n\n## It marks when, too\nThe same <u>에</u> goes after days and times. A few words never take it: 어제 (eoje), yesterday, 오늘 (oneul), today, and 내일 (naeil), tomorrow.\n\n| Word | In a sentence |\n|---|---|\n| 주말 (weekend) | 주말에 (jumare) |\n| 토요일 (Saturday) | 토요일에 (toyoire) |\n| 오늘 (today) | 오늘 (oneul) |\n\n- 토요일에 시장에 가요. (toyoire sijange gayo.) — I'm going to the market on Saturday.\n\n:::dialogue\nJisoo: 어디에 가요? (eodie gayo?) — Where are you going?\nYou: 시장에 가요. (sijange gayo.) — I'm going to the market.\n:::\n\n> [!tip] You can leave it out\n> When people talk, they often drop 에 after a place.\n> - 학교 가요. (hakgyo gayo.) — I'm going to school.",
+      "practice": [
+        {
+          "title": "Pick the right one",
+          "prompts": [
+            "학교__ 가요. (I'm going to school.)",
+            "Translate: I'm going to the market today.",
+            "토요일__ 친구가 와요. (A friend is coming on Saturday.)"
+          ],
+          "hints": [
+            "It marks where you're going.",
+            "Today is one of the words that never take 에.",
+            null
+          ]
+        },
+        {
+          "title": "Build the sentence",
+          "instructions": "Tap the tiles in order. One of them doesn't belong.",
+          "prompts": [
+            "I'm going to the sea on the weekend.",
+            "A friend is coming to my house."
+          ]
+        },
+        {
+          "title": "Answer in your head, then look",
+          "prompts": [
+            "어디에 가요? Say you're going to the market."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "What You Did: The Past Tense",
+      "goals": [
+        "Turn a verb you know into the past",
+        "Say what you did yesterday"
+      ],
+      "tasks": [
+        "Read the notes, covering the Past column to test yourself (10 min)",
+        "Answer every item in Practice (10 min)",
+        "Do the Past Form flashcards (10 min)"
+      ],
+      "notes": "## One small step from 요\nTake the form you know, like 가요 or 먹어요. Drop 요, put ㅆ under what's left and add **어요**.\n\n| Verb | Now | Past |\n|---|---|---|\n| 가다 (to go) | 가요 (gayo) | **갔어요** (gasseoyo) |\n| 보다 (to see) | 봐요 (bwayo) | **봤어요** (bwasseoyo) |\n| 먹다 (to eat) | 먹어요 (meogeoyo) | **먹었어요** (meogeosseoyo) |\n| 마시다 (to drink) | 마셔요 (masyeoyo) | **마셨어요** (masyeosseoyo) |\n| 하다 (to do) | 해요 (haeyo) | **했어요** (haesseoyo) |\n\n## In a sentence\n- 어제 영화를 봤어요. (eoje yeonghwareul bwasseoyo.) — I watched a movie yesterday.\n- 친구하고 커피를 마셨어요. (chinguhago keopireul masyeosseoyo.) — I drank coffee with a friend.\n- 주말에 뭐 했어요? (jumare mwo haesseoyo?) — What did you do on the weekend?\n\n> [!mistake] Not 가었어요\n> 가 already ends in a vowel, so ㅆ goes straight under it: 갔어요 (gasseoyo). It's the same with 만나다 (mannada), to meet.\n> - 친구를 만났어요. (chingureul mannasseoyo.) — I met a friend.",
+      "practice": [
+        {
+          "title": "Make it past",
+          "prompts": [
+            "가다 (gada) → past",
+            "먹다 (meokda) → past",
+            "마시다 (masida) → past",
+            "하다 (hada) → past"
+          ],
+          "hints": [
+            null,
+            "Start from 먹어요.",
+            "Start from 마셔요.",
+            null
+          ]
+        },
+        {
+          "title": "Build the sentence",
+          "instructions": "Tap the tiles in order. One of them doesn't belong.",
+          "prompts": [
+            "I watched a movie yesterday.",
+            "I drank coffee with a friend."
+          ]
+        },
+        {
+          "title": "Answer in your head, then look",
+          "prompts": [
+            "주말에 뭐 했어요? Say you met a friend."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Where It Happened: 에서",
+      "goals": [
+        "Choose between 에 and 에서",
+        "Say where you did something"
+      ],
+      "tasks": [
+        "Read the notes and say every example out loud (10 min)",
+        "Answer every item in Practice (10 min)",
+        "Say three things you did this week, and where (5 min)"
+      ],
+      "notes": "## 에 is for going, 에서 is for doing\nUse <u>에서</u> for the place where something happens. Keep <u>에</u> for the place you go to.\n- **카페**<u>에서</u> 공부했어요. (kapeeseo gongbuhaesseoyo.) — I studied at a café.\n- **시장**<u>에서</u> 과일을 샀어요. (sijangeseo gwaireul sasseoyo.) — I bought fruit at the market.\n- **집**<u>에서</u> 쉬었어요. (jibeseo swieosseoyo.) — I rested at home.\n\n| What you do | Particle | Example |\n|---|---|---|\n| go or come | 에 | 공원에 갔어요 (gongwone gasseoyo) |\n| do something there | 에서 | 공원에서 운동했어요 (gongwoneseo undonghaesseoyo) |\n\n:::dialogue\nJisoo: 어디에서 영화를 봤어요? (eodieseo yeonghwareul bwasseoyo?) — Where did you watch the movie?\nYou: 집에서 봤어요. (jibeseo bwasseoyo.) — I watched it at home.\n:::\n\n> [!mistake] 있어요 goes with 에\n> 있어요 (isseoyo) says where something is, not what happens there.\n> - 지금 집에 있어요. (jigeum jibe isseoyo.) — I'm at home now.",
+      "practice": [
+        {
+          "title": "에 or 에서?",
+          "prompts": [
+            "공원__ 갔어요. (I went to the park.)",
+            "공원__ 운동했어요. (I exercised at the park.)",
+            "지금 집__ 있어요. (I'm at home now.)",
+            "카페__ 친구를 만났어요. (I met a friend at a café.)"
+          ],
+          "hints": [
+            null,
+            null,
+            "있어요 says where something is.",
+            null
+          ]
+        },
+        {
+          "title": "Build the sentence",
+          "instructions": "Tap the tiles in order. One of them doesn't belong.",
+          "prompts": [
+            "I bought fruit at the market."
+          ]
+        },
+        {
+          "title": "Answer in your head, then look",
+          "prompts": [
+            "어디에서 공부했어요? Say you studied at home."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Homework: Five Sentences",
+      "goals": [
+        "Write five sentences about your weekend for Jisoo"
+      ],
+      "tasks": [
+        "Write your five sentences on paper, using the pattern in the notes (20 min)",
+        "Say each one in Translate to check it (5 min)",
+        "Answer every item in Practice (5 min)"
+      ],
+      "notes": "## A pattern to copy\nSay when, who with, where and what. The verb always comes last.\n\n| When | Who with | Where | What |\n|---|---|---|---|\n| 토요일에 | 친구하고 | 공원에서 | 운동했어요 |\n| 일요일에 | 혼자 | 집에서 | 책을 읽었어요 |\n\n> [!tip] With someone\n> **하고** (hago) after a person means \"with\": 친구하고 (chinguhago), with a friend. 혼자 (honja) means by yourself.\n\n## An example\n1. 토요일에 친구하고 바다에 갔어요. (toyoire chinguhago badae gasseoyo.) — On Saturday I went to the sea with a friend.\n2. 바다에서 사진을 찍었어요. (badaeseo sajineul jjigeosseoyo.) — We took photos at the sea.\n3. 식당에서 저녁을 먹었어요. (sikdangeseo jeonyeogeul meogeosseoyo.) — We had dinner at a restaurant.\n4. 일요일에 집에서 쉬었어요. (iryoire jibeseo swieosseoyo.) — On Sunday I rested at home.\n5. 정말 재미있었어요. (jeongmal jaemiisseosseoyo.) — It was really fun.",
+      "practice": [
+        {
+          "title": "Keep the order",
+          "instructions": "When, who with, where, what. One tile doesn't belong.",
+          "prompts": [
+            "On Saturday I went to the sea with a friend.",
+            "On Sunday I read a book at home."
+          ]
+        },
+        {
+          "title": "Finish the sentence",
+          "prompts": [
+            "식당__ 저녁을 먹었어요. (I had dinner at a restaurant.)",
+            "정말 __. (It was really fun.)"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Review Before Your Lesson",
+      "goals": [
+        "Use 에, 에서 and the past without stopping to think"
+      ],
+      "tasks": [
+        "Answer every item in Practice without looking at the notes (10 min)",
+        "Go through All Vocabulary Flashcards once (10 min)"
+      ],
+      "notes": "## The week in three lines\n- <u>에</u> for where you go, and when: 토요일에 시장에 갔어요. (toyoire sijange gasseoyo.) — I went to the market on Saturday.\n- <u>에서</u> for where it happened: 시장에서 과일을 샀어요. (sijangeseo gwaireul sasseoyo.) — I bought fruit at the market.\n- ㅆ어요 for what's over: 과일이 맛있었어요. (gwairi masisseosseoyo.) — The fruit was good.",
+      "practice": [
+        {
+          "title": "Pick the right one",
+          "instructions": "The wrong ones have one mistake each.",
+          "prompts": [
+            "Translate: I met a friend at the park.",
+            "쉬다 (swida) → past"
+          ]
+        },
+        {
+          "title": "Build the sentence",
+          "instructions": "Tap the tiles in order. One of them doesn't belong.",
+          "prompts": [
+            "I bought a book on Sunday."
+          ]
+        },
+        {
+          "title": "Answer in your head, then look",
+          "prompts": [
+            "어제 어디에 갔어요? Say you went to the sea."
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Tell Jisoo About Your Weekend",
+      "goals": [
+        "Say your five sentences without reading them"
+      ],
+      "tasks": [
+        "Say your five sentences out loud before the lesson (5 min)",
+        "Write down what Jisoo corrects, for your next guide"
+      ],
+      "notes": "## Questions you may hear\n- 주말에 뭐 했어요? (jumare mwo haesseoyo?) — What did you do on the weekend?\n- 누구하고 갔어요? (nuguhago gasseoyo?) — Who did you go with?\n- 어디에서 먹었어요? (eodieseo meogeosseoyo?) — Where did you eat?\n- 어땠어요? (eottaesseoyo?) — How was it?",
+      "practice": []
+    }
+  ]
+}

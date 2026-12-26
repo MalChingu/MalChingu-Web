@@ -1,6 +1,6 @@
 import { ContinueIn } from "../components/ContinueIn";
 import { openConnectorSettings } from "./Profile";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { guideRequest } from "../core/guideRequest";
 import type { GuideSessionRow, StudyGuideRow, Word } from "../core/models";
 import { customToWord, guideDayWords } from "../core/wordBank";
@@ -23,7 +23,7 @@ import { KoreanText } from "../components/KoreanText";
 import { pageZoom } from "../lib/zoom";
 import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, tidyNote, unsavedNote, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
 import { keepNote, keptNote, useKeptNote } from "../lib/keptNote";
-import { useCompact } from "../lib/zoom";
+import { useCompact } from "../lib/useZoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
 import { Notebook } from "./Notebook";
 import type { Practice } from "./Flashcards";
@@ -232,7 +232,7 @@ function guideStatus(guide: StudyGuideRow, studyDays: number[]): string {
 
 /** The day to open on: the study day nearest today (the later one on a tie, so a rest day opens the next study day):
  *  today if the guide is running, the first day if it hasn't started, the last if it's over. */
-function startingDay(guide: StudyGuideRow, days: number[]): number {
+export function startingDay(guide: StudyGuideRow, days: number[]): number {
   const target = Math.round((new Date(dayString() + "T00:00:00").getTime() - new Date(guide.start_date + "T00:00:00").getTime()) / 86_400_000) + 1;
   return days.reduce((best, d) => (Math.abs(d - target) < Math.abs(best - target) || (Math.abs(d - target) === Math.abs(best - target) && d > best) ? d : best), days[0]);
 }
@@ -264,15 +264,15 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
   const store = useStore();
   /** Translate is a button that opens a panel (a sheet on a phone) rather than a card in the side column. */
   const floating = useFloatingTranslate(compact);
-  const today = guideDayNumber(guide);
-  const sessions = store.data.sessions.filter((s) => s.guide_id === guide.id).sort((a, b) => a.day_number - b.day_number);
-  const dayNumbers = sessions.map((s) => s.day_number);
-  const [selected, setSelected] = useState(() => startingDay(guide, dayNumbers));
+  const days = guideSessions(store.data.sessions, guide).map((s) => s.day_number);
+  const [selected, setSelected] = useState(() => startingDay(guide, days));
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editing, setEditing] = useState(false);
-  const side = useWindowHighColumn();
+  /** The day that's open; null in a guide without any. */
+  const day = days[Math.max(0, days.indexOf(selected))] ?? null;
   // Alt+N inside a guide: a new note for this guide and the day you're reading.
   const dayRef = useRef<number | null>(null);
+  dayRef.current = day;
   useEffect(() => {
     const onNew = () => addNote({ body: "", guide_id: guide.id, day_number: dayRef.current, section: null });
     if (takePendingNewNote()) onNew();
@@ -280,6 +280,55 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
     return () => window.removeEventListener(NEW_NOTE_EVENT, onNew);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guide.id]);
+
+  return (
+    <Page title={guide.title} back={{ label: t("Back to Study Guides"), onClick: onBack }} actions={
+      <ActionMenu label={t("Guide Options")} actions={[
+        { label: t("Edit Guide"), icon: "pencil", onSelect: () => setEditing(true) },
+        { label: t("Delete Guide"), icon: "trash", destructive: true, onSelect: () => setConfirmingDelete(true) },
+      ]} />
+    }>
+      <NoteMenuProvider onAddNote={(section) => addNote({ body: "", guide_id: guide.id, day_number: day, section })}>
+        <GuideDays guide={guide} selected={selected} select={setSelected} practice={practice} compact={compact}
+          beside={!floating && <TranslateCard guideID={guide.id} dayNumber={day} openSaved={() => openSaved(day)} />} />
+      </NoteMenuProvider>
+
+      {floating && (
+        <button type="button" className="fab fab-translate" aria-label={t("Open Translate")} title={t("Translate")} onClick={openTranslate}>
+          <Icon name="translate" size={24} strokeWidth={2.2} />
+        </button>
+      )}
+      {floating && translatePanel && (
+        <TranslatePanel guideID={guide.id} dayNumber={day} initial={translatePanel.initial}
+          openSaved={() => openSaved(day)} onClose={closeTranslate} />
+      )}
+      <NoteFab waiting={noteWaiting} onClick={() => openNotes(day)} />
+      {confirmingDelete && (
+        <ConfirmDialog title={t("Delete This Guide?")}
+          message={t("Its days, tasks, notes, saved translations and the words it added are deleted on all your devices. Built-in words and words another guide uses stay.")}
+          confirmLabel={t("Delete Guide")} onCancel={() => setConfirmingDelete(false)}
+          onConfirm={() => { setConfirmingDelete(false); store.deleteGuide(guide); onBack(); }} />
+      )}
+      {editing && <EditGuideSheet guide={guide} onClose={() => setEditing(false)} />}
+    </Page>
+  );
+}
+
+/** A guide's days, first to last. */
+const guideSessions = (all: GuideSessionRow[], guide: StudyGuideRow) => all.filter((s) => s.guide_id === guide.id).sort((a, b) => a.day_number - b.day_number);
+
+/** What's in a guide: its overview, the day that's open, and the list of days, with `beside` above it (Translate). The sample guide
+ *  (SampleGuide.tsx) is just this. */
+export function GuideDays({ guide, selected, select, practice, compact, beside, notesOpen }: {
+  guide: StudyGuideRow; selected: number; select: (day: number) => void; practice: Practice; compact?: boolean; beside?: ReactNode;
+  /** Each day opens with its notes showing. */
+  notesOpen?: boolean;
+}) {
+  const store = useStore();
+  const today = guideDayNumber(guide);
+  const sessions = guideSessions(store.data.sessions, guide);
+  const dayNumbers = sessions.map((s) => s.day_number);
+  const side = useWindowHighColumn();
   // Each day lists its words by spelling: built-in words and My Words, each spelling once.
   const mine = useMemo(() => store.myWords.map(customToWord), [store.myWords]);
   const language = useLanguage();
@@ -291,105 +340,77 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
   const shuffled = (words: Word[]) => [...words].sort(() => Math.random() - 0.5);
   const index = Math.max(0, dayNumbers.indexOf(selected));
   const session = sessions[index];
-  dayRef.current = session?.day_number ?? null;
   const points = overviewPoints(guide.overview);
 
   return (
-    <Page title={guide.title} back={{ label: t("Back to Study Guides"), onClick: onBack }} actions={
-      <ActionMenu label={t("Guide Options")} actions={[
-        { label: t("Edit Guide"), icon: "pencil", onSelect: () => setEditing(true) },
-        { label: t("Delete Guide"), icon: "trash", destructive: true, onSelect: () => setConfirmingDelete(true) },
-      ]} />
-    }>
-      <NoteMenuProvider onAddNote={(section) => addNote({ body: "", guide_id: guide.id, day_number: session?.day_number ?? null, section })}>
-      <div className="guide-layout">
-        <div className="guide-main">
-          <Card>
-            {/* Open until the guide's first day is over; after that the day itself comes first. */}
-            {points.length > 0 && (
-              <GuideSection icon="listBullet" title={t("Overview")} rule={false} startOpen={dayString() <= guide.start_date}>
-                <ul className="points">{points.map((p, i) => <li key={i}>{p}</li>)}</ul>
-              </GuideSection>
-            )}
-            <progress value={done} max={Math.max(tasks.length, 1)} />
-            <div className="row overview-row">
-              <span className="small muted grow">{t("{done} of {total} tasks · {words} words", { done, total: tasks.length, words: vocabulary.length })}</span>
-              {vocabulary.length > 0 && (
-                <Button icon="cards" onClick={() => practice(shuffled(vocabulary), "meaning")}>{t("All Vocabulary Flashcards")}</Button>
-              )}
-            </div>
-          </Card>
-
-          {session && (
-            <>
-              <div className="day-switcher">
-                <RoundButton icon="chevronLeft" tint="glass" label={t("Previous day")} size={40} disabled={index === 0}
-                  onClick={() => setSelected(dayNumbers[index - 1])} />
-                <div className="day-switcher-label">
-                  <strong>{t("Day {day} of {total}", { day: session.day_number, total: guide.total_days })}</strong>
-                  <span className="small muted">{formatDay(guideDate(guide, session.day_number))}</span>
-                </div>
-                <RoundButton icon="chevron" tint="glass" label={t("Next day")} size={40} disabled={index === sessions.length - 1}
-                  onClick={() => setSelected(dayNumbers[index + 1])} />
-              </div>
-              <DayCard key={session.id} guide={guide} session={session} isToday={session.day_number === today}
-                words={wordsByDay.get(session.day_number) ?? []}
-                practice={(words, mode) => practice(shuffled(words), mode)} />
-            </>
+    <div className="guide-layout">
+      <div className="guide-main">
+        <Card>
+          {/* Open until the guide's first day is over; after that the day itself comes first. */}
+          {points.length > 0 && (
+            <GuideSection icon="listBullet" title={t("Overview")} rule={false} startOpen={dayString() <= guide.start_date}>
+              <ul className="points">{points.map((p, i) => <li key={i}><KoreanText text={p} /></li>)}</ul>
+            </GuideSection>
           )}
-        </div>
+          <progress value={done} max={Math.max(tasks.length, 1)} />
+          <div className="row overview-row">
+            <span className="small muted grow">{t("{done} of {total} tasks · {words} words", { done, total: tasks.length, words: vocabulary.length })}</span>
+            {vocabulary.length > 0 && (
+              <Button icon="cards" onClick={() => practice(shuffled(vocabulary), "meaning")}>{t("All Vocabulary Flashcards")}</Button>
+            )}
+          </div>
+        </Card>
 
-        {/* The side column (Translate, then Days) stays beside the page while it scrolls, always the window's height:
-            Translate at the top, and the list of days fills the rest and scrolls inside its card (see .guide-side). */}
-        {!compact && <aside ref={side} className="guide-side">
-        {!floating && <TranslateCard guideID={guide.id} dayNumber={session?.day_number ?? null} openSaved={() => openSaved(session?.day_number ?? null)} />}
-        <nav className="glass card day-list" aria-label={t("Days")}>
-          <div className="section-title">{t("Days")}</div>
-          {sessions.map((s) => {
-            const dayTasks = tasks.filter((task) => task.session_id === s.id);
-            const finished = dayTasks.length > 0 && dayTasks.every((task) => task.done);
-            // Green once every task is done; red for a day that has passed with tasks left.
-            const missed = !finished && guideDate(guide, s.day_number) < dayString();
-            const status = finished ? "done" : missed ? "missed" : "";
-            return (
-              <button key={s.id} type="button" className={`day-item ${status} ${s.day_number === selected ? "on" : ""}`}
-                aria-current={s.day_number === selected ? "true" : undefined} onClick={() => setSelected(s.day_number)}
-                aria-label={dayLabel(s, finished, missed)}>
-                <span className="day-number">{s.day_number}</span>
-                <span className="day-item-text">
-                  <span className="day-item-title">{s.title}</span>
-                  <span className="small muted">
-                    {formatDay(guideDate(guide, s.day_number))}{s.day_number === today ? ` · ${t("Today")}` : ""}
-                    {s.minutes ? ` · ${t("{n} min", { n: s.minutes })}` : ""}
-                  </span>
-                  {dayTag(s) && <span className={`day-tag ${s.day_type}`}>{dayTag(s)}</span>}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-        </aside>}
+        {session && (
+          <>
+            <div className="day-switcher">
+              <RoundButton icon="chevronLeft" tint="glass" label={t("Previous day")} size={40} disabled={index === 0}
+                onClick={() => select(dayNumbers[index - 1])} />
+              <div className="day-switcher-label">
+                <strong>{t("Day {day} of {total}", { day: session.day_number, total: guide.total_days })}</strong>
+                <span className="small muted">{formatDay(guideDate(guide, session.day_number))}</span>
+              </div>
+              <RoundButton icon="chevron" tint="glass" label={t("Next day")} size={40} disabled={index === sessions.length - 1}
+                onClick={() => select(dayNumbers[index + 1])} />
+            </div>
+            <DayCard key={session.id} guide={guide} session={session} isToday={session.day_number === today}
+              words={wordsByDay.get(session.day_number) ?? []} notesOpen={notesOpen}
+              practice={(words, mode) => practice(shuffled(words), mode)} />
+          </>
+        )}
       </div>
-      </NoteMenuProvider>
 
-      {floating && (
-        <button type="button" className="fab fab-translate" aria-label={t("Open Translate")} title={t("Translate")} onClick={openTranslate}>
-          <Icon name="translate" size={24} strokeWidth={2.2} />
-        </button>
-      )}
-      {floating && translatePanel && (
-        <TranslatePanel guideID={guide.id} dayNumber={session?.day_number ?? null} initial={translatePanel.initial}
-          openSaved={() => openSaved(session?.day_number ?? null)} onClose={closeTranslate} />
-      )}
-      <NoteFab waiting={noteWaiting} onClick={() => openNotes(session?.day_number ?? null)} />
-      {confirmingDelete && (
-        <ConfirmDialog title={t("Delete This Guide?")}
-          message={t("Its days, tasks, notes, saved translations and the words it added are deleted on all your devices. Built-in words and words another guide uses stay.")}
-          confirmLabel={t("Delete Guide")} onCancel={() => setConfirmingDelete(false)}
-          onConfirm={() => { setConfirmingDelete(false); store.deleteGuide(guide); onBack(); }} />
-      )}
-      {editing && <EditGuideSheet guide={guide} onClose={() => setEditing(false)} />}
-    </Page>
+      {/* The side column (Translate, then Days) stays beside the page while it scrolls, always the window's height:
+          Translate at the top, and the list of days fills the rest and scrolls inside its card (see .guide-side). */}
+      {!compact && <aside ref={side} className="guide-side">
+      {beside}
+      <nav className="glass card day-list" aria-label={t("Days")}>
+        <div className="section-title">{t("Days")}</div>
+        {sessions.map((s) => {
+          const dayTasks = tasks.filter((task) => task.session_id === s.id);
+          const finished = dayTasks.length > 0 && dayTasks.every((task) => task.done);
+          // Green once every task is done; red for a day that has passed with tasks left.
+          const missed = !finished && guideDate(guide, s.day_number) < dayString();
+          const status = finished ? "done" : missed ? "missed" : "";
+          return (
+            <button key={s.id} type="button" className={`day-item ${status} ${s.day_number === selected ? "on" : ""}`}
+              aria-current={s.day_number === selected ? "true" : undefined} onClick={() => select(s.day_number)}
+              aria-label={dayLabel(s, finished, missed)}>
+              <span className="day-number">{s.day_number}</span>
+              <span className="day-item-text">
+                <span className="day-item-title">{s.title}</span>
+                <span className="small muted">
+                  {formatDay(guideDate(guide, s.day_number))}{s.day_number === today ? ` · ${t("Today")}` : ""}
+                  {s.minutes ? ` · ${t("{n} min", { n: s.minutes })}` : ""}
+                </span>
+                {dayTag(s) && <span className={`day-tag ${s.day_type}`}>{dayTag(s)}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
+      </aside>}
+    </div>
   );
 }
 
@@ -467,8 +488,8 @@ function dayLabel(session: GuideSessionRow, finished: boolean, missed: boolean):
   return finished ? t("Day {day}: {title}, done", day) : missed ? t("Day {day}: {title}, not finished", day) : t("Day {day}: {title}", day);
 }
 
-function DayCard({ guide, session, isToday, words, practice }: {
-  guide: StudyGuideRow; session: GuideSessionRow; isToday: boolean; words: Word[]; practice: Practice;
+function DayCard({ guide, session, isToday, words, practice, notesOpen }: {
+  guide: StudyGuideRow; session: GuideSessionRow; isToday: boolean; words: Word[]; practice: Practice; notesOpen?: boolean;
 }) {
   const store = useStore();
   const menu = useNoteMenu();
@@ -503,7 +524,7 @@ function DayCard({ guide, session, isToday, words, practice }: {
         <VoiceSummary session={session} guideTitle={guide.title} />
         <TaskList tasks={store.data.tasks.filter((task) => task.session_id === session.id)} />
       </div>
-      {session.grammar_notes && <GuideNotes text={session.grammar_notes} newer={(session.notes_format ?? 0) >= 2}
+      {session.grammar_notes && <GuideNotes text={session.grammar_notes} newer={(session.notes_format ?? 0) >= 2} startOpen={notesOpen}
         romanization={guide.show_romanization ?? true} />}
       {(session.practice?.length ?? 0) > 0 && <PracticeSections session={session} romanization={guide.show_romanization ?? true} />}
       {words.length > 0 && (

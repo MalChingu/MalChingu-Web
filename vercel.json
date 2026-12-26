@@ -1,4 +1,5 @@
 {
+  "trailingSlash": false,
   "headers": [
     {
       "source": "/(.*)",
@@ -22,10 +23,6 @@
     {
       "source": "/mcp",
       "destination": "https://nxlsnpzfbazwlccxtwpt.supabase.co/functions/v1/mcp"
-    },
-    {
-      "source": "/((?!assets/|logo.svg|favicon.ico|icon-|apple-touch-icon|robots.txt|sitemap.xml|app-return.html).*)",
-      "destination": "/index.html"
     }
   ]
 }

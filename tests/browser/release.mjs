@@ -8,7 +8,7 @@ import { COMPUTER, check, signedOut, site, test, visit } from "./lib/korimal.mjs
 import { REPOSITORIES, filesOf, read } from "./lib/repositories.mjs";
 
 const { iPhone, Android } = REPOSITORIES, version = JSON.parse(read("website", "package.json")).version;
-const LANGUAGES = [...new Set([...read("website", "src/lib/language.ts").matchAll(/code: "([\w-]+)", name/g)].map((m) => m[1]))];
+const LANGUAGES = [...new Set([...read("website", "src/lib/languages.ts").matchAll(/code: "([\w-]+)", name/g)].map((m) => m[1]))];
 
 test("One version number everywhere", async () => {
   const page = await visit("#profile", { viewport: COMPUTER });

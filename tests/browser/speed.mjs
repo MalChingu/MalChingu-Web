@@ -14,10 +14,13 @@ test("What a visitor has to download", async () => {
   const folder = await built(), files = readdirSync(folder, { recursive: true }).filter((f) => statSync(join(folder, f)).isFile());
   const kb = (list) => Math.round(list.reduce((sum, f) => sum + gzipSync(readFileSync(join(folder, f)), { level: 9 }).length, 0) / 1024);
   const page = readFileSync(join(folder, "index.html"), "utf8"), first = [...page.matchAll(/(?:src|href)="\/(assets\/[^"]+)"/g)].map((m) => m[1]);
-  check(first.length >= 3 && kb(first) <= 480, `the first visit's code and styles stay under 480 KB (${kb(first)} KB, in ${first.length} files)`);
+  check(first.length >= 2 && kb([...first, "index.html"]) <= 60, `the home page, its code and styles stay under 60 KB (${kb([...first, "index.html"])} KB, in ${first.length + 1} files)`);
+  // What / gets for someone who's signed in (src/site/early.ts).
+  const app = [...new Set([...first, ...JSON.parse(/\["assets\/[^\]]+\]/.exec(page)?.[0] ?? "[]")])];
+  check(app.length >= 5 && kb(app) <= 480, `the app's code and styles stay under 480 KB (${kb(app)} KB, in ${app.length} files)`);
   // A language is loaded when it's needed: its texts, and the meanings of 1,000 words.
   for (const file of files.filter((f) => /assets\/(it|es|ja|ko|zh-Hans)[.-].*\.js$/.test(f))) check(kb([file]) <= 150, `${file.replace(/^assets\/|-[\w-]{8}\.js$/g, "")} stays under 150 KB (${kb([file])} KB)`);
-  check(!first.some((f) => /(it|es|ja|ko|zh-Hans)[.-]/.test(f.replace("assets/", "").split("-")[0] + "-")), "and none is loaded before it's needed");
+  check(!app.some((f) => /(it|es|ja|ko|zh-Hans)[.-]/.test(f.replace("assets/", "").split("-")[0] + "-")), "and none is loaded before it's needed");
   const pictures = files.filter((f) => /\.(png|jpe?g|webp|svg|ico)$/.test(f)), big = pictures.filter((f) => statSync(join(folder, f)).size > 100 * 1024);
   check(!big.length, `no picture is over 100 KB${big.length ? ` (${big.join(", ")})` : ""}`);
 });
@@ -35,8 +38,8 @@ const seconds = async (work) => { const began = performance.now(); await work();
 
 test("On a cheap phone with a slow connection", async () => {
   const visitor = await slowPhone(await signedOut({ viewport: PHONE, hasTouch: true, isMobile: true }));
-  const sees = await seconds(async () => { await visitor.goto(site, { waitUntil: "commit" }); await visitor.getByRole("button", { name: "Sign in with Google" }).waitFor(); });
-  check(sees <= 9, `the sign-in page is there within 9 s (${sees} s)`);
+  const sees = await seconds(async () => { await visitor.goto(site, { waitUntil: "commit" }); await visitor.getByRole("link", { name: "Open a Sample Guide" }).waitFor(); });
+  check(sees <= 4, `the home page is there within 4 s (${sees} s)`);
   const learner = await slowPhone(await signedIn({ viewport: PHONE, hasTouch: true, isMobile: true }));
   const studies = await seconds(async () => { await learner.goto(`${site}#today`, { waitUntil: "commit" }); await learner.locator(".wotd .headline-hangul").waitFor(); });
   check(studies <= 10, `today's word is there within 10 s (${studies} s)`);

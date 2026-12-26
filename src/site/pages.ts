@@ -1,0 +1,87 @@
+import { msg } from "../core/text";
+import { firstToLearn, LANGUAGES, type LanguageCode } from "../lib/languages";
+import addresses from "./addresses.json";
+import { SAMPLE_LANGUAGES } from "./sample/guide";
+
+// korimal.com's public pages: the address of each one in each language, and what a search engine shows of it. The build makes a real
+// page of every one (tools/pages.mjs), so they show before any script runs and can be found by searching.
+//
+// English is at /pricing, Italian at /it/pricing. The app itself is at /, for someone who's signed in (site/early.ts).
+
+export const ADDRESS = "https://www.korimal.com";
+
+export type PageName = "home" | "sample-guide" | "pricing" | "faq" | "contact" | "login" | "privacy" | "terms" | "delete-account";
+
+interface PageInfo {
+  /** The tab's title and a search result's, up to about 60 letters in English, and the lines under it, up to about 160. */
+  title: string;
+  description: string;
+  /** The Privacy Policy and the Terms: in English for everyone, in a page of the reader's language that says so. */
+  english?: boolean;
+  /** Someone who can't be shown the other pages (they aren't in Korean yet) still needs this one. */
+  everyone?: boolean;
+}
+
+export const PAGES: Record<PageName, PageInfo> = {
+  home: {
+    title: msg("Korimal: Turn Your Korean Tutor's Notes Into a Study Plan"),
+    description: msg("Give Claude or ChatGPT the notes from your Korean lesson and get a study guide for each day, with the grammar explained, practice and flashcards. Free to start."),
+  },
+  "sample-guide": {
+    title: msg("A Sample Korean Study Guide: Talking About Your Weekend"),
+    description: msg("Open a week of Korean made from one lesson's notes: 에 and 에서, the past tense, practice with answers and flashcards. You don't need an account."),
+  },
+  pricing: {
+    title: msg("Korimal Pricing: Free, or Pro for $5.99 a Month"),
+    description: msg("Free holds 2 study guides and 50 of your own words. Pro takes the limits off for $5.99 a month or $59.99 a year, with a 7-day free trial."),
+  },
+  faq: {
+    title: msg("Questions About Korimal: Guides, Plans and Your Data"),
+    description: msg("How Korimal makes a Korean study guide from your notes, whether you need a tutor, which AI it works with, what Pro costs and how to cancel."),
+  },
+  contact: {
+    title: msg("Contact Korimal"),
+    description: msg("Write to Korimal about your account, a payment, an idea or something that isn't working."),
+  },
+  login: {
+    title: msg("Sign In to Korimal"),
+    description: msg("Sign in to Korimal with Apple or Google. If you're new, that makes your free account."),
+    everyone: true,
+  },
+  privacy: {
+    title: msg("Korimal Privacy Policy"),
+    description: msg("What Korimal stores about you, why, who receives it, and how to delete it."),
+    english: true, everyone: true,
+  },
+  terms: {
+    title: msg("Korimal Terms of Service"),
+    description: msg("The agreement between you and RezPoint Inc. for using Korimal, with what Korimal Pro costs and how it ends."),
+    english: true, everyone: true,
+  },
+  "delete-account": {
+    title: msg("Delete Your Korimal Account"),
+    description: msg("How to delete your Korimal account and everything in it, in the app or here on the web."),
+    everyone: true,
+  },
+};
+export const PAGE_NAMES = Object.keys(PAGES) as PageName[];
+
+/** The part of an address that says the language. */
+const PREFIX: Record<LanguageCode, string> = addresses;
+
+/** The languages a page is in. A language that leaves its speaker nothing to learn has none. */
+export const languagesOf = (page: PageName): LanguageCode[] =>
+  LANGUAGES.map((l) => l.code).filter((code) => firstToLearn(code) && (PAGES[page].everyone || SAMPLE_LANGUAGES.includes(code)));
+
+/** A page's address in a language; the English one where it isn't in that language. */
+export function pathFor(page: PageName, language: LanguageCode): string {
+  const parts = [languagesOf(page).includes(language) ? PREFIX[language] : "", page === "home" ? "" : page];
+  return `/${parts.filter(Boolean).join("/")}`;
+}
+
+/** The page and language at an address, or null. */
+export function pageAt(path: string): { page: PageName; language: LanguageCode } | null {
+  const plain = path.replace(/\/+$/, "") || "/";
+  for (const page of PAGE_NAMES) for (const language of languagesOf(page)) if (pathFor(page, language) === plain) return { page, language };
+  return null;
+}

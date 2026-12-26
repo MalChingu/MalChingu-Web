@@ -35,6 +35,8 @@ const SIZES = {
 const sizesOf = (code) => ["small", "s24", "laptop"].filter((size) => code !== "en" || size !== "laptop");
 const BUILT_IN = read("../../../src/core/words.json"), HINTS = read("../../../src/core/hintWords.json");
 const GUIDES = read("../fixtures/guide-languages.json");
+/** The languages the public pages are in. */
+const { SAMPLE_LANGUAGES: SAMPLES } = await import("../../../src/site/sample/guide.ts");
 const PICTURES = process.env.KORIMAL_SHOTS ?? "screenshots/languages";
 
 // ---------------------------------------------------------------- the stand-in for Supabase
@@ -187,9 +189,11 @@ function textsIn(texts) {
   };
 }
 
-const INTERFACE = Object.keys(JSON.parse(source("src/core/languages/it.json")));
+/** The app's texts and the public pages'. */
+const written = (code) => ({ ...JSON.parse(source(`src/site/texts/${code}.json`)), ...JSON.parse(source(`src/core/languages/${code}.json`)) });
+const INTERFACE = Object.keys(written("it"));
 /** A language's files: its texts, and its words' meanings and forms. English is in the code and words.json. */
-const filesOf = (code) => [code === "en" ? Object.fromEntries(INTERFACE.map((key) => [key, key.split("|")[0]])) : JSON.parse(source(`src/core/languages/${code}.json`)),
+const filesOf = (code) => [code === "en" ? Object.fromEntries(INTERFACE.map((key) => [key, key.split("|")[0]])) : written(code),
   code === "en" || code === "ko" ? { words: Object.fromEntries(BUILT_IN.map((w) => [w.hangul, { ...w, examples: w.examples.map((e) => e.english) }])),
     hints: Object.fromEntries(Object.entries(HINTS).map(([form, [meaning]]) => [form, meaning])) } : read(`../../../src/core/languages/${code}.words.json`)];
 
@@ -229,7 +233,8 @@ function visiting(code, size, part = "", design = false) {
     await context.route(/_vercel/, (route) => route.abort());
     // This Chrome has its own translator, but would wait for its languages to download.
     await context.addInitScript(() => { delete window.Translator; });
-    if (signedIn) await context.addInitScript(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, JSON.stringify(session)]);
+    // Once, as signing in does: the page may sign them out.
+    if (signedIn) await context.addInitScript(([key, value]) => { if (!sessionStorage.getItem("signed in")) { sessionStorage.setItem("signed in", "yes"); localStorage.setItem(key, value); } }, [SESSION_KEY, JSON.stringify(session)]);
     // The page doesn't open in the one they'd be learning by itself.
     if (code === "ko" && browserLocale === locale) await context.addInitScript(() => localStorage.setItem("korimal.language", "ko"));
     const page = await context.newPage();
@@ -291,11 +296,16 @@ function visiting(code, size, part = "", design = false) {
 async function visit(code, size, design) {
   const { t, words, phone, touch, open, peek } = visiting(code, size, "", design), { ask } = LANGUAGES[code];
 
-  // Signed out: the page opens in the browser's language.
-  {
+  // Signed out: the page opens in the browser's language. (There are pages in Korean once there's something else to learn.)
+  if (code !== "ko" || LEARNING[1]) {
     const site = await open(standIn(account(code)), { signedIn: false });
     const { page, look, button } = site;
-    await page.goto(SITE);
+    /** Opens a page at its plain address, which goes on to the one in the browser's language. */
+    const to = async (path) => {
+      await page.goto(SITE + path).catch(() => {});   // the first address may be left before it has loaded
+      await page.waitForFunction((lang) => document.documentElement.lang === lang && document.readyState === "complete", code);
+    };
+    await to("login");
     await button("Sign in with Apple").waitFor();
     const select = page.getByRole("combobox", { name: t("Your Language"), exact: true });
     check(await select.inputValue() === code && await page.evaluate(() => document.documentElement.lang) === code,
@@ -303,9 +313,22 @@ async function visit(code, size, design) {
     check(await select.locator("option[value=ko]").innerText() === "한국어" && await select.locator("option:disabled").count() === (LEARNING[1] ? 0 : 1),
       `${code} · ${size}: 한국어 is listed${LEARNING[1] ? "" : ", but can't be picked while Korean is the only one to learn"}`);
     await look("Sign-In");
+    // The pages for everyone, where there are any in the language (Korean has only the ones above and below).
+    for (const [name, path] of SAMPLES.includes(code) ? [["Home", ""], ["Sample guide", "sample-guide"], ["Pricing", "pricing"], ["Questions", "faq"], ["Contact", "contact"]] : []) {
+      await to(path);
+      if (path === "sample-guide") await page.locator("[data-live] .day-card").waitFor();
+      await look(name);
+      if (path !== "faq") continue;
+      await page.evaluate(() => document.querySelectorAll("details.question").forEach((d) => { d.open = true; }));
+      await look("Questions, open");
+    }
+    if (phone) {
+      await page.getByRole("banner").getByLabel(t("Menu"), { exact: true }).click();
+      await look("The menu", false);
+    }
     for (const [name, path] of [["Privacy Policy", "privacy"], ["Delete Account page", "delete-account"]]) {
-      await page.goto(SITE + path);
-      await page.locator(".legal-card h1").waitFor();
+      await to(path);
+      if (path === "delete-account") await page.locator("[data-live]").waitFor();
       await look(name);
       check(await page.getByText(t("This page is only in English."), { exact: true }).count() === (path === "privacy" && code !== "en" ? 1 : 0),
         `${code} · ${size}: ${name} ${path === "privacy" && code !== "en" ? "says it's only in English" : "is in the language"}`);
@@ -714,12 +737,15 @@ async function visitMore(code, size, design) {
   // Suspended: signed out, and the sign-in page says why.
   db.status = "suspended";
   await page.reload();
-  await button("Sign in with Apple").waitFor();
-  await look("Suspended");
+  if (code === "ko" && !LEARNING[1]) await page.getByRole("button", { name: "Sign in with Apple", exact: true }).waitFor();
+  else {
+    await button("Sign in with Apple").waitFor();
+    await look("Suspended");
+  }
   await site.context.close();
 }
 
-/** Someone whose browser is in English picks a language on the sign-in page: it stays after a reload, and the account they
+/** Someone whose browser is in English picks a language on the sign-in page: the page's address says it, and the account they
  *  sign in to takes it. Not Korean, though, when the account learns it: that one stays as it was. */
 async function picking(code) {
   const t = textsIn(filesOf(code)[0]);
@@ -728,7 +754,7 @@ async function picking(code) {
   const context = await browser.newContext({ viewport: SIZES.laptop, locale: "en-US" });
   await context.route(SUPABASE, server.answer);
   const page = await context.newPage();
-  await page.goto(SITE);
+  await page.goto(`${SITE}login`);
   await page.getByRole("combobox", { name: "Your Language", exact: true }).selectOption(code);
   await page.getByRole("button", { name: t("Sign in with Google"), exact: true }).waitFor();
   await page.reload();

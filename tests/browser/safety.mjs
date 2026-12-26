@@ -70,8 +70,8 @@ test("A suspended account", async () => {
   let context = await signedIn({ viewport: { width: 1280, height: 860 } });
   let page = await context.newPage();
   await page.goto(`${site}#today`);
-  await page.getByRole("button", { name: "Sign in with Google" }).waitFor({ timeout: 15000 });
-  check(await page.getByText("Your account is suspended while we review reports about it.").isVisible()
+  await page.getByText("Your account is suspended while we review reports about it.").waitFor({ timeout: 15000 });
+  check(await page.getByRole("button", { name: "Sign in with Google" }).isVisible()
     && await page.evaluate((key) => localStorage.getItem(key), SESSION_KEY) === null,
     "suspended: signed out, and the sign-in page says the account is suspended while reports are reviewed");
   await shot(page, "suspended");

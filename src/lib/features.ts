@@ -14,9 +14,13 @@ export const VOICE_SUMMARIES = false;
  *    nothing to change to. And the connector (mcp/index.ts: word lookups and counts), to count only the one someone is in;
  *  - put the Groq account on a paid plan: Translate shares the free one's daily limit;
  *  - read a batch of carry-words' translations into the language, and their readings: Japanese ones are sometimes wrong;
- *  - add the language to LEARNING (lib/language.ts) with its words, and let the database take it (profiles_learning_check).
+ *  - add the language to LEARNING (lib/languages.ts) with its words, and let the database take it (profiles_learning_check).
  *    Settings → Languages and sign-up then let people choose it (`npm run suite max` already checks changing to it, on a copy). Show its words as
- *    what they are: `lang`, the voice and past forms;
+ *    what they are: past forms, and a reading for Japanese and Chinese (their language and voice are there: Word.learning);
+ *  - duels between friends who learn different languages work on the website (core/duelWords.ts). The phone apps know the rule, but
+ *    show only cards in Korean;
+ *  - korimal.com's public pages (src/site) speak of learning Korean: say both. The pages that Korean gets then, by itself, are signing
+ *    in and the documents; the others need their texts (site/texts/ko.json), a sample guide of the other language, and pictures;
  *  - Korean can then be picked as Your Language, and its texts are there already. Still to do: let the database take it, but never
  *    as both (profiles_language_check); notifications (private.push_say), Translate and the connector in Korean; the words'
  *    meanings in it, and what a typed answer can do without (core/learner.ts); the language's own name where a text says

@@ -5,7 +5,7 @@
 /** In the page: everything it shows or says, by screen reader too. What's marked as English is meant to be, and each
  *  language in a list goes by its own name. */
 export function textsShown() {
-  const out = new Set(), skip = "script, style, main[lang=en], option[lang]";
+  const out = new Set(), skip = "script, style, main[lang=en], article[lang=en], option[lang], a[lang]";
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement.closest(skip)) out.add(node.data.trim());
   for (const el of document.querySelectorAll("*")) {
@@ -53,7 +53,7 @@ export function layoutProblems(title) {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const el = node.parentElement, text = node.data.trim();
-    if (!text || el.closest("script, style, option, .sr-only, .typed, [aria-hidden=true]") || getComputedStyle(el).visibility === "hidden") continue;
+    if (!text || el.closest("script, style, option, .sr-only, [aria-hidden=true]") || getComputedStyle(el).visibility === "hidden" || !el.checkVisibility()) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
     const lines = [...range.getClientRects()].filter((r) => r.width > 0);

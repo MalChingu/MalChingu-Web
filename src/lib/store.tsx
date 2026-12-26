@@ -14,13 +14,15 @@ import { dayString, wordOfTheDay as pickWordOfTheDay } from "../core/wordOfDay";
 import { readPlan, type Plan } from "../core/plan";
 import { msg, serverText, t, textLanguage } from "../core/text";
 import { readChallengeSettings } from "../core/challengeSettings";
+import { duelPool, wordIn } from "../core/duelWords";
 import { inLanguage, isTranslated, otherLanguages } from "../core/learning";
 import { insist, isConnectionError } from "./insist";
 import { paidPlan, readSubscription, type Interval, type PaidPlan, type Subscription } from "./subscription";
-import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage, type LearningCode } from "./language";
+import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage, wordsIn, type LearningCode } from "./language";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
 import { forgetAccount } from "./keptNote";
+import { giveReason } from "./signIn";
 import { SUSPENDED_MESSAGE, bannedRedirect, isBannedResponse, isGoneUserResponse, isMissingUserError } from "./accountGone";
 
 // App state for a signed-in learner: everything is read from and written straight to Supabase,
@@ -102,7 +104,14 @@ export const USERNAME_RULE = msg("Use 3–20 letters, numbers, dots or underscor
  *  settings). `friend` names the others: "Ana", or "Ana and Ben". */
 export interface Duel { id: string; words: Word[]; friend: string; seconds: number; hints: boolean; group: boolean }
 
-interface Store {
+/** A duel's words as the cards of someone learning `learning` show them. Null when that language's words can't be loaded (offline). */
+async function duelCards(words: Word[], learning: string): Promise<Word[] | null> {
+  if (learning === "ko") return words;
+  const texts = await wordsIn(learning);
+  return texts && words.map((w) => wordIn(w, learning, textLanguage(), texts, builtInWords()));
+}
+
+export interface Store {
   session: Session | null;
   ready: boolean;
   loading: boolean;
@@ -167,8 +176,6 @@ interface Store {
   connectorURL: string | null;
   createConnectorLink: () => Promise<void>;
   revokeConnectorLink: () => Promise<void>;
-  signInWithApple: () => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   /** Deletes the account and all of its data (the delete-account function), then signs out. Resolves to an error message, or null. */
   deleteAccount: () => Promise<string | null>;
@@ -236,7 +243,7 @@ interface Store {
   endDuel: () => void;
 }
 
-const StoreContext = createContext<Store | null>(null);
+export const StoreContext = createContext<Store | null>(null);
 
 export function useStore(): Store {
   const store = useContext(StoreContext);
@@ -288,10 +295,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
    *  why. */
   const suspended = useCallback(async () => {
     forgetAccount(userRef.current ?? undefined);
+    giveReason(t(SUSPENDED_MESSAGE));
     await supabase.auth.signOut({ scope: "local" });
     setData(EMPTY);
     setConnectorKey(null);
-    setError(t(SUSPENDED_MESSAGE));
+    setError(null);
   }, []);
 
   /** Asks the server whether this account still exists and isn't suspended. Offline or any other failure counts as
@@ -323,7 +331,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Back from a sign-in Supabase refused because the account is suspended: say so, and tidy the address.
     if (bannedRedirect(window.location.href)) {
-      setError(t(SUSPENDED_MESSAGE));
+      giveReason(t(SUSPENDED_MESSAGE));
       window.history.replaceState(null, "", window.location.pathname);
     }
     supabase.auth.getSession().then(({ data: { session } }) => { setSession(session); setReady(true); });
@@ -842,23 +850,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((d) => ({ ...d, hasConnectorToken: false, connectorToken: null }));
   }, [userID]);
 
-  const signInWithApple = useCallback(async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "apple",
-      options: { redirectTo: window.location.origin, scopes: "name email" },
-    });
-    if (error) { console.warn("Korimal: sign-in", error); setError(t("Sign-in didn't work. Please try again.")); }
-  }, []);
-
-  // Google: the same account as Apple's when both share a verified email address.
-  const signInWithGoogle = useCallback(async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) { console.warn("Korimal: sign-in", error); setError(t("Sign-in didn't work. Please try again.")); }
-  }, []);
-
   // Your card holds your username and level; friends see your name and picture from your settings (kept once).
   const cardFields = useMemo(() => ({ level }), [level]);
   useEffect(() => {
@@ -938,7 +929,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const challengeFriend = useCallback(async (friends: FriendRow[], kind: "duel" | "week") => {
     if (friends.length === 0 || friends.some((f) => !f.user_id)) return t("They haven't accepted yet.");
     const rules = settings.challenge;
-    const words = kind === "duel" ? pickDuelWords(builtInWords(), rules.cards) : [];
+    const pool = duelPool(builtInWords(), [learning, ...friends.map((f) => f.learning ?? "ko")]);
+    const words = kind === "duel" ? await duelCards(pickDuelWords(pool, rules.cards), learning) : [];
+    if (!words) return t("Couldn't load the words. Check your connection.");
     const { data: id, error } = await supabase.rpc("start_challenge",
       { p_kind: kind, p_friends: friends.map((f) => f.user_id), p_words: kind === "duel" ? words.map((w) => w.id) : null });
     await loadFriends();
@@ -948,11 +941,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setDuel({ id, words, friend, seconds: rules.seconds, hints: rules.hints, group: friends.length > 1 });
     }
     return null;
-  }, [loadFriends, friendsMessage, settings.challenge]);
+  }, [loadFriends, friendsMessage, settings.challenge, learning]);
   const cancelDuel = useCallback((id: string) => callFriends("cancel_duel", { p_id: id }), [callFriends]);
 
-  const playDuel = useCallback((c: ChallengeRow) => {
-    const words = (c.words ?? []).map((id) => builtInWord(id)).filter((w): w is Word => w !== null);
+  const playDuel = useCallback(async (c: ChallengeRow) => {
+    const words = await duelCards((c.words ?? []).map((id) => builtInWord(id)).filter((w): w is Word => w !== null), learning);
+    if (!words) { setError(t("Couldn't load the words. Check your connection.")); return; }
     const others = challengePlayers(c).filter((p) => !p.me);
     const rules = readChallengeSettings(c.settings);
     if (words.length) {
@@ -960,7 +954,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         friend: others.length === 1 ? friendLabel({ ...others[0], email: null })
           : namesLine(others.map((p) => shortLabel({ ...p, email: null }))) });
     }
-  }, []);
+  }, [learning]);
 
   const friendsWaiting = useMemo(() =>
     friendsState.rows.filter((f) => f.status === "pending" && f.direction === "incoming").length
@@ -1036,7 +1030,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     otherLanguages: sameWord, deleteWord, deleteWords,
     setTaskDone, recordPractice, removeTask, deleteGuide, editGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
     connectorURL: connectorShown ? `${CONNECTOR_BASE_URL}?key=${connectorShown}` : null,
-    createConnectorLink, revokeConnectorLink, signInWithApple, signInWithGoogle, signOut, deleteAccount,
+    createConnectorLink, revokeConnectorLink, signOut, deleteAccount,
     openWord: (word, quizMode = false) => setOpenedWord({ word, quiz: quizMode }),
     openedWord, closeWord: () => setOpenedWord(null),
     friends: friendsState.rows, challenges: friendsState.challenges, blocks: friendsState.blocks, blockUser, unblockUser, reportUser,
