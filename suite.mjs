@@ -15,7 +15,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { availableParallelism, homedir, platform as system, tmpdir } from "node:os";
+import { availableParallelism, homedir, loadavg, platform as system, tmpdir } from "node:os";
 import { basename, dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -206,7 +206,7 @@ const TOOLS = join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "kor
 async function runWeb(tests, { all, suites, languages }) {
   const dir = REPOS.web, results = [], cannot = [];
   if (!existsSync(join(dir, "node_modules"))) return { results, cannot: ["the website's packages aren't installed: run `npm install` in its folder"] };
-  const units = tests.filter((t) => t.path.startsWith("src/")), browser = tests.filter((t) => t.path.startsWith("tests/browser/"));
+  const units = tests.filter((t) => t.path.startsWith("src/")), browser = tests.filter((t) => /^tests\/(browser|live)\//.test(t.path));
   const jobs = [];
   const bin = (name) => join(dir, "node_modules/.bin", name);
   if (units.length) {
@@ -370,7 +370,13 @@ function simulators() {
     const udid = spawnSync("xcrun", ["simctl", "create", `${OWN_SIMULATOR} ${name}`, type.identifier, runtime.identifier], { encoding: "utf8" }).stdout.trim();
     return udid && { name, udid, model: type.name };
   };
-  return { make, remove };
+  /** Starts one and waits until it's done setting itself up: a new one keeps the whole Mac busy at first, and tests would run out of time. */
+  const start = async ({ udid }) => {
+    spawnSync("xcrun", ["simctl", "bootstatus", udid, "-b"]);
+    for (let waited = 0; loadavg()[0] > CPUS * 1.5 && waited < 180; waited += 5) await new Promise((done) => setTimeout(done, 5000));
+  };
+  const stop = ({ udid }) => { spawnSync("xcrun", ["simctl", "shutdown", udid]); spawnSync("xcrun", ["simctl", "delete", udid]); };
+  return { make, start, stop, remove };
 }
 
 async function runXcode(dir, units, screens, languages) {
@@ -386,8 +392,10 @@ async function runXcode(dir, units, screens, languages) {
     const everywhere = screens.filter((t) => /^\/\/ Devices: all$/m.test(t.code));
     const small = everywhere.length ? own.make("small iPhone", /^iPhone SE \(3rd/, /^iPhone \d+ mini$/, /^iPhone \d+e$/) : null, pad = everywhere.length ? own.make("iPad", /^iPad (Air|Pro) 11-inch/, /^iPad/) : null;
     for (const [device, name] of [[small, "small iPhone"], [pad, "iPad"]]) if (everywhere.length && !device) cannot.push(`iPhone: Xcode has no simulator for a ${name}`);
-    const runs = [[phone, [...units, ...screens]], [small, everywhere], [pad, everywhere]].filter(([device, tests]) => device && tests.length);
-    await pool(runs.map(([device, tests]) => ({ name: `iphone-${device.name.replace(/\W/g, "-")}`, start: async () => {
+    // One after another: two simulators at once are too much for a Mac with 8 cores.
+    for (const [device, tests] of [[phone, [...units, ...screens]], [small, everywhere], [pad, everywhere]]) {
+      if (!device || !tests.length) continue;
+      await own.start(device);
       const bundle = join(LOGS, `iphone-${device.name.replace(/\W/g, "-")}.xcresult`);
       rmSync(bundle, { recursive: true, force: true });
       const only = tests.flatMap((t) => suitesOf([t]).map((s) => `-only-testing:${t.path.split("/")[0]}/${s}`));
@@ -404,7 +412,8 @@ async function runXcode(dir, units, screens, languages) {
       (report.testNodes ?? []).forEach((node) => visit(node, ""));
       if (code && !mine.some((r) => !r.ok)) mine.push({ file: "xcodebuild", test: `running on ${device.model}`, ok: false, message: `${out.trim().split("\n").slice(-10).join("\n")}\n(${log})` });
       results.push(...mine);
-    } })));
+      own.stop(device);
+    }
   } finally { own.remove(); }
   return { results, cannot };
 }

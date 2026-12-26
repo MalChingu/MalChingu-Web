@@ -1,7 +1,7 @@
 // Suites: today, dates
 // Days: 2026-12-31T23:40, 2028-02-29T10:00, Europe/Rome 2027-03-28T01:50, America/New_York 2027-11-07T00:30
 // Today: the greeting and streak, the word of the day with its quiz, and today's guide.
-import { PHONE, SIZES, check, db, visit, shot, test, today } from "./lib/korimal.mjs";
+import { PHONE, SIZES, check, db, shot, test, today, visit } from "./lib/korimal.mjs";
 
 for (const [label, viewport] of SIZES) {
   test(`Today on a ${label}`, async () => {
@@ -40,6 +40,23 @@ for (const [label, viewport] of SIZES) {
       `${label}: Open Guide is centred in today's guide card`);
   });
 }
+
+// 떡볶이 in a sentence for 맵다 is "tteokbokki (pastelitos de arroz picantes)" in Spanish, the longest meaning a hint has: wider than
+// the hint on the narrowest phone.
+test("A long meaning in a hint stays inside it", async () => {
+  db.profiles[0].language = "es";
+  db.daily_quiz = [{ user_id: db.profiles[0].user_id, day: today, word_id: "b-맵다", state: "answering", mistakes: 1, revealed_hints: [0, 1, 2], recorded: false, updated_at: new Date().toISOString() }];
+  const page = await visit("#today", { viewport: { width: 320, height: 640 }, locale: "es-MX" });
+  const meaning = page.locator(".glossed-english", { hasText: "tteokbokki" });
+  await meaning.waitFor();
+  // Without wrapping it would be over the hint's padding here, and over its edge with one letter more or a larger text.
+  const [room, wide] = await page.locator(".hint-open", { has: meaning }).evaluate((hint) => {
+    const { paddingLeft, paddingRight } = getComputedStyle(hint);
+    return [hint.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight), Math.max(...[...hint.querySelectorAll(".glossed-english")].map((m) => m.getBoundingClientRect().width))];
+  });
+  check(wide <= room + 1, `the hint has room for ${Math.round(room)}, its longest meaning takes ${Math.round(wide)}`);
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "and the page doesn't scroll sideways");
+});
 
 // A wrong guess opens hint 1, X reveals the answer.
 test("The word of the day: a wrong guess, hints, and not knowing it", async () => {

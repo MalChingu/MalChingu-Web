@@ -30,9 +30,13 @@ async function person(plan) {
   if (error) throw new Error(`${email(plan)} couldn't sign in: ${error.message}`);
   const who = people[plan] = { plan, db, id: data.user.id, session: data.session };
   await clear(who);
+  // Without a username the site would show them the sign-up pages.
+  await db.from("public_profiles").upsert({ user_id: who.id, username: `suite_${plan}` }, { onConflict: "user_id" });
   return who;
 }
-const TABLES = { user_notes: "id", saved_translations: "id", custom_words: "id", word_progress: "word_id", study_days: "day", daily_quiz: "day", connector_tokens: "user_id" };
+const TABLES = { user_notes: "id", saved_translations: "id", custom_words: "id", daily_quiz: "day", connector_tokens: "user_id" };
+/** Answers can't be deleted, by anyone, until the account is: these stay from run to run. */
+const ANSWERS = ["word_progress", "study_days"];
 /** Deletes everything this account has made: only its own rows, by its own sign-in. */
 async function clear({ db, id }) {
   const { data: guides } = await db.from("study_guides").select("id").eq("user_id", id);
@@ -43,7 +47,8 @@ async function clear({ db, id }) {
 const refusal = ({ error }) => error?.message ?? null;
 
 /** The connector with someone's own link, through korimal.com's address as Claude uses it. */
-async function connect({ db }) {
+const connect = (who) => (who.claude ??= link(who));
+async function link({ db }) {
   const { data: key, error } = await db.rpc("rotate_connector_token");
   if (error) throw new Error(`no connector link: ${error.message}`);
   const send = async (method, params, address = `${SITE}/mcp`) => (await fetch(`${address}?key=${key}`, { method: "POST", headers: { "content-type": "application/json" },
@@ -74,11 +79,11 @@ test("What's saved comes back, and what's deleted is gone", async () => {
     const { db, id } = await person(plan), day = today(), stamp = now(), note = crypto.randomUUID();
     const saves = {
       user_notes: { id: note, body: "**Bold** and 한국어" }, saved_translations: { source: "안녕하세요", translation: "Hello", source_lang: "ko" },
-      custom_words: { hangul: "시험낱말", romanization: "siheomnatmal", meanings: ["test"], pos: "noun" }, word_progress: { word_id: "b-가다", correct: 1, updated_at: stamp },
+      word_progress: { word_id: "b-가다", correct: 1, updated_at: stamp },
       daily_quiz: { day, word_id: "b-가다", state: "solved", updated_at: stamp },
     };
     for (const [table, row] of Object.entries(saves)) {
-      const said = refusal(await db.from(table).insert({ ...row, user_id: id })), { data } = await db.from(table).select("*").eq("user_id", id);
+      const said = refusal(await db.from(table).upsert({ ...row, user_id: id })), { data } = await db.from(table).select("*").eq("user_id", id);
       check(!said && data?.length === 1, `${plan}: ${table} is saved and read back${said ? ` (${said})` : ""}`);
     }
     // Today's quiz counts once, whichever device sends it first.
@@ -92,20 +97,22 @@ test("What's saved comes back, and what's deleted is gone", async () => {
 });
 
 test("Each plan's limits", async () => {
-  const guide = (who, title, total_days = 7) => who.db.from("study_guides").insert({ user_id: who.id, title, total_days, start_date: today() });
-  const free = await person("free"), pro = await person("pro");
+  const free = await person("free"), pro = await person("pro"), week = { overview: "- A test", start_date: today() };
+  // Guides and words only come from the connector: an account can't write its own past the limits.
+  for (const [table, row] of [["study_guides", { title: "x", total_days: 7, start_date: today() }], ["custom_words", { hangul: "시험", romanization: "siheom", meanings: ["test"], pos: "noun" }]])
+    check(/permission denied/.test(refusal(await pro.db.from(table).insert({ ...row, user_id: pro.id })) ?? ""), `nobody can write ${table} themselves`);
+  const mine = await connect(free), theirs = await connect(pro), save = (claude, title, days) => claude.use("save_study_guide", { ...week, title, total_days: days, days: [DAY] });
+  check(/at most 7 days/.test((await save(mine, "Too long", 14)).refused ?? ""), "Free: a guide of two weeks is refused");
   const said = [];
-  for (const title of ["One", "Two", "Three"]) said.push(refusal(await guide(free, title)));
-  check(!said[0] && !said[1] && /2 study guides/.test(said[2]), `Free: a third guide is refused (${said[2]})`);
-  check(/1 week/.test(refusal(await pro.db.from("study_guides").insert({ user_id: free.id, title: "x", total_days: 7 })) ?? "") === false
-    && (await free.db.from("study_guides").select("id")).data.length === 2, "and nobody else can make one for them");
-  for (const title of ["One", "Two", "Three"]) check(!refusal(await guide(pro, title, 28)), `Pro: guide ${title}, four weeks long`);
+  for (const title of ["One", "Two", "Three"]) said.push((await save(mine, title, 7)).refused);
+  check(!said[0] && !said[1] && /2 study guides/.test(said[2] ?? "") && (await free.db.from("study_guides").select("id")).data.length === 2, `Free: a third guide is refused (${(said[2] ?? "it isn't").slice(0, 60)}…)`);
+  for (const title of ["One", "Two", "Three"]) check(!!(await save(theirs, title, 28)).guide_id, `Pro: guide ${title}, four weeks long`);
 });
 
 test("Nobody sees what's someone else's", async () => {
   const free = await person("free"), pro = await person("pro");
   await free.db.from("user_notes").insert({ user_id: free.id, body: "only mine" });
-  for (const table of ["profiles", "study_guides", ...Object.keys(TABLES), "entitlements", "billing_customers"]) {
+  for (const table of ["profiles", "study_guides", ...Object.keys(TABLES), ...ANSWERS, "entitlements", "billing_customers"]) {
     const { data } = await pro.db.from(table).select("*").neq("user_id", pro.id).limit(1);
     check(!data?.length, `Pro's account reads nothing of anyone else's in ${table}`);
     const { data: nobody } = await client().from(table).select("*").limit(1);
@@ -156,6 +163,7 @@ test("The published site", async () => {
   check(answer.ok && answer.headers.get("x-frame-options") === "DENY", `it's there, and no other site can show it inside its own (${answer.status}, ${answer.headers.get("x-frame-options")})`);
   for (const page of ["privacy", "terms", "delete-account", "sitemap.xml", "robots.txt", "app-return.html"]) check((await fetch(`${SITE}/${page}`)).ok, `/${page}`);
   const who = await person("max"), errors = [];
+  await clear(who);
   await who.db.from("profiles").upsert({ user_id: who.id, name: "Suite Max", language: "en", learning: "ko", tour_done: true, updated_at: now() }, { onConflict: "user_id" });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, proxy, storageState: { cookies: [], origins: [{ origin: SITE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(who.session) }] }] } });
   try {

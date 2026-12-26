@@ -1571,7 +1571,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 /* Hints with English: each word's meaning under it (the asked-about word has none). */
 .glossed { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 2px 12px; }
 .glossed-word { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
-.glossed-english { font-size: 0.72rem; font-weight: 600; color: var(--accent); letter-spacing: 0; white-space: nowrap; }
+.glossed-english { font-size: 0.72rem; font-weight: 600; color: var(--accent); letter-spacing: 0; text-align: center; }
 .glossed-word.target > span:first-child { color: var(--accent); font-weight: 700; }
 
 /* Report a friend: the four reasons, one per line, then Cancel. */

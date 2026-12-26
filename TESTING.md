@@ -67,7 +67,8 @@ Everything runs on made-up accounts and a private copy of the server. Nobody rea
 - **iPhone and iPad:** `KTalkTests` (the rules, two devices, offline; most of it runs on any computer) and `KTalkUITests`, which taps
   through the app on a Mac with Xcode. The app then has a made-up account and a stand-in server inside it (`SampleServer`),
   which the App Store's version doesn't. `ScreensTests` has Apple's accessibility audit look at every screen on a small iPhone, a
-  normal one and an iPad. The suite makes its own simulators and removes them afterwards.
+  normal one and an iPad. The suite makes its own simulators, one at a time, and removes them afterwards. The first minutes go to
+  building the app and to a new simulator setting itself up.
 
 What a computer lacks (Postgres, PostgREST, Deno) is downloaded the first time, into `~/.cache/korimal-suite`. Android needs its SDK,
 and the iPhone's screens a Mac with Xcode; without them the suite says what it couldn't run.
@@ -88,7 +89,8 @@ Run it before a release. It's in two halves, and each says when it couldn't run:
   change nothing of anyone else's. Their password is new for each run, `KORIMAL_LIVE_PASSWORD`, and taken away afterwards
   (`supabase/tests/live/accounts.sql` in `malchingu-swift`). Leave `suite_free`, `suite_pro` and `suite_max` out when counting users.
 - **The database and the functions** (`supabase/tests/live_test.ts`): the live database is made of exactly what the migrations make, and
-  every function was put there after its last change. `supabase/tests/live/schema.sql` only reads.
+  every function does there what it does here. `supabase/tests/live/schema.sql` only reads. Whoever puts a function live writes it
+  down (`supabase/tests/live/functions.ts` says how), so one that was forgotten is found.
 
 Claude can run both through the Supabase connector, after asking the owner.
 

@@ -65,9 +65,11 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
   Voice), links, and anything chosen or focused.
 - **Teal and the other level colours are for levels only.** Don't reuse them for buttons, cards or states.
 - On Android, Material's `secondary`, `secondaryContainer` and `tertiary` roles (teal and pink) are not part of the
-  design. Don't use components that default to them (`FilledTonalButton`, `ElevatedButton`, tonal chips).
-- **Text can be read:** 4.5 to 1 against what's behind it, 3 to 1 for large text and icons (what `npm run suite ui` checks). For now three
-  are paler: white on the Pro gradient, small green or red text straight on the page (3.9), and Apple's own green and orange on the iPhone.
+  design. Don't use components that default to them (`FilledTonalButton`, `ElevatedButton`, tonal chips); a round button in a row is
+  `RoundButton`, purple.
+- **Text can be read:** 4.5 to 1 against what's behind it, 3 to 1 for large text and icons (what `npm run suite ui` checks). Three
+  are paler by choice: white on the Pro gradient, small green or red text straight on the page (3.9), and Apple's own green and orange on
+  the iPhone.
   On a tinted card (the Notes panel, a guide's callouts, a dialogue's right side, the web's Upgrade pop-up) Text 2 is 72% instead of
   60%. "Didn't know" is never written in the yellow of its button, which can't be read on white.
 
@@ -443,7 +445,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (purple, 2.5) marks the friend whose page is showing, or a picked friend, whose caption turns purple and bold;
   a picked one also has a small purple ✓ at its bottom right.
 - **Profile's Friends row:** friends' pictures (scrolling sideways), then three round 52 buttons in each platform's
-  own style (iPhone and iPad liquid glass tinted purple, Android Material filled tonal, the web accent-tinted):
+  own style (iPhone and iPad liquid glass tinted purple, Android Material filled tonal in purple, the web accent-tinted):
   ⚡ Challenge Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. On
   phones (iPhone, Android under 600dp, the web without the sidebar) the three buttons sit on their own centred line
   above the friends, who get the full width; elsewhere they end the friends' line. ⚡ opens
@@ -717,7 +719,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **My Notes rows:** a note ends with its guide, day and date, then Copy, Edit and Delete (red); a saved translation
   with Listen, Copy and Delete. On phones (iPhone, Android under 600dp, the web under 700 px) the buttons sit on their
   own centred line under the date, as round 40 buttons, a little smaller than the Friends row's: liquid glass on
-  iPhone, Material filled tonal on Android (Delete on the error container), glass on the web. Wider screens keep them
+  iPhone, Material filled tonal on Android (purple, Delete on the error container), glass on the web. Wider screens keep them
   as plain icons at the end of the date's line.
 - **My notes' text:** the editor shows formatting as it's written, like a word processor, never the markers. Above the
   text box, a row of icon buttons (40 × 36, narrower on a small phone so they stay on one line, no border, the current
