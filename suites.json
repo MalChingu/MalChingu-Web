@@ -52,9 +52,9 @@
       "group": "Features",
       "about": "Flashcards: rounds, answers, hints, forms, levels and the timer",
       "covers": {
-        "web": ["src/pages/Flashcards.tsx", "src/core/{flashcardHint,progress,englishForms,koreanWords,hints,answerChecker,learner}.ts", "src/core/hintWords.json"],
-        "iphone": ["KTalk/Views/FlashcardsView.swift", "Shared/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner}.swift", "Shared/hint-words.json"],
-        "android": ["ui/flashcards/**", "core/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner}.kt", "resources/hint-words.json"]
+        "web": ["src/pages/Flashcards.tsx", "src/core/{flashcardHint,progress,englishForms,koreanWords,hints,answerChecker,learner,rounds}.ts", "src/lib/lastRound.ts", "src/core/hintWords.json"],
+        "iphone": ["KTalk/Views/FlashcardsView.swift", "Shared/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner,Rounds}.swift", "Shared/hint-words.json"],
+        "android": ["ui/flashcards/**", "core/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner,Rounds}.kt", "resources/hint-words.json"]
       }
     },
     "words": {

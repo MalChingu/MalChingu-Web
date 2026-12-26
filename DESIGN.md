@@ -412,6 +412,14 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   The learner's level is worked out from known words, as in Stats. A quiz already saved for today keeps its word, so
   moving up a level mid-day doesn't change it. Reminders and widgets use the same word (a widget set to a word type
   picks that type from the level's words).
+- **Quick Round,** a card above New Round, has rounds that start with one tap: **Repeat Last Round** (↻, "10 cards") and
+  **Recently Added Words** (My Words' icon, "4 from the last 7 days"). Both are glass, with the icon and two lines at the left, side by
+  side where they fit and under each other on a phone. Each is there only while there's something to practice, and the card only with
+  one of them.
+  - A repeated round has the same cards, in the same forms and with the same timer, in a new order. The device keeps it, for the
+    account that's signed in. A word deleted since is left out, and a duel isn't kept.
+  - Recently Added Words takes what was added to My Words in the last 7 days, as many as Cards per Round says, in the forms picked
+    under it.
 - **Flashcards' Word Level:** under Word Types, a "Word Level" label and chips (All, Beginner, Upper Beginner,
   Intermediate, Advanced), multi-select like Word Types, All by default, saved with the account
   (`profiles.flashcard_levels`). A picked level leaves out My Words without one.
@@ -420,6 +428,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Moving on (→, Next, Enter, or a swipe once the answer shows), the card swipes off to that side, tilting, and drops
   behind the deck as it fades, while the next card rises from the first back into place (about 0.4s). With reduced
   motion, the next card just appears. Submitting or "I don't know" turns the card over in place.
+- **Round Complete ends** with New Round (prominent, Flashcards' icon; Back to Guide or Back to Friends when it came from there) and
+  Repeat Round (glass, ↻), side by side where they fit. Not after a duel, which is played once.
 - **Round Complete's streak badges** show what the round did: a green flame and the new number when the round raised
   a word's streak, a red flame when it lowered it ("Streak up to 3" / "Streak down to 0"). A streak that didn't move
   (0 stays 0, or a duel, which doesn't touch streaks) shows the badge as everywhere else.

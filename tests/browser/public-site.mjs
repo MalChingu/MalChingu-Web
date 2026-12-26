@@ -63,6 +63,25 @@ test("The home page", async () => {
   check(true, "Start Free goes to signing in");
 });
 
+test("Pictures keep their place while they load", async () => {
+  for (const [name, viewport] of [["computer", COMPUTER], ["tablet", { width: 768, height: 1024 }], ["phone", PHONE]]) {
+    const page = await (await signedOut({ viewport })).newPage();
+    let send, asked = 0;
+    const later = new Promise((done) => { send = done; });
+    await page.route("**/pictures/**", async (route) => { asked++; await later; await route.continue(); });
+    await page.goto(site, { waitUntil: "domcontentloaded" });
+    const frames = page.locator(".shot-frame"), sizes = () => frames.evaluateAll((all) => all.map((f) => [f.offsetWidth, f.offsetHeight].join("×")));
+    await page.waitForTimeout(300);
+    const before = await sizes(), height = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let i = 0; i < await frames.count(); i++) await frames.nth(i).scrollIntoViewIfNeeded();
+    send();
+    await page.waitForFunction(() => [...document.querySelectorAll(".shot-frame img")].every((i) => i.complete && i.naturalWidth));
+    const after = await sizes();
+    check(asked > 0 && before.length === 4 && before.join() === after.join() && height === await page.evaluate(() => document.documentElement.scrollHeight),
+      `${name}: nothing on the home page moves when they come (${before.join(", ")}, then ${after.join(", ")})`);
+  }
+});
+
 test("A page opens in the reader's language", async () => {
   const reads = async (locale, path) => { const context = await signedOut({ viewport: COMPUTER, locale }), page = await context.newPage(); return { page, ...await open(page, path) }; };
   for (const [locale, path, at, language] of [["it-CH", "pricing", "/it/pricing", "it"], ["es-MX", "", "/es", "es"], ["zh-CN", "contact", "/zh/contact", "zh-Hans"], ["ja-JP", "sample-guide", "/ja/sample-guide", "ja"],

@@ -578,6 +578,12 @@ label.form-row > span { white-space: nowrap; }
   .card .language-row > span { color: inherit; font-size: inherit; }
   .card .language-row select { width: 200px; min-height: 0; }
 }
+/* Buttons that start a round or leave one: side by side where they fit, else under each other. Quick Round's say what's in it on
+   a line of their own. */
+.round-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 10px; }
+.round-buttons.quick .button { justify-content: flex-start; gap: 14px; min-height: 60px; padding: 8px 22px; text-align: left; }
+.round-buttons.quick span { display: flex; flex-direction: column; line-height: 1.35; }
+.round-buttons.quick small { color: var(--text-2); font-size: var(--text-small); font-weight: 500; }
 /* Switch, right under the two languages and as wide as their selects. What there's to say about them goes under it, or beside it
    on a wide screen. */
 .language-switch { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
@@ -1643,7 +1649,9 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-screens { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 40px 28px; justify-items: center; margin-bottom: 12px; }
 .site-screens figure { display: flex; flex-direction: column; gap: 20px; max-width: 300px; margin: 0; }
 .site-screens figcaption { display: flex; flex-direction: column; gap: 8px; }
-@media (max-width: 699px) { .wide-shot .shot-frame { width: 100%; max-width: 340px; border: 7px solid var(--text); border-radius: 38px; } }
+/* As wide as its place before the picture is there, so the page doesn't move when it comes. */
+.wide-shot .shot-frame { width: 100%; }
+@media (max-width: 699px) { .wide-shot .shot-frame { max-width: 340px; border: 7px solid var(--text); border-radius: 38px; } }
 
 /* The two plans, and their table. */
 .site-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); max-width: 880px; margin: 0 auto; }

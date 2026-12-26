@@ -279,7 +279,15 @@ function visiting(code, size, part = "", design = false) {
       await page.keyboard.press("Escape");
       await page.locator(".sheet-backdrop, .upgrade-modal").waitFor({ state: "detached" });
     };
-    return { context, page, look, button, tab, heading, close, scrolled, toTop };
+    /** Something in a ⋯ menu, which `menu` opens. A page that's still coming to rest closes it: then it's opened again. */
+    const pick = async (menu, item) => {
+      for (let more = 3; ; more--) {
+        await toTop();
+        await menu.click();
+        try { return await page.getByRole("menuitem", { name: t(item), exact: true }).click({ timeout: 4000 }); } catch (error) { if (!more) throw error; }
+      }
+    };
+    return { context, page, look, button, tab, heading, close, scrolled, toTop, pick };
   };
 
   /** Opens something, looks it over and closes it. */
@@ -339,7 +347,7 @@ async function visit(code, size, design) {
   const server = standIn(account(code, { isNew: phone }));
   const { db, asked } = server;
   const site = await open(server, phone ? {} : { browserLocale: "en-US" });
-  const { page, look, button, tab, heading, close, scrolled, toTop } = site;
+  const { page, look, button, tab, heading, close, scrolled, pick } = site;
   await page.goto(SITE);
   if (phone) {
     await heading("Welcome to Korimal").waitFor();
@@ -433,6 +441,8 @@ async function visit(code, size, design) {
   await button("New Round").waitFor();
   await look("Round Complete");
   await button("New Round").click();
+  await page.locator(".round-buttons.quick").waitFor();
+  await look("Quick Round");
 
   // My Words.
   await page.locator(".nav-row").click();
@@ -520,9 +530,7 @@ async function visit(code, size, design) {
   await page.locator(".note-rich").waitFor();
   await look("New Note");
   await page.keyboard.press("Escape");
-  await toTop();
-  await button("Guide Options").click();
-  await page.getByRole("menuitem", { name: t("Edit Guide"), exact: true }).click();
+  await pick(button("Guide Options"), "Edit Guide");
   await page.getByRole("dialog", { name: t("Edit Guide"), exact: true }).waitFor();
   await look("Edit Guide");
   await close();
@@ -593,7 +601,7 @@ async function visitMore(code, size, design) {
   const { t, phone, open, peek } = visiting(code, size, "m", design);
   const server = standIn(busyAccount(code)), { db } = server;
   const site = await open(server);
-  const { page, look, button, tab, heading, close, toTop } = site;
+  const { page, look, button, tab, heading, close, toTop, pick } = site;
   const dialog = page.getByRole("dialog"), question = page.getByRole("alertdialog");
   const answerWith = (key, blanks) => question.getByRole("button", { name: t(key, blanks), exact: true }).click();
   const about = () => page.getByRole("radio", { name: t("About"), exact: true }).click();
@@ -658,10 +666,13 @@ async function visitMore(code, size, design) {
   await look("Challenge Friend, two of them");
   await page.keyboard.press("Escape");
   for (const [item, title] of [["Remove Friend", "Remove {name}?"], ["Block", "Block {name}?"], ["Report", "Report {name}?"]]) {
-    await toTop();
-    await button("{name} Options", { name: "Minji" }).click();
-    if (item === "Report") await look("A friend's menu", false);
-    await page.getByRole("menuitem", { name: t(item), exact: true }).click();
+    if (item === "Report") {
+      await toTop();
+      await button("{name} Options", { name: "Minji" }).click();
+      await look("A friend's menu", false);
+      await page.keyboard.press("Escape");
+    }
+    await pick(button("{name} Options", { name: "Minji" }), item);
     await question.getByRole("heading", { name: t(title, { name: "Minji" }), exact: true }).waitFor();
     await look(item);
     if (item !== "Report") await answerWith("Cancel");
@@ -689,6 +700,8 @@ async function visitMore(code, size, design) {
   }
   await page.getByText(t("Your score is in. You'll see who won once {name} plays.", { name: "Jin" }), { exact: true }).waitFor();
   await look("A duel, done");
+  check(await button("Repeat Round").count() === 0 && !await page.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith("korimal.lastRound."))),
+    `${code} · ${size}: a duel is played once: it can't be repeated, now or from Flashcards`);
   await back();
 
   // A guide's word opens its own quiz; Past Form cards; Today out of tries.
@@ -857,6 +870,9 @@ async function visitChange(code, size) {
 /** The other language to learn, as it's said in the middle of a sentence. */
 const learningName = (code, t) => (code === "en" ? LEARNING[1][1] : t(LEARNING[1][1]).toLowerCase());
 
+/** Each goes through dozens of screens, beside several others: on a busy computer that takes a while. */
+const LONG = { timeout: 300_000 };
+
 /** The tests of a language, all at the same time: each has an account and a server of its own. */
 export function everyScreen(code) {
   if (process.env.SHOTS) mkdirSync(PICTURES, { recursive: true });
@@ -864,10 +880,10 @@ export function everyScreen(code) {
     for (const size of sizesOf(code)) {
       // The on-sale version's own screens at every size; the ones it shares with the site as it is, on one phone.
       if (!MAX_ON_SALE || size === "s24") {
-        sharedTest(`${code} · ${size}: from signing in to every screen`, () => visit(code, size));
-        sharedTest(`${code} · ${size}: Pro, friends and challenges from every side`, () => visitMore(code, size));
+        sharedTest(`${code} · ${size}: from signing in to every screen`, LONG, () => visit(code, size));
+        sharedTest(`${code} · ${size}: Pro, friends and challenges from every side`, LONG, () => visitMore(code, size));
       }
-      sharedTest(`${code} · ${size}: changing the language to learn`, { on: "onsale" }, () => visitChange(code, size));
+      sharedTest(`${code} · ${size}: changing the language to learn`, { ...LONG, on: "onsale" }, () => visitChange(code, size));
     }
     // English is what the browser starts in.
     if (code !== "en") sharedTest(`${code}: picking it on the sign-in page`, () => picking(code));
@@ -879,8 +895,8 @@ export function everyDesign(sizes) {
   if (process.env.SHOTS) mkdirSync(PICTURES, { recursive: true });
   describe("The look of every screen", { concurrency: true }, () => {
     for (const [size, code = "en"] of MAX_ON_SALE ? sizes.slice(0, 1) : sizes) {
-      sharedTest(`${size}: from signing in to every screen`, () => visit(code, size, true));
-      sharedTest(`${size}: Pro, friends and challenges from every side`, () => visitMore(code, size, true));
+      sharedTest(`${size}: from signing in to every screen`, LONG, () => visit(code, size, true));
+      sharedTest(`${size}: Pro, friends and challenges from every side`, LONG, () => visitMore(code, size, true));
     }
   });
 }

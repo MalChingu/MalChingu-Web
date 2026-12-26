@@ -1,6 +1,6 @@
 // Suites: guides, connector
 // Create Guide: the request for Claude or ChatGPT, and what it needs first.
-import { check, visit, test } from "./lib/korimal.mjs";
+import { check, shot, test, visit } from "./lib/korimal.mjs";
 
 test("Create Guide: Continue with Claude or ChatGPT", async () => {
   const scheme = "light";
@@ -64,7 +64,7 @@ test("Create Guide: Continue with Claude or ChatGPT", async () => {
     }
     if (process.env.SHOTS) {
       await gpt.hover(); await page.waitForTimeout(200);
-      await row.locator("xpath=..").screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-wide.png` });
+      await shot(row.locator("xpath=.."), `continue-${scheme}-wide`);
       await page.mouse.move(0, 0);
     }
     const before = page.viewportSize();
@@ -76,7 +76,7 @@ test("Create Guide: Continue with Claude or ChatGPT", async () => {
         && (await copy.boundingBox()).x + 64 <= c.right - 18 + 1,
         `${scheme}: on a small phone the buttons are on their own line, left-aligned under "Continue with" (${JSON.stringify(sh)})`);
     }
-    if (process.env.SHOTS) await row.screenshot({ path: `${process.env.SHOTS}/continue-${scheme}-narrow.png` });
+    await shot(row, `continue-${scheme}-narrow`);
     if (before) await page.setViewportSize(before);
     await copy.click();
     check(await row.getByRole("button", { name: "Copied" }).isVisible(), `${scheme}: the copy icon copies and reads "Copied"`);

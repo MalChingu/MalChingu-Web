@@ -1,0 +1,27 @@
+{
+ "_about": "Quick Round on Flashcards: which words are new in My Words, and the last round's cards again. Shared by the website, the iPhone and Android.",
+ "isNew": [
+  { "name": "added a moment ago", "added": "2026-12-26T10:00:00Z", "now": "2026-12-26T10:00:05Z", "expect": true },
+  { "name": "added six days and 23 hours ago", "added": "2026-12-19T11:00:00Z", "now": "2026-12-26T10:00:00Z", "expect": true },
+  { "name": "added exactly seven days ago", "added": "2026-12-19T10:00:00Z", "now": "2026-12-26T10:00:00Z", "expect": false },
+  { "name": "added last month", "added": "2026-11-20T10:00:00Z", "now": "2026-12-26T10:00:00Z", "expect": false },
+  { "name": "added across New Year", "added": "2026-12-29T23:30:00Z", "now": "2027-01-03T08:00:00Z", "expect": true },
+  { "name": "added on a device whose clock is ahead", "added": "2026-12-26T10:03:00Z", "now": "2026-12-26T10:00:00Z", "expect": true }
+ ],
+ "cardsAgain": [
+  { "name": "every card, with the form it showed", "cards": [["b-가다", "past"], ["c-1", "dictionary"], ["b-빵", "dictionary"]], "words": ["b-빵", "b-가다", "b-오다", "c-1"],
+    "expect": [["b-가다", "past"], ["c-1", "dictionary"], ["b-빵", "dictionary"]] },
+  { "name": "without a word that was deleted since", "cards": [["b-가다", "present"], ["c-1", "dictionary"]], "words": ["b-가다"], "expect": [["b-가다", "present"]] },
+  { "name": "nothing left", "cards": [["c-1", "dictionary"]], "words": ["b-가다"], "expect": [] },
+  { "name": "no round yet", "cards": null, "words": ["b-가다"], "expect": [] }
+ ],
+ "inNewOrder": [
+  { "cards": ["a", "b", "c", "d"], "random": [0, 0, 0], "expect": ["b", "c", "d", "a"] },
+  { "cards": ["a", "b", "c", "d"], "random": [0.5, 0.9, 0.1], "expect": ["b", "a", "d", "c"] },
+  { "name": "left as it was by chance: moved on by one", "cards": ["a", "b", "c"], "random": [0.99, 0.99], "expect": ["b", "c", "a"] },
+  { "name": "two cards always swap", "cards": ["a", "b"], "random": [0.99], "expect": ["b", "a"] },
+  { "cards": ["a", "b"], "random": [0], "expect": ["b", "a"] },
+  { "cards": ["a"], "random": [], "expect": ["a"] },
+  { "cards": [], "random": [], "expect": [] }
+ ]
+}

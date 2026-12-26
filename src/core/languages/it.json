@@ -388,7 +388,10 @@
  "Fits the text": "Adatta al testo",
  "Drag to make it taller": "Trascina per allungare",
  "Loading": "Caricamento",
- "{n} cards": "{n} carte",
+ "{n} cards": {
+  "one": "{n} carta",
+  "other": "{n} carte"
+ },
  "hints": "indizi",
  "{n}-Day Endurance Challenge": "Sfida di resistenza di {n} giorni",
  "{n}W|wins, short": "{n} V",
@@ -659,6 +662,11 @@
  "Dictionary|a verb's form": "Base",
  "Past": "Passato",
  "Present": "Presente",
+ "Quick Round": "Round veloce",
+ "Repeat Last Round": "Ripeti l'ultimo round",
+ "Recently Added Words": "Parole aggiunte di recente",
+ "{n} from the last 7 days": "{n} negli ultimi 7 giorni",
+ "Repeat Round": "Ripeti il round",
  "New Round": "Nuovo round",
  "Words From": "Parole da",
  "Word Types": "Tipi di parole",
