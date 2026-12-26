@@ -8,7 +8,7 @@ import { CHALLENGE_OPTIONS, challengePlayable, challengeTitle, readChallengeSett
 import { builtInWord } from "../core/wordBank";
 import { saidIn, wordIn } from "../core/duelWords";
 import type { Word } from "../core/models";
-import { displayRomanization } from "../core/romanizer";
+import { displayRomanization } from "../core/readings";
 import { levelLabel, type Level } from "../core/progress";
 import { dayString } from "../core/wordOfDay";
 import { USERNAME_REFUSED, nameAllowed } from "../core/names";

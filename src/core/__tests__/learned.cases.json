@@ -167,7 +167,13 @@
     { "learning": "ja", "own": "en", "form": "行きました", "meaning": "Past of 行く · to go", "word": "行く" },
     { "learning": "zh-Hans", "own": "en", "form": "学校", "meaning": "school", "word": "学校" },
     { "learning": "es", "own": "en", "form": "Voy a la tienda", "meaning": null, "word": null },
-    { "learning": "es", "own": "en", "form": "zzyzx", "meaning": null, "word": null }
+    { "learning": "es", "own": "en", "form": "zzyzx", "meaning": null, "word": null },
+    { "learning": "en", "own": "ko", "form": "-ed", "meaning": "과거형 어미", "word": null },
+    { "learning": "en", "own": "es", "form": "-ing", "meaning": "Acción en curso", "word": null },
+    { "learning": "en", "own": "it", "form": "n't", "meaning": null, "word": null },
+    { "learning": "es", "own": "en", "form": "-ar", "meaning": "Ending of a verb in the dictionary", "word": null },
+    { "learning": "it", "own": "ja", "form": "-ato", "meaning": "過去分詞の語尾", "word": null },
+    { "learning": "es", "own": "en", "form": "-zz", "meaning": null, "word": null }
   ],
   "shown": [
     {"learning": "es", "own": "en", "line": "**Ayer habl<u>é</u> con Ana.**", "own_notes": false, "parts": [["Ayer habl", "its"], ["é", "key", "hablé"], [" con Ana.", "its"]]},

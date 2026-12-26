@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { t } from "../core/text";
+import { MAX_ON_SALE } from "../lib/features";
 import { currentLanguage, rememberLanguage } from "../lib/language";
 import { signInWith, takeReason, type Provider } from "../lib/signIn";
 import { supabase } from "../lib/supabase";
 
-/** What they came to sign in for: ?plan=pro opens Upgrade to Pro once they're in. */
+/** What they came to sign in for: ?plan=pro opens Upgrade to Pro once they're in, ?plan=max Upgrade to Max. */
 export const WANTS_KEY = "korimal.wants";
 
 function rememberWish() {
   try {
-    if (new URLSearchParams(window.location.search).get("plan") === "pro") localStorage.setItem(WANTS_KEY, "pro");
+    const plan = new URLSearchParams(window.location.search).get("plan");
+    if (plan === "pro" || (MAX_ON_SALE && plan === "max")) localStorage.setItem(WANTS_KEY, plan);
     else localStorage.removeItem(WANTS_KEY);
   } catch { /* they can still find it in the app */ }
 }

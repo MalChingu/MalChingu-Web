@@ -477,7 +477,7 @@
  "Nouns": "名詞",
  "Adverbs": "副詞",
  "Phrases": "フレーズ",
- "Romanization": "ローマ字",
+ "Romanization": "カタカナ",
  "Reading|how a word is read": "読み方",
  "Pinyin": "ピンイン",
  "Both": "両方",
@@ -747,7 +747,7 @@
  "Guide title": "ガイドのタイトル",
  "Start|a date": "開始日",
  "Start date": "開始日",
- "Show Romanization": "ローマ字を表示",
+ "Show Romanization": "カタカナを表示",
  "Show Readings": "読み方を表示",
  "Show Pinyin": "ピンインを表示",
  "HOMEWORK": "宿題",
@@ -965,5 +965,14 @@
  "And …? (at the end of a question)": "〜は？（質問の終わり）",
  "Suggestion ending": "提案の終わり",
  "By (someone did it)": "〜に（される）",
- "Counting word": "数え方の言葉"
+ "Counting word": "数え方の言葉",
+ "Past ending": "過去形の語尾",
+ "Doing it now": "〜しているところ",
+ "With he, she or it, or more than one": "he・she・itと使う形、または複数",
+ "Ending of a verb in the dictionary": "動詞の原形の語尾",
+ "Done (after a helping verb)": "過去分詞の語尾",
+ "How something is done": "やり方を表す（〜に）",
+ "More (comparing two)": "もっと（2つを比べて）",
+ "The most": "いちばん",
+ "Not (short form)": "〜ない（短縮形）"
 }

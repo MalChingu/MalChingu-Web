@@ -155,6 +155,7 @@ export function learnedCell(spans: NoteSpan[]): { korean: NoteSpan[]; romanizati
 
 /** Where a text says how something is read, in brackets behind it, to hide it (Show Romanization off in Edit Guide). */
 export function readingCuts(text: string): [number, number][] {
+  if (learnedCode() === "en") return [...text.matchAll(/\s*[(（]\/[^()（）/]+\/[)）]/g)].map((m) => [m.index, m.index + m[0].length]);
   if (!learnedUnspaced()) return [];
   return [...text.matchAll(/(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー][.?!,~…。？！、]{0,3}["'”’」]?)\s*[(（]([^()（）]+)[)）]/gu)]
     .filter((m) => isReading(m[1])).map((m) => [m.index ?? 0, (m.index ?? 0) + m[0].length]);

@@ -9,16 +9,17 @@ import { KoreanText, koreanToSay, NamedText } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
 import {
   cellExamples, cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount,
-  withoutRomanization, type CalloutTone, type NoteBlock, type NoteLineParts, type NoteSpan,
+  shownReadings, withoutRomanization, type CalloutTone, type NoteBlock, type NoteLineParts, type NoteSpan,
 } from "../core/noteMarkup";
-import { readAs, romanize } from "../core/romanizer";
+import { katakana, languageOfReading, readAs, readingStyle, shownReading } from "../core/readings";
+import { romanize as inLetters } from "../core/romanizer";
 import { activeCustomWords, builtInWords } from "../core/wordBank";
 import { useStore } from "../lib/store";
 import { useShown } from "../lib/language";
 import { pageZoom } from "../lib/zoom";
 import { translate, translateAI, usedUp, type AITranslation } from "../lib/translator";
 import { Icon, type IconName } from "./Icon";
-import { GlossedKorean, languageOfReading, SpeakButton } from "./ui";
+import { GlossedKorean, SpeakButton } from "./ui";
 import { msg, t } from "../core/text";
 
 const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/;
@@ -224,6 +225,15 @@ function Line({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
   return <BlockContext.Provider value={block}><LineText block={block} romanized={romanized} /></BlockContext.Provider>;
 }
 
+/** What a Korean sentence without a reading gets. */
+const romanize = (korean: string) => (readingStyle("ko") === "katakana" ? katakana : inLetters)(korean);
+
+/** How a line's sentence is read, under it. */
+function Reading({ of, given }: { of: NoteSpan[]; given: string | null }) {
+  const shown = given && shownReading(of.map((s) => s.text).join("").trim(), given);
+  return shown ? <span className="note-roman" lang={languageOfReading(learnedCode())}>{shown}</span> : null;
+}
+
 function LineText({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
   const { newer, romanization } = useContext(NoteOptions);
   // Newer days: one example per sentence, each with Listen.
@@ -235,13 +245,13 @@ function LineText({ block, romanized }: { block: NoteBlock; romanized: boolean }
       <>
         {parts.lead && <span className="note-lead"><Spans spans={parts.lead} /></span>}
         <span className="note-korean" lang={learnedCode()}><Spans spans={parts.korean} sentence /></span>
-        {romanization && parts.romanization && <span className="note-roman" lang={languageOfReading(learnedCode())}>{parts.romanization}</span>}
+        {romanization && <Reading of={parts.korean} given={parts.romanization} />}
         {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}
       </>
     );
   }
   const roman = romanized && romanization ? noteRomanization(block, romanize) : null;
-  return <><Spans spans={romanization ? block.spans : withoutRomanization(block.spans)} />{roman && <span className="note-roman">{roman}</span>}</>;
+  return <><Spans spans={(romanization ? shownReadings : withoutRomanization)(block.spans)} />{roman && <span className="note-roman" lang={languageOfReading(learnedCode())}>{roman}</span>}</>;
 }
 
 /** One example on a newer day: its lead-in, the Korean with Listen at its end, the romanization (unless the guide hides
@@ -252,7 +262,7 @@ function Example({ parts, romanization, listen = true }: { parts: NoteLineParts;
     <span className="note-example">
       {parts.lead && <span className="note-lead"><Spans spans={parts.lead} /></span>}
       <span className="note-korean" lang={learnedCode()}><Spans spans={parts.korean} sentence />{listen && spoken && <SpeakButton text={spoken} size={16} />}</span>
-      {romanization && parts.romanization && <span className="note-roman" lang={languageOfReading(learnedCode())}>{parts.romanization}</span>}
+      {romanization && <Reading of={parts.korean} given={parts.romanization} />}
       {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}
     </span>
   );
@@ -304,9 +314,9 @@ function NoteTable({ block }: { block: NoteBlock }) {
     return (
       <BlockContext.Provider value={{ kind: "paragraph", spans }}>
         <span className="note-cell">
-          <Spans spans={romanization ? parts.korean : withoutRomanization(parts.korean)} sentence />
+          <Spans spans={(romanization ? shownReadings : withoutRomanization)(parts.korean)} sentence />
           {parts.english && <span className="note-meaning">{parts.english}</span>}
-          {romanization && parts.romanization && <span className="note-roman" lang={languageOfReading(learnedCode())}>{parts.romanization}</span>}
+          {romanization && <Reading of={parts.korean} given={parts.romanization} />}
         </span>
       </BlockContext.Provider>
     );

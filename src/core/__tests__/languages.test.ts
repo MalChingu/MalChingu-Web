@@ -54,8 +54,9 @@ const versions = (text: Translation) => (typeof text === "string" ? [text] : [te
 
 describe("the site's own code", () => {
   it("shows no text that isn't in t(), tn() or msg()", () => {
-    // The Privacy Policy and the Terms of Service are only in English, and say so. What Play Sample says is in the language it's a sample of.
-    expect([...code.loose, ...site.loose].filter((place) => !place.startsWith("src/pages/Legal.tsx") && !TAUGHT.some((l) => place.endsWith(` ${l.hello}`)))).toEqual([]);
+    // The Privacy Policy and the Terms of Service are only in English, and say so. What Play Sample says is in the language it's a sample
+    // of, and the sample guide's answers in the one it teaches.
+    expect([...code.loose, ...site.loose].filter((place) => !/^src\/(pages\/Legal\.tsx|site\/sample\/guide\.ts):/.test(place) && !TAUGHT.some((l) => place.endsWith(` ${l.hello}`)))).toEqual([]);
   });
   it("takes the built-in words from builtInWords(), which has them in the learner's language", () => {
     expect(Object.keys(sources).filter((file) => file !== "src/core/wordBank.ts" && /\bBUILT_IN\b|\/words\.json/.test(sources[file]))).toEqual([]);

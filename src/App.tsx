@@ -13,7 +13,8 @@ import { Guides } from "./pages/Guides";
 import { Profile } from "./pages/Profile";
 import { PlanBadge, UpgradeButton } from "./components/Plan";
 import { UpgradeModal } from "./components/UpgradeModal";
-import { upgradeToPro } from "./lib/upgrade";
+import { MAX_ON_SALE } from "./lib/features";
+import { showPlan, upgradeToPro } from "./lib/upgrade";
 import { CheckoutReturn } from "./components/CheckoutReturn";
 import { AvatarImage } from "./components/Avatar";
 import { WANTS_KEY } from "./pages/SignIn";
@@ -112,13 +113,14 @@ export function App() {
     go("today");
   };
 
-  // They came from Try Pro on the pricing page: Upgrade to Pro opens once they're in and set up.
+  // They came from Try Pro (or Max) on the pricing page: Upgrade to Pro opens once they're in and set up.
   const settled = !!store.session && store.loaded && !!store.username && !touring;
   useEffect(() => {
     if (!settled || !store.plan) return;
     let wants: string | null = null;
     try { wants = localStorage.getItem(WANTS_KEY); localStorage.removeItem(WANTS_KEY); } catch { /* nothing was asked for */ }
     if (wants === "pro" && store.plan === "free") upgradeToPro();
+    if (wants === "max" && MAX_ON_SALE && !store.max) showPlan(null, "max", "upgrade");
   }, [settled, store.plan]);
 
   useEffect(() => {

@@ -5,7 +5,7 @@ import { meaningKey } from "../core/learner";
 import type { Word } from "../core/models";
 import { deromanize, koreanLexicon } from "../core/deromanize";
 import { readRomanized, soundsOut, spellsKorean } from "../core/romanized";
-import { readAs } from "../core/romanizer";
+import { languageOfReading, readAs } from "../core/readings";
 import { isEnter } from "../lib/keys";
 import { currentLanguage, learnedLanguage, learnedName } from "../lib/language";
 import { useStore } from "../lib/store";
@@ -14,7 +14,7 @@ import { AIExtras, useKnownWords } from "./GuideNotes";
 import { Icon } from "./Icon";
 import { KoreanText, MicButton, heardNothing } from "./KoreanText";
 import { TRANSLATE_EVENT } from "./NoteMenu";
-import { Button, languageOfReading, SpeakButton, usageTitle, WordRow } from "./ui";
+import { Button, SpeakButton, usageTitle, WordRow } from "./ui";
 import { t } from "../core/text";
 
 /** The learner's words whose meaning matches, exact matches first ("go" finds 가다 "to go"). Chinese and Japanese have no
@@ -189,15 +189,16 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
   });
 
   /** How the text in the language they learn is read, for the line under it: the AI says it for Japanese and Chinese. */
-  const reading = !result ? "" : result.from === "ko"
-    ? readAs(result.query, result.known?.form === result.query ? result.known.romanization : result.ai?.reading) : result.translation ? readAs(result.translation, result.ai?.reading) : "";
+  // How it's read, as it's kept, and as they're shown it.
+  const given = result?.from === "ko" && result.known?.form === result.query ? result.known.romanization : result?.ai?.reading;
+  const reading = !result ? "" : result.from === "ko" ? readAs(result.query, given) : result.translation ? readAs(result.translation, given) : "";
   // What Save keeps: the translation, else what the app knows (for English, the best matching word).
   const keep = result && (result.translation ?? result.known?.meaning ?? result.matches[0]?.hangul ?? null);
   const save = () => {
     if (!result || !keep) return;
     void store.saveTranslation({ source: result.query, source_lang: result.from, translation: keep, guide_id: guideID, day_number: dayNumber,
       // Korean's is worked out whenever it's shown.
-      ...(learnedUnspaced() && reading && { reading }) });
+      ...(learnedUnspaced() && given && { reading: given }) });
     setSaved(result.query);
   };
 

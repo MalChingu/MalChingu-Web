@@ -7,9 +7,9 @@ import { Icon } from "./Icon";
 import { KoreanText } from "./KoreanText";
 import { NotePreview } from "./GuideNotes";
 import { NoteEditor } from "./NoteEditor";
-import { Card, ConfirmDialog, FloatingPanel, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, copyText, languageOfReading, useSwipe, useWide } from "./ui";
+import { Card, ConfirmDialog, FloatingPanel, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, copyText, useSwipe, useWide } from "./ui";
 import { learnedCode } from "../core/learned";
-import { readAs } from "../core/romanizer";
+import { languageOfReading, readAs } from "../core/readings";
 import { savedText } from "../core/noteFormat";
 import { msg, t, textLocale } from "../core/text";
 

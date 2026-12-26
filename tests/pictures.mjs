@@ -7,25 +7,29 @@
 // On the home page they're beside texts that say what they show (src/site/Home.tsx). card.jpg is what a chat shows for a link.
 process.env.KORIMAL_TODAY ??= "2027-01-13T10:00";   // the same day, and the same words, every time
 process.env.KORIMAL_CHANCE ??= "6";
+process.env.KORIMAL_SITE ??= "onsale";   // with every language to learn, as Korean speakers learn English
 const { mkdirSync, readFileSync, writeFileSync } = await import("node:fs");
 const { db, dayOf, server, signedIn, signedOut, site, stamp, test, USER } = await import("./browser/lib/korimal.mjs");
-const { SAMPLE_LANGUAGES, sampleGuide } = await import("../src/site/sample/guide.ts");
+const { lessonIn, SAMPLE_LANGUAGES, sampleGuide } = await import("../src/site/sample/guide.ts");
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const wanted = process.argv.slice(2), ago = (n) => dayOf(new Date(Date.now() - n * 86_400_000));
-const row = { user_id: USER, created_at: stamp, updated_at: stamp, learning: "ko" };
-const WORDS = json("../src/core/words.json");
+const made = { user_id: USER, created_at: stamp, updated_at: stamp };
+/** The built-in words of a language, those for beginners. */
+const beginners = (learning) => (learning === "ko" ? json("../src/core/words.json").filter((w) => w.level === "beginner").map((w) => w.id)
+  : json(`../src/core/learn/${learning}.json`).words.map((line) => line.split("¦")).filter(([, , level]) => level === "beginner").map(([word]) => `b-${learning}:${word}`));
 
 /** Someone two weeks in: the sample guide's second day, a streak, and some words known well. */
 function fill(language) {
-  const { guide, sessions, tasks } = sampleGuide(json(`../src/site/sample/${language}.json`), ago(1));
+  const lesson = lessonIn(language), { learning } = lesson, row = { ...made, learning };
+  const { guide, sessions, tasks } = sampleGuide(json(`../src/site/sample/${language}.json`), lesson, ago(1));
   Object.assign(db, {
     profiles: [{ ...row, name: "Alex", avatar: "Astro", language, display: "both", tour_done: true, deck_size: 10, flashcard_types: ["verb"], flashcard_levels: ["beginner"], flashcard_hints: true }],
     public_profiles: [{ user_id: USER, username: "alex", level: "beginner", updated_at: stamp }],
     study_guides: [{ ...row, ...guide }], guide_sessions: sessions.map((s) => ({ ...row, ...s })),
     guide_tasks: tasks.map((t) => ({ ...row, ...t, done: t.session_id === "sample-1" || (t.session_id === "sample-2" && t.position === 0) })),
     custom_words: [], user_notes: [], saved_translations: [], daily_quiz: [], practice_attempts: [], connector_tokens: [{ user_id: USER, token: "kt_picture" }],
-    word_progress: WORDS.filter((w) => w.level === "beginner").slice(40, 132).map((w, n) => ({ ...row, word_id: w.id, streak: [5, 4, 3, 1, 2, 0, 6][n % 7], best_streak: [6, 4, 3, 2, 2, 1, 7][n % 7],
+    word_progress: beginners(learning).slice(40, 132).map((word_id, n) => ({ ...row, word_id, streak: [5, 4, 3, 1, 2, 0, 6][n % 7], best_streak: [6, 4, 3, 2, 2, 1, 7][n % 7],
       correct: 3 + (n % 5), wrong: n % 3, dont_know: n % 4 ? 0 : 1, hints_used: 0, first_reviewed: stamp, last_reviewed: stamp })),
     study_days: [18, 24, 31, 12, 27, 35, 22, 16, 29, 33, 20, 26, 38].map((reviews, n) => ({ ...row, day: ago(n + 1), reviews, correct: Math.round(reviews * (0.72 + (n % 4) * 0.05)),
       quiz_answers: 1, flashcard_answers: reviews - 1, dont_know: n % 3, hints_used: 1 })).concat({ ...row, day: ago(0), reviews: 9, correct: 8, quiz_answers: 0, flashcard_answers: 9, dont_know: 0, hints_used: 0 }),

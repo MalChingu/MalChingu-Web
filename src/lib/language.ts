@@ -90,10 +90,9 @@ async function show(code: LanguageCode, learning: LearningCode): Promise<boolean
   return ready !== null;
 }
 
-/** Before the page first shows (main.tsx): the language it's in (`code`, on a public page), else the ones this browser
+/** Before the page first shows (main.tsx): the language it's in and the one it's about (on a public page), else the ones this browser
  *  remembers, else its own. */
-export async function openLanguage(code: LanguageCode = rememberedLanguage() ?? browserLanguage(locales())): Promise<void> {
-  const learning = rememberedLearning();
+export async function openLanguage(code: LanguageCode = rememberedLanguage() ?? browserLanguage(locales()), learning: LearningCode = rememberedLearning()): Promise<void> {
   if ((code === "en" && learning === "ko") || !(await show(code, learning))) {
     setTexts("en", {}, localeFor("en"));
     document.documentElement.lang = "en";

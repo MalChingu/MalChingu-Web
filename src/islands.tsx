@@ -2,7 +2,7 @@ import { StrictMode, type ComponentType } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { openLanguage } from "./lib/language";
-import { isLanguage } from "./lib/languages";
+import { isLanguage, taughtTo } from "./lib/languages";
 
 // The parts of a public page that need the app's own code: signing in, deleting an account, and the sample guide. The page has them
 // already, as they first look; this puts the working ones in their place.
@@ -14,9 +14,10 @@ const ISLANDS: Record<string, () => Promise<ComponentType>> = {
 };
 
 export async function mount(place: HTMLElement) {
-  const language = document.documentElement.lang;
-  await openLanguage(isLanguage(language) ? language : "en");
-  const Island = await ISLANDS[place.dataset.island!]();
+  const { lang } = document.documentElement, language = isLanguage(lang) ? lang : "en", name = place.dataset.island!;
+  // Only the sample guide has something in the language it teaches, whatever this browser's last account learned.
+  await openLanguage(language, name === "sample-guide" ? taughtTo(language) : "ko");
+  const Island = await ISLANDS[name]();
   place.dataset.live = "";
   flushSync(() => createRoot(place).render(<StrictMode><Island /></StrictMode>));
 }

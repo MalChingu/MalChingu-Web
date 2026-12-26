@@ -1,11 +1,13 @@
 // Suites: public, account, billing
-// Only: real
 // How korimal.com's pages for everyone work: the home page, the language a page opens in, someone who's signed in already, back from
 // signing in, Try Pro, and the header, menu and buttons they all have. (What's in each page's HTML: public-html.mjs.)
 import { readFileSync } from "node:fs";
-import { COMPUTER, PHONE, answer, check, server, session, shot, signedIn, signedOut, site, test } from "./lib/korimal.mjs";
+import { COMPUTER, LEARNING, MAX_ON_SALE, PHONE, answer, check, server, session, shot, signedIn, signedOut, site, test } from "./lib/korimal.mjs";
 
-const PRICES = /pro: \{ month: \{ amount: "([^"]+)".*?year: \{ amount: "([^"]+)"/.exec(readFileSync(new URL("../../src/lib/subscription.ts", import.meta.url), "utf8")).slice(1);
+const code = readFileSync(new URL("../../src/lib/subscription.ts", import.meta.url), "utf8");
+const PRICES = (MAX_ON_SALE ? ["pro", "max"] : ["pro"]).flatMap((plan) => new RegExp(`${plan}: \\{ month: \\{ amount: "([^"]+)".*?year: \\{ amount: "([^"]+)"`).exec(code).slice(1));
+/** Whether there's more than Korean to learn, so Korean speakers have all the pages too. */
+const OPEN = !!LEARNING[1];
 
 /** Goes to an address, which may go on to another one before it shows. */
 async function open(page, path) {
@@ -48,7 +50,7 @@ test("The home page", async () => {
   const { height } = COMPUTER, start = page.locator(".hero").getByRole("link", { name: "Start Free" }), sample = page.locator(".hero").getByRole("link", { name: "Open a Sample Guide" });
   check((await start.boundingBox()).y < height && (await sample.boundingBox()).y < height, "Start Free and Open a Sample Guide are there without scrolling");
   const text = await page.locator("main").innerText(), prices = ["$0", ...PRICES];
-  check(prices.length === 3 && prices.every((price) => text.includes(price)), `what it costs (${prices.join(", ")})`);
+  check(prices.length === (MAX_ON_SALE ? 5 : 3) && prices.every((price) => text.includes(price)), `what it costs (${prices.join(", ")})`);
   await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((next) => setTimeout(next, 60)); } });
   await page.waitForLoadState("networkidle");
   const pictures = await page.evaluate(() => [...document.images].map((i) => ({ src: new URL(i.currentSrc).pathname, loaded: i.complete && i.naturalWidth > 0 })));
@@ -85,7 +87,7 @@ test("Pictures keep their place while they load", async () => {
 test("A page opens in the reader's language", async () => {
   const reads = async (locale, path) => { const context = await signedOut({ viewport: COMPUTER, locale }), page = await context.newPage(); return { page, ...await open(page, path) }; };
   for (const [locale, path, at, language] of [["it-CH", "pricing", "/it/pricing", "it"], ["es-MX", "", "/es", "es"], ["zh-CN", "contact", "/zh/contact", "zh-Hans"], ["ja-JP", "sample-guide", "/ja/sample-guide", "ja"],
-    ["zh-TW", "", "/", "en"], ["fr-FR", "faq", "/faq", "en"], ["ko-KR", "login", "/login", "en"], ["it-IT", "privacy", "/it/privacy", "it"]]) {
+    ["zh-TW", "", "/", "en"], ["fr-FR", "faq", "/faq", "en"], ["ko-KR", "login", ...(OPEN ? ["/ko/login", "ko"] : ["/login", "en"])], ["ko-KR", "", ...(OPEN ? ["/ko", "ko"] : ["/", "en"])], ["it-IT", "privacy", "/it/privacy", "it"]]) {
     const found = await reads(locale, path);
     check(found.at === at && found.language === language, `a browser in ${locale}: /${path} is ${found.at}, in ${found.language}`);
   }
@@ -103,8 +105,13 @@ test("A page opens in the reader's language", async () => {
   await english.page.locator(".site-footer").getByRole("link", { name: "English" }).click();
   await english.page.waitForURL(`${site}contact`);
   check((await open(english.page, "pricing")).at === "/pricing", "until English is picked again, here at the bottom of the page");
-  // Only the pages that everyone needs are in Korean, so elsewhere it opens the sign-in page.
   await select.selectOption("ko");
+  if (OPEN) {
+    await english.page.waitForURL(`${site}ko/pricing`);
+    check(await select.inputValue() === "ko" && (await open(english.page, "faq")).at === "/ko/faq", "한국어 opens the page in Korean, and is remembered");
+    return;
+  }
+  // Only the pages that everyone needs are in Korean, so elsewhere it opens the sign-in page.
   await english.page.waitForURL(`${site}ko/login`);
   await english.page.getByRole("heading", { name: "Korimal에 로그인", exact: true }).waitFor();
   await shot(english.page, "korean");
@@ -185,6 +192,29 @@ test("Try Pro on the pricing page", async () => {
   await page.getByRole("heading", { name: /^Welcome Back/ }).waitFor();
   await page.waitForTimeout(600);
   check(await upgrade.count() === 0, "on Pro already, nothing's offered");
+});
+
+test("Try Max on the pricing page", { skip: !MAX_ON_SALE && "Max isn't on sale" }, async () => {
+  const context = await signedOut({ viewport: COMPUTER, server: knows }), page = await context.newPage(), upgrade = page.getByRole("dialog", { name: "Upgrade to Max" });
+  await google(context);
+  await open(page, "pricing");
+  const names = await page.locator(".site-plans h2").allInnerTexts();
+  check(names.join() === "Free,Korimal Pro,Korimal Max" && await page.locator(".site-plans .prominent").count() === 1, `three plans side by side, one of them the main one (${names.join(", ")})`);
+  await page.getByRole("link", { name: /Try Max Free for 7 Days/ }).click();
+  await page.waitForURL(`${site}login?plan=max`);
+  await page.getByRole("button", { name: "Sign in with Google" }).click();
+  await upgrade.waitFor();
+  check(true, "signing in from there opens Upgrade to Max");
+  await page.keyboard.press("Escape");
+  await upgrade.waitFor({ state: "detached" });
+  for (const [plan, offered] of [["pro", true], ["max", false]]) {
+    server.plan = plan;
+    await open(page, "pricing");
+    await page.getByRole("link", { name: /Try Max Free for 7 Days/ }).click();
+    await page.getByRole("heading", { name: /^Welcome Back/ }).waitFor();
+    await (offered ? upgrade.waitFor() : page.waitForTimeout(600));
+    check(await upgrade.count() === +offered, offered ? "someone on Pro is offered it too" : "on Max already, nothing's offered");
+  }
 });
 
 test("The menu, the questions, and copying the address", async () => {

@@ -511,12 +511,15 @@ async function visit(code, size, design) {
   check(asked.length === 1 && asked[0].from === "en" && asked[0].language === code && asked[0].text === ask,
     `${code} · ${size}: Translate says which language it's from (${JSON.stringify(asked)})`);
   await look("Translate");
-  await box.fill("갔어요");
-  await go.click();
-  const known = page.locator(".translate-known .translate-text");
-  await known.waitFor();
-  check(asked.length === 1 && (await known.innerText()).includes(words["가다"].meanings[0]), `${code} · ${size}: 갔어요 is from “${words["가다"].meanings[0]}” without asking`);
-  await look("Translate, from your words");
+  // Not for a Korean speaker, who doesn't learn Korean (what they learn is in learning-*.mjs).
+  if (code !== "ko") {
+    await box.fill("갔어요");
+    await go.click();
+    const known = page.locator(".translate-known .translate-text");
+    await known.waitFor();
+    check(asked.length === 1 && (await known.innerText()).includes(words["가다"].meanings[0]), `${code} · ${size}: 갔어요 is from “${words["가다"].meanings[0]}” without asking`);
+    await look("Translate, from your words");
+  }
   db.usedUp = 5;
   await box.fill("참외 주스");
   await go.click();

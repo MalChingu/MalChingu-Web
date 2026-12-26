@@ -3,7 +3,7 @@
 // and their tenses. Free and offline; anything else goes to the browser's translator, if it has one.
 // The same rules as Shared/Gloss.swift and Android's core/Gloss.kt; the three share gloss-cases.json.
 
-import { formReading, learnedCode, pieceMeaning, piecesOf, sameWord } from "./learned";
+import { formReading, learnedCode, learnedUnspaced, pieceMeaning, piecesOf, sameWord } from "./learned";
 import { endingSays, koreanForm } from "./koreanForms";
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
@@ -156,8 +156,13 @@ function explain(s: string, words: Word[]): Explained | null {
   return null;
 }
 
-/** Japanese's and Chinese's small words and endings, which are on their own in the notes. */
+const PAST = msg("Past ending"), NOW = msg("Doing it now"), PERSON = msg("With he, she or it, or more than one"), DICTIONARY = msg("Ending of a verb in the dictionary"),
+  DONE = msg("Done (after a helping verb)"), HOW = msg("How something is done");
+/** Small words and endings, which are on their own in the notes: Japanese's and Chinese's, and the others' after a hyphen ("-ed"). */
 const LEARNED_TABLE: Partial<Record<string, Record<string, string>>> = {
+  en: { ed: PAST, ied: PAST, ing: NOW, s: PERSON, es: PERSON, ies: PERSON, er: msg("More (comparing two)"), est: msg("The most"), ly: HOW, "n't": msg("Not (short form)") },
+  es: { ar: DICTIONARY, er: DICTIONARY, ir: DICTIONARY, ando: NOW, iendo: NOW, ado: DONE, ido: DONE, mente: HOW },
+  it: { are: DICTIONARY, ere: DICTIONARY, ire: DICTIONARY, ando: NOW, endo: NOW, ato: DONE, uto: DONE, ito: DONE, mente: HOW },
   ja: {
     は: msg("Topic marker"), が: msg("Subject marker"), を: msg("Object marker"), に: msg("at / to|particle"), で: msg("at / by|particle"), へ: msg("to|particle"),
     と: msg("and / with|particle"), も: msg("also|particle"), の: msg("'s|particle"), から: msg("from|particle"), まで: msg("until / to|particle"), より: msg("than|particle"),
@@ -183,7 +188,7 @@ function learnedGloss(s: string, words: Word[]): Gloss | null {
     const tense = (["past", "present", "future"] as const).find((t) => w.tenses?.[t] && sameWord(s, w.tenses[t]));
     if (tense) return { form: s, romanization: formReading(w.tenses![tense], w), ...say(GLOSS[tense], w) };
   }
-  const table = LEARNED_TABLE[learnedCode()] ?? {}, fixed = table[s.replace(/^[-〜]/, "")];
+  const table = LEARNED_TABLE[learnedCode()] ?? {}, bare = s.replace(/^[-〜]/, ""), fixed = learnedUnspaced() || bare !== s ? table[bare] : undefined;
   if (fixed) return { form: s, romanization: "", meaning: t(fixed), word: null };
   const particle = learnedCode() === "ja" ? JAPANESE_PARTICLES.find((p) => s.length > p.length && s.endsWith(p)) : undefined, noun = particle && words.find((w) => sameWord(s.slice(0, -particle.length), w.hangul));
   if (particle && noun) return { form: s, romanization: "", word: noun, meaning: t(GLOSS.particle, { word: noun.hangul, meaning: first(noun), particle, name: t(table[particle]) }) };

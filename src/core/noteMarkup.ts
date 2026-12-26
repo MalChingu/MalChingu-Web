@@ -19,6 +19,7 @@
 import { OWN_WRITING } from "./koreanWords";
 import { learnedCode } from "./learned";
 import { learnedCell, learnedExamples, readingCuts } from "./learnedNotes";
+import { readingStyle, shownReading } from "./readings";
 import { isRomanization } from "./romanized";
 import { sliceSpans, spansText, type NoteSpan } from "./spans";
 
@@ -413,6 +414,40 @@ export function withoutRomanizationText(text: string): string {
   let out = "", at = 0;
   for (const [from, to] of romanizationCuts(text)) { out += text.slice(at, from); at = to; }
   return out + text.slice(at);
+}
+
+/** What a reading is of: the Korean, Japanese or Chinese right before its bracket. */
+const READ_TEXT = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々](?:[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々\d\s.,!?…~。、，！？"'“”‘’]*[^\s])?$/u;
+/** Where a text's readings aren't what its reader is shown (core/readings.ts), and what they are instead: "図書館 (toshokan)" is
+ *  "図書館 (としょかん)" to a Korean speaker. */
+function readingChanges(text: string): [number, number, string][] {
+  if (readingStyle() === "as given") return [];
+  return romanizationCuts(text).map(([from, to]) => {
+    const [, open, given, close] = text.slice(from, to).match(/^(\s*[(（])([\s\S]*)([)）])$/)!;
+    const shown = shownReading(text.slice(0, from).match(READ_TEXT)?.[0] ?? "", given.trim());
+    return [from, to, shown && open + shown + close];
+  });
+}
+
+/** A text with its readings as they're shown: an exercise's prompt or answer. */
+export function shownReadingsText(text: string): string {
+  let out = "", at = 0;
+  for (const [from, to, shown] of readingChanges(text)) { out += text.slice(at, from) + shown; at = to; }
+  return out + text.slice(at);
+}
+
+/** The same for a line of the notes. */
+export function shownReadings(spans: NoteSpan[]): NoteSpan[] {
+  const text = spans.map((s) => s.text).join(""), changes = readingChanges(text);
+  if (!changes.length) return spans;
+  const out: NoteSpan[] = [];
+  let at = 0;
+  for (const [from, to, shown] of changes) {
+    out.push(...sliceSpans(spans, at, from));
+    if (shown) out.push({ ...sliceSpans(spans, from, from + 1)[0], text: shown });
+    at = to;
+  }
+  return [...out, ...sliceSpans(spans, at, text.length)];
 }
 
 /** Spans without the romanization written after their Korean (empty spans dropped; the others keep their kind). */

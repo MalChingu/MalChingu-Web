@@ -71,6 +71,11 @@ for (const code of asked) describe(`the words of ${code}`, () => {
     expect(wrong).toEqual([]);
   });
 
+  // "close" is said one way as a verb and another as an adjective: a card that says it's a verb shows that one.
+  it.runIf(code === "en")("shows one way of saying a word", () => {
+    expect(learn(code, "ko").filter((w) => !/^\/[^/,]+\/$/.test(w.romanization)).map((w) => `${w.hangul} ${w.romanization}`)).toEqual([]);
+  });
+
   it("splits its sentences into words without losing a letter", () => {
     learn(code, OWN.find((o) => o !== code)!);
     for (const s of pack.sentences) {

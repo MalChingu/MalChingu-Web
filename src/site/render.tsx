@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { setHintTexts } from "../core/hints";
+import { PLAN_NAMES } from "../core/subscription";
+import { setLearned, type LearnPack, type LearnTexts } from "../core/learned";
 import { setTexts, t, type Texts } from "../core/text";
-import { setWordTexts, type WordText } from "../core/wordBank";
+import { setLearnedWords, setWordTexts, type WordText } from "../core/wordBank";
 import { CONTACT } from "../lib/contact";
-import type { LanguageCode } from "../lib/languages";
+import { taughtTo, type LanguageCode } from "../lib/languages";
 import { PRICES } from "../lib/subscription";
 import { DeleteAccount } from "../pages/DeleteAccount";
 import { SampleGuide } from "../pages/SampleGuide";
@@ -17,7 +19,7 @@ import { Home } from "./Home";
 import { Login } from "./Login";
 import { NotFound } from "./NotFound";
 import { ADDRESS, languagesOf, PAGE_NAMES, PAGES, pageAt, pathFor, searchedIn, type PageName } from "./pages";
-import { Pricing } from "./Pricing";
+import { PAID, Pricing } from "./Pricing";
 import { SamplePage } from "./SamplePage";
 import type { SampleText } from "./sample/guide";
 
@@ -27,6 +29,8 @@ import type { SampleText } from "./sample/guide";
 const appTexts = import.meta.glob<Texts>(["../core/languages/*.json", "!../core/languages/*.words.json"], { import: "default", eager: true });
 const siteTexts = import.meta.glob<Texts>("./texts/*.json", { import: "default", eager: true });
 const words = import.meta.glob<{ words: Record<string, WordText>; hints: Record<string, string> }>("../core/languages/*.words.json", { import: "default", eager: true });
+/** English, for the pages in Korean. */
+const packs = import.meta.glob<unknown>(["../core/learn/en.json", "../core/learn/en.ko.json"], { import: "default", eager: true });
 const samples = import.meta.glob<SampleText>("./sample/*.json", { import: "default", eager: true });
 const sampleIn = (language: LanguageCode) => samples[`./sample/${language}.json`] ?? samples["./sample/en.json"];
 
@@ -35,6 +39,8 @@ function show(language: LanguageCode) {
   const own = words[`../core/languages/${language}.words.json`];
   setWordTexts(own?.words ?? null);
   setHintTexts(own?.hints ?? null);
+  const taught = taughtTo(language);
+  setLearnedWords(taught === "ko" ? setLearned("ko", null, null) : setLearned(taught, packs[`../core/learn/${taught}.json`] as LearnPack, packs[`../core/learn/${taught}.${language}.json`] as LearnTexts));
 }
 
 /** A part the page's own code takes over once it's loaded (islands.tsx). Until then it looks the same, but for what depends on the
@@ -67,8 +73,8 @@ const MAKER = { "@type": "Organization", "@id": `${ADDRESS}/#maker`, name: "RezP
 const app = (language: LanguageCode) => ({
   "@type": "WebApplication", "@id": `${ADDRESS}/#app`, name: "Korimal", alternateName: "코리말", url: url("home", language), inLanguage: language,
   description: t(PAGES.home.description), applicationCategory: "EducationalApplication", operatingSystem: "Any", image: `${ADDRESS}/icon-512.png`, publisher: { "@id": MAKER["@id"] },
-  // Free, and Pro by the month and by the year.
-  offers: [["Korimal", 0], ["Korimal Pro", PRICES.pro.month.value, "P1M"], ["Korimal Pro", PRICES.pro.year.value, "P1Y"]].map(([name, amount, every]) => {
+  // Free, and each plan by the month and by the year.
+  offers: [["Korimal", 0], ...PAID.flatMap((plan) => [[`Korimal ${PLAN_NAMES[plan]}`, PRICES[plan].month.value, "P1M"], [`Korimal ${PLAN_NAMES[plan]}`, PRICES[plan].year.value, "P1Y"]])].map(([name, amount, every]) => {
     const price = { price: String(amount), priceCurrency: "USD" };
     return { "@type": "Offer", name, ...price, url: url("pricing", language), ...(every && { priceSpecification: { "@type": "UnitPriceSpecification", ...price, billingDuration: every } }) };
   }),
@@ -81,7 +87,7 @@ function facts(page: PageName, language: LanguageCode): object[] {
     case "home": return [MAKER, { "@type": "WebSite", name: "Korimal", alternateName: "코리말", url: url("home", language), inLanguage: language, publisher: { "@id": MAKER["@id"] } }, app(language)];
     case "pricing": return [MAKER, app(language), trail];
     case "faq": return [{ "@type": "FAQPage", inLanguage: language, mainEntity: QUESTIONS.map((q) => (
-      { "@type": "Question", name: t(q.question), acceptedAnswer: { "@type": "Answer", text: plainAnswer(q) } })) }, trail];
+      { "@type": "Question", name: t(q.question), acceptedAnswer: { "@type": "Answer", text: plainAnswer(q, language) } })) }, trail];
     case "sample-guide": return [{ "@type": "LearningResource", name: sampleIn(language).title, description: t(PAGES[page].description), inLanguage: language, url: url(page, language),
       learningResourceType: t("Study Guides"), educationalLevel: t("Beginner"), teaches: sampleIn(language).overview.split("\n"), isAccessibleForFree: true, publisher: MAKER }, trail];
     case "contact": return [{ "@type": "ContactPage", url: url(page, language), inLanguage: language, about: MAKER }, trail];

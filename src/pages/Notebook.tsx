@@ -3,9 +3,9 @@ import { Icon } from "../components/Icon";
 import { KoreanText } from "../components/KoreanText";
 import { noteTags, type NoteDraft } from "../components/NoteMenu";
 import { NoteText } from "../components/GuideNotes";
-import { Card, ConfirmDialog, Page, Segmented, SpeakButton, copyText, languageOfReading, useSwipe } from "../components/ui";
+import { Card, ConfirmDialog, Page, Segmented, SpeakButton, copyText, useSwipe } from "../components/ui";
 import { learnedCode } from "../core/learned";
-import { readAs } from "../core/romanizer";
+import { languageOfReading, readAs } from "../core/readings";
 import { useStore } from "../lib/store";
 import { t, textLocale } from "../core/text";
 

@@ -5,7 +5,8 @@ import {
   practiceShuffle, practiceTiles, promptBlank, sectionScore, spokenAnswers, type PracticeItem,
 } from "../core/practice";
 import { learnedCode } from "../core/learned";
-import { withoutRomanizationText } from "../core/noteMarkup";
+import { shownReadingsText, withoutRomanizationText } from "../core/noteMarkup";
+import { languageOfReading } from "../core/readings";
 import { learnedLanguage } from "../lib/language";
 import { canListen, listenOnce, type Heard } from "../lib/listen";
 import { useStore } from "../lib/store";
@@ -14,7 +15,7 @@ import { Icon } from "./Icon";
 import { KoreanText, MicButton, heardNothing, koreanToSay } from "./KoreanText";
 import { sendToTranslate } from "./NoteMenu";
 import { Rich } from "./Rich";
-import { Button, languageOfReading, RoundButton, SpeakButton } from "./ui";
+import { Button, RoundButton, SpeakButton } from "./ui";
 import { t } from "../core/text";
 
 type Recorder = (answer: string, correct: boolean | null) => void;
@@ -53,7 +54,7 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
             <div className="check-list">
               {section.items.map((item, i) => {
                 const key = practiceKey(s, i);
-                return <PracticeRow key={key} n={i + 1} item={romanization ? item : withoutRomanizationItem(item)}
+                return <PracticeRow key={key} n={i + 1} item={promptItem(item, romanization)}
                   romanization={romanization} attempt={attempts[key]} seed={`${session.id}:${key}`}
                   record={(answer, correct) => record(key, answer, correct)} />;
               })}
@@ -65,10 +66,11 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
   );
 }
 
-/** An item with the romanization after its Korean taken out of the prompt and hint (Show Romanization off in Edit Guide;
- *  a choice item's options lose theirs as they're shown). */
-function withoutRomanizationItem(item: PracticeItem): PracticeItem {
-  return { ...item, prompt: withoutRomanizationText(item.prompt), ...(item.hint ? { hint: withoutRomanizationText(item.hint) } : {}) };
+/** An item with the readings in its prompt and hint as its reader is shown them, or without them (Show Romanization off in Edit Guide). A
+ *  choice item's options have theirs changed as they're shown. */
+function promptItem(item: PracticeItem, romanization: boolean): PracticeItem {
+  const shown = romanization ? shownReadingsText : withoutRomanizationText;
+  return { ...item, prompt: shown(item.prompt), ...(item.hint ? { hint: shown(item.hint) } : {}) };
 }
 
 function PracticeRow({ n, item, attempt, record, seed, romanization }: AnswerProps & { n: number; romanization: boolean }) {
@@ -108,9 +110,10 @@ function PracticeRow({ n, item, attempt, record, seed, romanization }: AnswerPro
 
 /** The right answer on its own line, in the accent colour, with Listen: after a wrong try, or once shown. */
 function AnswerLine({ text, say, bare = false }: { text: string; say: string; /** Only the answer, with no "Answer:". */ bare?: boolean }) {
+  const shown = shownReadingsText(text);
   return (
     <div className="check-a">
-      <span className="grow">{bare ? <KoreanText text={text} /> : <Rich text={t("Answer: {answer}")} parts={{ answer: <KoreanText text={text} /> }} />}</span>
+      <span className="grow">{bare ? <KoreanText text={shown} /> : <Rich text={t("Answer: {answer}")} parts={{ answer: <KoreanText text={shown} /> }} />}</span>
       <SpeakButton text={koreanToSay(say)} size={18} />
     </div>
   );
@@ -287,7 +290,7 @@ function RevealedAnswer({ item, attempt, record }: AnswerProps) {
     return <button type="button" className="check-hint" onClick={() => setShown(true)}>{t("Tap to Show Answer")}</button>;
   }
   const mark = attempt?.correct;
-  const text = itemAnswerText(item);
+  const text = shownReadingsText(itemAnswerText(item));
   return (
     <div className="practice-reveal">
       <span className="grow check-a-text"><KoreanText text={text} /></span>

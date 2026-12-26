@@ -31,9 +31,10 @@ export const TAUGHT: { code: LearningCode; name: string; speech: string; hello: 
 /** Those that can be picked ("Language to Learn"): only Korean, until the others are open (lib/features.ts). */
 export const LEARNING = TAUGHT.filter((l) => ALL_LANGUAGES_OPEN || l.code === "ko");
 
-/** What sign-up starts with for someone who speaks this one: Korean, and English for Korean speakers. Undefined while there's nothing
- *  else to learn. */
-export const firstToLearn = (own: LanguageCode): LearningCode | undefined => LEARNING.find((l) => l.code === (own === "ko" ? "en" : "ko"))?.code;
+/** What the public pages in this language are about learning: Korean, and English for Korean speakers. */
+export const taughtTo = (own: LanguageCode): LearningCode => (own === "ko" ? "en" : "ko");
+/** The same, for what sign-up starts with. Undefined while there's nothing else to learn. */
+export const firstToLearn = (own: LanguageCode): LearningCode | undefined => LEARNING.find((l) => l.code === taughtTo(own))?.code;
 
 export const isLanguage = (code: unknown): code is LanguageCode => LANGUAGES.some((l) => l.code === code);
 export const isLearning = (code: unknown): code is LearningCode => LEARNING.some((l) => l.code === code);

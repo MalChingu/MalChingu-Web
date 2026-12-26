@@ -15,6 +15,7 @@
 import { OWN_LETTER } from "./koreanWords";
 import { learnedCode, learnedSaid, learnedUnspaced, piecesOf } from "./learned";
 import { cellParts, withoutRomanizationText } from "./noteMarkup";
+import { shownReading } from "./readings";
 
 export type PracticeMode = "choice" | "tiles" | "speak" | "reveal" | "free";
 export const PRACTICE_MODES: PracticeMode[] = ["choice", "tiles", "speak", "reveal", "free"];
@@ -127,7 +128,7 @@ export function checkChoice(item: PracticeItem, picked: string): boolean {
 export function optionParts(option: string, romanization = true): { text: string; romanization: string | null } {
   const parts = cellParts([{ kind: "text", text: option.trim() }]);
   const text = parts.english ? option.trim() : parts.korean.map((s) => s.text).join("").trim();
-  return romanization ? { text, romanization: parts.romanization } : { text: withoutRomanizationText(text), romanization: null };
+  return romanization ? { text, romanization: (parts.romanization && shownReading(text, parts.romanization)) || null } : { text: withoutRomanizationText(text), romanization: null };
 }
 
 /** The most characters an option can have and still be a chip. A Korean, Japanese or Chinese one is as wide as two of our letters. */

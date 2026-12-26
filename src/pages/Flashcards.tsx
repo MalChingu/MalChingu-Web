@@ -7,7 +7,7 @@ import { levelLabel } from "../core/progress";
 import { buildDeck } from "../core/progress";
 import { builtInWords } from "../core/wordBank";
 import { Icon } from "../components/Icon";
-import { Button, Card, ConfirmDialog, GlossedKorean, KoreanHeadline, Page, PosTag, RoundButton, Segmented, Sheet, SpeakButton, Stepper, Toggle, WordRow, languageOfReading, languageOfWord, useMediaQuery } from "../components/ui";
+import { Button, Card, ConfirmDialog, GlossedKorean, KoreanHeadline, Page, PosTag, RoundButton, Segmented, Sheet, SpeakButton, Stepper, Toggle, WordRow, languageOfWord, useMediaQuery } from "../components/ui";
 import { hintHasEnglish, hintWords, type HintWord } from "../core/hints";
 import type { CardForm } from "../core/englishForms";
 import { answerRight, askableForms, shownAnswers } from "../core/learner";
@@ -22,7 +22,7 @@ import { pageZoom } from "../lib/zoom";
 import { MyWords } from "./MyWords";
 import { pastFormRight, wordInSentence } from "../core/koreanWords";
 import { formReading, learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
-import { readAs } from "../core/romanizer";
+import { languageOfReading, readAs, shownReading } from "../core/readings";
 import { learnedName } from "../lib/language";
 import { KoreanText, MicButton, heardNothing } from "../components/KoreanText";
 import type { Example } from "../core/models";
@@ -202,7 +202,7 @@ type Phase = { kind: "answering" } | { kind: "revealed"; correct: boolean; given
 function ExampleLine({ word, prefer }: { word: Word; prefer?: string }) {
   const example: Example | undefined = (prefer ? word.examples.find((e) => e.korean.toLowerCase().includes(prefer.toLowerCase())) : undefined) ?? word.examples[0];
   if (!example) return null;
-  const k = example.korean, lang = languageOfWord(word), ranges = wordInSentence(k, word, example.asked);
+  const k = example.korean, lang = languageOfWord(word), ranges = wordInSentence(k, word, example.asked), reading = shownReading(k, example.romanization, lang);
   return (
     <div className="example-line">
       <div className="row center-row">
@@ -214,7 +214,7 @@ function ExampleLine({ word, prefer }: { word: Word; prefer?: string }) {
         </span>
         <SpeakButton text={k} size={18} lang={lang} />
       </div>
-      {example.romanization && <span className="small muted romanization" lang={languageOfReading(lang)}>{example.romanization}</span>}
+      {reading && <span className="small muted romanization" lang={languageOfReading(lang)}>{reading}</span>}
       <span className="small muted">{example.english}</span>
     </div>
   );
@@ -684,14 +684,14 @@ function ShortcutsSheet({ onClose }: { onClose: () => void }) {
  *  away; up to Intermediate, each other word's English shows under it), or the answer's first letter. */
 function HintView({ hint, glossed, lang }: { hint: FlashcardHint; glossed: HintWord[] | null; lang: string }) {
   if (hint.kind === "start") return <p className="hint small" role="status"><Rich text={t("Starts with “{letter}…”")} parts={{ letter: <strong>{hint.text}</strong> }} /></p>;
-  const { example } = hint;
+  const { example } = hint, reading = shownReading(example.korean, example.romanization, lang);
   return (
     <div className="hint" role="status">
       <div className="row center-row">
         {glossed ? <GlossedKorean words={glossed} /> : <span lang={lang}><KoreanText text={example.korean} /></span>}
         <SpeakButton text={example.korean} size={16} lang={lang} />
       </div>
-      {example.romanization && <span className="small muted" lang={languageOfReading(lang)}>{example.romanization}</span>}
+      {reading && <span className="small muted" lang={languageOfReading(lang)}>{reading}</span>}
     </div>
   );
 }

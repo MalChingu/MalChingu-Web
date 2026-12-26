@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { KoreanText } from "../components/KoreanText";
-import { msg, t } from "../core/text";
-import type { LanguageCode } from "../lib/languages";
+import { msg, sentences, t } from "../core/text";
+import { MAX_ON_SALE } from "../lib/features";
+import { LEARNING, taughtTo, type LanguageCode } from "../lib/languages";
 import { Question, QUESTIONS } from "./Faq";
 import { pathFor } from "./pages";
-import { Plans } from "./Pricing";
-import { DAYS, TUTOR, type SampleText } from "./sample/guide";
+import { FOR_MAX, Plans } from "./Pricing";
+import { lessonIn, type SampleText } from "./sample/guide";
 import { StartButton } from "./StartButton";
 
 // korimal.com for someone who isn't signed in: what Korimal does with a lesson's notes, how, what else it has, and what it costs.
@@ -50,7 +51,8 @@ function Section({ title, lead, children, className = "" }: { title: string; lea
 }
 
 /** The tutor's notes on the left, and the days they became on the right: the sample guide's own. */
-function FromNotes({ sample }: { sample: SampleText }) {
+function FromNotes({ sample, language }: { sample: SampleText; language: LanguageCode }) {
+  const { days, tutor } = lessonIn(language);
   return (
     <div className="from-notes">
       <div className="paper" aria-label={t("The tutor's notes")} role="group">
@@ -60,17 +62,36 @@ function FromNotes({ sample }: { sample: SampleText }) {
       <span className="from-notes-arrow" aria-hidden="true"><Icon name="arrowRight" size={22} strokeWidth={2.6} /></span>
       <div className="glass card day-list" aria-label={t("The study plan")} role="group">
         <span className="section-title">{t("The study plan")}</span>
-        {DAYS.map((day, n) => (
+        {days.map((day, n) => (
           <div key={day.day} className="day-item">
             <span className="day-number">{day.day}</span>
             <span className="day-item-text">
               <span className="day-item-title"><KoreanText text={sample.days[n].title} /></span>
-              <span className="small muted">{day.type === "lesson" ? t("Lesson with {tutor}", { tutor: TUTOR }) : t("{n} min", { n: day.minutes })}</span>
+              <span className="small muted">{day.type === "lesson" ? t("Lesson with {tutor}", { tutor }) : t("{n} min", { n: day.minutes })}</span>
             </span>
           </div>
         ))}
       </div>
     </div>
+  );
+}
+
+/** The languages there are to learn besides the one these pages are about, with a greeting in each. */
+function OtherLanguages({ language }: { language: LanguageCode }) {
+  const others = LEARNING.filter((l) => l.code !== language && l.code !== taughtTo(language));
+  if (!others.length) return null;
+  return (
+    <Section title={t("Other Languages Too")}
+      lead={t("The same guides, flashcards and practice, with 1,000 built-in words in each. Learn one at a time, or several at once with Korimal Max.")}>
+      <ul className="site-languages">
+        {others.map((l) => (
+          <li key={l.code} className="glass card">
+            <span className="hello" lang={l.code}>{l.hello.split(/[.。]/)[0]}</span>
+            <span className="muted">{t(l.name)}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -89,7 +110,7 @@ export function Home({ language, sample }: { language: LanguageCode; sample: Sam
           </div>
           <p className="small muted">{t("Free to start, with Apple or Google. The sample needs no account.")}</p>
         </div>
-        <FromNotes sample={sample} />
+        <FromNotes sample={sample} language={language} />
       </section>
 
       <Section title={t("How It Works")}>
@@ -136,7 +157,9 @@ export function Home({ language, sample }: { language: LanguageCode; sample: Sam
         </div>
       </Section>
 
-      <Section title={t("Free to Start")} lead={t("Pro takes the limits off when you need more.")}>
+      <OtherLanguages language={language} />
+
+      <Section title={t("Free to Start")} lead={sentences(t("Pro takes the limits off when you need more."), MAX_ON_SALE && t(FOR_MAX))}>
         <Plans language={language} />
         <a className="link" href={pathFor("pricing", language)}>{t("Compare the Plans")}</a>
       </Section>

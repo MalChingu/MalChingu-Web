@@ -1,19 +1,25 @@
 import { Icon } from "../components/Icon";
 import { FREE_GUIDE_DAYS, FREE_GUIDES, FREE_WORDS } from "../core/plan";
-import { TRIAL_DAYS, yearlySaving } from "../core/subscription";
-import { msg, t } from "../core/text";
-import type { LanguageCode } from "../lib/languages";
+import { PLAN_NAMES, TRIAL_DAYS, yearlySaving, type PaidPlan } from "../core/subscription";
+import { msg, sentences, t } from "../core/text";
+import { MAX_ON_SALE } from "../lib/features";
+import { LEARNING, type LanguageCode } from "../lib/languages";
 import { PER, PRICES } from "../lib/subscription";
-import { BENEFITS } from "../lib/upgrade";
+import { ADDS } from "../lib/upgrade";
 import { Question, QUESTIONS } from "./Faq";
 import { pathFor } from "./pages";
 
-// /pricing: the two plans, what's in each, and what people ask about paying. The numbers are the app's own.
+// /pricing: the plans, what's in each, and what people ask about paying. The numbers are the app's own.
 
 const FREE_LINES = [msg("{guides} study guides at a time, up to {days} days each"), msg("{words} words of your own in My Words"), msg("Word of the day, and flashcards with 1,000 built-in words"),
   msg("Practice, notes, Translate and stats"), msg("Duels and challenges with friends")];
 
-/** The two plans side by side, on the home page (under a title of their own) and here, where their names come right after the page's. */
+/** The plans to pay for, once they're on sale. */
+export const PAID: readonly PaidPlan[] = MAX_ON_SALE ? ["pro", "max"] : ["pro"];
+const BEFORE: Record<PaidPlan, string> = { pro: msg("Everything in Free, and:"), max: msg("Everything in Pro, and:") };
+export const FOR_MAX = msg("Max is for learning several languages.");
+
+/** The plans side by side, on the home page (under a title of their own) and here, where their names come right after the page's. */
 export function Plans({ language, name: Name = "h3" }: { language: LanguageCode; name?: "h2" | "h3" }) {
   const numbers = { guides: FREE_GUIDES, days: FREE_GUIDE_DAYS, words: FREE_WORDS };
   const lines = (list: readonly string[]) => (
@@ -21,9 +27,8 @@ export function Plans({ language, name: Name = "h3" }: { language: LanguageCode;
       {list.map((line) => <li key={line}><Icon name="checkCircle" size={20} className="good" /> <span>{t(line, numbers)}</span></li>)}
     </ul>
   );
-  const { month, year } = PRICES.pro;
   return (
-    <div className="site-plans">
+    <div className="site-plans" data-plans={PAID.length + 1}>
       <div className="glass card">
         <Name>{t("Free|the plan")}</Name>
         <p className="plan-price"><strong>$0</strong></p>
@@ -32,14 +37,19 @@ export function Plans({ language, name: Name = "h3" }: { language: LanguageCode;
         <a className="button large when-out" href={pathFor("login", language)}>{t("Start Free")}</a>
         <a className="button large when-in" href="/">{t("Open Korimal")}</a>
       </div>
-      <div className="glass card">
-        <Name>Korimal Pro</Name>
-        <p className="plan-price"><strong>{month.amount}</strong> / {t(PER.month.long)}</p>
-        <p className="muted">{t("Or {price} a year: {saving}.", { price: year.amount, saving: yearlySaving(month.value, year.value) ?? "" })}</p>
-        <p className="plan-all">{t("Everything in Free, and:")}</p>
-        {lines(BENEFITS.pro)}
-        <a className="button prominent large" href={`${pathFor("login", language)}?plan=pro`}><Icon name="bolt" size={18} /> {t("Try Pro Free for {n} Days", { n: TRIAL_DAYS })}</a>
-      </div>
+      {PAID.map((plan) => {
+        const { month, year } = PRICES[plan], name = PLAN_NAMES[plan];
+        return (
+          <div key={plan} className="glass card">
+            <Name>Korimal {name}</Name>
+            <p className="plan-price"><strong>{month.amount}</strong> / {t(PER.month.long)}</p>
+            <p className="muted">{t("Or {price} a year: {saving}.", { price: year.amount, saving: yearlySaving(month.value, year.value) ?? "" })}</p>
+            <p className="plan-all">{t(BEFORE[plan])}</p>
+            {lines(ADDS[plan])}
+            <a className={`button large ${plan === "pro" ? "prominent" : ""}`} href={`${pathFor("login", language)}?plan=${plan}`}><Icon name="bolt" size={18} /> {t("Try {plan} Free for {n} Days", { plan: name, n: TRIAL_DAYS })}</a>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -47,7 +57,8 @@ export function Plans({ language, name: Name = "h3" }: { language: LanguageCode;
 const YES = true, NO = false;
 /** What each plan has: a text, a number, or whether it's there at all. */
 type Has = string | number | boolean;
-const TABLE: [string, Has, Has][] = [
+/** Free, Pro, and Max where it has more than Pro. */
+const TABLE: [string, Has, Has, Has?][] = [
   [msg("Study guides at a time"), FREE_GUIDES, msg("Unlimited")],
   [msg("Days in one guide"), msg("Up to {days}"), msg("As many as you need")],
   [msg("Notes in each day"), msg("Up to 400 words"), msg("Up to 2,000 words")],
@@ -58,6 +69,12 @@ const TABLE: [string, Has, Has][] = [
   [msg("Duels and challenges with friends"), YES, YES],
   [msg("Your own photo as your picture"), NO, YES],
   [msg("Studying offline in the apps"), NO, YES],
+  ...(MAX_ON_SALE ? [
+    // Every language there is but one's own.
+    [msg("Languages to learn"), 1, 1, LEARNING.length - 1],
+    [msg("Changing the language"), msg("Once a month"), msg("Once a month"), msg("Any time")],
+    [msg("My Words in every language"), NO, NO, YES],
+  ] satisfies [string, Has, Has, Has][] : []),
 ];
 
 export function Pricing({ language }: { language: LanguageCode }) {
@@ -67,16 +84,23 @@ export function Pricing({ language }: { language: LanguageCode }) {
     <>
       <header className="site-head">
         <h1>{t("Free to Start, Pro for More")}</h1>
-        <p className="lead">{t("Study with the free plan for as long as you like. Pro is for longer guides, more of them, and every word you meet.")}</p>
+        <p className="lead">{sentences(t("Study with the free plan for as long as you like. Pro is for longer guides, more of them, and every word you meet."), MAX_ON_SALE && t(FOR_MAX))}</p>
       </header>
       <Plans language={language} name="h2" />
       <section className="site-section">
         <h2>{t("Compare the Plans")}</h2>
-        <div className="glass card plan-table">
-          <table>
-            <thead><tr><td /><th scope="col">{t("Free|the plan")}</th><th scope="col">{t("Pro")}</th></tr></thead>
-            <tbody>
-              {TABLE.map(([what, free, pro]) => <tr key={what}><th scope="row">{t(what)}</th><td>{cell(free)}</td><td>{cell(pro)}</td></tr>)}
+        {/* On a phone each row is what it's about and its values under that (styles.css), so the roles say it's a table still. */}
+        <div className="glass card plan-table" data-plans={PAID.length + 1}>
+          <table role="table">
+            <thead role="rowgroup"><tr role="row"><td role="cell" /><th role="columnheader" scope="col">{t("Free|the plan")}</th>{PAID.map((plan) => <th key={plan} role="columnheader" scope="col">{PLAN_NAMES[plan]}</th>)}</tr></thead>
+            <tbody role="rowgroup">
+              {TABLE.map(([what, free, pro, max = pro]) => (
+                <tr key={what} role="row">
+                  <th role="rowheader" scope="row">{t(what)}</th>
+                  <td role="cell">{cell(free)}</td>
+                  {PAID.map((plan) => <td key={plan} role="cell">{cell(plan === "pro" ? pro : max)}</td>)}
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

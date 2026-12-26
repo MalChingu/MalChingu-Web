@@ -4,7 +4,7 @@ import { posLabel, type DisplayMode, type Example, type PartOfSpeech, type Word 
 import type { HintWord } from "../core/hints";
 import { learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
 import { attempts, isKnown, isMastered, type WordProgress } from "../core/progress";
-import { displayRomanization, readAs } from "../core/romanizer";
+import { displayRomanization, languageOfReading, readAs } from "../core/readings";
 import { speak, useVoice } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { streakHeat } from "../core/streak";
@@ -29,8 +29,6 @@ export function PosTag({ pos }: { pos: PartOfSpeech }) {
 
 /** The language a word is in: Korean when it doesn't say. */
 export const languageOfWord = (word: Pick<Word, "learning">): string => word.learning ?? "ko";
-/** The language of the line under a word, for its font and for screen readers: Japanese has kana in it, the others only our letters. */
-export const languageOfReading = (code: string): string => (code === "ja" || !learnedHasReading(code) ? code : `${code.split("-")[0]}-Latn`);
 
 /** What a word's page is called. Chinese words have no tenses. */
 export const usageTitle = () => (learnedHasForms() ? t("Usage and Tenses") : t("Usage"));

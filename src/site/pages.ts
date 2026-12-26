@@ -1,4 +1,5 @@
 import { msg } from "../core/text";
+import { MAX_ON_SALE } from "../lib/features";
 import { firstToLearn, LANGUAGES, type LanguageCode } from "../lib/languages";
 import addresses from "./addresses.json";
 import { SAMPLE_LANGUAGES } from "./sample/guide";
@@ -31,7 +32,10 @@ export const PAGES: Record<PageName, PageInfo> = {
     title: msg("A Sample Korean Study Guide: Talking About Your Weekend"),
     description: msg("Open a week of Korean made from one lesson's notes: 에 and 에서, the past tense, practice with answers and flashcards. You don't need an account."),
   },
-  pricing: {
+  pricing: MAX_ON_SALE ? {
+    title: msg("Korimal Pricing: Free, Pro at $5.99 or Max at $9.99 a Month"),
+    description: msg("Free holds 2 study guides and 50 of your own words. Pro takes the limits off for $5.99 a month, and Max adds more languages for $9.99. The first 7 days are free."),
+  } : {
     title: msg("Korimal Pricing: Free, or Pro for $5.99 a Month"),
     description: msg("Free holds 2 study guides and 50 of your own words. Pro takes the limits off for $5.99 a month or $59.99 a year, with a 7-day free trial."),
   },
@@ -55,7 +59,7 @@ export const PAGES: Record<PageName, PageInfo> = {
   },
   terms: {
     title: msg("Korimal Terms of Service"),
-    description: msg("The agreement between you and RezPoint Inc. for using Korimal, with what Korimal Pro costs and how it ends."),
+    description: msg("The agreement between you and RezPoint Inc. for using Korimal, with what a subscription costs and how it ends."),
     english: true, everyone: true,
   },
   "delete-account": {
@@ -69,11 +73,11 @@ export const PAGE_NAMES = Object.keys(PAGES) as PageName[];
 /** The part of an address that says the language. */
 const PREFIX: Record<LanguageCode, string> = addresses;
 
-/** The languages a page is in. */
+/** The languages a page is in. One that leaves its speaker nothing to learn yet (Korean) has only the pages that everyone needs. */
 export const languagesOf = (page: PageName): LanguageCode[] =>
-  LANGUAGES.map((l) => l.code).filter((code) => PAGES[page].everyone || SAMPLE_LANGUAGES.includes(code));
+  LANGUAGES.map((l) => l.code).filter((code) => PAGES[page].everyone || (SAMPLE_LANGUAGES.includes(code) && !!firstToLearn(code)));
 
-/** The ones for search engines: not one that leaves its speaker nothing to learn yet (Korean). */
+/** The ones for search engines. */
 export const searchedIn = (page: PageName): LanguageCode[] => languagesOf(page).filter((code) => firstToLearn(code));
 
 /** A page's address in a language; the English one where it isn't in that language. */

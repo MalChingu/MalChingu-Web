@@ -1,19 +1,23 @@
 // Suites: public, languages, guides
-// The sample guide (/sample-guide) in every language: one Claude could save on a free account, the same Korean everywhere, readings as the
-// app writes them, exercises that can be answered, and a meaning for every word someone can tap.
+// The sample guide (/sample-guide) in every language: one Claude could save on a free account, the same Korean everywhere (and English for
+// Korean speakers), readings as the app writes them, exercises that can be answered, and a meaning for every word someone can tap.
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanForm, gloss } from "../../core/gloss";
-import { setHintTexts } from "../../core/hints";
+import { cleanForm, glossInSentence } from "../../core/gloss";
+import { hintWords, setHintTexts } from "../../core/hints";
 import { cellParts, noteBlocks, noteExamples, noteMeaning, noteRomanization, noteWordCount, type NoteBlock } from "../../core/noteMarkup";
+import { setLearned, type LearnPack, type LearnTexts } from "../../core/learned";
+import { shownSpans } from "../../core/learnedNotes";
 import { FREE_GUIDE_DAYS, FREE_WORDS } from "../../core/plan";
 import { answerTiles, checkChoice, checkTiles, choiceRows, practiceTiles, promptBlank } from "../../core/practice";
 import { romanize } from "../../core/romanizer";
 import { setTexts, type Texts } from "../../core/text";
-import { BUILT_IN, builtInWords, setWordTexts, type WordText } from "../../core/wordBank";
-import { DAYS, SAMPLE_LANGUAGES, sampleGuide, TOTAL_DAYS, type SampleText } from "../sample/guide";
+import { BUILT_IN, builtInWords, setLearnedWords, setWordTexts, type WordText } from "../../core/wordBank";
+import { taughtTo } from "../../lib/languages";
+import { lessonIn, SAMPLE_LANGUAGES, sampleGuide, TOTAL_DAYS, type SampleText } from "../sample/guide";
 
 const samples = import.meta.glob<SampleText>("../sample/*.json", { import: "default", eager: true });
 const texts = import.meta.glob<Texts>("../../core/languages/*.json", { import: "default", eager: true });
+const packs = import.meta.glob<unknown>(["../../core/learn/en.json", "../../core/learn/en.ko.json"], { import: "default", eager: true });
 const sample = (language: string) => samples[`../sample/${language}.json`];
 const HANGUL = /[가-힣ㄱ-ㅣ]/;
 
@@ -22,6 +26,7 @@ function show(language: string) {
   setTexts(language, language === "en" ? {} : texts[`../../core/languages/${language}.json`], language);
   setWordTexts(words?.words ?? null);
   setHintTexts(words?.hints ?? null);
+  setLearnedWords(language === "ko" ? setLearned("en", packs["../../core/learn/en.json"] as LearnPack, packs["../../core/learn/en.ko.json"] as LearnTexts) : setLearned("ko", null, null));
 }
 afterEach(() => show("en"));
 
@@ -36,18 +41,25 @@ it("there's one for every language of the public pages, and no other", () => {
   expect(Object.keys(samples).map((file) => /(\S+)\/(.+)\.json/.exec(file)![2]).sort()).toEqual([...SAMPLE_LANGUAGES].sort());
 });
 
-describe("the guide", () => {
+it("each page has the guide of the language it's about", () => {
+  expect(SAMPLE_LANGUAGES.map((l) => lessonIn(l).learning)).toEqual(SAMPLE_LANGUAGES.map(taughtTo));
+});
+
+describe.each(["en", "ko"] as const)("the guide of the pages in %s", (language) => {
+  const { days } = lessonIn(language);
   it("fits a free account", () => {
     expect(TOTAL_DAYS).toBeLessThanOrEqual(FREE_GUIDE_DAYS);
-    expect(DAYS.at(-1)!.day).toBeLessThanOrEqual(TOTAL_DAYS);
-    expect(new Set(DAYS.flatMap((d) => d.words)).size).toBeLessThanOrEqual(FREE_WORDS);
+    expect(days.at(-1)!.day).toBeLessThanOrEqual(TOTAL_DAYS);
+    expect(new Set(days.flatMap((d) => d.words)).size).toBeLessThanOrEqual(FREE_WORDS);
   });
   it("uses only built-in words, which have their meaning in every language", () => {
-    const known = new Set(BUILT_IN.map((w) => w.hangul));
-    expect(DAYS.flatMap((d) => d.words).filter((w) => !known.has(w))).toEqual([]);
+    show(language);
+    const known = new Set(builtInWords().map((w) => w.hangul));
+    expect(days.flatMap((d) => d.words).filter((w) => !known.has(w))).toEqual([]);
   });
   it("has exercises that can be answered, and wrong answers that are wrong", () => {
-    for (const { practice } of DAYS) for (const item of practice.flat()) {
+    show(language);
+    for (const { practice } of days) for (const item of practice.flat()) {
       if (item.mode === "choice") expect(item.options!.filter((o) => checkChoice({ prompt: "", ...item }, o))).toEqual([item.answer]);
       if (item.mode === "tiles") {
         expect(checkTiles({ prompt: "", ...item }, answerTiles({ prompt: "", ...item }))).toBe(true);
@@ -58,10 +70,10 @@ describe("the guide", () => {
 });
 
 describe.each(SAMPLE_LANGUAGES)("in %s", (language) => {
-  const text = sample(language);
+  const text = sample(language), lesson = lessonIn(language), { days } = lesson, korean = lesson.learning === "ko";
   it("has every part of every day", () => {
-    expect(text.days.length).toBe(DAYS.length);
-    DAYS.forEach((day, n) => {
+    expect(text.days.length).toBe(days.length);
+    days.forEach((day, n) => {
       const own = text.days[n];
       expect(own.goals.length && own.tasks.length && own.notes.length, `day ${day.day}`).toBeTruthy();
       expect(own.practice.map((p) => p.prompts.length), `day ${day.day}`).toEqual(day.practice.map((p) => p.length));
@@ -69,27 +81,36 @@ describe.each(SAMPLE_LANGUAGES)("in %s", (language) => {
       // An exercise with a blank has what goes in it, and one with whole sentences to pick from has none.
       day.practice.forEach((items, p) => items.forEach((item, i) => {
         const prompt = own.practice[p].prompts[i];
-        if (item.mode === "choice") expect(!!promptBlank(prompt), prompt).toBe(!choiceRows(item.options!) && !prompt.includes("→"));
+        if (item.mode === "choice") expect(!!promptBlank(prompt), prompt).toBe(prompt.includes("__"));
+        if (item.mode === "choice" && !prompt.includes("__")) expect(choiceRows(item.options!) || prompt.includes("→"), prompt).toBe(true);
       }));
     });
-    const { sessions, tasks } = sampleGuide(text, "2026-12-26");
-    expect([sessions.length, tasks.length]).toEqual([DAYS.length, sample("en").days.flatMap((d) => d.tasks).length]);
+    const { sessions, tasks } = sampleGuide(text, lesson, "2026-12-26");
+    expect([sessions.length, tasks.length]).toEqual([days.length, sample("en").days.flatMap((d) => d.tasks).length]);
   });
-  it("teaches the same Korean, in notes no longer than a free account's", () => {
-    text.days.forEach((day, n) => {
-      expect(sentences(day.notes), day.title).toEqual(sentences(sample("en").days[n].notes));
-      expect(noteWordCount(day.notes), day.title).toBeLessThanOrEqual(400);
-    });
+  it("has notes no longer than a free account's, and the minutes its tasks take", () => {
+    text.days.forEach((day) => expect(noteWordCount(day.notes), day.title).toBeLessThanOrEqual(400));
+    // A lesson takes as long as it does; the other days, what their tasks say.
+    text.days.forEach((day, n) => { if (days[n].type !== "lesson") expect(day.tasks.reduce((sum, task) => sum + Number(/(\d+)/.exec(/[(（][^()（）]*\d[^()（）]*[)）]/.exec(task)?.[0] ?? "0")?.[1] ?? 0), 0), day.title).toBe(days[n].minutes); });
+  });
+  it.runIf(korean)("teaches the same Korean", () => {
+    text.days.forEach((day, n) => expect(sentences(day.notes), day.title).toEqual(sentences(sample("en").days[n].notes)));
     expect(text.lesson.map((l) => l.match(/[가-힣]+/g))).toEqual(sample("en").lesson.map((l) => l.match(/[가-힣]+/g)));
   });
-  it("reads every Korean sentence as the app does", () => {
-    const all = [...text.days.flatMap((d) => lines(noteBlocks(d.notes)).map(plain)), ...text.days.flatMap((d) => d.practice.flatMap((p) => p.prompts)), ...DAYS.flatMap((d) => d.practice.flat().map((i) => i.answer))];
+  it.runIf(!korean)("has what's in English in bold, with what it means after it", () => {
+    show(language);
+    for (const { notes, title } of text.days) for (const line of notes.split("\n").filter((l) => /^(> )?(- |\d+\. |Emma:|나:)/.test(l))) expect(line, title).toMatch(/\*\*[A-Z].*[.?]\*\* — [가-힣][^a-zA-Z]*[.?]$/);
+    // A day's example sentences are ones that the app shows with a Listen button.
+    text.days.forEach((day, n) => expect(sentences(day.notes).length, `day ${days[n].day}`).toBeGreaterThan(3));
+  });
+  it.runIf(korean)("reads every Korean sentence as the app does", () => {
+    const all = [...text.days.flatMap((d) => lines(noteBlocks(d.notes)).map(plain)), ...text.days.flatMap((d) => d.practice.flatMap((p) => p.prompts)), ...days.flatMap((d) => d.practice.flat().map((i) => i.answer))];
     // A word's brackets may say what it means instead: 가다 (to go).
     const words = new Set(BUILT_IN.map((w) => w.hangul));
     const wrong = all.flatMap((line) => [...line.matchAll(/([가-힣][가-힣 .?!]*?)\s*\(([a-z][a-z .?!]*)\)/g)]).filter(([, korean, reading]) => romanize(korean.trim()) !== reading && !words.has(korean.trim()));
     expect(wrong.map(([all, korean]) => `${all}: ${romanize(korean.trim())}`)).toEqual([]);
   });
-  it("has no line the app would put a reading of its own under", () => {
+  it.runIf(korean)("has no line the app would put a reading of its own under", () => {
     const added = text.days.flatMap((d) => lines(noteBlocks(d.notes)).filter((b) => b.kind === "paragraph" && !noteExamples(b, romanize) && b.spans.length && !cellParts(b.spans).english)
       .filter((b) => plain(b).length > 12 && noteRomanization(b, romanize)).map(plain));
     expect(added).toEqual([]);
@@ -97,8 +118,12 @@ describe.each(SAMPLE_LANGUAGES)("in %s", (language) => {
   it("has a meaning for everything that can be tapped", () => {
     show(language);
     const words = builtInWords();
-    const silent = text.days.flatMap((d) => lines(noteBlocks(d.notes)).flatMap((block) => block.spans.filter((s) => s.kind === "bold" && HANGUL.test(s.text))
-      .filter((s) => !gloss(s.text, words) && !noteMeaning(s.text, block, romanize)).map((s) => `${cleanForm(s.text)} (${d.title})`)));
+    /** What a tap on it shows (components/GuideNotes.tsx): what the app knows, what the line says, or what each of its words means. */
+    const says = (form: string, block: NoteBlock) => glossInSentence(form, words) ?? noteMeaning(form, block, romanize)
+      ?? (!korean && hintWords(cleanForm(form), { hangul: "" }, words).every((w) => w.english || /^(a|an|the)$/i.test(w.text)) ? "each word" : null);
+    const silent = text.days.flatMap((d) => lines(noteBlocks(d.notes)).flatMap((block) => (korean
+      ? block.spans.filter((s) => s.kind === "bold" && HANGUL.test(s.text)).map((s) => s.text) : shownSpans(block.spans).flatMap((s) => s.form ?? []))
+      .filter((form) => !says(form, block)).map((form) => `${cleanForm(form)} (${d.title})`)));
     expect(silent).toEqual([]);
   });
 });
