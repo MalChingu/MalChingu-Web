@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { isAvatarPreset, pickAvatarPreset } from "../core/avatars";
 import { normalizeUsername } from "../core/friends";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
@@ -24,6 +24,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const typed = useRef(false);
   const suggestion = useUsernameSuggestion(name, typed.current || step !== 2);
   const shown = typed.current ? handle : handle || suggestion;
+  // The suggestion can come while they're about to type: selected, what they type replaces it instead of landing behind it.
+  const field = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (suggestion && !typed.current && document.activeElement === field.current) field.current?.select();
+  }, [suggestion]);
   const check = useUsernameCheck(shown);
   const nameOK = name.trim().length > 0 && nameAllowed(name);
   // A preset to start: a first sign-in has no photo of its own yet (uploading one is for Pro accounts).
@@ -88,7 +93,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             <p className="muted center">{t("Friends find you by it.")}</p>
             <label className="username-field">
               <span className="muted" aria-hidden="true">@</span>
-              <input value={shown} aria-label={t("Username")} autoFocus maxLength={21} autoCapitalize="off" autoCorrect="off" spellCheck={false}
+              <input ref={field} value={shown} aria-label={t("Username")} autoFocus maxLength={21} autoCapitalize="off" autoCorrect="off" spellCheck={false}
                 placeholder={t("username")} onChange={(e) => { typed.current = true; setHandle(normalizeUsername(e.target.value)); setError(null); }} />
             </label>
             <UsernameStatus state={check} />

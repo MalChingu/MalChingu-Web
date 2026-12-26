@@ -108,3 +108,24 @@ test("Sign in with a Different Account", { account: "new" }, async () => {
   await page.getByRole("button", { name: "Sign in with Google" }).waitFor({ timeout: 10000 });
   check(await setup.count() === 0, "Sign in with a Different Account signs out to the sign-in page");
 });
+
+// The suggested username can come in the very moment they start typing. It's selected, so what they type replaces it: "kim99", not
+// "testlearnerkim99".
+test("Typing a username of their own as the suggested one comes", { account: "new" }, async () => {
+  const context = await signedIn({ viewport: PHONE }), page = await context.newPage();
+  let answer = () => {};
+  const held = new Promise((go) => { answer = go; });
+  await context.route(/rpc\/username_available/, async (route) => { await held; await route.fallback(); });
+  await page.goto(`${site}#today`);
+  const setup = page.getByRole("dialog", { name: "Set Up Your Profile" }), next = setup.getByRole("button", { name: "Continue" }), field = setup.getByLabel("Username");
+  await next.click();
+  await setup.getByLabel("Your name").fill("Test Learner");
+  await next.click();
+  await field.waitFor();
+  check(await field.inputValue() === "" && await field.evaluate((el) => el === document.activeElement), "the field is empty and ready to type in until there's a suggestion");
+  answer();
+  await page.waitForFunction(() => document.querySelector(".username-field input").value === "testlearner");
+  await page.keyboard.type("kim99");
+  check(await field.inputValue() === "kim99", `typing replaces the suggestion (${await field.inputValue()})`);
+  await setup.getByText("Available").waitFor();
+});
