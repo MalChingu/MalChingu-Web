@@ -302,9 +302,11 @@ async function runServer(tests) {
   const env = { DENO_DIR: denoCache(), DENO_NO_UPDATE_CHECK: "1", KORIMAL_TOOLS: TOOLS, NO_COLOR: "1" };
   const [{ code, out, log }, types] = await Promise.all([
     run("server", program, ["run", "-A", "--config", "supabase/tests/deno.json", "supabase/tests/run.ts", `--reports=${reports}`, ...tests.map((t) => t.path)], { cwd: dir, env }),
-    run("server-types", program, ["check", "--config", "supabase/tests/deno.json", ...readdirSync(join(dir, "supabase/functions")).map((f) => `supabase/functions/${f}/index.ts`)], { cwd: dir, env })]);
+    run("server-types", program, ["check", "--config", "supabase/tests/deno.json", ...readdirSync(join(dir, "supabase/functions")).filter((f) => !f.startsWith("_")).map((f) => `supabase/functions/${f}/index.ts`)], { cwd: dir, env })]);
   results.push({ file: "types", test: "the functions have no type errors", ok: types.code === 0, message: types.out.split("\n").filter((l) => /ERROR|at file/.test(l)).slice(0, 8).join("\n") });
   for (const file of readdirSync(reports)) results.push(...readJUnit(readFileSync(join(reports, file), "utf8")).map((r) => ({ ...r, file: basename(file, "_test.xml") })));
+  // A file that couldn't even start has no report of its own.
+  for (const [, file, why] of out.matchAll(/^Uncaught error from (\S+) FAILED[\s\S]*?^error: (.+)$/gm)) results.push({ file: basename(file, "_test.ts"), test: "starting", ok: false, message: why });
   if (code && !results.some((r) => !r.ok)) results.push({ file: "deno", test: "running the server's tests", ok: false, message: `${out.trim().split("\n").slice(-15).join("\n")}\n(${log})` });
   const cannot = [...new Set([...out.matchAll(/^CANNOT RUN: (.+)$/gm)].map((m) => m[1]))];
   return { results, cannot };

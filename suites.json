@@ -26,7 +26,7 @@
         "web": ["src/lib/{features,language,languages}.ts", "src/core/learning.ts", "src/components/{Plan,Language}.tsx"],
         "iphone": ["KTalk/Views/{PlanViews,Sparks,LanguageViews}.swift", "Shared/Language.swift"],
         "android": ["ui/components/{Plan,Sparks,Language}.kt", "core/Language.kt"],
-        "server": ["supabase/functions/carry-words/**"]
+        "server": ["supabase/functions/{carry-words,_shared}/**"]
       }
     },
     "billing": {
@@ -91,7 +91,7 @@
         "web": ["src/core/{learned,learnedNotes,spans,learning,wordBank,hints}.ts", "src/core/learn/**", "src/lib/{language,languages}.ts"],
         "iphone": ["Shared/{Learned,LearnedNotes,Language,WordBank,Hints}.swift", "Shared/learn/**"],
         "android": ["core/{Learned,LearnedNotes,Language,Hints}.kt", "resources/learn/**"],
-        "server": ["supabase/functions/{mcp,translate,transcribe,carry-words}/**"]
+        "server": ["supabase/functions/{mcp,translate,transcribe,carry-words,_shared}/**"]
       }
     },
     "translate": {
@@ -101,7 +101,7 @@
         "web": ["src/components/TranslateCard.tsx", "src/lib/translator.ts", "src/core/{romanized,deromanize,gloss}.ts", "src/lib/account.ts"],
         "iphone": ["KTalk/Views/TranslatePanel.swift", "Shared/{Romanized,Deromanize,Gloss}.swift"],
         "android": ["ui/translate/**", "data/Translator.kt", "core/{Romanized,Deromanize,Gloss}.kt"],
-        "server": ["supabase/functions/translate/**"]
+        "server": ["supabase/functions/{translate,_shared}/**"]
       }
     },
     "friends": {
@@ -166,7 +166,7 @@
         "web": ["src/components/ContinueIn.tsx", "src/core/guideRequest.ts", "src/lib/clipboard.ts"],
         "iphone": ["Shared/GuideRequest.swift"],
         "android": ["core/Guides.kt"],
-        "server": ["supabase/functions/mcp/**"]
+        "server": ["supabase/functions/{mcp,_shared}/**"]
       }
     },
     "security": {
@@ -204,7 +204,7 @@
         "web": ["src/lib/{speech,speechGate,listen,voiceSummary}.ts", "src/components/VoiceSummary.tsx", "src/lib/account.ts"],
         "iphone": ["KTalk/Views/{Listener,Speaker,VoiceSetupSheet,VoiceSummaryPlayer}.swift", "Shared/SayWordIntent.swift"],
         "android": ["speech/**", "ui/guides/VoiceSummaryRow.kt", "ui/profile/VoiceSetupSheet.kt"],
-        "server": ["supabase/functions/{transcribe,voice-summary}/**"]
+        "server": ["supabase/functions/{transcribe,voice-summary,_shared}/**"]
       }
     },
     "speed": {

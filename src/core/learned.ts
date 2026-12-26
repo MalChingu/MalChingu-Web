@@ -444,7 +444,7 @@ const ARTICLES: Partial<Record<string, string[]>> = {
 /** Letters and digits only, in one width; Latin ones without accents. */
 const letters = (text: string) => unaccented(small(text.normalize("NFKC"))).replace(/[(（][^)）]*[)）]/g, " ").replace(/[^\p{L}\p{N}']+/gu, " ").trim();
 /** Pinyin and Japanese letters however long vowels and tones are written: "túshūguǎn", "tushuguan"; "koohii", "kōhī", "kohi". */
-const loose = (text: string) => small(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "").replace(/ou|oo/g, "o").replace(/uu/g, "u").replace(/aa/g, "a").replace(/ei|ee/g, "e").replace(/ii/g, "i");
+const loose = (text: string) => small(text).normalize("NFD").replace(/[^a-z]/g, "").replace(/ou|oo/g, "o").replace(/uu/g, "u").replace(/aa/g, "a").replace(/ei|ee/g, "e").replace(/ii/g, "i");
 
 /** An answer in English, Spanish or Italian without what it can do without in front: who did it, or the article. */
 function withoutFront(text: string, code: string): string {
