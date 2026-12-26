@@ -88,5 +88,5 @@ test("The sample guide in Korean teaches English", async () => {
   const shown = page.locator(".flashcard").first();
   await shown.waitFor();
   const text = await shown.innerText();
-  check(/[a-z]{3}/.test(text) && /\/[^/]+\//.test(text), `its flashcards are English words, with how they're said (${text.split("\n").slice(0, 3).join(" ")})`);
+  check(/[a-z]{3}/.test(text) && !/\//.test(text), `its flashcards are English words, without the phonetic symbols that Koreans don't use (${text.split("\n").slice(0, 2).join(" ")})`);
 });

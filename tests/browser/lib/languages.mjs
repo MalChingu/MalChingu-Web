@@ -36,7 +36,8 @@ const sizesOf = (code) => ["small", "s24", "laptop"].filter((size) => code !== "
 const BUILT_IN = read("../../../src/core/words.json"), HINTS = read("../../../src/core/hintWords.json");
 const GUIDES = read("../fixtures/guide-languages.json");
 /** The languages the public pages are in. */
-const { SAMPLE_LANGUAGES: SAMPLES } = await import("../../../src/site/sample/guide.ts");
+/** The languages with all of korimal.com's pages: Korean only once its speakers have something to learn. */
+const SAMPLES = (await import("../../../src/site/sample/guide.ts")).SAMPLE_LANGUAGES.filter((code) => code !== "ko" || LEARNING[1]);
 const PICTURES = process.env.KORIMAL_SHOTS ?? "screenshots/languages";
 
 // ---------------------------------------------------------------- the stand-in for Supabase
