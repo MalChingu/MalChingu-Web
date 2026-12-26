@@ -17,6 +17,8 @@ test("The sample guide, without an account", async () => {
   const today = new Date(`${dayOf(new Date())}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
   check(await card.locator("h2").innerText().then((title) => title.startsWith(TEXT.days[0].title)) && (await days.innerText()).includes(today), `then their guide, which starts today (${today})`);
   check(await page.evaluate(() => scrollY) === 0, "and the page is at its top");
+  const levels = await page.locator("h1, h2, h3, h4, h5, h6").evaluateAll((all) => all.map((h) => +h.tagName[1]));
+  check(levels.length > 5 && levels.every((level, i) => level <= (levels[i - 1] ?? 0) + 1), `its titles come in order, the notes' own under their day's (${levels.join(" ")})`);
 
   // Its notes are open, and a word in purple says what it means.
   const word = card.locator(".notes-panel strong:not(th *)").filter({ hasText: /[가-힣]/ }).first();

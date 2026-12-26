@@ -25,6 +25,9 @@ Platforms: `web`, `server`, `android`, `iphone`. Languages: `en`, `it`, `es`, `z
 It ends with a table: what passed, what failed and why, how long it took, what couldn't run on this computer, and what one
 platform still lacks. It exits with an error when something failed.
 
+How long it takes, on a computer with 4 cores: one topic half a minute to a minute and a half, `all` about 9 minutes. The iPhone's screens
+take about an hour on a Mac for all of them, one device after another, and a few minutes for a topic.
+
 ## The suites
 
 | | |

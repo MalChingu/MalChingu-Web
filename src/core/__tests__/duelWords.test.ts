@@ -9,7 +9,7 @@ import { answerRight } from "../learner";
 import cases from "./duelWords.cases.json";
 
 const files = import.meta.glob<{ words: Record<string, WordText> }>("../languages/*.words.json", { import: "default", eager: true });
-const textsOf = (code: string): Record<string, WordText> => files[`../languages/${code}.words.json`]?.words ?? englishTexts();
+const ENGLISH = englishTexts(), textsOf = (code: string): Record<string, WordText> => files[`../languages/${code}.words.json`]?.words ?? ENGLISH;
 const CODES = ["en", "it", "es", "zh-Hans", "ja"];
 const word = (hangul: string): Word => builtInWord(`b-${hangul}`)!;
 
@@ -36,7 +36,7 @@ describe("a duel between people who learn different languages", () => {
 
 // Tools/languages/duel-words.mjs in the iPhone repo makes the list. When a word or its translation changes, run it again.
 describe("the words that are clear in every language", () => {
-  const said = (hangul: string, code: string) => saidIn(textsOf(code)[hangul], BUILT_IN.find((w) => w.hangul === hangul)!.pos);
+  const pos = new Map(BUILT_IN.map((w) => [w.hangul, w.pos])), said = (hangul: string, code: string) => saidIn(textsOf(code)[hangul], pos.get(hangul)!);
   const plain = (text: string) => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^to /, "").trim();
 
   it("are enough to play with, and built in", () => {
@@ -50,7 +50,10 @@ describe("the words that are clear in every language", () => {
     expect(all.filter((text, n) => all.findIndex((other) => plain(other) === plain(text)) !== n)).toEqual([]);
   });
   it("aren't written the same in two languages, which would give the answer away", () => {
-    const given = list.filter((hangul) => CODES.some((a) => CODES.some((b) => a !== b && textsOf(b)[hangul].meanings.some((m) => plain(m) === plain(said(hangul, a))))));
+    const given = list.filter((hangul) => {
+      const shown = CODES.map((code) => plain(said(hangul, code))), means = CODES.map((code) => textsOf(code)[hangul].meanings.map(plain));
+      return shown.some((word, a) => means.some((meanings, b) => a !== b && meanings.includes(word)));
+    });
     expect(given).toEqual([]);
   });
 });

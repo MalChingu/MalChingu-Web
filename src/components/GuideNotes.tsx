@@ -311,7 +311,7 @@ function renderBlocks(blocks: NoteBlock[], romanized: boolean): ReactNode[] {
       : block.kind === "dialogue" ? <NoteDialogue key={out.length} block={block} />
       : block.kind === "callout" ? <NoteCallout key={out.length} block={block} romanized={romanized} />
       : block.kind === "heading"
-      ? <h4 key={out.length} className="note-heading"><Spans spans={block.spans} /></h4>
+      ? <h3 key={out.length} className="note-heading"><Spans spans={block.spans} /></h3>
       : <p key={out.length} className="note-p"><Line block={block} romanized={romanized} /></p>);
     i++;
   }
@@ -372,12 +372,12 @@ function NoteFold({ heading, blocks }: { heading: NoteBlock; blocks: NoteBlock[]
   const [open, setOpen] = useState(false);
   return (
     <div className={`note-fold ${open ? "open" : ""}`}>
-      <h4 className="note-heading note-fold-head">
+      <h3 className="note-heading note-fold-head">
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="grow"><Spans spans={heading.spans} /></span>
           <Icon name="chevron" size={16} className={`chev ${open ? "open" : ""}`} />
         </button>
-      </h4>
+      </h3>
       {open && <div className="note-fold-body">{renderBlocks(blocks, true)}</div>}
     </div>
   );

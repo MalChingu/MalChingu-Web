@@ -24,7 +24,7 @@ test("Every page is there before any script runs", async () => {
       return { lang: document.documentElement.lang, title: document.title, description: attribute("meta[name=description]", "content"), canonical: attribute("link[rel=canonical]", "href"),
         others: Object.fromEntries([...document.querySelectorAll("link[hreflang]")].map((l) => [l.hreflang, l.href])),
         card: attribute('meta[property="og:image"]', "content"), said: [attribute('meta[property="og:title"]', "content"), attribute('meta[property="og:description"]', "content"), attribute('meta[property="og:url"]', "content")],
-        h1: [...document.querySelectorAll("h1")].map((h) => h.innerText), text: document.querySelector("main").innerText, facts: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent),
+        h1: [...document.querySelectorAll("h1")].map((h) => h.innerText), levels: [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((h) => +h.tagName[1]), text: document.querySelector("main").innerText, facts: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent),
         links: [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")), pictures: [...document.images].map((i) => ({ src: i.getAttribute("src"), alt: i.alt, width: i.width })),
         sources: [...document.querySelectorAll("source")].map((s) => s.getAttribute("srcset")) };
     });
@@ -38,6 +38,7 @@ test("Every page is there before any script runs", async () => {
     wrong(!about.has(seen.description), `the same description as ${about.get(seen.description)}`);
     titles.set(seen.title, path); about.set(seen.description, path);
     wrong(seen.h1.length === 1 && seen.h1[0].trim(), `${seen.h1.length} main titles`);
+    wrong(seen.levels.every((level, i) => level <= (seen.levels[i - 1] ?? 0) + 1), `titles that skip a level: ${seen.levels.join(" ")}`);
     wrong(seen.canonical === HOME + at(name, english ? "en" : language), `its address is given as ${seen.canonical}`);
     wrong(JSON.stringify(seen.said) === JSON.stringify([seen.title, seen.description, seen.canonical]), "a link's preview says something else");
     wrong(seen.card?.startsWith(`${HOME}/pictures/${language}/`) && existsSync(join(folder, new URL(seen.card).pathname)), `the preview's picture is ${seen.card}`);

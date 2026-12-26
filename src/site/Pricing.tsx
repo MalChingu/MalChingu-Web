@@ -13,8 +13,8 @@ import { pathFor } from "./pages";
 const FREE_LINES = [msg("{guides} study guides at a time, up to {days} days each"), msg("{words} words of your own in My Words"), msg("Word of the day, and flashcards with 1,000 built-in words"),
   msg("Practice, notes, Translate and stats"), msg("Duels and challenges with friends")];
 
-/** The two plans side by side, on the home page and here. */
-export function Plans({ language }: { language: LanguageCode }) {
+/** The two plans side by side, on the home page (under a title of their own) and here, where their names come right after the page's. */
+export function Plans({ language, name: Name = "h3" }: { language: LanguageCode; name?: "h2" | "h3" }) {
   const numbers = { guides: FREE_GUIDES, days: FREE_GUIDE_DAYS, words: FREE_WORDS };
   const lines = (list: readonly string[]) => (
     <ul className="plan-lines">
@@ -25,7 +25,7 @@ export function Plans({ language }: { language: LanguageCode }) {
   return (
     <div className="site-plans">
       <div className="glass card">
-        <h3>{t("Free|the plan")}</h3>
+        <Name>{t("Free|the plan")}</Name>
         <p className="plan-price"><strong>$0</strong></p>
         <p className="muted">{t("For as long as you like.")}</p>
         {lines(FREE_LINES)}
@@ -33,7 +33,7 @@ export function Plans({ language }: { language: LanguageCode }) {
         <a className="button large when-in" href="/">{t("Open Korimal")}</a>
       </div>
       <div className="glass card">
-        <h3>Korimal Pro</h3>
+        <Name>Korimal Pro</Name>
         <p className="plan-price"><strong>{month.amount}</strong> / {t(PER.month.long)}</p>
         <p className="muted">{t("Or {price} a year: {saving}.", { price: year.amount, saving: yearlySaving(month.value, year.value) ?? "" })}</p>
         <p className="plan-all">{t("Everything in Free, and:")}</p>
@@ -69,7 +69,7 @@ export function Pricing({ language }: { language: LanguageCode }) {
         <h1>{t("Free to Start, Pro for More")}</h1>
         <p className="lead">{t("Study with the free plan for as long as you like. Pro is for longer guides, more of them, and every word you meet.")}</p>
       </header>
-      <Plans language={language} />
+      <Plans language={language} name="h2" />
       <section className="site-section">
         <h2>{t("Compare the Plans")}</h2>
         <div className="glass card plan-table">

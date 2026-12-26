@@ -350,7 +350,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) { .chev, .collapsible { transition: none; } }
 .notes-panel { background: var(--accent-soft); border-radius: 16px; padding: 14px 16px; line-height: 1.6;
   display: flex; flex-direction: column; gap: 8px; user-select: text; }
-.note-heading { margin: 6px 0 0; font-size: 0.98rem; font-weight: 700; }
+.note-heading { margin: 6px 0 0; font-size: 0.98rem; font-weight: 700; letter-spacing: normal; }
 .note-heading:first-child { margin-top: 0; }
 .note-p { margin: 0; }
 /* The romanization under a Korean note line or table cell, and a cell's meaning ("마시다 (to drink)"). */
@@ -1588,7 +1588,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-main { flex: 1; display: flex; flex-direction: column; gap: 76px; }
 :is(.hero-text, .site-head, .login) h1 { font-size: clamp(2.1rem, 8vw, 3.2rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
 :is(.site-section, .site-end) > h2, .sample-title { font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.2; font-weight: 800; text-wrap: balance; }
-:is(.site-steps, .site-screens, .site-more, .site-plans) h3 { font-size: 1.15rem; font-weight: 700; }
+:is(.site-steps, .site-screens, .site-more) h3, .site-plans :is(h2, h3) { font-size: 1.15rem; font-weight: 700; }
 .site-main .lead { max-width: 640px; text-wrap: pretty; }
 /* A link in the middle of a text doesn't only differ by its colour. */
 .site-main p > a:not(.button) { font-weight: 600; }
