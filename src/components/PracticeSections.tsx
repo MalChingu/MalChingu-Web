@@ -80,7 +80,7 @@ function PracticeRow({ n, item, attempt, record, seed, romanization }: AnswerPro
   const picked = pick ? optionParts(pick.answer, false).text : "";
   const prompt: ReactNode = blank
     ? <><KoreanText text={blank[0]} /><span className={`practice-blank ${picked ? (pick?.correct ? "right" : "wrong") : ""}`}
-      aria-label={picked ? undefined : t("blank")}>{picked || "\u2003\u2003"}</span><KoreanText text={blank[1]} /></>
+      role={picked ? undefined : "img"} aria-label={picked ? undefined : t("blank")}>{picked || "\u2003\u2003"}</span><KoreanText text={blank[1]} /></>
     : <KoreanText text={item.prompt} />;
   return (
     <div className={`check-row practice-row ${mode}`}>

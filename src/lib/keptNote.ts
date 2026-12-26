@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { NoteDraft } from "../components/NoteMenu";
+import { keepRound } from "./lastRound";
 
 // The note with unsaved text, kept as it's typed: closing the Notes panel tucks it away, and the Notes button opens it
 // again, also from another page or after a reload. One per account, in this browser only. Saving or discarding the
@@ -35,9 +36,10 @@ export function keepNote(userID: string | undefined, note: NoteDraft | null) {
 }
 
 /** The account leaves this browser (signed out, deleted or suspended): what only this browser keeps for it goes, the
- *  unsaved note and the connector link's key. */
+ *  unsaved note, the last round and the connector link's key. */
 export function forgetAccount(userID: string | undefined) {
   keepNote(userID, null);
+  keepRound(userID, null);
   try { localStorage.removeItem(`malchingu.connectorKey.${userID}`); } catch { /* storage is blocked: nothing was kept */ }
 }
 

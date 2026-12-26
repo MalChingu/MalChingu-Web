@@ -12,7 +12,7 @@ import { Button, Card, ConfirmDialog, Logo, Page, RoundButton, SectionTitle, Seg
 import { FeedbackSheet } from "../components/Feedback";
 import { initials } from "../lib/settings";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
-import { speak, useKoreanVoice } from "../lib/speech";
+import { speak, useVoice } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { keptNote } from "../lib/keptNote";
 import { msg, sentences, t } from "../core/text";
@@ -52,7 +52,7 @@ export function Profile() {
     connectorRequested = false;
     setTimeout(() => document.getElementById("connector")?.scrollIntoView({ block: "center" }), 100);
   }, []);
-  const voice = useKoreanVoice();
+  const voice = useVoice();
   // A phone is too narrow for "Romanization" in a third of the card: Show Word In is a select there.
   const narrow = useMediaQuery("(max-width: 479px)");
   // Without the sidebar (which has Feedback at its bottom), Feedback is a round button at the top right.
@@ -224,13 +224,7 @@ export function Profile() {
           ) : (
             <Button kind="prominent" icon="link" full disabled={working} onClick={() => run(store.createConnectorLink)}>{t("Create Connector Link")}</Button>
           )}
-          <p className="small muted">{t("Lets Claude or ChatGPT write study guides and add words to your Korimal. Add the link once, in either or both:")}</p>
-          <ul className="small muted connector-steps">
-            <li><Rich text={t("{claude} Settings → Connectors → Add custom connector. Name it Korimal and paste the link.")}
-              parts={{ claude: <strong>{t("Claude:")}</strong> }} /></li>
-            <li><Rich text={t("{chatgpt} (Plus plans): Settings → Apps & Connectors → Advanced, turn on Developer mode. Create, name it Korimal, paste the link, and choose No authentication. Pick it from + in a chat.")}
-              parts={{ chatgpt: <strong>ChatGPT</strong> }} /></li>
-          </ul>
+          <p className="small muted">{t("Lets Claude or ChatGPT write study guides and add words to your Korimal. Add a custom connector there (ChatGPT calls it a custom MCP server), name it Korimal and paste the link.")}</p>
         </Card>
 
         <Card>

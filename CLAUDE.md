@@ -5,16 +5,27 @@
   (`malchingu-web`, `malchingu-android`, `malchingu-swift`); the copies stay identical.
 - **Selects:** every `<select>` uses the one global `select` style in `src/styles.css`. Its arrow sits as far in from the right edge as the text is from the left (`--select-pad`). Don't add per-select arrow, padding or `appearance` rules; change the shared rule if selects need to look different.
 - **Shared rules:** logic that also lives in the iPhone/Mac (`malchingu-swift`) and Android (`malchingu-android`) apps sits in `src/core/` with a `*.cases.json` file in `src/core/__tests__/`. The same JSON is copied into the other two apps' tests, so change all three together. Examples: names, hints, gloss, avatars, plan.
-- **Data shared with the apps:** `src/core/words.json` and `src/core/hintWords.json` (the hint lexicon) are identical copies in the other two apps.
+- **Data shared with the apps:** `src/core/words.json`, `src/core/hintWords.json` (the hint lexicon) and `src/core/duelWords.json` (the words
+  of duels between people who learn different languages) are identical copies in the other two apps.
 - **Languages:** the site is in English, Italian, Spanish, Simplified Chinese, Japanese and Korean (`DESIGN.md`, section 5).
   - Every text people see goes through `t()` (or `tn()`, `msg()`, `Rich`) from `src/core/text.ts`. The English sentence is
     the key, and `|note` after it tells two uses of the same English apart.
   - A new or changed text needs its line in all five files in `src/core/languages/` (`it.json`, `es.json`, `zh-Hans.json`,
     `ja.json`, `ko.json`) in the same commit. `languages.test.ts` fails while one is missing or left over.
+  - The public pages' texts are in `src/site/texts/<code>.json` instead, and the sample guide's in `src/site/sample/<code>.json`. The
+    phone apps don't have those. In Korean there are only the few pages that everybody needs.
   - `src/core/languages/<code>.words.json` (meanings, examples and hints of the built-in words) is built from
     `Tools/languages` in `malchingu-swift`. Change it there, not here.
+- **Public pages (`src/site`):** korimal.com for someone who isn't signed in. The build makes a real page of each one in each language
+  (`tools/pages.mjs`), so what draws them can't use the browser, the store or the server. `site/early.ts` runs before a page shows,
+  `site/live.ts` makes the menu and the selects work, and `islands.tsx` loads the parts that are the app's own code. A new page goes
+  into `site/pages.ts`; the sitemap, the languages' addresses and the checks follow. `DESIGN.md`, section 13, says how they look.
 - **Languages to learn:** guides, words, answers, notes and saved translations have a `learning` column, the language they're
   in. `src/core/learning.ts` picks out the current one's, so pages read `store.data` and never look at it. A new table whose
   rows belong to a language gets the column and goes in there too.
 - **Phones:** look at every UI change at 360 px and 390 px wide, in Italian or Spanish too, as their texts are the longest.
-- **Checks before pushing:** `npx vitest run`, `npx tsc --noEmit -p .`, `npm run build`, then `node scripts/e2e.mjs` (it serves the build itself on port 4173, so that port has to be free) and `node scripts/e2e-languages.mjs` (every screen in every language, on port 4174; `SHOTS=1` also saves a picture of each).
+- **Tests:** every change comes with its test, in the suite of what changed: `TESTING.md` says how (one suite for the website, the
+  server, Android and the iPhone, run by topic). A new file goes into `suites.json`, a new test file says its suites at the top, and a
+  bug gets a test that fails without the fix.
+- **Checks before pushing:** `npm run suite changed` runs only what the change touches; it has to be all right. `npm run build` also has to work.
+  `npm run suite ui compare` shows what looks different from the merged version.

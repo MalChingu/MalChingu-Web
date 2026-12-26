@@ -1,80 +1,37 @@
-import { useEffect, useMemo, useState } from "react";
-import { LanguageCorner } from "../components/Language";
-import { Copyright, Logo } from "../components/ui";
-import { useStore } from "../lib/store";
-import { commas, msg, t, textLanguage } from "../core/text";
-import { Rich } from "../components/Rich";
+import { useEffect, useState } from "react";
+import { t } from "../core/text";
+import { currentLanguage, rememberLanguage } from "../lib/language";
+import { signInWith, takeReason, type Provider } from "../lib/signIn";
+import { supabase } from "../lib/supabase";
 
-/** What Korimal does, typed out one at a time on the home page. */
-const FEATURES = [msg("Word of the Day"), msg("Flashcards"), msg("Study Guides"), msg("Notes|yours"), msg("Translator"), msg("Voice Mode")];
+/** What they came to sign in for: ?plan=pro opens Upgrade to Pro once they're in. */
+export const WANTS_KEY = "korimal.wants";
 
-/** Types each phrase, holds it, backspaces it, then types the next, round and round. With reduced motion on, the
- *  phrases simply change every two seconds. */
-function useTypewriter(phrases: string[]): string {
-  const [text, setText] = useState("");
-  useEffect(() => {
-    const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let phrase = 0;
-    let shown = 0;
-    let erasing = false;
-    let timer = 0;
-    const step = () => {
-      const word = phrases[phrase];
-      if (reduced) {
-        setText(word);
-        phrase = (phrase + 1) % phrases.length;
-        timer = window.setTimeout(step, 2000);
-        return;
-      }
-      if (!erasing) {
-        shown += 1;
-        setText(word.slice(0, shown));
-        if (shown === word.length) { erasing = true; timer = window.setTimeout(step, 1400); return; }
-        timer = window.setTimeout(step, 85);
-      } else {
-        shown -= 1;
-        setText(word.slice(0, shown));
-        if (shown === 0) { erasing = false; phrase = (phrase + 1) % phrases.length; timer = window.setTimeout(step, 350); return; }
-        timer = window.setTimeout(step, 40);
-      }
-    };
-    timer = window.setTimeout(step, 400);
-    return () => window.clearTimeout(timer);
-  }, [phrases]);
-  return text;
+function rememberWish() {
+  try {
+    if (new URLSearchParams(window.location.search).get("plan") === "pro") localStorage.setItem(WANTS_KEY, "pro");
+    else localStorage.removeItem(WANTS_KEY);
+  } catch { /* they can still find it in the app */ }
 }
 
-/** The home page, shown until the learner signs in. Everything they study is saved to their account. */
+/** The sign-in page's buttons (site/Login.tsx has the rest of it). */
 export function SignIn() {
-  const { signInWithApple, signInWithGoogle, error } = useStore();
-  const language = textLanguage();
-  // The same list until the language changes, as the typing starts over with a new one.
-  const features = useMemo(() => FEATURES.map((f) => t(f)), [language]);
-  const typed = useTypewriter(features);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    setError(takeReason());
+    // Signed in already (from Try Pro, or this page was opened by hand): on to the app.
+    void supabase.auth.getSession().then(({ data }) => { if (data.session) { rememberWish(); window.location.replace("/"); } });
+  }, []);
+  const signIn = async (provider: Provider) => {
+    // The app opens in the language of this page, and a new account takes it.
+    rememberLanguage(currentLanguage().code);
+    rememberWish();
+    setError(await signInWith(provider));
+  };
   return (
-    <div className="sign-in">
-      <LanguageCorner />
-      <div className="sign-in-main">
-        <div className="sign-in-top">
-          <Logo size={132} blink="loop" />
-          <h1 className="brand">Korimal</h1>
-          <p className="lead korean-name" lang="ko">코리말</p>
-          <p className="lead">{t("Your Korean Talking Buddy")}</p>
-          <p className="typed" aria-label={commas(...features)}>
-            <span aria-hidden="true">{typed}</span><span className="caret" aria-hidden="true" />
-          </p>
-        </div>
-        <div className="sign-in-bottom">
-          <ProviderButtons onApple={signInWithApple} onGoogle={signInWithGoogle} />
-          {error && <p className="error small" role="alert">{error}</p>}
-          <p className="muted small measure legal-consent">
-            <Rich text={t("By signing up, you agree to our {terms} and {privacy}.")}
-              parts={{ terms: <a href="/terms">{t("Terms of Service")}</a>, privacy: <a href="/privacy">{t("Privacy Policy")}</a> }} />
-          </p>
-        </div>
-      </div>
-      {/* The copyright, this year, centred at the bottom. */}
-      <footer className="home-footer"><Copyright /></footer>
+    <div className="sign-in-bottom">
+      <ProviderButtons onApple={() => void signIn("apple")} onGoogle={() => void signIn("google")} />
+      {error && <p className="error small" role="alert">{error}</p>}
     </div>
   );
 }

@@ -14,12 +14,15 @@ import { dayString, wordOfTheDay as pickWordOfTheDay } from "../core/wordOfDay";
 import { readPlan, type Plan } from "../core/plan";
 import { msg, serverText, t, textLanguage } from "../core/text";
 import { readChallengeSettings } from "../core/challengeSettings";
+import { duelPool, wordIn } from "../core/duelWords";
 import { inLanguage, isTranslated, otherLanguages } from "../core/learning";
+import { insist, isConnectionError } from "./insist";
 import { paidPlan, readSubscription, type Interval, type PaidPlan, type Subscription } from "./subscription";
-import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage, type LearningCode } from "./language";
+import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage, wordsIn, type LanguageCode, type LearningCode } from "./language";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
 import { forgetAccount } from "./keptNote";
+import { giveReason } from "./signIn";
 import { SUSPENDED_MESSAGE, bannedRedirect, isBannedResponse, isGoneUserResponse, isMissingUserError } from "./accountGone";
 
 // App state for a signed-in learner: everything is read from and written straight to Supabase,
@@ -101,7 +104,14 @@ export const USERNAME_RULE = msg("Use 3–20 letters, numbers, dots or underscor
  *  settings). `friend` names the others: "Ana", or "Ana and Ben". */
 export interface Duel { id: string; words: Word[]; friend: string; seconds: number; hints: boolean; group: boolean }
 
-interface Store {
+/** A duel's words as the cards of someone learning `learning` show them. Null when that language's words can't be loaded (offline). */
+async function duelCards(words: Word[], learning: string): Promise<Word[] | null> {
+  if (learning === "ko") return words;
+  const texts = await wordsIn(learning);
+  return texts && words.map((w) => wordIn(w, learning, textLanguage(), texts, builtInWords()));
+}
+
+export interface Store {
   session: Session | null;
   ready: boolean;
   loading: boolean;
@@ -137,9 +147,10 @@ interface Store {
   record: (wordID: string, answer: Answer, quiz?: { day: string; word_id: string }) => Promise<boolean>;
   refresh: () => Promise<void>;
   updateSettings: (change: Partial<Settings>) => Promise<void>;
-  /** Changes the language to learn and loads what they have in it. It waits for the server, which can refuse (once a month
-   *  on Free and Pro) and deletes what the change deletes. Resolves to an error message, or null when it's done. */
-  changeLearning: (to: LearningCode) => Promise<string | null>;
+  /** Changes the language to learn, and Your Language (`own`) with it when the two swap, then loads what they have in it. It
+   *  waits for the server, which can refuse (once a month on Free and Pro) and deletes what the change deletes. Resolves to an
+   *  error message, or null when it's done. */
+  changeLearning: (to: LearningCode, own?: LanguageCode) => Promise<string | null>;
   /** On Max: how many of My Words are still to be translated into the language they're learning. `waiting`: not now, it's
    *  tried again later. Null when there are none. */
   carrying: { left: number; waiting: boolean } | null;
@@ -166,8 +177,6 @@ interface Store {
   connectorURL: string | null;
   createConnectorLink: () => Promise<void>;
   revokeConnectorLink: () => Promise<void>;
-  signInWithApple: () => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   /** Deletes the account and all of its data (the delete-account function), then signs out. Resolves to an error message, or null. */
   deleteAccount: () => Promise<string | null>;
@@ -235,7 +244,7 @@ interface Store {
   endDuel: () => void;
 }
 
-const StoreContext = createContext<Store | null>(null);
+export const StoreContext = createContext<Store | null>(null);
 
 export function useStore(): Store {
   const store = useContext(StoreContext);
@@ -287,10 +296,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
    *  why. */
   const suspended = useCallback(async () => {
     forgetAccount(userRef.current ?? undefined);
+    giveReason(t(SUSPENDED_MESSAGE));
     await supabase.auth.signOut({ scope: "local" });
     setData(EMPTY);
     setConnectorKey(null);
-    setError(t(SUSPENDED_MESSAGE));
+    setError(null);
   }, []);
 
   /** Asks the server whether this account still exists and isn't suspended. Offline or any other failure counts as
@@ -322,7 +332,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Back from a sign-in Supabase refused because the account is suspended: say so, and tidy the address.
     if (bannedRedirect(window.location.href)) {
-      setError(t(SUSPENDED_MESSAGE));
+      giveReason(t(SUSPENDED_MESSAGE));
       window.history.replaceState(null, "", window.location.pathname);
     }
     supabase.auth.getSession().then(({ data: { session } }) => { setSession(session); setReady(true); });
@@ -559,7 +569,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** Record one answer. The rows are re-read first so answers given on another device aren't overwritten. */
   const record = useCallback((wordID: string, answer: Answer, quiz?: { day: string; word_id: string }): Promise<boolean> => {
-    const next = saveQueue.current.then(() => saveAnswer(wordID, answer, learning, quiz));
+    // The moment it was given, not the one it's saved: just before midnight on a slow connection, it's still that day's.
+    const when = { stamp: now(), day: dayString() };
+    const next = saveQueue.current.then(() => saveAnswer(wordID, answer, learning, when, quiz));
     saveQueue.current = next.catch(() => undefined);
     return next;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -567,10 +579,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /** `language` is the one the word is in. With `quiz`, the answer is today's finished quiz: it is saved only if the quiz
    *  hasn't been counted already (on another page or device), in one step with marking it counted. */
-  async function saveAnswer(wordID: string, answer: Answer, language: string, quiz?: { day: string; word_id: string }): Promise<boolean> {
+  async function saveAnswer(wordID: string, answer: Answer, language: string, { stamp, day }: { stamp: string; day: string },
+    quiz?: { day: string; word_id: string }): Promise<boolean> {
     if (!userID) return false;
-    const stamp = now();
-    const day = dayString();
     try {
       const [{ data: wp, error: noWord }, { data: sd, error: noDay }] = await Promise.all([
         supabase.from("word_progress").select("*").eq("word_id", wordID).maybeSingle(),
@@ -581,8 +592,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const progress = { ...recordOnWord((wp as WordProgress | null) ?? emptyProgress(wordID, stamp), answer, stamp), learning: language };
       const studyDay = { ...recordOnDay((sd as StudyDay | null) ?? emptyDay(day, stamp), answer, stamp), learning: language };
       if (quiz) {
-        const { data: counted, error } = await supabase.rpc("record_daily_quiz",
-          { p_day: quiz.day, p_word_id: quiz.word_id, p_progress: progress, p_study_day: studyDay });
+        const { data: counted, error } = await insist(() => supabase.rpc("record_daily_quiz",
+          { p_day: quiz.day, p_word_id: quiz.word_id, p_progress: progress, p_study_day: studyDay }));
         if (error) throw new Error(error.message);
         if (!counted) return true;   // already counted elsewhere; the next load brings its numbers
       }
@@ -594,13 +605,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }));
       if (quiz) return true;
       const [a, b] = await Promise.all([
-        supabase.from("word_progress").upsert({ ...progress, user_id: userID }, { onConflict: "user_id,word_id" }),
-        supabase.from("study_days").upsert({ ...studyDay, user_id: userID }, { onConflict: "user_id,day" }),
+        insist(() => supabase.from("word_progress").upsert({ ...progress, user_id: userID }, { onConflict: "user_id,word_id" })),
+        insist(() => supabase.from("study_days").upsert({ ...studyDay, user_id: userID }, { onConflict: "user_id,day" })),
       ]);
       if (a.error || b.error) throw a.error ?? b.error;
       return true;
     } catch (e) {
-      failed(e, msg("Couldn't save your answer. Please try again."));
+      // A flashcard has turned over by then, so there's nothing to try again.
+      failed(e, isConnectionError(e) ? msg("Your last answer couldn't be saved. Check your connection.") : msg("Couldn't save your answer. Please try again."));
       return false;
     }
   }
@@ -682,17 +694,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await settingsQueue.current;
   }, [userID]);
 
-  const changeLearning = useCallback(async (to: LearningCode) => {
+  const changeLearning = useCallback(async (to: LearningCode, own?: LanguageCode) => {
     if (!userID) return t("Sign in first.");
     await settingsQueue.current;
-    const { error } = await supabase.from("profiles").upsert({ user_id: userID, learning: to, updated_at: now() }, { onConflict: "user_id" });
+    // Both at once: one can't be what the other still is. The page follows the account's language by itself.
+    const change = { learning: to, ...(own && { language: own }) };
+    const { error } = await supabase.from("profiles").upsert({ user_id: userID, ...change, updated_at: now() }, { onConflict: "user_id" });
     if (error) {
       if (error.code === "P0001") return serverText(error.message);   // too soon
       failed(error);
       return t("Couldn't change the language. Please try again.");
     }
     edit("profile");
-    setData((d) => ({ ...d, profile: { ...d.profile, learning: to } }));
+    setData((d) => ({ ...d, profile: { ...d.profile, ...change } }));
     await refresh();
     return null;
   }, [userID, refresh, failed]);
@@ -839,23 +853,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((d) => ({ ...d, hasConnectorToken: false, connectorToken: null }));
   }, [userID]);
 
-  const signInWithApple = useCallback(async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "apple",
-      options: { redirectTo: window.location.origin, scopes: "name email" },
-    });
-    if (error) { console.warn("Korimal: sign-in", error); setError(t("Sign-in didn't work. Please try again.")); }
-  }, []);
-
-  // Google: the same account as Apple's when both share a verified email address.
-  const signInWithGoogle = useCallback(async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: window.location.origin },
-    });
-    if (error) { console.warn("Korimal: sign-in", error); setError(t("Sign-in didn't work. Please try again.")); }
-  }, []);
-
   // Your card holds your username and level; friends see your name and picture from your settings (kept once).
   const cardFields = useMemo(() => ({ level }), [level]);
   useEffect(() => {
@@ -935,7 +932,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const challengeFriend = useCallback(async (friends: FriendRow[], kind: "duel" | "week") => {
     if (friends.length === 0 || friends.some((f) => !f.user_id)) return t("They haven't accepted yet.");
     const rules = settings.challenge;
-    const words = kind === "duel" ? pickDuelWords(builtInWords(), rules.cards) : [];
+    const pool = duelPool(builtInWords(), [learning, ...friends.map((f) => f.learning ?? "ko")]);
+    const words = kind === "duel" ? await duelCards(pickDuelWords(pool, rules.cards), learning) : [];
+    if (!words) return t("Couldn't load the words. Check your connection.");
     const { data: id, error } = await supabase.rpc("start_challenge",
       { p_kind: kind, p_friends: friends.map((f) => f.user_id), p_words: kind === "duel" ? words.map((w) => w.id) : null });
     await loadFriends();
@@ -945,11 +944,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setDuel({ id, words, friend, seconds: rules.seconds, hints: rules.hints, group: friends.length > 1 });
     }
     return null;
-  }, [loadFriends, friendsMessage, settings.challenge]);
+  }, [loadFriends, friendsMessage, settings.challenge, learning]);
   const cancelDuel = useCallback((id: string) => callFriends("cancel_duel", { p_id: id }), [callFriends]);
 
-  const playDuel = useCallback((c: ChallengeRow) => {
-    const words = (c.words ?? []).map((id) => builtInWord(id)).filter((w): w is Word => w !== null);
+  const playDuel = useCallback(async (c: ChallengeRow) => {
+    const words = await duelCards((c.words ?? []).map((id) => builtInWord(id)).filter((w): w is Word => w !== null), learning);
+    if (!words) { setError(t("Couldn't load the words. Check your connection.")); return; }
     const others = challengePlayers(c).filter((p) => !p.me);
     const rules = readChallengeSettings(c.settings);
     if (words.length) {
@@ -957,7 +957,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         friend: others.length === 1 ? friendLabel({ ...others[0], email: null })
           : namesLine(others.map((p) => shortLabel({ ...p, email: null }))) });
     }
-  }, []);
+  }, [learning]);
 
   const friendsWaiting = useMemo(() =>
     friendsState.rows.filter((f) => f.status === "pending" && f.direction === "incoming").length
@@ -1033,7 +1033,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     otherLanguages: sameWord, deleteWord, deleteWords,
     setTaskDone, recordPractice, removeTask, deleteGuide, editGuide, saveNote, deleteNote, saveTranslation, deleteTranslation,
     connectorURL: connectorShown ? `${CONNECTOR_BASE_URL}?key=${connectorShown}` : null,
-    createConnectorLink, revokeConnectorLink, signInWithApple, signInWithGoogle, signOut, deleteAccount,
+    createConnectorLink, revokeConnectorLink, signOut, deleteAccount,
     openWord: (word, quizMode = false) => setOpenedWord({ word, quiz: quizMode }),
     openedWord, closeWord: () => setOpenedWord(null),
     friends: friendsState.rows, challenges: friendsState.challenges, blocks: friendsState.blocks, blockUser, unblockUser, reportUser,

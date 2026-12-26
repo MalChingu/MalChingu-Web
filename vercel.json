@@ -1,12 +1,28 @@
 {
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/mcp",
       "destination": "https://nxlsnpzfbazwlccxtwpt.supabase.co/functions/v1/mcp"
-    },
-    {
-      "source": "/((?!assets/|logo.svg|favicon.ico|icon-|apple-touch-icon|robots.txt|sitemap.xml|app-return.html).*)",
-      "destination": "/index.html"
     }
   ]
 }

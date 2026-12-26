@@ -1,25 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { FeedbackSheet } from "./components/Feedback";
-import { nextZoom, useCompact, useZoom } from "./lib/zoom";
+import { useCompact, useZoom } from "./lib/useZoom";
+import { nextZoom } from "./lib/zoom";
 import { isNewNoteShortcut, requestNewNote, shortcutBlocked } from "./lib/newNote";
 import type { Word } from "./core/models";
 import { Icon, type IconName } from "./components/Icon";
 import { LoadingSpinner, Logo, RoundButton } from "./components/ui";
-import { useLanguage } from "./lib/language";
+import { currentLanguage, useLanguage } from "./lib/language";
 import { useStore } from "./lib/store";
 import { Flashcards, Round, type PracticeMode } from "./pages/Flashcards";
 import { Guides } from "./pages/Guides";
 import { Profile } from "./pages/Profile";
 import { PlanBadge, UpgradeButton } from "./components/Plan";
 import { UpgradeModal } from "./components/UpgradeModal";
+import { upgradeToPro } from "./lib/upgrade";
 import { CheckoutReturn } from "./components/CheckoutReturn";
 import { AvatarImage } from "./components/Avatar";
-import { SignIn } from "./pages/SignIn";
+import { WANTS_KEY } from "./pages/SignIn";
 import { Stats } from "./pages/Stats";
 import { Today } from "./pages/Today";
 import { WordSheet } from "./pages/WordSheet";
 import { Onboarding, Tour } from "./components/Onboarding";
 import { msg, t } from "./core/text";
+import { pathFor } from "./site/pages";
 
 type Tab = "today" | "flashcards" | "guides" | "stats" | "profile";
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -77,6 +80,12 @@ function TextSize() {
   );
 }
 
+/** Nobody is signed in (any more): on to the sign-in page, which says why when there's a reason (lib/signIn.ts). */
+function SignedOut() {
+  useEffect(() => window.location.replace(pathFor("login", currentLanguage().code)), []);
+  return <div className="app-background loading-screen" aria-busy="true" />;
+}
+
 export function App() {
   useLanguage();   // every text below, again, when it changes
   const store = useStore();
@@ -102,6 +111,15 @@ export function App() {
     if (!store.settings.tourDone) store.updateSettings({ tourDone: true });
     go("today");
   };
+
+  // They came from Try Pro on the pricing page: Upgrade to Pro opens once they're in and set up.
+  const settled = !!store.session && store.loaded && !!store.username && !touring;
+  useEffect(() => {
+    if (!settled || !store.plan) return;
+    let wants: string | null = null;
+    try { wants = localStorage.getItem(WANTS_KEY); localStorage.removeItem(WANTS_KEY); } catch { /* nothing was asked for */ }
+    if (wants === "pro" && store.plan === "free") upgradeToPro();
+  }, [settled, store.plan]);
 
   useEffect(() => {
     const onHash = () => setTab(tabFromHash());
@@ -134,7 +152,7 @@ export function App() {
   }, [tab, practice, store.session]);
 
   if (!store.ready) return <div className="app-background loading-screen" aria-busy="true" />;
-  if (!store.session) return <div className="app-background"><SignIn /></div>;
+  if (!store.session) return <SignedOut />;
   // Signed in, but whether the account still needs setting up isn't known yet (or it does, and its data is still on its
   // way): wait here instead of showing the app for a moment first. A check that fails (offline) falls back to the app.
   // No username can also mean the account was deleted on another device: onboarding waits until the server has said it
@@ -184,10 +202,10 @@ export function App() {
       </nav>
       {/* A Flashcard Duel covers the whole app until it's finished or left, so it's played (and scored) once. */}
       {store.duel && (
-        <div className="duel-screen app-background">
+        <main className="duel-screen app-background">
           <Round key={store.duel.id} words={store.duel.words} duel={store.duel} seconds={store.duel.seconds} doneLabel={t("Back to Friends")}
             onClose={store.endDuel} />
-        </div>
+        </main>
       )}
       <main className="main" aria-hidden={store.duel ? true : undefined}>
         {practice ? <Round words={practice.words} mode={practice.mode} doneLabel={t("Back to Guide")} onClose={() => setPractice(null)} />

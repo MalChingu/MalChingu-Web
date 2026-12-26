@@ -1,105 +1,106 @@
 import { useState } from "react";
 import { changeWarning, nextChange } from "../core/learning";
 import { shortDate } from "../core/subscription";
-import { t } from "../core/text";
+import { sentences, t } from "../core/text";
 import { MAX_ON_SALE } from "../lib/features";
-import { firstToLearn, LANGUAGES, LEARNING, learningName, pickLanguage, showLanguage, useLanguage, type LanguageCode, type LearningCode } from "../lib/language";
+import { LANGUAGES, LEARNING, learningName, showLanguage, useLanguage, type LanguageCode, type LearningCode } from "../lib/language";
 import { useStore } from "../lib/store";
-import { Icon } from "./Icon";
 import { UpgradeButton } from "./Plan";
-import { ConfirmDialog } from "./ui";
+import { Button, ConfirmDialog } from "./ui";
 
-/** Choosing the learner's own language. `show` loads it and shows the page in it; the choice stands once that worked. */
-function useLanguageChoice(show: (code: LanguageCode) => Promise<boolean>, chosen?: (code: LanguageCode) => void) {
-  const language = useLanguage();
-  /** The one being loaded, so the select shows it at once. */
-  const [loading, setLoading] = useState<LanguageCode | null>(null);
-  const [failed, setFailed] = useState(false);
-  const choose = async (code: LanguageCode) => {
-    setFailed(false);
-    setLoading(code);
-    const shown = await show(code);
-    setLoading(null);
-    if (shown) chosen?.(code); else setFailed(true);
-  };
-  return { value: loading ?? language, choose, failed };
-}
+const FAILED = () => t("Couldn't load this language. Check you're online, then reload the page.");
 
-/** The languages, each by its own name: someone who can't read the page still finds theirs. The one they learn can't be
- *  picked; before they've chosen one, a language that would leave them nothing to learn can't. */
-const options = (learning?: LearningCode) => LANGUAGES.map((l) =>
-  <option key={l.code} value={l.code} lang={l.code} disabled={l.code === learning || !firstToLearn(l.code)}>{l.name}</option>);
+const TWO_LANGUAGES = () => t("Pick two different languages.");
 
-const Failed = () => <p className="error small" role="alert">{t("Couldn't load this language. Check you're online, then reload the page.")}</p>;
-
-/** The sign-in page's top right corner: a globe and the language. The account they sign in to takes it. */
-export function LanguageCorner() {
-  const { value, choose, failed } = useLanguageChoice(pickLanguage);
-  return (
-    <div className="language-corner">
-      <label>
-        <Icon name="globe" size={20} />
-        <select value={value} aria-label={t("Your Language")} onChange={(e) => void choose(e.target.value as LanguageCode)}>{options()}</select>
-      </label>
-      {failed && <Failed />}
-    </div>
-  );
-}
-
-/** Your Language and Language to Learn, on the first page of sign-up and in Profile → Settings → Languages. The page
- *  changes to Your Language in place; `chosen` saves it. Neither offers what the other is. Language to Learn's select is
- *  locked while there's only one (`LEARNING`), or with `locked`. */
-export function LanguageFields({ chosen, learning, onLearning, locked = false }: {
-  chosen?: (code: LanguageCode) => void; learning: LearningCode; onLearning: (code: LearningCode) => void; locked?: boolean;
+/** Your Language and Language to Learn, on the first page of sign-up and in Profile → Settings → Languages. Both offer every
+ *  language. While the two are the same, a line says so and Continue or Switch waits. Language to Learn's select is locked while
+ *  there's only one (`LEARNING`), or with `locked`. */
+function LanguageFields({ own, onOwn, learning, onLearning, locked = false }: {
+  own: LanguageCode; onOwn: (code: LanguageCode) => void; learning: LearningCode; onLearning: (code: LearningCode) => void; locked?: boolean;
 }) {
-  const { value, choose, failed } = useLanguageChoice(showLanguage, chosen);
   return (
     <>
       <label className="form-row language-row"><span>{t("Your Language")}</span>
-        <select value={value} onChange={(e) => void choose(e.target.value as LanguageCode)}>{options(learning)}</select>
+        <select value={own} onChange={(e) => onOwn(e.target.value as LanguageCode)}>
+          {/* Each by its own name: someone who can't read the page still finds theirs. */}
+          {LANGUAGES.map((l) => <option key={l.code} value={l.code} lang={l.code}>{l.name}</option>)}
+        </select>
       </label>
-      {failed && <Failed />}
       <label className="form-row language-row"><span>{t("Language to Learn")}</span>
         <select value={learning} disabled={locked || LEARNING.length < 2} onChange={(e) => onLearning(e.target.value as LearningCode)}>
-          {LEARNING.map((l) => <option key={l.code} value={l.code} disabled={l.code === value}>{t(l.name)}</option>)}
+          {LEARNING.map((l) => <option key={l.code} value={l.code}>{t(l.name)}</option>)}
         </select>
       </label>
     </>
   );
 }
 
-/** Settings → Languages: the two languages of the account. Changing the one they learn asks first on Free and Pro, where it
- *  deletes words (and on Free guides), and is locked for 30 days after a change. On Max it just changes. */
-export function LanguageSettings() {
-  const store = useStore();
-  const { settings, plan, max, data } = store;
-  /** The one that was picked: to confirm, then until the page is in it. */
-  const [picked, setPicked] = useState<LearningCode | null>(null);
-  const [changing, setChanging] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const again = nextChange(data.profile.learning_changed_at, max);
-  const change = async (to: LearningCode) => {
-    setChanging(true);
-    setError(await store.changeLearning(to));
-    setChanging(false);
-    setPicked(null);
-  };
-  const pick = (to: LearningCode) => {
-    setError(null);
-    setPicked(to);
-    if (max) void change(to);
+/** The first page of sign-up: the page changes to Your Language in place, and Continue keeps both. */
+export function SignUpLanguages({ learning, onLearning }: { learning: LearningCode; onLearning: (code: LearningCode) => void }) {
+  const language = useLanguage();
+  /** The one being loaded, so the select shows it at once. */
+  const [loading, setLoading] = useState<LanguageCode | null>(null);
+  const [failed, setFailed] = useState(false);
+  const show = async (code: LanguageCode) => {
+    setFailed(false);
+    setLoading(code);
+    const shown = await showLanguage(code);
+    setLoading(null);
+    setFailed(!shown);
   };
   return (
     <>
-      <LanguageFields chosen={(language) => void store.updateSettings({ language })}
-        learning={picked ?? settings.learning} onLearning={pick} locked={!plan || changing || again !== null} />
-      {again && <p className="small muted">{t("You can change it again on {date}.", { date: shortDate(again.toISOString()) })}</p>}
-      {error && <p className="small error" role="alert">{error}</p>}
-      {picked && plan && !max && !changing && (
-        <ConfirmDialog title={t("Change to {language}?", { language: learningName(picked) })}
-          message={changeWarning(data, plan, learningName(settings.learning))}
+      <LanguageFields own={loading ?? language} onOwn={(code) => void show(code)} learning={learning} onLearning={onLearning} />
+      {language === learning && <p className="small muted" role="status">{TWO_LANGUAGES()}</p>}
+      {failed && <p className="error small" role="alert">{FAILED()}</p>}
+    </>
+  );
+}
+
+/** Settings → Languages: the two languages of the account. What's picked counts once Switch is pressed. Changing the one they
+ *  learn asks first on Free and Pro, where it deletes words (and on Free guides), and is locked for 30 days after a change. */
+export function LanguageSettings() {
+  const store = useStore();
+  const { settings, plan, max, data } = store;
+  /** What's picked and not saved yet. */
+  const [picked, setPicked] = useState<{ own: LanguageCode; learning: LearningCode } | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const again = nextChange(data.profile.learning_changed_at, max);
+  const { own, learning } = picked ?? { own: settings.language, learning: settings.learning };
+  const pick = (languages: { own: LanguageCode; learning: LearningCode }) => { setError(null); setPicked(languages); };
+  const newOwn = own !== settings.language, newLearning = learning !== settings.learning;
+  /** Only Your Language: the page has to be able to show it. */
+  const saveOwn = async () => {
+    if (!(await showLanguage(own))) return FAILED();
+    void store.updateSettings({ language: own });
+    return null;
+  };
+  const save = async () => {
+    setAsking(false);
+    setError(null);
+    setSaving(true);
+    setError(newLearning ? await store.changeLearning(learning, newOwn ? own : undefined) : await saveOwn());
+    setSaving(false);
+    setPicked(null);
+  };
+  return (
+    <>
+      <LanguageFields own={own} onOwn={(own) => pick({ own, learning })} learning={learning} onLearning={(learning) => pick({ own, learning })}
+        locked={!plan || saving || again !== null} />
+      <div className="language-switch">
+        <Button kind="prominent" icon="swap" disabled={saving || own === learning || !(newOwn || newLearning)} onClick={() => { if (newLearning && !max) setAsking(true); else void save(); }}>{t("Switch")}</Button>
+        {error ? <p className="small error" role="alert">{error}</p>
+          : own === learning ? <p className="small muted" role="status">{TWO_LANGUAGES()}</p>
+          : again && <p className="small muted">{t("You can change it again on {date}.", { date: shortDate(again.toISOString()) })}</p>}
+      </div>
+      {asking && plan && (
+        <ConfirmDialog title={newOwn ? t("Change Your Languages?") : t("Change to {language}?", { language: learningName(learning) })}
+          message={sentences(newOwn && t("Korimal will be in {language}, and you'll learn {other}.", { language: LANGUAGES.find((l) => l.code === own)!.name, other: learningName(learning) }),
+            changeWarning(data, plan, learningName(settings.learning)))}
           confirmLabel={t("Change Language")} outlined
-          onCancel={() => setPicked(null)} onConfirm={() => void change(picked)}>
+          onCancel={() => setAsking(false)} onConfirm={() => void save()}>
           {MAX_ON_SALE && (
             <div className="confirm-upgrade">
               <p>{plan === "free" ? t("With Max you keep everything, and your words carry over, translated.") : t("With Max your words carry over, translated.")}</p>

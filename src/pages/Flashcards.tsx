@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { cardsAgain, inNewOrder, isNew } from "../core/rounds";
+import { keepRound, lastRound } from "../lib/lastRound";
 import { displayMeanings } from "../core/answerChecker";
 import { LEVELS, PARTS_OF_SPEECH, posPlural, type Level, type PartOfSpeech, type Word } from "../core/models";
 import { levelLabel } from "../core/progress";
@@ -22,20 +24,20 @@ import { formInSentence, pastFormRight } from "../core/koreanWords";
 import { romanize } from "../core/romanizer";
 import { KoreanText, MicButton, heardNothing } from "../components/KoreanText";
 import type { Example } from "../core/models";
-import { commas, msg, sentences, t, textLanguage } from "../core/text";
+import { commas, msg, sentences, t, textLanguage, tn } from "../core/text";
 import { Rich } from "../components/Rich";
 
 /** Meaning: what the dictionary form means, in English. Past form: the polite past (맛있다 → 맛있었어요). */
 export type PracticeMode = "meaning" | "past";
 export type Practice = (words: Word[], mode: PracticeMode) => void;
 
-type Deck = { words: Word[]; forms: CardForm[]; seconds: number };
+type Deck = { words: Word[]; forms: CardForm[]; seconds: number; mode?: PracticeMode };
 type View = { kind: "setup" } | ({ kind: "round" } & Deck) | { kind: "myWords" };
 
 export function Flashcards() {
   const [view, setView] = useState<View>({ kind: "setup" });
   if (view.kind === "round") {
-    return <Round words={view.words} forms={view.forms} seconds={view.seconds} onClose={() => setView({ kind: "setup" })} />;
+    return <Round words={view.words} forms={view.forms} seconds={view.seconds} mode={view.mode} onClose={() => setView({ kind: "setup" })} />;
   }
   if (view.kind === "myWords") return <MyWords onBack={() => setView({ kind: "setup" })} />;
   return <Setup start={(deck) => setView({ kind: "round", ...deck })} openMyWords={() => setView({ kind: "myWords" })} />;
@@ -55,6 +57,42 @@ const FORM_ANSWER: Record<CardForm, string> = {
 const FORM_LABEL: Record<CardForm, string> = {
   dictionary: msg("Dictionary|a verb's form"), past: msg("Past"), present: msg("Present"),
 };
+
+/** One of the chosen forms that a word has, for its card; the dictionary form when it has none of them. */
+const oneForm = (word: Word, chosen: CardForm[]): CardForm => {
+  const options = askableForms(word, chosen);
+  return options[Math.floor(Math.random() * options.length)] ?? "dictionary";
+};
+
+/** Above New Round: the last round again, and the words that were just added to My Words. Each is there only while there's something
+ *  to practice, and so is the card. */
+function QuickRound({ start }: { start: (deck: Deck) => void }) {
+  const store = useStore();
+  const { flashcardForms: forms, flashcardSeconds: seconds, deckSize } = store.settings;
+  const last = lastRound(store.session?.user.id), again = cardsAgain(last, store.allWords);
+  const now = new Date(), added = new Set(store.myWords.filter((w) => isNew(w.created_at, now)).map((w) => w.id.toLowerCase()));
+  const newest = store.allWords.filter((w) => added.has(w.id));
+  if (!again.length && !newest.length) return null;
+  const repeat = () => {
+    const cards = inNewOrder(again);
+    start({ words: cards.map((c) => c.word), forms: cards.map((c) => c.form), seconds: last!.seconds, mode: last!.mode });
+  };
+  const practiceNewest = () => {
+    const deck = buildDeck(newest, store.progressMap, deckSize);
+    start({ words: deck, forms: deck.map((w) => oneForm(w, forms)), seconds });
+  };
+  return (
+    <Card padding={20}>
+      <div className="stack">
+        <h2 className="card-title">{t("Quick Round")}</h2>
+        <div className="round-buttons quick">
+          {again.length > 0 && <Button icon="refresh" onClick={repeat}>{t("Repeat Last Round")}<small>{tn(again.length, "{n} card", "{n} cards")}</small></Button>}
+          {newest.length > 0 && <Button icon="textBook" onClick={practiceNewest}>{t("Recently Added Words")}<small>{t("{n} from the last 7 days", { n: newest.length })}</small></Button>}
+        </div>
+      </div>
+    </Card>
+  );
+}
 
 /** The round setup. Every choice is saved with the account, so the next round (and the iPhone/iPad app) starts the same way. */
 function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWords: () => void }) {
@@ -81,18 +119,15 @@ function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWord
   };
   const begin = () => {
     const deck = buildDeck(pool, store.progressMap, deckSize);
-    const cardForms = deck.map((w) => {
-      const options = askableForms(w, forms);
-      return options[Math.floor(Math.random() * options.length)];
-    });
-    start({ words: deck, forms: cardForms, seconds });
+    start({ words: deck, forms: deck.map((w) => oneForm(w, forms)), seconds });
   };
 
   return (
     <Page title={t("Flashcards")}>
+      <QuickRound start={start} />
       <Card padding={20}>
         <div className="stack">
-          <h3>{t("New Round")}</h3>
+          <h2 className="card-title">{t("New Round")}</h2>
           <Segmented label={t("Words From")} value={source} onChange={(v) => store.updateSettings({ flashcardSource: v })} options={SOURCES.map((s) => ({ value: s.value, label: t(s.label) }))} />
           <div className="small muted">{t("Word Types")}</div>
           <div className="chips">
@@ -154,15 +189,15 @@ function ExampleLine({ word, prefer }: { word: Word; prefer?: string }) {
   const example: Example | undefined = (prefer ? word.examples.find((e) => e.korean.includes(prefer)) : undefined) ?? word.examples[0];
   if (!example) return null;
   const range = formInSentence(example.korean, word);
-  const k = example.korean;
+  const k = example.korean, lang = word.learning ?? "ko";
   return (
     <div className="example-line">
       <div className="row center-row">
-        <span lang="ko" className="example-korean">
+        <span lang={lang} className="example-korean">
           {range ? <><KoreanText text={k.slice(0, range[0])} /><strong className="accent"><KoreanText text={k.slice(range[0], range[1])} /></strong>
             <KoreanText text={k.slice(range[1])} /></> : <KoreanText text={k} />}
         </span>
-        <SpeakButton text={k} size={18} />
+        <SpeakButton text={k} size={18} lang={lang} />
       </div>
       {example.romanization && <span className="small muted romanization">{example.romanization}</span>}
       <span className="small muted">{example.english}</span>
@@ -170,18 +205,36 @@ function ExampleLine({ word, prefer }: { word: Word; prefer?: string }) {
   );
 }
 
-/** One round. Swipe (or drag) right to submit, left if you don't know; then right again to move on. Enter submits,
- *  then moves on. `doneLabel` is the last button: New Round, or Back to Guide when it came from a guide. */
-export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seconds = 0, duel }: {
-  words: Word[]; onClose: () => void; mode?: PracticeMode; doneLabel?: string;
-  /** The form each card shows (from the Flashcards setup); the dictionary form when not given. */
-  forms?: CardForm[];
+interface RoundRules {
+  onClose: () => void; mode?: PracticeMode;
+  /** The last button: New Round, or Back to Guide when it came from a guide. */
+  doneLabel?: string;
   /** Seconds per card; 0 is no timer. */
   seconds?: number;
   /** A Flashcard Duel: hints and timer by its rules, and the score is sent once, at the end or on leaving. */
   duel?: Duel;
+}
+
+/** A round of flashcards, and the same cards again as often as they like (Repeat Round), each time in another order. A duel is played
+ *  once. `forms` is the form each card shows (from the Flashcards setup); the dictionary form when not given. */
+export function Round({ words, forms, ...rules }: RoundRules & { words: Word[]; forms?: CardForm[] }) {
+  const [run, setRun] = useState(() => ({ n: 0, cards: words.map((word, i) => ({ word, form: forms?.[i] ?? "dictionary" as CardForm })) }));
+  const again = () => { setRun({ n: run.n + 1, cards: inNewOrder(run.cards) }); window.scrollTo({ top: 0 }); };
+  return <OneRound key={run.n} {...rules} cards={run.cards} again={rules.duel ? undefined : again} />;
+}
+
+/** One round. Swipe (or drag) right to submit, left if you don't know; then right again to move on. Enter submits,
+ *  then moves on. */
+function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, duel, again }: RoundRules & {
+  cards: { word: Word; form: CardForm }[]; again?: () => void;
 }) {
   const store = useStore();
+  const words = cards.map((c) => c.word);
+  // The last round, for Repeat Last Round.
+  const userID = store.session?.user.id;
+  useEffect(() => {
+    if (!duel) keepRound(userID, { mode, seconds, cards: cards.map(({ word, form }) => ({ word: word.id, form })) });
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>({ kind: "answering" });
   const [answer, setAnswer] = useState("");
@@ -222,7 +275,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
   const answering = phase.kind === "answering";
   const last = index === words.length - 1;
   // The form this card shows: 갔어요 for a Past card. (The guide's Past Form drill asks for it instead.)
-  const form: CardForm = mode === "past" ? "dictionary" : forms?.[index] ?? "dictionary";
+  const form: CardForm = mode === "past" ? "dictionary" : cards[index]?.form ?? "dictionary";
   const shown = (form === "past" ? word?.tenses?.past : form === "present" ? word?.tenses?.present : undefined) ?? word?.hangul ?? "";
   // One hint per card, when hints are on (Flashcards → Hints).
   const hint = word && (duel ? duel.hints : store.settings.flashcardHints) ? flashcardHint(word, shown, mode === "past") : null;
@@ -343,7 +396,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
       if (helpOpen || leaving || !word) return;
       if (e.ctrlKey && !e.metaKey && !e.altKey) {
         const key = e.key.toLowerCase();
-        if (key === "l") { e.preventDefault(); speak(phase.kind === "revealed" && mode === "past" ? word.tenses?.past ?? shown : shown); return; }
+        if (key === "l") { e.preventDefault(); speak(phase.kind === "revealed" && mode === "past" ? word.tenses?.past ?? shown : shown, word.learning); return; }
         if (key === "d") { e.preventDefault(); if (answering) swipeLeft(); return; }
       }
       // By the key's place, not its letter: Option+H on a Mac types "˙".
@@ -351,7 +404,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
         e.preventDefault();
         if (!answering || !hint || e.repeat) return;
         setHintShown(true);
-        if (e.code === "KeyL" && hint.kind === "example") speak(hint.example.korean);
+        if (e.code === "KeyL" && hint.kind === "example") speak(hint.example.korean, word.learning);
         return;
       }
       if (e.target instanceof HTMLInputElement) return;
@@ -416,7 +469,10 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
               ))}
             </div>
           </Card>
-          <Button kind="prominent" icon={doneLabel ? "chevronLeft" : "refresh"} full large onClick={onClose}>{doneLabel ?? t("New Round")}</Button>
+          <div className="round-buttons">
+            <Button kind="prominent" icon={doneLabel ? "chevronLeft" : "cards"} full large onClick={onClose}>{doneLabel ?? t("New Round")}</Button>
+            {again && <Button icon="refresh" full large onClick={again}>{t("Repeat Round")}</Button>}
+          </div>
         </div>
       </div>
     );
@@ -429,7 +485,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
     <div className="page round">
       {header}
       <div className="round-body">
-        <div className="segments" aria-label={t("Card {n} of {total}", { n: index + 1, total: words.length })}>
+        <div className="segments" role="img" aria-label={t("Card {n} of {total}", { n: index + 1, total: words.length })}>
           {words.map((_, i) => (
             <span key={i} className={`segment ${i < results.length ? (results[i].correct ? "good" : results[i].dontKnow ? "unknown" : "bad") : i === index ? "current" : ""}`} />
           ))}
@@ -456,7 +512,7 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
                 {form !== "dictionary" && <span className="pos-tag form-tag">{t(FORM_LABEL[form]).toUpperCase()}</span>}
               </div>
               <KoreanHeadline word={form === "dictionary" ? word : { ...word, hangul: shown, romanization: romanize(shown) }} mode="both" size={54} />
-              <SpeakButton text={shown} size={24} />
+              <SpeakButton text={shown} size={24} lang={word.learning} />
             </div>
             <div className="flashcard-bottom">
               {phase.kind === "answering" ? (
@@ -484,8 +540,8 @@ export function Round({ words, onClose, mode = "meaning", doneLabel, forms, seco
                       }} />
                     )}
                   </div>
-                  {hint && (hintShown ? <HintView hint={hint}
-                    glossed={hint.kind === "example" && word && hintHasEnglish(store.level, 0, 1)
+                  {hint && (hintShown ? <HintView hint={hint} lang={word.learning}
+                    glossed={hint.kind === "example" && !word.learning && hintHasEnglish(store.level, 0, 1)
                       ? hintWords(hint.example.korean, word, store.allWords) : null} /> : (
                     <button type="button" className="link small hint-button" onClick={() => { setHintShown(true); if (typing) inputRef.current?.focus(); }}>
                       <Icon name="bulb" size={16} /> {t("Show Hint")}
@@ -611,14 +667,14 @@ function ShortcutsSheet({ onClose }: { onClose: () => void }) {
 
 /** The card's hint: an example sentence in Korean with its romanization (not the English, which would give the answer
  *  away; up to Intermediate, each other word's English shows under it), or the answer's first letter. */
-function HintView({ hint, glossed }: { hint: FlashcardHint; glossed: HintWord[] | null }) {
+function HintView({ hint, glossed, lang = "ko" }: { hint: FlashcardHint; glossed: HintWord[] | null; lang?: string }) {
   if (hint.kind === "start") return <p className="hint small" role="status"><Rich text={t("Starts with “{letter}…”")} parts={{ letter: <strong>{hint.text}</strong> }} /></p>;
   const { example } = hint;
   return (
     <div className="hint" role="status">
       <div className="row center-row">
-        {glossed ? <GlossedKorean words={glossed} /> : <span lang="ko"><KoreanText text={example.korean} /></span>}
-        <SpeakButton text={example.korean} size={16} />
+        {glossed ? <GlossedKorean words={glossed} /> : <span lang={lang}><KoreanText text={example.korean} /></span>}
+        <SpeakButton text={example.korean} size={16} lang={lang} />
       </div>
       {example.romanization && <span className="small muted">{example.romanization}</span>}
     </div>

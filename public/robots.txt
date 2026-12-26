@@ -1,4 +1,4 @@
-# Korimal: the public pages are the home page (sign-in), the privacy and terms pages and the Delete Account page.
+# Korimal: every public page is for searching. The connector (/mcp) is for Claude and ChatGPT.
 User-agent: *
 Allow: /
 Disallow: /mcp

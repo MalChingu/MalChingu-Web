@@ -1,6 +1,9 @@
+// Suites: languages
 import { afterEach, describe, expect, it } from "vitest";
 import { browserLanguage, firstToLearn, LANGUAGES, LEARNING } from "../../lib/language";
 import { formatDay } from "../../pages/guideDates";
+import { PAGES } from "../../site/pages";
+import { SAMPLE_LANGUAGES } from "../../site/sample/guide";
 import type { CardForm } from "../englishForms";
 import { cleanForm, gloss } from "../gloss";
 import { overviewPoints } from "../guideOverview";
@@ -17,7 +20,7 @@ import cases from "./learner.cases.json";
 import textCases from "./text.cases.json";
 
 // Every language Korimal is in has everything: each text of the site, each built-in word, each hint word. A feature with a
-// new text fails here until the text is in all of core/languages/<code>.json.
+// new text fails here until the text is in all of core/languages/<code>.json, and a public page's in site/texts/<code>.json.
 
 const files = import.meta.glob<unknown>("../languages/*.json", { import: "default", eager: true });
 interface LanguageWords { words: Record<string, WordText>; hints: Record<string, string> }
@@ -30,7 +33,12 @@ const WITH_WORDS = CODES.filter((code) => code !== "ko");
 const sources = Object.fromEntries(Object.entries(
   import.meta.glob<string>("../../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }),
 ).filter(([file]) => !/^\.\/|\.test\./.test(file)).map(([file, code]) => [file.replace(/^\.\.\/\.\.\//, "src/").replace(/^\.\.\//, "src/core/"), code]));
-const code = textsIn(sources);
+/** The public pages (src/site) have texts of their own, which the app doesn't load and the phone apps don't have. */
+const isPublic = (file: string) => file.startsWith("src/site/");
+const part = (wanted: (file: string) => boolean) => textsIn(Object.fromEntries(Object.entries(sources).filter(([file]) => wanted(file))));
+const code = part((file) => !isPublic(file)), site = part(isPublic);
+const publicTexts = import.meta.glob<Texts>("../../site/texts/*.json", { import: "default", eager: true });
+const publicOf = (language: string) => publicTexts[`../../site/texts/${language}.json`];
 
 /** Shows the site in a language, as lib/language.ts does. */
 function show(language: string) {
@@ -47,7 +55,7 @@ const versions = (text: Translation) => (typeof text === "string" ? [text] : [te
 describe("the site's own code", () => {
   it("shows no text that isn't in t(), tn() or msg()", () => {
     // The Privacy Policy and the Terms of Service are only in English, and say so.
-    expect(code.loose.filter((place) => !place.startsWith("src/pages/Legal.tsx"))).toEqual([]);
+    expect([...code.loose, ...site.loose].filter((place) => !place.startsWith("src/pages/Legal.tsx"))).toEqual([]);
   });
   it("takes the built-in words from builtInWords(), which has them in the learner's language", () => {
     expect(Object.keys(sources).filter((file) => file !== "src/core/wordBank.ts" && /\bBUILT_IN\b|\/words\.json/.test(sources[file]))).toEqual([]);
@@ -60,6 +68,18 @@ it.each(CODES)("%s has every text, with the same blanks, and none that isn't use
   expect(Object.keys(texts).filter((key) => !code.keys.has(key)), "not used").toEqual([]);
   expect(Object.entries(texts).filter(([key, text]) => versions(text).some((v) => !v.trim() || blanks(v) !== blanks(key))).map(([key]) => key),
     "blanks").toEqual([]);
+});
+
+it.each(CODES)("%s has every text of the public pages it has, with the same blanks, and none that isn't used", (language) => {
+  const own = publicOf(language), app = textsOf(language);
+  // A language without a sample guide (Korean) has only the pages everyone needs: signing in, the documents, deleting an account.
+  const everything = SAMPLE_LANGUAGES.some((l) => l === language);
+  const needed = everything ? site.keys : new Map([...part((file) => /site\/(Frame|Login|Documents)\.tsx$/.test(file)).keys,
+    ...Object.entries(PAGES).filter(([, page]) => page.everyone).flatMap(([name, page]) => [page.title, page.description].map((key): [string, string] => [key, name]))]);
+  expect([...needed].filter(([key]) => !Object.hasOwn(own, key) && !Object.hasOwn(app, key)).map(([key, place]) => `${place} ${key}`), "missing").toEqual([]);
+  expect(Object.keys(own).filter((key) => !needed.has(key)), "not used").toEqual([]);
+  expect(Object.keys(own).filter((key) => Object.hasOwn(app, key)), "the app has it already").toEqual([]);
+  expect(Object.entries(own).filter(([key, text]) => versions(text).some((v) => !v.trim() || blanks(v) !== blanks(key))).map(([key]) => key), "blanks").toEqual([]);
 });
 
 describe.each(WITH_WORDS)("%s", (language) => {

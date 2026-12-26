@@ -2,12 +2,12 @@ import { useRef, useState } from "react";
 import { isAvatarPreset, pickAvatarPreset } from "../core/avatars";
 import { normalizeUsername } from "../core/friends";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
-import { currentLanguage, firstToLearn, LEARNING } from "../lib/language";
+import { currentLanguage, firstToLearn, LEARNING, useLanguage } from "../lib/language";
 import { useStore } from "../lib/store";
 import { AvatarImage, AvatarPicker } from "./Avatar";
 import { useUsernameCheck, useUsernameSuggestion, UsernameStatus } from "./Friends";
 import { Icon } from "./Icon";
-import { LanguageFields } from "./Language";
+import { SignUpLanguages } from "./Language";
 import { Button, Logo, RoundButton } from "./ui";
 import { msg, t } from "../core/text";
 
@@ -16,7 +16,8 @@ import { msg, t } from "../core/text";
 export function Onboarding({ onDone }: { onDone: () => void }) {
   const store = useStore();
   const [step, setStep] = useState(0);
-  const [learning, setLearning] = useState(() => firstToLearn(currentLanguage().code) ?? LEARNING[0].code);
+  const language = useLanguage();
+  const [learning, setLearning] = useState(() => firstToLearn(language) ?? LEARNING[0].code);
   // Empty to start: you type your name in.
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
@@ -54,15 +55,15 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
           </span>
         )}
         <Logo size={64} blink="loop" />
-        <div className="onboarding-dots" aria-label={t("Step {n} of {total}", { n: step + 1, total: 4 })}>
+        <div className="onboarding-dots" role="img" aria-label={t("Step {n} of {total}", { n: step + 1, total: 4 })}>
           {[0, 1, 2, 3].map((i) => <span key={i} className={i === step ? "on" : i < step ? "done" : ""} />)}
         </div>
 
         {step === 0 && (
           <form className="stack onboarding-step" onSubmit={(e) => { e.preventDefault(); setStep(1); }}>
             <h1 className="onboarding-title">{t("Welcome to Korimal")}</h1>
-            <div className="onboarding-languages"><LanguageFields learning={learning} onLearning={setLearning} /></div>
-            <Button type="submit" kind="prominent" full large>{t("Continue")}</Button>
+            <div className="onboarding-languages"><SignUpLanguages learning={learning} onLearning={setLearning} /></div>
+            <Button type="submit" kind="prominent" full large disabled={language === learning}>{t("Continue")}</Button>
             {/* Signed in with the wrong account: back to the sign-in page. */}
             <button type="button" className="link center onboarding-switch" onClick={() => store.signOut()}>{t("Sign in with a Different Account")}</button>
           </form>

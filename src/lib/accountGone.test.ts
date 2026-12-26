@@ -1,3 +1,4 @@
+// Suites: account, sync
 import { describe, expect, it } from "vitest";
 import { bannedRedirect, isBannedResponse, isGoneUserResponse, isMissingUserError } from "./accountGone";
 

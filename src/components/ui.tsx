@@ -1,13 +1,14 @@
-import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent, useLayoutEffect } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type TouchEvent as ReactTouchEvent, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { posLabel, type DisplayMode, type Example, type PartOfSpeech, type Word } from "../core/models";
 import type { HintWord } from "../core/hints";
 import { attempts, isKnown, isMastered, type WordProgress } from "../core/progress";
 import { displayRomanization, romanize } from "../core/romanizer";
-import { speak, useKoreanVoice } from "../lib/speech";
+import { speak, useVoice } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { streakHeat } from "../core/streak";
 import { Icon, type IconName } from "./Icon";
+export { Logo } from "./Logo";
 import { pageZoom } from "../lib/zoom";
 import { t, textLanguage, tn } from "../core/text";
 
@@ -31,7 +32,7 @@ export function KoreanHeadline({ word, mode = "both", size = 52 }: { word: Word;
   return (
     <div className="headline">
       {/* Smaller on a narrow phone, so a long word or phrase fits without breaking inside a word. */}
-      {mode !== "romanization" && <div className="headline-hangul" style={{ fontSize: `min(${size}px, ${(size * 0.22).toFixed(1)}vw)` }} lang="ko">{word.hangul}</div>}
+      {mode !== "romanization" && <div className="headline-hangul" style={{ fontSize: `min(${size}px, ${(size * 0.22).toFixed(1)}vw)` }} lang={word.learning ?? "ko"}>{word.hangul}</div>}
       {(mode === "romanization" || (mode === "both" && reading !== word.hangul)) && (
         <div className={mode === "romanization" ? "headline-hangul" : "headline-roman"}
           style={mode === "romanization" ? { fontSize: `min(${size * 0.8}px, ${(size * 0.18).toFixed(1)}vw)` } : undefined}>
@@ -42,12 +43,12 @@ export function KoreanHeadline({ word, mode = "both", size = 52 }: { word: Word;
   );
 }
 
-/** A speaker icon that reads Korean aloud. Hidden when the browser has no Korean voice. */
-export function SpeakButton({ text, size = 20 }: { text: string; size?: number }) {
-  const voice = useKoreanVoice();
+/** A speaker icon that reads Korean aloud, or a word in another language (`lang`). Hidden when the browser has no voice for it. */
+export function SpeakButton({ text, size = 20, lang = "ko" }: { text: string; size?: number; lang?: string }) {
+  const voice = useVoice(lang);
   if (!voice) return null;
   return (
-    <button type="button" className="icon-button" aria-label={t("Listen")} onClick={(e) => { e.stopPropagation(); speak(text); }}>
+    <button type="button" className="icon-button" aria-label={t("Listen")} onClick={(e) => { e.stopPropagation(); speak(text, lang); }}>
       <Icon name="speaker" size={size} />
     </button>
   );
@@ -69,19 +70,19 @@ export function GlossedKorean({ words }: { words: HintWord[] }) {
 }
 
 /** One example sentence. `showEnglish` is off when it's used as a quiz hint; `glossed` (a hint at a level that gets
- *  English) shows each word's English under it. */
-export function ExampleView({ example, showEnglish = true, glossed }: { example: Example; showEnglish?: boolean; glossed?: HintWord[] | null }) {
+ *  English) shows each word's English under it; `lang` is the word's language. */
+export function ExampleView({ example, showEnglish = true, glossed, lang = "ko" }: { example: Example; showEnglish?: boolean; glossed?: HintWord[] | null; lang?: string }) {
   const reading = example.romanization || romanize(example.korean);
   return (
     // Hangul, then romanization, then the English, with Listen on the right, in line with them (like a tense's row).
     <div className="example">
       <div className="example-text">
         {glossed ? <div className="example-korean"><GlossedKorean words={glossed} /></div>
-          : <div className="example-korean" lang="ko">{example.korean}</div>}
+          : <div className="example-korean" lang={lang}>{example.korean}</div>}
         {reading !== example.korean && <div className="muted">{reading}</div>}
         {showEnglish && <div>{example.english}</div>}
       </div>
-      <SpeakButton text={example.korean} />
+      <SpeakButton text={example.korean} lang={lang} />
     </div>
   );
 }
@@ -95,7 +96,7 @@ export function WordRow({ word, progress, onClick, change }: {
   return (
     <button type="button" className="word-row" onClick={onClick}>
       <span className="word-row-left">
-        <span className="word-row-hangul" lang="ko">{word.hangul}</span>
+        <span className="word-row-hangul" lang={word.learning ?? "ko"}>{word.hangul}</span>
         {reading !== word.hangul && <span className="muted small">{reading}</span>}
       </span>
       <span className="word-row-right">
@@ -249,7 +250,7 @@ export function useSwipe(previous: () => void, next: () => void) {
 
 /** Whether a media query matches now. Follows resizes. */
 export function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => typeof window.matchMedia === "function" && window.matchMedia(query).matches);
+  const [matches, setMatches] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(query).matches);
   useEffect(() => {
     if (typeof window.matchMedia !== "function") return;
     const media = window.matchMedia(query);
@@ -477,44 +478,6 @@ export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = t("C
   );
 }
 
-/** "© <this year> RezPoint Inc." The © is a hidden link to rezpoint.xyz: it looks and behaves like plain text. */
-export function Copyright() {
-  return (
-    <span>
-      <a className="easter-egg" href="https://rezpoint.xyz/" target="_blank" rel="noopener noreferrer">©</a>
-      {` ${new Date().getFullYear()} RezPoint Inc.`}
-    </span>
-  );
-}
-
-/** Malchingu's logo, drawn inline so its eyes can blink. `blink="loop"` blinks every few seconds (the home page);
- *  `blink="hover"` blinks once each time the pointer moves onto it or it's tapped (the sidebar, About). */
-export function Logo({ size = 120, blink, className = "logo" }: { size?: number; blink?: "loop" | "hover"; className?: string }) {
-  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const [blinking, setBlinking] = useState(false);
-  const hover = blink === "hover";
-  const classes = [className, blink === "loop" && "blink-loop", blinking && "blink-once"].filter(Boolean).join(" ");
-  return (
-    <svg viewBox="0 0 1024 1024" width={size} height={size} className={classes} aria-hidden="true"
-      onMouseEnter={hover ? () => setBlinking(true) : undefined}
-      onClick={hover ? () => setBlinking(true) : undefined}
-      onAnimationEnd={hover ? () => setBlinking(false) : undefined}>
-      <defs>
-        <linearGradient id={`${id}bg`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5B4FE9" /><stop offset=".5" stopColor="#7C5CF0" /><stop offset="1" stopColor="#22B8C7" />
-        </linearGradient>
-        <linearGradient id={`${id}ink`} gradientUnits="userSpaceOnUse" x1="280" y1="310" x2="740" y2="630">
-          <stop offset="0" stopColor="#4338CA" /><stop offset="1" stopColor="#0E9AA7" />
-        </linearGradient>
-      </defs>
-      <rect width="1024" height="1024" rx="230" fill={`url(#${id}bg)`} />
-      <path fill="#FFFFFF" d="M292 200 H732 A140 140 0 0 1 872 340 V610 A140 140 0 0 1 732 750 H430 L262 872 A14 14 0 0 1 240 858 L262 742 A140 140 0 0 1 152 610 V340 A140 140 0 0 1 292 200 Z" />
-      <circle className="logo-eye" cx="392" cy="548" r="62" fill="none" stroke={`url(#${id}ink)`} strokeWidth="46" />
-      <circle className="logo-eye" cx="632" cy="548" r="62" fill="none" stroke={`url(#${id}ink)`} strokeWidth="46" />
-    </svg>
-  );
-}
-
 export function Steps({ steps }: { steps: { title?: string; text: string }[] }) {
   return (
     <ol className="steps">
@@ -528,9 +491,7 @@ export function Steps({ steps }: { steps: { title?: string; text: string }[] }) 
   );
 }
 
-export function copyText(text: string) {
-  return navigator.clipboard?.writeText(text).catch(() => undefined);
-}
+export { copyText } from "../lib/clipboard";
 
 /** A menu item; `icon` is left out where a menu has none (a friend's ⋯ menu). */
 export interface MenuAction { label: string; icon?: IconName; onSelect: () => void; destructive?: boolean }

@@ -1,12 +1,11 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-
 // Text size for big, sharp screens: the whole page at 100%, 150% or 200%. Remembered in this browser only, and
 // only used on screens wide enough for the sidebar (where its button is); phones always show the page at 100%.
 export type Zoom = 1 | 1.5 | 2;
 export const ZOOMS: Zoom[] = [1, 1.5, 2];
 const KEY = "malchingu.zoom";
 
-function read(): Zoom {
+/** The size this browser remembers. */
+export function readZoom(): Zoom {
   try {
     const saved = Number(localStorage.getItem(KEY));
     return (ZOOMS as number[]).includes(saved) ? (saved as Zoom) : 1;
@@ -32,7 +31,7 @@ export const pageZoom = () => current;
 
 /** The room the guide's side column needs, in page pixels (the 1180 px layout in styles.css). */
 const ROOMY = 1180;
-const COMPACT_EVENT = "korimal:compact";
+export const COMPACT_EVENT = "korimal:compact";
 
 /** Zoomed in (150% or 200%) on a window too small for that size, e.g. a laptop: there's no sidebar (it opens from ☰)
  *  and no side column on a guide. At 100% and on wide monitors the layout is unchanged. */
@@ -53,7 +52,7 @@ function markCompact() {
   window.dispatchEvent(new Event(COMPACT_EVENT));
 }
 
-export function applyZoom(zoom: Zoom = read()) {
+export function applyZoom(zoom: Zoom = readZoom()) {
   chosen = zoom;
   current = isWide() ? zoom : 1;
   const root = document.documentElement;
@@ -69,36 +68,13 @@ export function applyZoom(zoom: Zoom = read()) {
   }
 }
 
-/** Whether the page is compact (see isCompact), following window resizes and Text Size changes. */
-export function useCompact(): boolean {
-  return useSyncExternalStore(
-    (changed) => { window.addEventListener(COMPACT_EVENT, changed); return () => window.removeEventListener(COMPACT_EVENT, changed); },
-    () => "compact" in document.documentElement.dataset,
-    () => false,
-  );
-}
-
-const ZOOM_EVENT = "korimal:zoom";
-
-/** The chosen size and a way to change it. Every user (the sidebar's Text Size, the compact layout's button) follows
- *  a change made by any of them. */
-export function useZoom(): [Zoom, (next: Zoom) => void] {
-  const [zoom, setZoom] = useState<Zoom>(read);
-  useEffect(() => {
-    const changed = () => setZoom(read());
-    window.addEventListener(ZOOM_EVENT, changed);
-    return () => window.removeEventListener(ZOOM_EVENT, changed);
-  }, []);
-  const update = (next: Zoom) => {
-    try {
-      if (next === 1) localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, String(next));
-    } catch {
-      // Private browsing can refuse storage; it still applies until the page closes.
-    }
-    applyZoom(next);
-    setZoom(next);
-    window.dispatchEvent(new Event(ZOOM_EVENT));
-  };
-  return [zoom, update];
+/** Shows the page at a size and remembers it in this browser. */
+export function chooseZoom(next: Zoom) {
+  try {
+    if (next === 1) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, String(next));
+  } catch {
+    // Private browsing can refuse storage; it still applies until the page closes.
+  }
+  applyZoom(next);
 }

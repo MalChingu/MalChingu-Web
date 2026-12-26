@@ -24,8 +24,13 @@ const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/;
 export function useKnownWords(): Word[] {
   const { data } = useStore();
   const language = useLanguage();
-  return useMemo(() => [...activeCustomWords(data.customWords), ...builtInWords()], [data.customWords, language]);
+  // One list for everyone who asks: My Notes asks for every note, and with thousands of words, putting them in order takes a while.
+  if (known?.rows !== data.customWords || known.language !== language) {
+    known = { rows: data.customWords, language, words: [...activeCustomWords(data.customWords), ...builtInWords()] };
+  }
+  return known.words;
 }
+let known: { rows: unknown; language: unknown; words: Word[] } | null = null;
 
 /** `line` is the note line the form is in, so the AI translates it as used there. */
 /** `block` is the note line too, parsed, so a whole example sentence can show the English the line already gives. */
@@ -306,7 +311,7 @@ function renderBlocks(blocks: NoteBlock[], romanized: boolean): ReactNode[] {
       : block.kind === "dialogue" ? <NoteDialogue key={out.length} block={block} />
       : block.kind === "callout" ? <NoteCallout key={out.length} block={block} romanized={romanized} />
       : block.kind === "heading"
-      ? <h4 key={out.length} className="note-heading"><Spans spans={block.spans} /></h4>
+      ? <h3 key={out.length} className="note-heading"><Spans spans={block.spans} /></h3>
       : <p key={out.length} className="note-p"><Line block={block} romanized={romanized} /></p>);
     i++;
   }
@@ -352,13 +357,13 @@ function NoteCallout({ block, romanized }: { block: NoteBlock; romanized: boolea
   const tone = block.tone ?? "tip";
   const { icon, title } = CALLOUTS[tone];
   return (
-    <aside className={`note-callout ${tone}`} aria-label={block.spans.length ? undefined : t(title)}>
+    <div className={`note-callout ${tone}`} role="note" aria-label={block.spans.length ? undefined : t(title)}>
       <div className="note-callout-title">
         <Icon name={icon} size={18} />
         <strong>{block.spans.length ? <Spans spans={block.spans} /> : t(title)}</strong>
       </div>
       {(block.children?.length ?? 0) > 0 && <div className="note-callout-body">{renderBlocks(block.children!, romanized)}</div>}
-    </aside>
+    </div>
   );
 }
 
@@ -367,12 +372,12 @@ function NoteFold({ heading, blocks }: { heading: NoteBlock; blocks: NoteBlock[]
   const [open, setOpen] = useState(false);
   return (
     <div className={`note-fold ${open ? "open" : ""}`}>
-      <h4 className="note-heading note-fold-head">
+      <h3 className="note-heading note-fold-head">
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="grow"><Spans spans={heading.spans} /></span>
           <Icon name="chevron" size={16} className={`chev ${open ? "open" : ""}`} />
         </button>
-      </h4>
+      </h3>
       {open && <div className="note-fold-body">{renderBlocks(blocks, true)}</div>}
     </div>
   );
@@ -445,12 +450,12 @@ export function GuideSection({ icon, title, actions, below, section, startOpen =
 /** The day's notes from Claude, formatted from their simple Markdown. On a newer day (`newer`), notes longer than
  *  NOTE_FOLD_WORDS words fold into their sections; what comes before the first heading stays open. `romanization`:
  *  the guide's switch in Edit Guide. */
-export function GuideNotes({ text, newer = false, romanization = true }: { text: string; newer?: boolean; romanization?: boolean }) {
+export function GuideNotes({ text, newer = false, romanization = true, startOpen }: { text: string; newer?: boolean; romanization?: boolean; startOpen?: boolean }) {
   const blocks = useMemo(() => noteBlocks(text), [text]);
   const fold = newer && noteWordCount(text) > NOTE_FOLD_WORDS;
   const options = useMemo(() => ({ newer, romanization }), [newer, romanization]);
   return (
-    <GuideSection icon="book" title={t("Notes")} section="notes">
+    <GuideSection icon="book" title={t("Notes")} section="notes" startOpen={startOpen}>
       <NoteOptions.Provider value={options}>
         <GlossTips>
           <div className="notes-panel">

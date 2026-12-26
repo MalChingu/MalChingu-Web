@@ -1,32 +1,19 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { KoreanText } from "../components/KoreanText";
 import { DeleteSubscriptionNotice } from "../components/Plan";
 import { Rich } from "../components/Rich";
+import { Contact, Section } from "../components/Section";
 import { Button } from "../components/ui";
 import { forgetAccount } from "../lib/keptNote";
+import { signInWith, type Provider } from "../lib/signIn";
 import { readSubscription, type Subscription } from "../lib/subscription";
 import { supabase } from "../lib/supabase";
 import { serverText, t } from "../core/text";
 import { ProviderButtons } from "./SignIn";
 
-/** Signing in from the Delete Account page comes back to it (see main.tsx, if sign-in lands on the home page). */
+/** Signing in from the Delete Account page comes back to it (see startApp.tsx, if sign-in lands on the home page). */
 export const AFTER_SIGN_IN_KEY = "korimal.afterSignIn";
-export const CONTACT = "atinderpaulk@rezpoint.xyz";
-
-/** A part of one of the plain pages (Legal.tsx). */
-export function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="legal-section">
-      <h2>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-export const Contact = ({ lead }: { lead: string }) => (
-  <p>{lead} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
-);
 
 /** Deleting your account without the app (Google Play asks every app with accounts for a page like this): the steps
  *  in the app, and here on the web, signed in with Apple or Google, the same typed confirmation as in Profile. */
@@ -49,12 +36,9 @@ export function DeleteAccount() {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
     return () => data.subscription.unsubscribe();
   }, []);
-  const signIn = async (provider: "apple" | "google") => {
+  const signIn = async (provider: Provider) => {
     try { localStorage.setItem(AFTER_SIGN_IN_KEY, "/delete-account"); } catch { /* still signs in */ }
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider, options: { redirectTo: `${window.location.origin}/delete-account`, ...(provider === "apple" ? { scopes: "name email" } : {}) },
-    });
-    if (error) { console.warn("Korimal: sign-in", error); setError(t("Sign-in didn't work. Please try again.")); }
+    setError(await signInWith(provider, "/delete-account"));
   };
   const phrase = t("delete my account");
   const confirmed = typed.trim().toLowerCase() === phrase;

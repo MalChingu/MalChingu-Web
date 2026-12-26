@@ -1,0 +1,284 @@
+{
+  "_about": "The suites of the Korimal test suite, and which files of the app each one covers on each platform. The same file is in all three repositories (TESTING.md says how to use and extend it). `npm run suite changed` picks suites by these lists. A file of the app that no suite covers is an error, so nothing new stays untested by accident.",
+  "suites": {
+    "free": {
+      "group": "Accounts and money",
+      "about": "The free plan: 2 guides, 7-day guides, 50 words, 30 AI translations, and Upgrade to Pro",
+      "covers": {
+        "web": ["src/components/{Plan,UpgradeModal}.tsx", "src/core/plan.ts", "src/lib/upgrade.ts"],
+        "iphone": ["KTalk/Views/PlanViews.swift", "Shared/Plan.swift"],
+        "android": ["ui/components/Plan.kt", "core/Plan.kt"]
+      }
+    },
+    "pro": {
+      "group": "Accounts and money",
+      "about": "Pro: no limits, a photo of your own, offline in the apps, and what happens when it ends",
+      "covers": {
+        "web": ["src/components/{Plan,UpgradeModal}.tsx", "src/core/plan.ts", "src/lib/{upgrade,avatar}.ts"],
+        "iphone": ["KTalk/Views/PlanViews.swift", "Shared/Plan.swift"],
+        "android": ["ui/components/Plan.kt", "core/Plan.kt"]
+      }
+    },
+    "max": {
+      "group": "Accounts and money",
+      "about": "Max: words that carry over, changing language any time, 100 AI translations, the badge. Also on a copy with a second language and Max on sale",
+      "covers": {
+        "web": ["src/lib/{features,language,languages}.ts", "src/core/learning.ts", "src/components/{Plan,Language}.tsx"],
+        "iphone": ["KTalk/Views/{PlanViews,Sparks,LanguageViews}.swift", "Shared/Language.swift"],
+        "android": ["ui/components/{Plan,Sparks,Language}.kt", "core/Language.kt"],
+        "server": ["supabase/functions/carry-words/**"]
+      }
+    },
+    "billing": {
+      "group": "Accounts and money",
+      "about": "Checkout, the free trial, Pro to Max, cancelling and resuming, failed payments, App Store purchases",
+      "covers": {
+        "web": ["src/components/{UpgradeModal,CheckoutReturn}.tsx", "src/{core,lib}/subscription.ts", "src/lib/upgrade.ts", "public/app-return.html"],
+        "iphone": ["KTalk/Views/{Store,PlanViews}.swift", "Shared/Subscription.swift", "*.storekit"],
+        "android": ["ui/components/Plan.kt", "core/Subscription.kt"],
+        "server": ["supabase/functions/billing/**"]
+      }
+    },
+    "today": {
+      "group": "Features",
+      "about": "Today: the streak, the word of the day and its quiz, today's guide",
+      "covers": {
+        "web": ["src/pages/Today.tsx", "src/components/QuizPanel.tsx", "src/core/{wordOfDay,quiz,streak,hints,answerChecker,koreanWords,learner}.ts", "src/core/hintWords.json"],
+        "iphone": ["KTalk/Views/{TodayView,QuizPanel}.swift", "Shared/{WordOfDayPicker,QuizSession,Streak,Hints,AnswerChecker,KoreanWords,Learner}.swift", "Shared/hint-words.json"],
+        "android": ["ui/today/**", "ui/components/Quiz.kt", "core/{WordOfDayPicker,QuizSession,Streak,Hints,AnswerChecker,KoreanWords,Learner}.kt", "resources/hint-words.json"]
+      }
+    },
+    "flashcards": {
+      "group": "Features",
+      "about": "Flashcards: rounds, answers, hints, forms, levels and the timer",
+      "covers": {
+        "web": ["src/pages/Flashcards.tsx", "src/core/{flashcardHint,progress,englishForms,koreanWords,hints,answerChecker,learner,rounds}.ts", "src/lib/lastRound.ts", "src/core/hintWords.json"],
+        "iphone": ["KTalk/Views/FlashcardsView.swift", "Shared/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner,Rounds}.swift", "Shared/hint-words.json"],
+        "android": ["ui/flashcards/**", "core/{FlashcardHint,Progress,EnglishForms,KoreanWords,Hints,AnswerChecker,Learner,Rounds}.kt", "resources/hint-words.json"]
+      }
+    },
+    "words": {
+      "group": "Features",
+      "about": "My Words, the built-in words and a word's own page",
+      "covers": {
+        "web": ["src/pages/{MyWords,WordSheet}.tsx", "src/core/{wordBank,romanizer}.ts", "src/core/words.json"],
+        "iphone": ["KTalk/Views/{MyWordsView,WordScreen}.swift", "Shared/{WordBank,Romanizer}.swift", "Shared/words.json"],
+        "android": ["ui/words/**", "ui/word/**", "core/Romanizer.kt", "resources/words.json"]
+      }
+    },
+    "guides": {
+      "group": "Features",
+      "about": "Study guides: their days, notes, tasks, Practice, and Create Guide",
+      "covers": {
+        "web": ["src/pages/{Guides.tsx,guideDates.ts}", "src/components/{PracticeSections,GuideNotes,ContinueIn,KoreanText}.tsx", "src/core/{guideOverview,guideRequest,noteMarkup,practice,gloss,romanizer}.ts", "src/pages/SampleGuide.tsx", "src/site/sample/**"],
+        "iphone": ["KTalk/Views/{GuidesView,GuideNotesView,PracticeView,KoreanText}.swift", "Shared/{GuideOverview,GuideRequest,NoteMarkup,Practice,Gloss,Dates}.swift"],
+        "android": ["ui/guides/**", "ui/components/{GuideNotes,Practice,KoreanText}.kt", "core/{Guides,GuideVocabulary,NoteMarkup,Practice,Gloss,Dates}.kt"]
+      }
+    },
+    "notes": {
+      "group": "Features",
+      "about": "My Notes: writing with bold, underline and lists, and never losing what isn't saved",
+      "covers": {
+        "web": ["src/pages/Notebook.tsx", "src/components/{NoteEditor,NoteMenu,GuideNotes}.tsx", "src/core/noteFormat.ts", "src/lib/{keptNote,newNote,keys}.ts"],
+        "iphone": ["KTalk/Views/{NotebookView,NoteEditorView}.swift", "Shared/{NoteFormat,NoteDraft}.swift"],
+        "android": ["ui/notes/**", "core/{NoteFormat,NoteDraft}.kt"]
+      }
+    },
+    "translate": {
+      "group": "Features",
+      "about": "Translate: your own words, the AI, the daily limit, and Korean typed in English letters",
+      "covers": {
+        "web": ["src/components/TranslateCard.tsx", "src/lib/translator.ts", "src/core/{romanized,deromanize,gloss}.ts", "src/lib/account.ts"],
+        "iphone": ["KTalk/Views/TranslatePanel.swift", "Shared/{Romanized,Deromanize,Gloss}.swift"],
+        "android": ["ui/translate/**", "data/Translator.kt", "core/{Romanized,Deromanize,Gloss}.kt"],
+        "server": ["supabase/functions/translate/**"]
+      }
+    },
+    "friends": {
+      "group": "Features",
+      "about": "Friends, requests, duels and challenges, reporting and blocking",
+      "covers": {
+        "web": ["src/components/Friends.tsx", "src/core/{friends,challengeSettings,names}.ts", "src/core/{duelWords.ts,duelWords.json}", "src/lib/speech.ts"],
+        "iphone": ["KTalk/Views/FriendsView.swift", "Shared/{Friends,ChallengeSettings,Names}.swift", "Shared/DuelWords.swift", "Shared/duel-words.json"],
+        "android": ["ui/profile/Friends.kt", "core/{Friends,ChallengeSettings,Names,DuelWords}.kt", "resources/duel-words.json"]
+      }
+    },
+    "stats": {
+      "group": "Features",
+      "about": "Stats: the numbers, best streaks, the 14-day chart and levels",
+      "covers": {
+        "web": ["src/pages/Stats.tsx", "src/core/{progress,streak,achievements}.ts"],
+        "iphone": ["KTalk/Views/StatsView.swift", "Shared/{Progress,Streak,Achievements}.swift"],
+        "android": ["ui/stats/**", "core/{Progress,Streak}.kt"]
+      }
+    },
+    "account": {
+      "group": "Features",
+      "about": "Signing in and up, the profile, settings, feedback, and deleting an account",
+      "covers": {
+        "web": ["src/pages/{Profile,SignIn,DeleteAccount,Legal}.tsx", "src/components/{Onboarding,Avatar,Feedback,Language}.tsx", "src/core/{avatars,names,serverMessages}.ts", "src/lib/{accountGone,avatar,settings}.ts", "src/lib/{signIn,session}.ts"],
+        "iphone": ["KTalk/Views/{ProfileView,SignInView,OnboardingView,AvatarViews,FeedbackSheet,InAppBrowser,SplashView,MalchinguLogo}.swift", "KTalk/Backend/Keychain.swift", "Shared/{AvatarPresets,Names}.swift"],
+        "android": ["ui/{profile,signin,onboarding,splash}/**", "ui/components/MalchinguLogo.kt", "data/GoogleSignIn.kt", "core/{AvatarPresets,Names,AccountGone}.kt"],
+        "server": ["supabase/functions/delete-account/**"]
+      }
+    },
+    "public": {
+      "group": "Features",
+      "about": "korimal.com for someone who isn't signed in: home, the sample guide, pricing, questions, contact and signing in, in every language, and what a search engine gets",
+      "covers": {
+        "web": ["src/site/**", "src/islands.tsx", "tools/**", "index.html", "vercel.json", "vite.config.ts", "public/robots.txt", "public/pictures/**", "src/pages/{SignIn,SampleGuide,DeleteAccount,Legal}.tsx",
+          "src/components/{Logo,Section}.tsx", "src/lib/{account,clipboard,contact,languages,session,signIn,subscription,upgrade}.ts", "src/core/plan.ts"]
+      }
+    },
+    "offline": {
+      "group": "Apps only",
+      "about": "Offline Mode: what works without a connection, on Pro and on Free",
+      "platforms": ["iphone", "android"],
+      "covers": {
+        "iphone": ["KTalk/Connection.swift", "KTalk/Views/OfflineViews.swift", "Shared/{OfflineAccess,LocalData}.swift"],
+        "android": ["ui/OfflinePage.kt", "data/{Connection,LocalStore}.kt", "core/{OfflineAccess,LocalData}.kt"]
+      }
+    },
+    "widget": {
+      "group": "Apps only",
+      "about": "The Word of the Day widget and notifications",
+      "platforms": ["iphone", "android", "server"],
+      "covers": {
+        "iphone": ["KTalkWidgets/**", "KTalkWidgetsExtension.entitlements", "KTalk/Notifications.swift", "Shared/{SayWordIntent,NotificationPlan,Push}.swift", "TargetsToAdd/**"],
+        "android": ["widget/**", "notifications/**", "core/NotificationPlan.kt", "speech/WordSpeechService.kt"],
+        "server": ["supabase/functions/send-push/**"]
+      }
+    },
+    "connector": {
+      "group": "Claude and safety",
+      "about": "The connector for Claude and ChatGPT: signing in with the link, every tool, each plan's limits, wrong input",
+      "covers": {
+        "web": ["src/components/ContinueIn.tsx", "src/core/guideRequest.ts", "src/lib/clipboard.ts"],
+        "iphone": ["Shared/GuideRequest.swift"],
+        "android": ["core/Guides.kt"],
+        "server": ["supabase/functions/mcp/**"]
+      }
+    },
+    "security": {
+      "group": "Claude and safety",
+      "about": "Nobody can read or change someone else's data, and no secret key is in the site or its public code",
+      "covers": {
+        "web": ["src/lib/supabase.ts", "vercel.json"],
+        "iphone": ["KTalk/Backend/{Config,Keychain}.swift"],
+        "android": ["app/google-services.json"],
+        "server": ["supabase/migrations/**"]
+      }
+    },
+    "sync": {
+      "group": "Across everything",
+      "about": "Two devices at once, a dropped connection, the server or the AI being down: nothing is lost or counted twice",
+      "covers": {
+        "web": ["src/lib/{store.tsx,accountGone.ts,keptNote.ts,insist.ts}"],
+        "iphone": ["KTalk/AppModel.swift", "KTalk/Backend/{Backend,SupabaseClient}.swift", "Shared/{SyncModels,LocalData}.swift"],
+        "android": ["data/{AppRepository,SupabaseService,LocalStore}.kt", "core/{SyncModels,LocalData}.kt"]
+      }
+    },
+    "dates": {
+      "group": "Across everything",
+      "about": "Midnight, time zones, the clocks changing, New Year and February 29",
+      "covers": {
+        "web": ["src/core/{wordOfDay,streak,progress}.ts", "src/pages/guideDates.ts"],
+        "iphone": ["Shared/{Dates,WordOfDayPicker,Streak,Progress,NotificationPlan}.swift"],
+        "android": ["core/{Dates,WordOfDayPicker,Streak,Progress,NotificationPlan}.kt"]
+      }
+    },
+    "voice": {
+      "group": "Across everything",
+      "about": "Listen, the microphone and spoken answers",
+      "covers": {
+        "web": ["src/lib/{speech,speechGate,listen,voiceSummary}.ts", "src/components/VoiceSummary.tsx", "src/lib/account.ts"],
+        "iphone": ["KTalk/Views/{Listener,Speaker,VoiceSetupSheet,VoiceSummaryPlayer}.swift", "Shared/SayWordIntent.swift"],
+        "android": ["speech/**", "ui/guides/VoiceSummaryRow.kt", "ui/profile/VoiceSetupSheet.kt"],
+        "server": ["supabase/functions/{transcribe,voice-summary}/**"]
+      }
+    },
+    "speed": {
+      "group": "Across everything",
+      "about": "How fast pages open on a slow phone and with a very full account, and how big the site's files get",
+      "covers": {
+        "web": ["package.json", "vite.config.ts", "src/core/words.json", "src/site/early.ts", "tools/**"],
+        "iphone": ["Shared/words.json"],
+        "android": ["app/src/main/resources/words.json"],
+        "server": ["supabase/migrations/**"]
+      }
+    },
+    "release": {
+      "group": "Across everything",
+      "about": "What goes to the stores and to korimal.com: one version number, the same shared files everywhere, the right switches, working links",
+      "covers": {
+        "web": ["public/**", "index.html", "vercel.json", "package.json", "src/pages/Legal.tsx", "src/lib/features.ts"],
+        "iphone": ["KTalk.xcodeproj/**", "KTalk/Info.plist", "KTalk/KTalk.entitlements", "KTalk/PrivacyInfo.xcprivacy", "KTalk/*.lproj/**", "KTalk/Assets.xcassets/**", "Shared/Assets.xcassets/**"],
+        "android": ["app/build.gradle.kts", "app/src/main/AndroidManifest.xml", "app/src/main/keepRules/**", "gradle/**", "app/src/main/res/**"]
+      }
+    },
+    "ui": {
+      "group": "How it looks",
+      "about": "Every screen: glitches, layout, and the platform's design with DESIGN.md's own choices",
+      "covers": {
+        "web": ["src/styles.css", "src/pages/*.tsx", "src/components/*.tsx", "src/site/*.tsx", "src/lib/{zoom,useZoom}.ts", "DESIGN.md"],
+        "iphone": ["KTalk/ContentView.swift", "KTalk/Views/*.swift", "KTalkWidgets/*.swift"],
+        "android": ["ui/**"]
+      }
+    },
+    "languages": {
+      "group": "How it looks",
+      "about": "Every screen and text in all six languages, or in one: npm run suite languages it",
+      "covers": {
+        "web": ["src/core/languages/**", "src/core/{text,learner}.ts", "src/lib/language.ts", "src/components/{Rich,Language}.tsx", "src/lib/languages.ts", "src/site/{texts,sample}/**", "src/site/addresses.json"],
+        "iphone": ["Shared/languages/**", "Shared/{Text,Language,Learner}.swift", "KTalk/Views/LanguageViews.swift", "KTalk/*.lproj/**"],
+        "android": ["resources/languages/**", "core/{Text,Language,Learner}.kt", "ui/components/Language.kt"]
+      }
+    },
+    "live": {
+      "group": "The real server",
+      "about": "The real server with three test accounts, and that its database matches the code. Never part of `all`",
+      "platforms": ["web", "server", "android"],
+      "covers": {}
+    }
+  },
+  "everything": {
+    "_about": "A change here can break anything on that platform, so all of its tests run.",
+    "web": ["src/{App,main,startApp}.tsx", "src/lib/store.tsx", "src/core/{models,text}.ts", "src/globals.d.ts", "package-lock.json", "tsconfig.json", "tests/browser/lib/**"],
+    "iphone": ["KTalk/{AppModel,KTalkApp}.swift", "KTalk/Backend/SampleServer.swift", "Shared/{Models,Text}.swift", "Tools/CommandLine.Package.swift"],
+    "android": ["ui/MalchinguApp.kt", "MainActivity.kt", "data/{AppRepository,AppContainer}.kt", "core/{Models,Text,Json}.kt", "app/build.gradle.kts", "gradle/libs.versions.toml", "build.gradle.kts", "gradle.properties", "settings.gradle.kts"],
+    "server": ["supabase/migrations/**", "supabase/tests/lib/**"]
+  },
+  "nothing": {
+    "_about": "Files that need no test.",
+    "web": ["README.md", "CLAUDE.md", "TESTING.md", "DESIGN.md", ".gitignore", "suite.mjs", "suites.json", "scripts/**", "tests/**", "src/core/__tests__/**", "tsconfig.tsbuildinfo"],
+    "iphone": ["README.md", "CLAUDE.md", "TESTING.md", "DESIGN.md", ".gitignore", "suite.mjs", "suites.json", "Design/**", "Tools/**", "KTalkTests/**", "KTalkUITests/**", "TargetsToAdd/README.md"],
+    "android": ["README.md", "CLAUDE.md", "TESTING.md", "DESIGN.md", ".gitignore", "app/.gitignore", ".idea/**", "suite.mjs", "suites.json", "gradlew", "gradlew.bat", "gradle/gradle-daemon-jvm.properties", "gradle/wrapper/**", "app/src/test/**"],
+    "server": ["supabase/tests/**", "supabase/functions/mcp/CHANGELOG.md"]
+  },
+  "shared": [
+    { "web": "suite.mjs", "iphone": "suite.mjs", "android": "suite.mjs" },
+    { "web": "suites.json", "iphone": "suites.json", "android": "suites.json" },
+    { "web": "TESTING.md", "iphone": "TESTING.md", "android": "TESTING.md" },
+    { "web": "DESIGN.md", "iphone": "DESIGN.md", "android": "DESIGN.md" },
+    { "web": "src/core/words.json", "iphone": "Shared/words.json", "android": "app/src/main/resources/words.json" },
+    { "web": "src/core/hintWords.json", "iphone": "Shared/hint-words.json", "android": "app/src/main/resources/hint-words.json" },
+    { "web": "src/core/duelWords.json", "iphone": "Shared/duel-words.json", "android": "app/src/main/resources/duel-words.json" },
+    { "web": "src/core/languages/it.json", "iphone": "Shared/languages/it.json", "android": "app/src/main/resources/languages/it.json" },
+    { "web": "src/core/languages/it.words.json", "iphone": "Shared/languages/it.words.json", "android": "app/src/main/resources/languages/it.words.json" },
+    { "web": "src/core/languages/es.json", "iphone": "Shared/languages/es.json", "android": "app/src/main/resources/languages/es.json" },
+    { "web": "src/core/languages/es.words.json", "iphone": "Shared/languages/es.words.json", "android": "app/src/main/resources/languages/es.words.json" },
+    { "web": "src/core/languages/zh-Hans.json", "iphone": "Shared/languages/zh-Hans.json", "android": "app/src/main/resources/languages/zh-Hans.json" },
+    { "web": "src/core/languages/zh-Hans.words.json", "iphone": "Shared/languages/zh-Hans.words.json", "android": "app/src/main/resources/languages/zh-Hans.words.json" },
+    { "web": "src/core/languages/ja.json", "iphone": "Shared/languages/ja.json", "android": "app/src/main/resources/languages/ja.json" },
+    { "web": "src/core/languages/ja.words.json", "iphone": "Shared/languages/ja.words.json", "android": "app/src/main/resources/languages/ja.words.json" },
+    { "web": "src/core/languages/ko.json", "iphone": "Shared/languages/ko.json", "android": "app/src/main/resources/languages/ko.json" },
+    { "web": "src/core/__tests__/*.cases.json", "iphone": "KTalkTests/*-cases.json", "android": "app/src/test/resources/*-cases.json" }
+  ],
+  "gaps": [],
+  "prove": {
+    "web": { "bring": ["node_modules"], "copies": 2 },
+    "server": { "bring": [], "copies": 2 },
+    "android": { "bring": ["app/build", ".gradle"] },
+    "iphone": { "bring": [] }
+  }
+}

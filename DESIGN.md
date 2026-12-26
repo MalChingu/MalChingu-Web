@@ -30,7 +30,7 @@ update it when the design changes. It's identical in all three repos (`malchingu
 | Base | `#F4F3FB` | `--base` | `colors.base` | system background | Page background under the wash |
 | Text | `#15132B` | `--text` | `onSurface` | `.primary` | Body text |
 | Text 2 | `#15132B` 60% | `--text-2` | `onSurfaceVariant` (`#55526B`) | `.secondary` | Secondary text, section labels, placeholders |
-| Accent | `#5B4FE9` (fill), `#4338CA` (text) | `--accent-fill`, `--accent` | `primary` | the AccentColor asset (`#5B4FE9`, never system blue) and `Color.brand`; no app-wide `.tint`, which turns neutral `.glass` buttons purple | The main action, links, chosen tab, focus |
+| Accent | `#5B4FE9` (fill), `#4338CA` (text) | `--accent-fill`, `--accent` | `primary` (fill), `colors.accentText` (text) | the AccentColor asset (`#5B4FE9`, never system blue) and `Color.brand`; no app-wide `.tint`, which turns neutral `.glass` buttons purple | The main action, links, chosen tab, focus |
 | Accent soft | `#5B4FE9` 16% | `--accent-soft` | `primary` 16% | `.tint.opacity(0.16)` | Round + / requests buttons, chosen tab background |
 | Green | `#15803D` | `--green`, `--green-fill` | `colors.green`, `colors.greenFill` | `.green` | **Right only** (see rules) |
 | Red | `#C62828` | `--red`, `--red-fill` | `colors.red`, `colors.redFill` | `.red` | Wrong, destructive, cancel or decline marks |
@@ -65,7 +65,14 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
   Voice), links, and anything chosen or focused.
 - **Teal and the other level colours are for levels only.** Don't reuse them for buttons, cards or states.
 - On Android, Material's `secondary`, `secondaryContainer` and `tertiary` roles (teal and pink) are not part of the
-  design. Don't use components that default to them (`FilledTonalButton`, `ElevatedButton`, tonal chips).
+  design. Don't use components that default to them (`FilledTonalButton`, `ElevatedButton`, tonal chips); a round button in a row is
+  `RoundButton`, purple.
+- **Text can be read:** 4.5 to 1 against what's behind it, 3 to 1 for large text and icons (what `npm run suite ui` checks). Three
+  are paler by choice: white on the Pro gradient, small green or red text straight on the page (3.9), and Apple's own colours on
+  the iPhone: its green, orange and red, and the grey of `Color.secondary` (never `.secondary` inside something grey already, which
+  fades it twice).
+  On a tinted card (the Notes panel, a guide's callouts, a dialogue's right side, the web's Upgrade pop-up) Text 2 is 72% instead of
+  60%. "Didn't know" is never written in the yellow of its button, which can't be read on white.
 
 ## 3. Type
 
@@ -91,8 +98,8 @@ Levels: Beginner green, Upper Beginner teal, Intermediate purple, Advanced orang
 - **Chinese and Japanese pages (web):** Montserrat for Latin letters and digits, then the device's own Chinese or
   Japanese face (PingFang SC, Hiragino Sans, Noto). Korean keeps its own face there. Chinese may break between any two
   characters, Japanese between phrases where the browser knows them (`auto-phrase`).
-- **Small centred notes, section labels and the sign-in page's tagline (web)** break into even lines, not one with a word
-  left under it (`text-wrap: balance`).
+- **Small centred notes, section labels and the titles of korimal.com's public pages (web)** break into even lines, not one with a
+  word left under it (`text-wrap: balance`).
 
 ## 4. Buttons
 
@@ -108,17 +115,16 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Large | 52px tall | Full-width actions under a card's content | `large full` | `GlassButton(large = true)`, 52dp min | `.controlSize(.large)` |
 | Round icon | 36–60px circle, white icon | Red ✕ / green ✓ answer buttons, accent →, glass for neutral page actions (+, ?, ⋯, Back, the top bar's ✕): white glass with a black icon, never purple (on iPhone the bar's buttons get `.tint(.primary)`) | `RoundButton` | `RoundIconButton` + `RoundTint` | circle `.glass` / `roundButton` |
 | Quick mark | Outlined ✓ / ✕ circle icon, no fill, 40px target | Accept / decline / cancel beside a row's arrow; ✓ before ✕, and every ✕ in one column | `QuickButton` | `QuickButton` (Friends.kt) | `quickButton` |
-| Text link | Accent text, no box | Secondary navigation (Sign in with a Different Account, RezPoint Inc.) | `.link`, `<a>` | `TextButton` | `.buttonStyle(.plain)` + `.tint` |
+| Text link | Accent text, no box. Small ones (Hint, Try Again, Restore Purchases) have room for a finger around them | Secondary navigation (Sign in with a Different Account, RezPoint Inc.) | `.link`, `<a>` | `TextButton` | `.buttonStyle(.plain)` + `.tint`; small: `SmallButton` (`muted` in grey) |
 | Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
 | Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | two capsules drawn by the app: Apple's own button doesn't follow the app's language |
 
 - **Continue with** (Create Guide's Request, How to Add Words' Example Request): "Continue with" in grey on the left,
   centred with the buttons on the right: two glass logo buttons (Claude's orange mark, and the ChatGPT mark in the text
   colour), "or" in grey, and a glass copy button (copy icon; a ✓ after copying), all the same width (64), no text. Each
-  logo copies the request and opens a new chat with it. Tips, our own only (no browser tooltip): ChatGPT's "Only with
-  Plus Plans" and the copy button's "Copy Request" ("Copied" after), on hover or keyboard focus (web, iPad) or a long
-  press (a popover on iPhone, a tooltip on Android). A tip sits over its button's right edge so it stays inside the
-  card. On narrow cards (under 400; phones), or whenever they don't fit beside the label (measured by the buttons'
+  logo copies the request and opens a new chat with it. The copy button has a tip, our own only (no browser tooltip):
+  "Copy Request" ("Copied" after), on hover or keyboard focus (web, iPad) or a long press (a popover on iPhone, a tooltip
+  on Android). It sits over the button's right edge so it stays inside the card. On narrow cards (under 400; phones), or whenever they don't fit beside the label (measured by the buttons'
   real width), the buttons go on their own line, left-aligned under the label.
 - **Today's guide card:** the guide and day, the day's title, its tasks, then Open Guide (glass), centred in the card.
 - **Card:** glass, radius 26px (web, Apple) / 28dp (Android `GlassCard`), padding 18–20, 12 between rows, full
@@ -139,6 +145,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - Two buttons that belong together are equally wide and fill the row (Vocabulary's Meaning and Past Form, under their
     label; Decline and Accept). A dialog's two go under each other when they don't fit.
   - A short label, a tab or a segment never wraps because of what's beside it.
+- **Big enough to tap:** on a touch screen everything that can be tapped takes a finger at least 40 px around it (web), 48 dp (Android) or
+  44 points (Apple), also when it looks smaller: a small link or icon has room around it that counts. Android's note toolbar and rows of
+  small buttons are as wide as they fit, up to 48.
+- **Larger text (the phone's own setting):** nothing is cut off or runs into something else, up to twice the size. A label with a fixed
+  place (a tab's name, an answer box's placeholder, the chart's days) gets just small enough to fit, and a circle grows with the number
+  in it. A switch's label may take two lines on a phone, never on a wider screen.
 - **Sheets:** one at a time; never open a sheet from a sheet. Anything that lists things to open becomes its own page
   (Friend Requests) so the item opens as the only sheet. A sheet has a header with ✕ on the left, a centered title,
   and any button on the right (Done) as wide as its text, never clipped.
@@ -295,6 +307,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   friends functions' own messages ("No one has that username.") still show. On a phone with no connection, "You're
   offline." takes the place of "Please try again." The sign-in page shows only sign-in problems ("Sign-in didn't work.
   Please try again.").
+- **An answer isn't lost to a bad connection (web):** a save that doesn't get through is sent again after 1, 3 and 6 seconds, for the day
+  it was given, and nothing shows. Only after that: "Your last answer couldn't be saved. Check your connection." (The apps keep
+  it on the phone.)
 
 ## 5. Languages
 
@@ -304,16 +319,20 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   one line on top that says so in the reader's language.
 - **Language to Learn** is Korean, the only one for now. Its select is locked: grey text and no arrow, as there's
   nothing to pick.
-- **Never the same one twice.** The language they learn is faded in Your Language's list, and their own in Language to Learn's.
-  So 한국어 is listed everywhere, but nobody can pick it until there's a second language to learn. Korimal doesn't open in it
-  by itself either: with only Korean to learn, a Korean phone or browser gets its next language, or English.
+- **Never the same one twice.** Both lists offer every language, none faded. While the two are the same, "Pick two different
+  languages." shows, small and muted, and Switch (Continue in sign-up) is faded. So 한국어 can be picked everywhere, but nobody can go on
+  with it until there's a second language to learn. Korimal doesn't open in it by itself either: with only Korean to learn, a Korean
+  phone or browser gets its next language, or English.
 - **Where they're chosen.** Each language goes by its own name (Italiano, 简体中文), so everyone finds theirs, and the page
   changes in place:
   - **the sign-in page:** a globe and a select at the top right, Your Language only. It opens in the browser's or the
-    phone's language if Korimal has it, else in English;
+    phone's language if Korimal has it, else in English. On the web every public page has it (section 13);
   - **sign-up**, now 4 steps: the first is "Welcome to Korimal" with Your Language, Language to Learn and Continue, then
     the name, the username and the picture;
-  - **Profile → Settings → Languages**, the first card: the same two.
+  - **Profile → Settings → Languages**, the first card: the same two, and **Switch** (prominent, with Translate's ⇄) right under
+    them. It changes to what's picked: nothing changes before it's pressed. It's as wide as the two boxes: across the card on a
+    phone, at the right under them on a wide screen, where a line about them goes at its left. It's faded until something else is
+    picked. Your Language alone changes any time, without a question.
 - **On a phone** the widget, the notifications and Listen's and the microphone's names are in it too. iPhone and iPad: the
   app follows a language picked for Korimal in Apple's Settings, and what Apple shows itself (the widget's options, the
   question before the first use of the microphone) follows the app's from its next launch. Notifications from the server
@@ -335,12 +354,14 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     | Study guides | deleted | put away with their words | put away |
     | Streak and stats | stay | stay | stay |
 
-    The first change has no wait, and the choice at sign-up isn't a change. What's put away comes back with its language.
+    The first change has no wait, and the choice at sign-up isn't a change. Swapping the two (Korean from English, to English from
+    Korean) is the month's change too, as the one they learn changes with it. What's put away comes back with its language.
     When Max ends, they keep the language they're in, and the others are put away, not deleted.
-  - **Free and Pro are asked first:** "Change to Spanish?", what's deleted with its numbers, what comes back or stays, and
-    "You can change again in 30 days." Under a divider: what Max keeps, with Upgrade to Max. Then Cancel and Change
-    Language, outlined in red like Delete Account. After a change the select is locked like above, with "You can change it
-    again on Jan 24." under it. On Max it changes without a question.
+  - **Free and Pro are asked first,** after Switch: "Change to Spanish?", what's deleted with its numbers, what comes back or stays, and
+    "You can change again in 30 days." When Your Language changes too, it's "Change Your Languages?", and starts with "Korimal will
+    be in 한국어, and you'll learn Spanish." Under a divider: what Max keeps, with Upgrade to Max. Then Cancel (what they picked stays,
+    but nothing changes) and Change Language, outlined in red like Delete Account. After a change the select is locked like above, with "You can
+    change it again on Jan 24." by Switch. On Max, Switch just changes it.
   - **My Words on Max** are translated a few at a time and show up as they come, with one muted line and a globe above them:
     "Translating 34 words to Spanish…", or how many are still to come when it can't be done now. Words that are built in for
     the language, or that it has no everyday word for, are left out. A translated word says what it was under its meaning
@@ -349,8 +370,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Tone:** tu in Italian, tú in Spanish (Latin American, and answers from Spain count too), 你 in Chinese, です・ます in
   Japanese, 해요 in Korean (and no particle after a blank that could end either way: "단어 카드 대결: {friend}").
 - **Every new text is in all six languages** and works in the longest: Italian and Spanish often need a third more room
-  than English. Every app's tests fail while one is missing. The web's `scripts/e2e-languages.mjs` opens every screen in
-  each language on two phone sizes and a laptop, and Android's `LanguageShotsTest` at 360 dp.
+  than English. Every app's tests fail while one is missing. `npm run suite languages` opens every
+  screen in each language: the web's on two phones and a laptop, Android's at 360 dp, the iPhone's on three devices.
 
 ## 6. Controls
 
@@ -391,6 +412,14 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   The learner's level is worked out from known words, as in Stats. A quiz already saved for today keeps its word, so
   moving up a level mid-day doesn't change it. Reminders and widgets use the same word (a widget set to a word type
   picks that type from the level's words).
+- **Quick Round,** a card above New Round, has rounds that start with one tap: **Repeat Last Round** (↻, "10 cards") and
+  **Recently Added Words** (My Words' icon, "4 from the last 7 days"). Both are glass, with the icon and two lines at the left, side by
+  side where they fit and under each other on a phone. Each is there only while there's something to practice, and the card only with
+  one of them.
+  - A repeated round has the same cards, in the same forms and with the same timer, in a new order. The device keeps it, for the
+    account that's signed in. A word deleted since is left out, and a duel isn't kept.
+  - Recently Added Words takes what was added to My Words in the last 7 days, as many as Cards per Round says, in the forms picked
+    under it.
 - **Flashcards' Word Level:** under Word Types, a "Word Level" label and chips (All, Beginner, Upper Beginner,
   Intermediate, Advanced), multi-select like Word Types, All by default, saved with the account
   (`profiles.flashcard_levels`). A picked level leaves out My Words without one.
@@ -399,6 +428,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Moving on (→, Next, Enter, or a swipe once the answer shows), the card swipes off to that side, tilting, and drops
   behind the deck as it fades, while the next card rises from the first back into place (about 0.4s). With reduced
   motion, the next card just appears. Submitting or "I don't know" turns the card over in place.
+- **Round Complete ends** with New Round (prominent, Flashcards' icon; Back to Guide or Back to Friends when it came from there) and
+  Repeat Round (glass, ↻), side by side where they fit. Not after a duel, which is played once.
 - **Round Complete's streak badges** show what the round did: a green flame and the new number when the round raised
   a word's streak, a red flame when it lowered it ("Streak up to 3" / "Streak down to 0"). A streak that didn't move
   (0 stays 0, or a duel, which doesn't touch streaks) shows the badge as everywhere else.
@@ -430,7 +461,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (purple, 2.5) marks the friend whose page is showing, or a picked friend, whose caption turns purple and bold;
   a picked one also has a small purple ✓ at its bottom right.
 - **Profile's Friends row:** friends' pictures (scrolling sideways), then three round 52 buttons in each platform's
-  own style (iPhone and iPad liquid glass tinted purple, Android Material filled tonal, the web accent-tinted):
+  own style (iPhone and iPad liquid glass tinted purple, Android Material filled tonal in purple, the web accent-tinted):
   ⚡ Challenge Friends (only when you have a friend), 👥 Friend Requests (with its red count) and + Add Friend. On
   phones (iPhone, Android under 600dp, the web without the sidebar) the three buttons sit on their own centred line
   above the friends, who get the full width; elsewhere they end the friends' line. ⚡ opens
@@ -475,7 +506,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     (up to 5 friends in all); the two choices (Flashcard Duel, and the Endurance Challenge named by its length, e.g. "7-Day Endurance Challenge"),
     white glass cards with a soft shadow, never grey, whose text follows your challenge settings ("5 words, the same
     for everyone… 20 seconds a card, hints on."); one that can't be started now (one still open with the same group)
-    keeps the same card and only its text fades and can't be picked. **Pick, then Start:** tapping a choice picks it
+    keeps the same card, can't be picked, and its icon and name fade, but not the line that says why. **Pick, then Start:** tapping a choice picks it
     (a purple ring and a ✓ in its circle; tap again to unpick), and a purple **Start** at the bottom, faded until a
     choice is picked, starts it: a duel opens its round straight away, a challenge is sent. Start fills the bottom on its own. On the web
     ⚙ sits at the top right: at the right end of the With row on a friend's page, and in the header of the Challenge
@@ -491,11 +522,22 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   with the row's swipe action (Cancel Duel, Cancel Challenge, Decline, Leave or Delete) as a red icon at the top right, never text: the leave icon (a door and an arrow), or a trash for Delete;
   after it runs, the page goes back. A duel you haven't played or a challenge shows its players, status and ⚡ Play
   Duel or Decline / Accept in a card. A duel you've played shows its review, below.
+- **Friends who learn different languages** duel with the same words, each in the language they learn: one sees 가다, the other "ir",
+  and each types what it means in their own language. The most right answers win. (Only the website shows cards in another language
+  so far, and nobody can learn one until there's a second.)
+  - The words are then built-in ones that say one clear thing in every language and aren't written the same in two (524 of the 1,000,
+    in `duel-words.json`, made by `Tools/languages/duel-words.mjs`). What's right is any meaning of the word shown: "hacer" is to do and to
+    make.
+  - Such a card has no romanization. Its hint is a sentence in that language, without English under its words, and Listen has a voice
+    of it, or isn't there.
+  - Challenge Friend says "Each of you gets them in the language you learn.", and for an Endurance Challenge "Answers in every language
+    count."
 - **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or
   "Waiting for Jin to play"); a group shows everyone's score, best first, instead. Then a card with a row per word: the
   Korean, its romanization · meaning and Listen, then "You" and each other player's answer with ✓ or ✗ ("I don't
   know" for none). Others' answers show only once everyone has played: "Not played yet" for one who hasn't, "Shown
-  once everyone has played" for one who has.
+  once everyone has played" for one who has. Someone who had the words in another language has theirs in grey before what they
+  typed: "jugar → to play".
 - **Deleting a finished duel or challenge (no Clear):** swipe the row left on iPhone, iPad and Android (Delete, above),
   or its page's Delete. A trash button at the row's end on the web. It goes at once, only for you.
 - **A word's streak** (word lists, Best Streaks): a flame and the current streak, grey; orange (filled on iPhone, iPad
@@ -558,6 +600,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     muted chevron at its right, and a tap opens Usage and Tenses for the word it comes from (마셨어요 opens 마시다). On
     the phones that page is a sheet over Translate. An ending or particle on its own (은/는) has no word, so it's plain
     text with no chevron.
+  - **Typing picks the direction:** Hangul is Korean → English, any other letters English → Korean. Once the swap button has
+    picked it, that decides until the text is cleared.
   - Romanized Korean ("gayo", "yeohaeng") is read as the Korean it spells: the Korean, its romanization and Listen on
     top, the direction switches to Korean → English, then its English (from your words, else the translator).
   - It stays English when every word is English in your words, when it's one syllable ("son" is son, not 손), or once
@@ -614,7 +658,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - **Nothing needs typing** (many learners have no Korean keyboard). Options and tiles come in an order fixed per
     item (`practiceShuffle`, shared, seeded with the day's id and the item), the same on every device and visit.
   - **Choice items (quick picks):** the options under the prompt, as chips or rows (`choiceRows`, shared):
-    - **Chips** when every option is 10 characters or shorter: pills (white, thin edge, bold Korean). After a pick,
+    - **Chips** when every option is 10 characters or shorter: pills (white, thin edge, bold Korean). The edge has to be seen on a
+      white card: Text at 16% on Android. After a pick,
       Listen follows them.
     - **Rows** when an option is longer or has romanization: each option a white rounded field across the card (12 px
       corners, a thin divider border), 6 px apart. The "(romanization)" at the end of a "Translate: …" option goes muted
@@ -703,7 +748,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **My Notes rows:** a note ends with its guide, day and date, then Copy, Edit and Delete (red); a saved translation
   with Listen, Copy and Delete. On phones (iPhone, Android under 600dp, the web under 700 px) the buttons sit on their
   own centred line under the date, as round 40 buttons, a little smaller than the Friends row's: liquid glass on
-  iPhone, Material filled tonal on Android (Delete on the error container), glass on the web. Wider screens keep them
+  iPhone, Material filled tonal on Android (purple, Delete on the error container), glass on the web. Wider screens keep them
   as plain icons at the end of the date's line.
 - **My notes' text:** the editor shows formatting as it's written, like a word processor, never the markers. Above the
   text box, a row of icon buttons (40 × 36, narrower on a small phone so they stay on one line, no border, the current
@@ -753,7 +798,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   connector."
 - **The connector's link (Settings → Connector)** is in one box, with its key hidden: "…/mcp?key=kt_" and 12 asterisks. A copy
   icon at the box's right end is the only way to copy it (a ✓ for 2 seconds after), so the text can't be selected, and Android
-  doesn't show it when it's copied. Under it, Turn Off Connector, outlined in red like Delete Account.
+  doesn't show it when it's copied. Under it, Turn Off Connector, outlined in red like Delete Account. Then one small text on what
+  the link does and how to add it, the same for Claude and ChatGPT.
 - **Study days and rest days:** Claude or ChatGPT picks a guide's study days within its timeframe from how the learner
   studies on each weekday (the connector's `study_by_weekday`). A day with no lesson is a rest day: the guide's status
   reads "Rest Day · Day 3 of 14", the Days list skips it, and opening the guide shows the nearest study day (the later
@@ -766,9 +812,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
 ## 10. Splash (iPhone, iPad, Android)
 
-- **When:** each launch, not when coming back to the app. The web has none (its sign-in page has the logo and typing).
+- **When:** each launch, not when coming back to the app. The web has none.
 - **Looks:** the wash, the blinking logo (120) popping in, then "Korimal" (42, heavy) and "코리말" (Title 2 / `titleLarge`,
-  bold) typed out under it with an accent caret (gone once the name is typed), like the sign-in page's typing. Each letter appears in its final,
+  bold) typed out under it with an accent caret (gone once the name is typed), like the typing on the apps' sign-in page. Each letter appears in its final,
   centred place (the line never re-centres as it grows).
 - **Timing (the same everywhere):** logo at once; English first, from 0.35s at 80ms a letter; a 0.4s beat; then
   Korean at 120ms a syllable; done at about 2.1s. Never both at once. It stays until the app has loaded (whether the
@@ -821,3 +867,34 @@ The word of the day on the home screen. Tapping it opens the word, to guess it o
   large as fits instead, with smaller lines under it. The caption, "Tap to guess" and an example only show where there's
   room left. No line is ever cut off by the button.
 - **On a tinted or clear iPhone home screen** the circle is see-through, so the icon still shows.
+
+## 13. korimal.com's public pages (web)
+
+For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign In, and the Privacy Policy, Terms and Delete Account.
+`/` is the app itself for someone who is, and the home page never shows first.
+
+- **What they're for:** saying what someone gets, first of all "Turn Your Tutor's Notes Into a Study Plan". Plain, short sentences.
+  Prices and limits come from the app's own code. No made-up reviews, numbers of users or logos of others, and nothing about Max
+  until it's on sale.
+- **They look like the app,** with more air: the wash, glass cards, the same buttons. Titles in the middle, 2.1–3.2 rem (sections
+  1.6–2.1 rem), with 76 px between sections. A page is up to 1,160 px wide, plans and the last card 880, questions and documents 820.
+- **Header:** the logo and Korimal (home), Sample Guide, Pricing, FAQ, Contact, the language with a globe, and Sign In (glass,
+  compact). The page's own name is in the accent colour. It scrolls away with the page. Under 940 px it's the logo, Sign In and ☰ (a
+  round glass button), with the rest in its menu; the sign-in page has the language there instead of Sign In.
+- **Signed in,** Open Korimal takes the place of Sign In and Start Free.
+- **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
+  Days, which opens Upgrade to Pro once they're in.
+- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps; a day of a guide;
+  Today, a flashcard and Stats in a phone's frame; four more things; the two plans; four questions; Start Free.
+- **Pictures of the app are the app,** in the page's language, taken with a made-up account (`node tests/pictures.mjs`). Take them
+  again when what's in them looks different. Each has a text that says what's in it.
+- **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept or
+  sent. Its lesson and tutor (Jisoo) are made up, and its words are built-in ones.
+- **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
+- **A link in the middle of a text** is semibold and in the accent colour, so it's not only the colour that says so.
+- **Languages:** each page has an address in each language (`/pricing`, `/it/pricing`). One without a language opens in the reader's,
+  and the select and the languages at the bottom go to the same page in another. In Korean there are only the ones everybody needs
+  (Sign In, the Privacy Policy, Terms and Delete Account): on the others, 한국어 goes to Sign In. Search engines aren't told of them
+  until there's a second language to learn.
+- **The Privacy Policy, Terms and Delete Account** have the other two at the top.
+- **An address there's nothing at** says "There's Nothing Here", with the way home.

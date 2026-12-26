@@ -45,6 +45,8 @@ export interface Word {
   tenses?: Tenses | null;
   /** How hard the word is. Every built-in word has one; My Words added before levels existed don't. */
   level?: Level | null;
+  /** The language it's in, when that isn't Korean: its spelling (`hangul`) and example sentences then are in that one. */
+  learning?: string;
 }
 
 /** A row of `custom_words`. */
