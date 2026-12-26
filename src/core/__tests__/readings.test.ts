@@ -31,6 +31,21 @@ it.each(cases.texts)("$learning for $own, in a text: $text", ({ learning, own, t
   expect(shownReadings([{ kind: "text", text }]).map((s) => s.text).join("")).toBe(shown);
 });
 
+it("works out every built-in Japanese sentence from its letters alone, as one from Claude or Translate", () => {
+  const known = new Map<string, [string, string]>();
+  for (const w of learn("ja", "ko")) for (const e of w.examples) known.set(e.korean, [e.romanization, shownReading(e.korean, e.romanization).replace(/\s/g, "")]);
+  const pack = packs["../learn/ja.json"] as LearnPack;
+  setLearned("ja", { ...pack, sentences: pack.sentences.map((s) => s.replace(/:[^\]]*\]/g, "]")) }, packs["../learn/ja.ko.json"] as LearnTexts);
+  expect([...known].filter(([text, [letters, kana]]) => shownReading(text, letters).replace(/\s/g, "") !== kana).map(([text]) => text)).toEqual([]);
+  expect(known.size).toBeGreaterThan(3000);
+});
+it("takes no time for a long text whose letters don't fit it", () => {
+  learn("ja", "ko");
+  const text = "私は毎日東京の会社で日本語と英語の勉強を始めて友達に電話を掛ける。".repeat(12), started = performance.now();
+  shownReading(text, "kanakana mada nani mo wakaranai no ni ".repeat(30));
+  expect(performance.now() - started).toBeLessThan(500);
+});
+
 describe.each(CODES.flatMap((learning) => CODES.filter((own) => own !== learning).map((own) => [learning, own] as const)))("every built-in word and sentence of %s for %s", (learning, own) => {
   it("has only what they read", () => {
     const words = learn(learning, own), style = readingStyle(learning, own), wrong: string[] = [];

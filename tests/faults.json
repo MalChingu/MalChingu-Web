@@ -38,6 +38,10 @@
     { "suite": "flashcards", "what": "a hint shows a word's first meaning, whatever its sentence is about (차 as \"car\" in \"I will drink tea.\")", "file": "src/core/meaningIn.ts", "from": "const isThere = reader(translation), there", "to": "const isThere = reader(\"\"), there" },
     { "suite": "guides", "what": "leaving out 우리 is wrong in Practice", "file": "src/core/practice.ts", "from": "spare = canGo(item, tiles);", "to": "spare = canGo(item, []);" },
     { "suite": "learning", "what": "Japanese particles aren't explained in the notes", "file": "src/core/gloss.ts", "from": "if (fixed) return { form: s,", "to": "if (fixed && !s) return { form: s,", "words": ["ja"] },
-    { "suite": "voice", "what": "a voice from Spain reads Spanish though there's one from Mexico", "file": "src/lib/speech.ts", "from": "its(v) === place ? 2", "to": "its(v) === place ? 0" }
+    { "suite": "voice", "what": "a voice from Spain reads Spanish though there's one from Mexico", "file": "src/lib/speech.ts", "from": "its(v) === place ? 2", "to": "its(v) === place ? 0" },
+    { "suite": "learning", "what": "Korean speakers are shown Japanese in our letters", "file": "src/core/readings.ts", "from": "return own === \"ko\" || own === \"zh-Hans\" ? \"kana\" : \"as given\";", "to": "return own === \"zh-Hans\" ? \"kana\" : \"as given\";", "words": ["ja"] },
+    { "suite": "guides", "what": "a katakana reading doesn't double a stop: 학교 is ハクキョ", "file": "src/core/readings.ts", "from": "if (before === \"k\" && row === \"k\") out = out.replace(/ク$/, \"ッ\");", "to": "" },
+    { "suite": "public", "what": "Try Max opens nothing", "file": "src/App.tsx", "from": "if (wants === \"max\" && MAX_ON_SALE && !store.max) showPlan(null, \"max\", \"upgrade\");", "to": "if (wants === \"max\" && MAX_ON_SALE && store.max) showPlan(null, \"max\", \"upgrade\");" },
+    { "suite": "public", "what": "the pages in Korean show the Korean guide", "file": "src/site/sample/guide.ts", "from": "(language === \"ko\" ? ENGLISH : KOREAN)", "to": "(language === \"ko\" && !language ? ENGLISH : KOREAN)" }
   ]
 }

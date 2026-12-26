@@ -75,7 +75,7 @@ function katakanaRun(sounds: Sound[]): string {
     // A tense start doubles after a vowel (오빠 → オッパ), and is only the letter at the start or after a consonant (진짜 → チンチャ).
     if (TENSE[row]) { row = TENSE[row]; if (before === "") out += "ッ"; }
     else if (HARD[row] && (before === null || stop)) row = HARD[row];
-    // 학교 → ハッキョ, 국밥 → クッパプ: a stop before the same sound is the small ッ.
+    // 학교 → ハッキョ: a stop before the same sound is the small ッ.
     if (before === "k" && row === "k") out = out.replace(/ク$/, "ッ");
     if (before === "p" && row === "p") out = out.replace(/プ$/, "ッ");
     const y = vowel === "ye" || vowel === "yae";
@@ -111,36 +111,81 @@ const plain = (letters: string) => letters.normalize("NFC").toLowerCase().replac
 const RUNS = /[\p{Script=Hiragana}\p{Script=Katakana}ー]+|[\p{Script=Han}々〆ヶ\d０-９]+|[^\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Han}々〆ヶ\d０-９]+/gu;
 const isRead = (run: string) => /^[\p{Script=Han}々〆ヶ\d０-９]/u.test(run);
 
-/** The first of a doubled consonant, which is っ: "k" in "kko", "t" in "tcha". */
-const DOUBLED = `(?:${[..."bdfghjkprswz"].map((c) => `${c}(?=${c})`).join("|")}|t(?=t|ch)|c(?=c))`;
-/** What characters can be read as: whole syllables, and the っ that goes on in the kana after them (三つ "mit-tsu"). */
-const SYLLABLES = `(?:${DOUBLED}?(?:[kgnhbpmr]y|ch|sh|ts|dz|[kgsztdnhbpmrwyfjv])?[aiueo]|n(?![aiueoy])'?|m(?=[bpm]))`;
-const MARK: Record<string, string> = { "、": ",", "，": ",", ",": ",", "。": "\\.", ".": "\\.", "？": "\\?", "?": "\\?", "！": "!", "!": "!" };
+/** Whether a doubled consonant starts here, which is っ: "kko", "tcha". */
+const doubled = (letters: string, at: number) => /[bcdfghjkprstwz]/.test(letters[at] ?? "") && (letters[at] === letters[at + 1] || letters.startsWith("tch", at));
+const SYLLABLE = /(?:[kgnhbpmr]y|ch|sh|ts|dz|[kgsztdnhbpmrwyfjv])?[aiueo]|n(?![aiueoy])'?|m(?=[bpm])/y;
+/** Where the syllable that starts here ends, with the っ before it, or 0. */
+function syllable(letters: string, at: number): number {
+  SYLLABLE.lastIndex = doubled(letters, at) ? at + 1 : at;
+  return SYLLABLE.test(letters) ? SYLLABLE.lastIndex : 0;
+}
+const MARK: Record<string, string> = { "、": ",", "，": ",", "。": ".", "？": "?", "！": "!" };
+
+/** A part of a text, to find in its letters: from where it starts, each place it can end, the likeliest first. */
+type Part = (at: number) => number[];
 
 /** A text with its Chinese characters written in kana, which is what's left of the letters once its own kana are taken out. */
 function kanaIn(text: string, given: string): string {
   const letters = plain(given), runs = text.match(RUNS) ?? [];
   // First with each run of characters as one word of the letters, then as several (東京駅 "toukyou eki"); and both with は written on to the
   // word before it (今日は "konnichiwa").
-  const word = `(${SYLLABLES}+?${DOUBLED}?)`, several = `(${SYLLABLES}+?(?: ${SYLLABLES}+?)*?${DOUBLED}?)`;
-  for (const [read, apart] of [[word, true], [several, true], [word, false], [several, false]] as const) {
-    const pattern = runs.map((run, i) => (KANA_RUN.test(run) ? moras(run, apart, isRead(runs[i + 1] ?? "")) : isRead(run) ? read : /\p{L}/u.test(run) ? "[a-z' ]*?" : [...run].map((c) => (MARK[c] ? `${MARK[c]}?` : "")).join(""))).join(" ?");
-    const found = new RegExp(`^${pattern}[ ,.?!]*$`).exec(letters);
-    if (found) { let n = 0; return runs.map((run) => (isRead(run) ? lettersKana(found[++n]) : run)).join(""); }
+  for (const [several, apart] of [[false, true], [true, true], [false, false], [true, false]]) {
+    const parts = runs.flatMap((run, i): Part[] => (KANA_RUN.test(run) ? moras(letters, run, apart, isRead(runs[i + 1] ?? "")) : isRead(run) ? [characters(letters, several)]
+      : /\p{L}/u.test(run) ? [(at) => Array.from({ length: letters.length - at + 1 }, (_, n) => at + n)] : [...run].map((c): Part => (at) => (letters[at] === (MARK[c] ?? c) ? [at + 1] : [at]))));
+    const found = fit(letters, parts);
+    if (!found) continue;
+    let n = 0;
+    return runs.map((run) => {
+      const first = n;
+      n += KANA_RUN.test(run) ? moras(letters, run, apart, false).length : isRead(run) || /\p{L}/u.test(run) ? 1 : [...run].length;
+      return isRead(run) ? lettersKana(letters.slice(...found[first])) : run;
+    }).join("");
   }
   // They don't fit together: all of it in kana.
   return letters.split(" ").map((w) => ({ wa: "は", o: "を", wo: "を", e: "へ" })[w] ?? lettersKana(w)).join(" ");
 }
 
-/** What a run of kana can be in our letters. The particles を and へ are words of their own there, and so is は after characters (`apart`).
- *  `on`: characters come after it, so a っ at its end doubles their first letter. */
-function moras(run: string, apart: boolean, on: boolean): string {
-  const text = hiragana(run), out: string[] = [];
+/** Where each part is in the letters, one after another with a space between them or none, up to the end; null when they don't fit. A place
+ *  that led nowhere isn't tried again, so a long text with the wrong letters takes no time either. */
+function fit(letters: string, parts: Part[]): [number, number][] | null {
+  const nowhere = new Set<number>(), found: [number, number][] = [];
+  const go = (n: number, from: number): boolean => {
+    if (n === parts.length) return !/[a-z]/.test(letters.slice(from));
+    const key = n * (letters.length + 1) + from;
+    if (nowhere.has(key)) return false;
+    for (const at of letters[from] === " " ? [from + 1, from] : [from]) for (const to of parts[n](at)) {
+      found[n] = [at, to];
+      if (go(n + 1, to)) return true;
+    }
+    nowhere.add(key);
+    return false;
+  };
+  return go(0, 0) ? found : null;
+}
+
+/** Characters are whole syllables, the fewest first, and the っ that goes on in the kana after them (三つ "mit-tsu"). */
+const characters = (letters: string, several: boolean): Part => (at) => {
+  const ends: number[] = [];
+  for (let to = syllable(letters, at); to; to = syllable(letters, several && letters[to] === " " ? to + 1 : to)) ends.push(to, ...(doubled(letters, to) ? [to + 1] : []));
+  return ends;
+};
+
+/** What each kana of a run can be in our letters. The particles を and へ are words of their own there, and so is は after characters
+ *  (`apart`). `on`: characters come after the run, so a っ at its end doubles their first letter. */
+function moras(letters: string, run: string, apart: boolean, on: boolean): Part[] {
+  const text = hiragana(run), out: Part[] = [];
+  const is = (...all: string[]): Part => (at) => all.filter((l) => letters.startsWith(l, at)).map((l) => at + l.length);
+  const alone = (at: number, size: number) => letters[at - 1] === " " && !/[a-z]/.test(letters[at + size] ?? "");
   for (let i = 0; i < text.length; i++) {
-    const c = text[i], small = /[ゃゅょぁぃぅぇぉ]/.test(text[i + 1] ?? "") ? text[++i] : "";
-    out.push(small ? kanaLetters(c + small) : { は: apart && i === 0 ? "(?:ha|(?<= )wa(?![a-z]))" : "(?:ha|wa)", へ: "(?:he|(?<= )e(?![a-z]))", を: "(?:wo|(?<= )o(?![a-z]))", づ: "(?:zu|du|dzu)", ぢ: "(?:ji|di)", ん: "(?:n'?|m)", ー: "[aiueo]?", っ: DOUBLED + (on || i < text.length - 1 ? "" : "?") }[c] ?? kanaLetters(c));
+    const c = text[i], first = i === 0, last = i === text.length - 1;
+    if (/[ゃゅょぁぃぅぇぉ]/.test(text[i + 1] ?? "")) out.push(is(kanaLetters(c + text[++i])));
+    else if (c === "は") out.push((at) => is("ha", ...(!apart || !first || alone(at, 2) ? ["wa"] : []))(at));
+    else if (c === "へ") out.push((at) => is("he", ...(alone(at, 1) ? ["e"] : []))(at));
+    else if (c === "を") out.push((at) => is("wo", ...(alone(at, 1) ? ["o"] : []))(at));
+    else if (c === "っ") out.push((at) => [...(doubled(letters, at) ? [at + 1] : []), ...(last && !on ? [at] : [])]);
+    else out.push(c === "づ" ? is("zu", "du", "dzu") : c === "ぢ" ? is("ji", "di") : c === "ん" ? is("n'", "n", "m") : c === "ー" ? is("a", "i", "u", "e", "o", "") : is(kanaLetters(c)));
   }
-  return out.join(" ?");
+  return out;
 }
 
 const FROM_LETTERS = new Map<string, string>();
