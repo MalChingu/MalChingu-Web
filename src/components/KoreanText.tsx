@@ -32,6 +32,9 @@ function wholeWords(text: string): ReactNode {
   return text.split(/(\p{Script=Hangul}+)/u).map((part, i) => (i % 2 ? <span key={i} className="korean-word">{part}</span> : part));
 }
 
+/** A title or a name with words of the language they learn in it: marked as those, without the dots between Korean words. */
+export const NamedText = ({ text }: { text: string }) => <>{wholeWords(text)}</>;
+
 /** Only the Korean in an answer, or whichever language they learn, for reading it aloud: "갔어요 (gasseoyo)" → "갔어요". */
 export function koreanToSay(text: string): string {
   if (learnedCode() !== "ko") return learnedToSay(text);

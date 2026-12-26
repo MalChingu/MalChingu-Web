@@ -5,7 +5,7 @@ import type { NoteSection, Word } from "../core/models";
 import { learnedCode } from "../core/learned";
 import { shownSpans } from "../core/learnedNotes";
 import { hintWords } from "../core/hints";
-import { KoreanText, koreanToSay } from "./KoreanText";
+import { KoreanText, koreanToSay, NamedText } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
 import {
   cellExamples, cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount,
@@ -360,7 +360,7 @@ function NoteDialogue({ block }: { block: NoteBlock }) {
           }
           return (
             <div key={i} className={`note-turn ${side}`}>
-              {turn.speaker && <span className="note-speaker">{turn.speaker}</span>}
+              {turn.speaker && <span className="note-speaker"><NamedText text={turn.speaker} /></span>}
               <div className="note-bubble"><Line block={{ kind: "paragraph", spans: turn.spans }} romanized /></div>
             </div>
           );

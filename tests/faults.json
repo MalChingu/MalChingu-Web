@@ -34,6 +34,10 @@
     { "suite": "learning", "what": "Japanese typed in kana is wrong", "file": "src/core/learned.ts", "from": "if (kana && key(given) === key(kana)) return true;", "to": "if (kana && key(given) === key(kana + kana)) return true;", "words": ["ja"] },
     { "suite": "learning", "what": "pinyin needs its tones", "file": "src/core/learned.ts", "from": "small(text).normalize(\"NFD\").replace(/[^a-z]/g, \"\")", "to": "small(text).replace(/[^a-z]/g, \"\")", "words": ["zh-Hans"] },
     { "suite": "learning", "what": "someone who speaks Korean has to type the dictionary form", "file": "src/core/learner.ts", "from": "if (!/[가-힣]다$/.test(word)) return [word];", "to": "if (word) return [word];" },
-    { "suite": "learning", "what": "a guide's sentence in bold isn't an example", "file": "src/core/learnedNotes.ts", "from": "if (s.kind === \"bold\" && couldBeLearned(s.text)) {", "to": "if (s.kind === \"bold\" && couldBeLearned(s.text) && !s.text) {", "words": ["es"] }
+    { "suite": "learning", "what": "a guide's sentence in bold isn't an example", "file": "src/core/learnedNotes.ts", "from": "if (s.kind === \"bold\" && couldBeLearned(s.text)) {", "to": "if (s.kind === \"bold\" && couldBeLearned(s.text) && !s.text) {", "words": ["es"] },
+    { "suite": "flashcards", "what": "a hint shows a word's first meaning, whatever its sentence is about (차 as \"car\" in \"I will drink tea.\")", "file": "src/core/meaningIn.ts", "from": "const isThere = reader(translation), there", "to": "const isThere = reader(\"\"), there" },
+    { "suite": "guides", "what": "leaving out 우리 is wrong in Practice", "file": "src/core/practice.ts", "from": "spare = canGo(item, tiles);", "to": "spare = canGo(item, []);" },
+    { "suite": "learning", "what": "Japanese particles aren't explained in the notes", "file": "src/core/gloss.ts", "from": "if (fixed) return { form: s,", "to": "if (fixed && !s) return { form: s,", "words": ["ja"] },
+    { "suite": "voice", "what": "a voice from Spain reads Spanish though there's one from Mexico", "file": "src/lib/speech.ts", "from": "its(v) === place ? 2", "to": "its(v) === place ? 0" }
   ]
 }

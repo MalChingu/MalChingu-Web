@@ -337,6 +337,23 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   app follows a language picked for Korimal in Apple's Settings, and what Apple shows itself (the widget's options, the
   question before the first use of the microphone) follows the app's from its next launch. Notifications from the server
   are in the language of the person who gets them.
+- **What each language shows** (on the website; the phone apps get it with the second language):
+
+    | Learning | Under a word | A word's forms | Under a sentence |
+    |---|---|---|---|
+    | Korean | gada | 갔어요, 가요, 갈 거예요 | its romanization |
+    | English | /ˈlaɪbreri/ | went, goes, will go | nothing |
+    | Spanish, Italian | a noun with its article: la biblioteca | with "I": fui, voy, voy a ir | nothing |
+    | Japanese | としょかん · toshokan | 行きました, 行きます (it has no future) | how it's read, in our letters |
+    | Chinese | túshūguǎn | none, so there are no Past Form cards | its pinyin |
+
+  - **Nothing says "Korean" for another language:** a text names the language ("Past form in Spanish"), or shows a sample of it.
+  - Words of the language are marked as its own everywhere, titles included, so they get its font: Japanese and Chinese have their system
+    fonts on every page, as Montserrat has none of their characters. They wrap anywhere; Listen never stands alone on a line.
+  - **Show Word In** (Hangul, romanization or both) and a guide's **Show Romanization** are only there for a language with another writing:
+    Show Readings in Japanese, Show Pinyin in Chinese.
+  - In a guide's notes everything in the language is bold, so it's what can be tapped. Particles and endings are explained like Korean's.
+  - The word of the day skips words that are written the same in the learner's own language.
 - **Learning several languages.** The database, the plans and the website are ready for it; there's nothing to change to
   yet. The phone apps show their Korean only, and get the rest with the second language.
   - **One language on screen at a time.** Every guide, word, note and saved translation belongs to a language, and only the

@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { describe } from "node:test";
 import { DESIGN_RULES, contrastOK, designProblems } from "./design.mjs";
-import { RULES, layoutProblems, textsShown } from "./layout.mjs";
+import { RULES, layoutProblems, strayTexts, textsShown } from "./layout.mjs";
 import { AXE, GUIDE, LEARNING, MAX_ON_SALE, SESSION_KEY, SUPABASE, USER, browser, check, dayOf, sharedTest, session, site as SITE, stamp, today } from "./korimal.mjs";
 import { CHANCE, fixChance } from "./clock.mjs";
 import { source } from "./site.mjs";
@@ -17,7 +17,7 @@ import { source } from "./site.mjs";
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 
 /** Each language: the locale of a browser in it, and something to translate into Korean. */
-const LANGUAGES = {
+export const LANGUAGES = {
   en: { locale: "en-US", ask: "Where can I buy a ticket?" },
   it: { locale: "it-IT", ask: "Dove posso comprare un biglietto?" },
   es: { locale: "es-MX", ask: "¿Dónde puedo comprar un boleto?" },
@@ -27,7 +27,7 @@ const LANGUAGES = {
   ko: { locale: "ko-KR", ask: "Where can I buy a ticket?" },
 };
 /** `phone`: the layout without the sidebar, used with a finger. `touch`: a finger, with the sidebar. */
-const SIZES = {
+export const SIZES = {
   small: { width: 320, height: 640, phone: true }, s24: { width: 360, height: 780, phone: true }, iphone: { width: 390, height: 844, phone: true },
   tablet: { width: 820, height: 1180, phone: true }, "tablet on its side": { width: 1180, height: 820, touch: true },
   laptop: { width: 1280, height: 860 }, "small laptop": { width: 1366, height: 768 }, monitor: { width: 1920, height: 1080 }, "2K monitor": { width: 2560, height: 1440 },
@@ -46,7 +46,7 @@ const uuid = (n) => `66666666-6666-4666-8666-${String(n).padStart(12, "0")}`;
 
 /** One account's data: a guide with notes and practice, two words, a note, a saved translation, two friends with a duel
  *  to play and one that's over, and a request. `isNew`: an account that hasn't signed up yet. */
-function account(code, { isNew = false } = {}) {
+export function account(code, { isNew = false } = {}) {
   const guide = GUIDES[code];
   const row = { user_id: USER, created_at: stamp, updated_at: stamp };
   const day = (n) => ({ ...row, id: uuid(n), guide_id: GUIDE, day_number: n, title: guide.days[n - 1], goals: n === 1 ? guide.goals : [],
@@ -125,7 +125,7 @@ const KEYS = { practice_attempts: ["session_id", "item_key"], public_profiles: [
   study_days: ["day"], daily_quiz: ["day"] };
 
 /** Answers the site's requests from `db` (a small part of what server.mjs has). What Translate asked for is in `asked`. */
-function standIn(db) {
+export function standIn(db) {
   const asked = [];
   const answer = async (route) => {
     const request = route.request(), url = new URL(request.url()), method = request.method();
@@ -137,7 +137,7 @@ function standIn(db) {
       asked.push(body);
       // Today's AI translations are used up: `usedUp` is the hours until there are more.
       if (db.usedUp) return json({ error: "limit", hoursLeft: db.usedUp }, 429);
-      return json({ translation: "표를 어디에서 살 수 있어요?", korean: "표를 어디에서 살 수 있어요?" });
+      return json(db.translated?.(body) ?? { translation: "표를 어디에서 살 수 있어요?", korean: "표를 어디에서 살 수 있어요?" });
     }
     // Max: My Words into another language. It takes forever, or can't be done now.
     if (url.pathname === "/functions/v1/carry-words") return db.carry === "slow" ? new Promise(() => {}) : json({ error: "unavailable" }, 503);
@@ -217,8 +217,9 @@ function englishFinder(texts, { words, hints }) {
 
 // ---------------------------------------------------------------- going through the site
 
-/** What a visit works with: the language's texts and words, and a window of this size to look over, screen by screen. */
-function visiting(code, size, part = "", design = false) {
+/** What a visit works with: the language's texts and words, and a window of this size to look over, screen by screen. `learned`: the
+ *  language they learn, when it isn't Korean. */
+export function visiting(code, size, part = "", design = false, learned = null) {
   const { locale } = LANGUAGES[code], { width, height, phone = false, touch = phone } = SIZES[size];
   const [texts, theirs] = filesOf(code), { words } = theirs;
   const t = textsIn(texts), englishIn = code === "en" ? () => [] : englishFinder(texts, theirs);
@@ -245,13 +246,13 @@ function visiting(code, size, part = "", design = false) {
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       if (!await page.evaluate(() => "axe" in window)) await page.addScriptTag({ content: AXE });
-      const [shown, layout, found, looks] = await Promise.all([page.evaluate(textsShown), page.evaluate(layoutProblems, GUIDES[code].title),
+      const [shown, stray, layout, found, looks] = await Promise.all([page.evaluate(textsShown, learned), page.evaluate(strayTexts, [learned ?? "ko", code]), page.evaluate(layoutProblems, GUIDES[code].title),
         page.evaluate(async (options) => (await window.axe.run(document.querySelector(".duel-screen") ?? document, options)).violations.flatMap((v) => v.nodes.map((n) => ({ id: v.id, where: n.target.join(" "), floats: !!document.querySelector(n.target[0])?.closest(".tabs, .tour-card"),
           why: v.id === "color-contrast" ? ` ${n.any[0]?.message.replace("Element has insufficient color ", "").replace(/, font size.*/, ")")}` : "" }))),
         design ? DESIGN_RULES : { runOnly: RULES }), design ? page.evaluate(designProblems, touch) : []]);
       const access = [...found.filter((v) => !contrastOK(v)).map((v) => `${v.id}: ${v.where}${v.why}`), ...looks];
       const max = MAX_ON_SALE || server.db.plan?.max ? [] : shown.filter((text) => /\bMax\b/.test(text));
-      const problems = [...englishIn(shown).map((text) => `English: “${text}”`), ...max.map((text) => `Max isn't on sale: “${text}”`), ...layout, ...access];
+      const problems = [...englishIn(shown).map((text) => `English: “${text}”`), ...stray, ...max.map((text) => `Max isn't on sale: “${text}”`), ...layout, ...access];
       check(problems.length === 0, `${code} · ${size} · ${name}${problems.length ? `\n    ${problems.slice(0, 12).join("\n    ")}` : ""}`);
       if (process.env.SHOTS) {
         const path = `${PICTURES}/${code}-${size}-${part}${String(++shots).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png`;
@@ -873,7 +874,7 @@ const otherOf = (code) => (code === "es" ? "it" : "es");
 const learningName = (code, t) => { const [, name] = LEARNING.find(([language]) => language === otherOf(code)); return code === "en" ? name : t(name).toLowerCase(); };
 
 /** Each goes through dozens of screens, beside several others: on a busy computer that takes a while. */
-const LONG = { timeout: 300_000 };
+export const LONG = { timeout: 300_000 };
 
 /** The tests of a language, all at the same time: each has an account and a server of its own. */
 export function everyScreen(code) {

@@ -94,9 +94,9 @@ realTest("A guide from Claude, its tasks and notes on two devices, and the free 
   check(true, "a note written on the computer is on the phone");
   // Two guides are what Free holds, wherever they come from.
   await claude(kim, "save_study_guide", { title: "Second", overview: "- Two", days: [day(1)] });
-  const third = await claude(kim, "save_study_guide", { title: "Third", overview: "- Three", days: [day(1)] });
+  const third = await claude(kim, "save_study_guide", { title: "Third", overview: "- Three", days: [day(1)] }).catch((e) => String(e.message));
   const [{ n }] = await sql(`select count(*)::int as n from public.study_guides where user_id = '${kim.id}'`);
-  check(third === null && n === 2, `a third guide is refused on Free (${n} guides)`);
+  check(/holds 2 study guides at a time/.test(third) && n === 2, `a third guide is refused on Free (${n} guides)`);
   await phone.goto(phone.url().replace(/#.*/, "#guides"));
   await phone.reload();
   await phone.locator(".guide-limit").waitFor();

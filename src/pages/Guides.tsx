@@ -20,7 +20,7 @@ import { upgradeToPro } from "../lib/upgrade";
 import { LimitNote } from "../components/Plan";
 import { formatDay, guideDate, guideDayNumber } from "./guideDates";
 import { TaskList } from "./Today";
-import { KoreanText } from "../components/KoreanText";
+import { KoreanText, NamedText } from "../components/KoreanText";
 import { pageZoom } from "../lib/zoom";
 import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, tidyNote, unsavedNote, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
 import { keepNote, keptNote, useKeptNote } from "../lib/keptNote";
@@ -194,7 +194,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
         const done = tasks.filter((task) => task.done).length;
         return (
           <button key={guide.id} type="button" className="glass card guide-card" onClick={() => setOpenGuideID(guide.id)}>
-            <div className="row"><h2 className="card-title grow">{guide.title}</h2><Icon name="chevron" size={16} className="muted" /></div>
+            <div className="row"><h2 className="card-title grow"><NamedText text={guide.title} /></h2><Icon name="chevron" size={16} className="muted" /></div>
             <div className="muted">{guideStatus(guide, store.data.sessions.filter((s) => s.guide_id === guide.id).map((s) => s.day_number))}</div>
             <progress value={done} max={Math.max(tasks.length, 1)} />
             <div className="small muted">{t("{done} of {total} tasks done", { done, total: tasks.length })}</div>
@@ -399,7 +399,7 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
               aria-label={dayLabel(s, finished, missed)}>
               <span className="day-number">{s.day_number}</span>
               <span className="day-item-text">
-                <span className="day-item-title">{s.title}</span>
+                <span className="day-item-title"><NamedText text={s.title} /></span>
                 <span className="small muted">
                   {formatDay(guideDate(guide, s.day_number))}{s.day_number === today ? ` · ${t("Today")}` : ""}
                   {s.minutes ? ` · ${t("{n} min", { n: s.minutes })}` : ""}
@@ -503,7 +503,7 @@ function DayCard({ guide, session, isToday, words, practice, notesOpen }: {
       <div className="day-top" onContextMenu={menu ? (e) => menu.open(e, "tasks") : undefined}>
         <div className="row">
           <h2 className="card-title grow">
-            {session.title}
+            <NamedText text={session.title} />
             {session.minutes ? <span className="day-minutes"> · {t("{n} min", { n: session.minutes })}</span> : null}
           </h2>
           {isToday && <span className="today-badge">{t("TODAY")}</span>}

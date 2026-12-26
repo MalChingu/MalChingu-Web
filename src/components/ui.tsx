@@ -9,6 +9,7 @@ import { speak, useVoice } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { streakHeat } from "../core/streak";
 import { Icon, type IconName } from "./Icon";
+import { NamedText } from "./KoreanText";
 export { Logo } from "./Logo";
 import { pageZoom } from "../lib/zoom";
 import { t, textLanguage, tn } from "../core/text";
@@ -448,7 +449,7 @@ function FitTitle({ text }: { text: string }) {
     observer.observe(h1.parentElement ?? h1);
     return () => { live = false; observer.disconnect(); };
   }, [text]);
-  return <h1 ref={ref} className="fit-title">{text}</h1>;
+  return <h1 ref={ref} className="fit-title"><NamedText text={text} /></h1>;
 }
 
 /** A small centred question with Cancel and a confirm button, used before anything is deleted or replaced. */

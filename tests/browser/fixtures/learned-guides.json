@@ -1,0 +1,351 @@
+{
+ "en": {
+  "own": "ko",
+  "guide": {
+   "title": "주말에 뭐 했어요? 영어로 지난 일 말하기",
+   "overview": "- 규칙 동사의 과거: worked, watched\n- 꼭 필요한 불규칙 동사: went, did, had\n- 어디에 갔는지, 어디에서 했는지: to와 at",
+   "days": [
+    {
+     "day": 1,
+     "title": "-ed로 끝나는 과거: worked",
+     "minutes": 30,
+     "goals": ["어제 한 일을 말하기", "친구에게 뭐 했는지 묻기"],
+     "tasks": ["노트를 읽고 예문을 모두 소리 내어 말하기 (10분)", "연습 문제 모두 풀기 (12분)", "과거형 단어 카드 하기 (8분)"],
+     "grammar_notes": "## 동사 뒤에 -ed\n지난 일을 말할 때는 동사 뒤에 **-ed**를 붙여요. 누가 했는지에 따라 바뀌지 않아요.\n\n| 동사 | 지금 | 과거 |\n|---|---|---|\n| **work** (일하다) | **I work** | **I work<u>ed</u>** |\n| **watch** (보다) | **she watches** | **she watch<u>ed</u>** |\n| **study** (공부하다) | **we study** | **we stud<u>ied</u>** |\n\n- **I <u>worked</u> yesterday.** — 저는 어제 일했어요.\n- **We <u>watched</u> a movie.** — 우리는 영화를 봤어요.\n- **She <u>studied</u> at home.** — 그 사람은 집에서 공부했어요.\n\n:::dialogue\nEmma: **What did you do yesterday?** — 어제 뭐 했어요?\n민수: **I <u>visited</u> a friend.** — 친구 집에 갔어요.\n:::\n\n> [!mistake] did 뒤에는 원래 모양\n> 질문과 부정문에서는 **did**가 과거를 나타내니까 동사는 바뀌지 않아요.\n> - **Did you <u>watch</u> it?** — 그거 봤어요?\n> - **I didn't <u>work</u> yesterday.** — 저는 어제 일 안 했어요.",
+     "practice": [
+      {"title": "알맞은 것 고르기", "items": [{"prompt": "I __ yesterday. (일했어요)", "mode": "choice", "options": ["worked", "work", "working"], "answer": "worked"}, {"prompt": "study → 과거", "mode": "choice", "options": ["studied", "studyed", "studies"], "answer": "studied", "hint": "y가 i로 바뀌어요."}, {"prompt": "Did you __ it? (봤어요?)", "mode": "choice", "options": ["watch", "watched", "watching"], "answer": "watch"}, {"prompt": "번역하기: 우리는 영화를 봤어요.", "mode": "choice", "options": ["We watched a movie.", "We watch a movie.", "We did watched a movie."], "answer": "We watched a movie."}]},
+      {"title": "문장 만들기", "instructions": "단어를 순서대로 누르세요. 하나는 필요 없어요.", "items": [{"prompt": "그 사람은 집에서 공부했어요.", "mode": "tiles", "answer": "She studied at home.", "distractors": ["studies"]}, {"prompt": "저는 어제 일 안 했어요.", "mode": "tiles", "answer": "I didn't work yesterday.", "distractors": ["worked"]}]},
+      {"title": "말하기", "items": [{"prompt": "말해 보세요: 저는 친구를 찾아갔어요.", "mode": "speak", "answers": ["I visited a friend.", "I visited my friend."]}]},
+      {"title": "먼저 생각하고 확인하기", "items": [{"prompt": "What did you do yesterday? 영화를 봤다고 말해 보세요.", "mode": "reveal", "answer": "I watched a movie. (영화를 봤어요.)"}, {"prompt": "What did you do yesterday?", "mode": "free", "answers": ["I worked, and then I watched a movie."]}]}
+     ],
+     "vocabulary": [
+      {"word": "work", "meanings": ["일하다"], "part_of_speech": "verb", "level": "beginner", "reading": "/wɜːrk/", "tenses": {"past": "worked", "present": "works", "future": "will work"}},
+      {"word": "watch", "meanings": ["보다", "시청하다"], "part_of_speech": "verb", "level": "beginner", "reading": "/wɑːtʃ/", "tenses": {"past": "watched", "present": "watches", "future": "will watch"}},
+      {"word": "yesterday", "meanings": ["어제"], "part_of_speech": "adverb", "level": "beginner", "reading": "/ˈjestərdeɪ/"},
+      {"word": "movie", "meanings": ["영화"], "part_of_speech": "noun", "level": "beginner", "reading": "/ˈmuːvi/"},
+      {"word": "visit", "meanings": ["방문하다", "찾아가다"], "part_of_speech": "verb", "level": "beginner", "reading": "/ˈvɪzɪt/", "tenses": {"past": "visited", "present": "visits", "future": "will visit"}, "examples": [{"sentence": "I visited my grandmother.", "meaning": "할머니를 찾아뵀어요."}]},
+      {"word": "oversleep", "meanings": ["늦잠 자다"], "part_of_speech": "verb", "level": "intermediate", "reading": "/ˌoʊvərˈsliːp/", "tenses": {"past": "overslept", "present": "oversleeps", "future": "will oversleep"}, "examples": [{"sentence": "I overslept this morning.", "meaning": "오늘 아침에 늦잠을 잤어요."}]}
+     ]
+    },
+    {
+     "day": 2,
+     "title": "꼭 외워야 할 과거: went, did, had",
+     "minutes": 25,
+     "goals": ["자주 쓰는 불규칙 동사 다섯 개 익히기", "주말에 한 일 말하기"],
+     "tasks": ["노트를 읽고 과거형을 가리고 떠올려 보기 (8분)", "연습 문제 모두 풀기 (10분)", "주말 이야기를 두 문장 쓰기 (7분)"],
+     "grammar_notes": "## 모양이 완전히 바뀌는 동사\n> [!irregular] 통째로 외우세요\n> | 동사 | 과거 | 뜻 |\n> |---|---|---|\n> | **go** | **went** | 갔어요 |\n> | **do** | **did** | 했어요 |\n> | **have** | **had** | 있었어요, 먹었어요 |\n> | **see** | **saw** | 봤어요 |\n> | **eat** | **ate** | 먹었어요 |\n\n- **I <u>went</u> home early.** — 저는 집에 일찍 갔어요.\n- **We <u>had</u> dinner together.** — 우리는 저녁을 같이 먹었어요.\n- **I <u>saw</u> Tom on Saturday.** — 토요일에 톰을 봤어요.\n\n> [!mistake] **goed**는 없어요\n> 불규칙 동사에는 **-ed**를 붙이지 않아요.\n> - **She <u>went</u> to work.** — 그 사람은 일하러 갔어요.",
+     "practice": [
+      {"title": "과거형 고르기", "items": [{"prompt": "go → 과거", "mode": "choice", "options": ["went", "goed", "goes"], "answer": "went"}, {"prompt": "We __ dinner together. (먹었어요)", "mode": "choice", "options": ["had", "haved", "have"], "answer": "had"}, {"prompt": "I __ Tom on Saturday. (봤어요)", "mode": "choice", "options": ["saw", "seed", "see"], "answer": "saw"}]},
+      {"title": "문장 만들기", "instructions": "단어를 순서대로 누르세요. 하나는 필요 없어요.", "items": [{"prompt": "저는 집에 일찍 갔어요.", "mode": "tiles", "answer": "I went home early.", "distractors": ["goed"]}, {"prompt": "우리는 저녁을 같이 먹었어요.", "mode": "tiles", "answer": "We had dinner together.", "distractors": ["have"]}]},
+      {"title": "말하기", "items": [{"prompt": "말해 보세요: 토요일에 톰을 봤어요.", "mode": "speak", "answers": ["I saw Tom on Saturday.", "On Saturday I saw Tom."]}]},
+      {"title": "써 보기", "items": [{"prompt": "What did you do on Saturday?", "mode": "free", "answers": ["I saw a friend and we had lunch."]}, {"prompt": "Did you eat? 네, 먹었다고 말해 보세요.", "mode": "reveal", "answer": "Yes, I ate. (네, 먹었어요.)"}]}
+     ],
+     "vocabulary": [
+      {"word": "go", "meanings": ["가다"], "part_of_speech": "verb", "level": "beginner", "reading": "/ɡoʊ/", "tenses": {"past": "went", "present": "goes", "future": "will go"}},
+      {"word": "see", "meanings": ["보다"], "part_of_speech": "verb", "level": "beginner", "reading": "/siː/", "tenses": {"past": "saw", "present": "sees", "future": "will see"}},
+      {"word": "dinner", "meanings": ["저녁", "저녁 식사"], "part_of_speech": "noun", "level": "beginner", "reading": "/ˈdɪnər/"},
+      {"word": "together", "meanings": ["같이", "함께"], "part_of_speech": "adverb", "level": "beginner", "reading": "/təˈɡeðər/"}
+     ]
+    },
+    {
+     "day": 3,
+     "title": "to는 가는 곳, at은 있는 곳",
+     "minutes": 25,
+     "goals": ["to와 at 구별하기", "어디에서 했는지 말하기"],
+     "tasks": ["노트 읽기 (8분)", "연습 문제 모두 풀기 (10분)", "이번 주에 간 곳 세 군데 말하기 (7분)"],
+     "grammar_notes": "## 한국어의 에와 에서\n**to**는 가는 곳 앞에, **at**은 무언가를 하는 곳 앞에 와요.\n- **I went <u>to</u> the park.** — 저는 공원에 갔어요.\n- **We met <u>at</u> the park.** — 우리는 공원에서 만났어요.\n- **She works <u>at</u> a bank.** — 그 사람은 은행에서 일해요.\n\n| 한국어 | 영어 | 예문 |\n|---|---|---|\n| 에 (가다) | **to** | **I went to school.** — 학교에 갔어요. |\n| 에서 | **at** | **I studied at school.** — 학교에서 공부했어요. |\n\n> [!tip] home에는 to가 없어요\n> - **I went <u>home</u>.** — 집에 갔어요.\n> - **I was <u>at home</u>.** — 집에 있었어요.",
+     "practice": [
+      {"title": "to 또는 at", "items": [{"prompt": "I went __ the park. (공원에 갔어요)", "mode": "choice", "options": ["to", "at"], "answer": "to"}, {"prompt": "We met __ the park. (공원에서 만났어요)", "mode": "choice", "options": ["at", "to"], "answer": "at"}, {"prompt": "She works __ a bank. (은행에서 일해요)", "mode": "choice", "options": ["at", "to"], "answer": "at"}]},
+      {"title": "문장 만들기", "instructions": "단어를 순서대로 누르세요. 하나는 필요 없어요.", "items": [{"prompt": "학교에서 공부했어요.", "mode": "tiles", "answer": "I studied at school.", "distractors": ["to"]}, {"prompt": "저는 집에 갔어요.", "mode": "tiles", "answer": "I went home.", "distractors": ["to"]}]},
+      {"title": "먼저 생각하고 확인하기", "items": [{"prompt": "Where did you go? 시장에 갔다고 말해 보세요.", "mode": "reveal", "answer": "I went to the market. (시장에 갔어요.)"}, {"prompt": "말해 보세요: 우리는 공원에서 만났어요.", "mode": "speak", "answers": ["We met at the park."]}, {"prompt": "Where did you go this week?", "mode": "free", "answers": ["I went to the park with my sister."]}]}
+     ],
+     "vocabulary": [
+      {"word": "park", "meanings": ["공원"], "part_of_speech": "noun", "level": "beginner", "reading": "/pɑːrk/"},
+      {"word": "school", "meanings": ["학교"], "part_of_speech": "noun", "level": "beginner", "reading": "/skuːl/"},
+      {"word": "bank", "meanings": ["은행"], "part_of_speech": "noun", "level": "beginner", "reading": "/bæŋk/"},
+      {"word": "meet", "meanings": ["만나다"], "part_of_speech": "verb", "level": "beginner", "reading": "/miːt/", "tenses": {"past": "met", "present": "meets", "future": "will meet"}}
+     ]
+    }
+   ]
+  }
+ },
+ "es": {
+  "own": "en",
+  "guide": {
+   "title": "What Did You Do Yesterday? The Spanish Past",
+   "overview": "- Say what you did with regular verbs: hablé, comí, viví\n- Three irregular verbs you need every day: ir, hacer and tener\n- Say where it happened, and where you went",
+   "days": [
+    {
+     "day": 1,
+     "title": "Verbs in -ar: hablé",
+     "minutes": 30,
+     "goals": ["Say what you did yesterday", "Ask a friend what they did"],
+     "tasks": ["Read the notes and say every example out loud (10 min)", "Answer every item in Practice (12 min)", "Do the Past Form flashcards (8 min)"],
+     "grammar_notes": "## One ending for each person\nTake **-ar** off the verb and add the past ending. The stress moves to the end, so the accent matters.\n\n| Who | **hablar** (to speak) | **comprar** (to buy) |\n|---|---|---|\n| I | **habl<u>é</u>** | **compr<u>é</u>** |\n| you | **habl<u>aste</u>** | **compr<u>aste</u>** |\n| he, she | **habl<u>ó</u>** | **compr<u>ó</u>** |\n\n- **Ayer <u>hablé</u> con mi tutora.** — I talked to my tutor yesterday.\n- **<u>Compré</u> fruta en el mercado.** — I bought fruit at the market.\n- **¿<u>Estudiaste</u> anoche?** — Did you study last night?\n\n:::dialogue\nLucía: **¿Qué hiciste ayer?** — What did you do yesterday?\nBen: **<u>Trabajé</u> y después <u>cené</u> con Ana.** — I worked, and then I had dinner with Ana.\n:::\n\n> [!mistake] The accent changes who and when\n> **Hablo** is \"I speak\", **habló** is \"he spoke\".\n> - **<u>Hablo</u> español.** — I speak Spanish.\n> - **Ella <u>habló</u> conmigo.** — She talked to me.",
+     "practice": [
+      {"title": "Pick the right form", "items": [{"prompt": "Ayer __ con mi tutora. (I talked)", "mode": "choice", "options": ["hablé", "hablo", "habló"], "answer": "hablé"}, {"prompt": "¿__ anoche? (Did you study)", "mode": "choice", "options": ["Estudiaste", "Estudié", "Estudias"], "answer": "Estudiaste"}, {"prompt": "comprar → past, ella", "mode": "choice", "options": ["compró", "compra", "compré"], "answer": "compró"}, {"prompt": "Translate: I worked yesterday.", "mode": "choice", "options": ["Ayer trabajé.", "Ayer trabajo.", "Ayer trabajó."], "answer": "Ayer trabajé.", "hint": "The accent goes on the last letter."}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "I bought fruit at the market.", "mode": "tiles", "answer": "Compré fruta en el mercado.", "distractors": ["compro"]}, {"prompt": "Then I had dinner with Ana.", "mode": "tiles", "answer": "Después cené con Ana.", "distractors": ["ceno"]}]},
+      {"title": "Say it", "items": [{"prompt": "Say: I studied last night.", "mode": "speak", "answers": ["Estudié anoche.", "Anoche estudié.", "Yo estudié anoche."]}]},
+      {"title": "Answer in your head, then look", "items": [{"prompt": "¿Qué compraste? Say you bought bread.", "mode": "reveal", "answer": "Compré pan. (I bought bread.)"}, {"prompt": "¿Qué hiciste ayer?", "mode": "free", "answers": ["Ayer trabajé y después cené con mi familia."]}]}
+     ],
+     "vocabulary": [
+      {"word": "hablar", "meanings": ["to speak", "to talk"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "hablé", "present": "hablo", "future": "voy a hablar"}},
+      {"word": "comprar", "meanings": ["to buy"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "compré", "present": "compro", "future": "voy a comprar"}},
+      {"word": "estudiar", "meanings": ["to study"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "estudié", "present": "estudio", "future": "voy a estudiar"}},
+      {"word": "ayer", "meanings": ["yesterday"], "part_of_speech": "adverb", "level": "beginner"},
+      {"word": "mercado", "meanings": ["market"], "part_of_speech": "noun", "level": "beginner", "reading": "el mercado"},
+      {"word": "madrugar", "meanings": ["to get up early"], "part_of_speech": "verb", "level": "intermediate", "tenses": {"past": "madrugué", "present": "madrugo", "future": "voy a madrugar"}, "examples": [{"sentence": "Hoy madrugué para correr.", "meaning": "I got up early today to run."}]},
+      {"word": "tutora", "meanings": ["tutor", "teacher"], "part_of_speech": "noun", "level": "upperBeginner", "reading": "la tutora", "examples": [{"sentence": "Mi tutora es de Bogotá.", "meaning": "My tutor is from Bogotá."}]}
+     ]
+    },
+    {
+     "day": 2,
+     "title": "Verbs in -er and -ir: comí, viví",
+     "minutes": 25,
+     "goals": ["Use the other set of endings", "Say where you ate and lived"],
+     "tasks": ["Read the notes, covering the English to test yourself (8 min)", "Answer every item in Practice (10 min)", "Write two sentences about last weekend (7 min)"],
+     "grammar_notes": "## The same endings for both\nVerbs in **-er** and **-ir** share one set: **-í**, **-iste**, **-ió**.\n- **<u>Comí</u> en casa de Ana.** — I ate at Ana's house.\n- **¿<u>Bebiste</u> café?** — Did you drink coffee?\n- **Mi hermano <u>vivió</u> en Perú.** — My brother lived in Peru.\n\n| Verb | I | you | he, she |\n|---|---|---|---|\n| **comer** (to eat) | **com<u>í</u>** | **com<u>iste</u>** | **com<u>ió</u>** |\n| **vivir** (to live) | **viv<u>í</u>** | **viv<u>iste</u>** | **viv<u>ió</u>** |\n\n> [!tip] No accent on ver\n> **Ver** is so short that it needs none.\n> - **<u>Vi</u> una película anoche.** — I watched a movie last night.\n> - **Ella <u>vio</u> a su amiga.** — She saw her friend.",
+     "practice": [
+      {"title": "-é or -í?", "items": [{"prompt": "Anoche __ una película. (I watched)", "mode": "choice", "options": ["vi", "vio", "veo"], "answer": "vi"}, {"prompt": "Ayer __ en casa. (I ate)", "mode": "choice", "options": ["comí", "comé", "como"], "answer": "comí"}, {"prompt": "vivir → past, ella", "mode": "choice", "options": ["vivió", "vivó", "vive"], "answer": "vivió"}, {"prompt": "¿__ café? (Did you drink)", "mode": "choice", "options": ["Bebiste", "Bebaste", "Bebes"], "answer": "Bebiste"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "My brother lived in Peru.", "mode": "tiles", "answer": "Mi hermano vivió en Perú.", "distractors": ["vive"]}, {"prompt": "I ate at Ana's house.", "mode": "tiles", "answer": "Comí en casa de Ana.", "distractors": ["comió"]}]},
+      {"title": "Say it", "items": [{"prompt": "Say: I watched a movie.", "mode": "speak", "answers": ["Vi una película.", "Yo vi una película."]}, {"prompt": "Say: She drank water.", "mode": "speak", "answers": ["Ella bebió agua.", "Bebió agua."]}]}
+     ],
+     "vocabulary": [
+      {"word": "comer", "meanings": ["to eat"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "comí", "present": "como", "future": "voy a comer"}},
+      {"word": "vivir", "meanings": ["to live"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "viví", "present": "vivo", "future": "voy a vivir"}},
+      {"word": "película", "meanings": ["movie", "film"], "part_of_speech": "noun", "level": "beginner", "reading": "la película"},
+      {"word": "anoche", "meanings": ["last night"], "part_of_speech": "adverb", "level": "upperBeginner", "examples": [{"sentence": "Anoche dormí bien.", "meaning": "I slept well last night."}]}
+     ]
+    },
+    {
+     "day": 3,
+     "title": "Three You Need Every Day: fui, hice, tuve",
+     "minutes": 30,
+     "goals": ["Say where you went and what you did", "Choose between a and en"],
+     "tasks": ["Read the notes (10 min)", "Answer every item in Practice (12 min)", "Tell someone about your weekend in Spanish (8 min)"],
+     "grammar_notes": "## Irregular, and without accents\n> [!irregular] Learn these by heart\n> | Verb | I | he, she |\n> |---|---|---|\n> | **ir** (to go) | **fui** | **fue** |\n> | **hacer** (to do) | **hice** | **hizo** |\n> | **tener** (to have) | **tuve** | **tuvo** |\n\n- **El sábado <u>fui</u> al mercado.** — I went to the market on Saturday.\n- **No <u>hice</u> nada.** — I didn't do anything.\n- **<u>Tuve</u> una clase larga.** — I had a long class.\n\n## a is for going, en is for being there\nUse **a** with **ir**, and **en** for the place where something happens. **A** and **el** become **al**.\n- **Fui <u>a</u> la playa.** — I went to the beach.\n- **Comí <u>en</u> la playa.** — I ate at the beach.",
+     "practice": [
+      {"title": "a or en?", "items": [{"prompt": "Ayer fui __ la playa.", "mode": "choice", "options": ["a", "en"], "answer": "a"}, {"prompt": "Comí __ un restaurante.", "mode": "choice", "options": ["en", "a"], "answer": "en"}, {"prompt": "Fui __ mercado.", "mode": "choice", "options": ["al", "en", "a el"], "answer": "al", "hint": "a + el"}]},
+      {"title": "Pick the right form", "items": [{"prompt": "El sábado __ al cine. (I went)", "mode": "choice", "options": ["fui", "fue", "voy"], "answer": "fui"}, {"prompt": "¿Qué __ ayer? (did you do)", "mode": "choice", "options": ["hiciste", "hice", "haces"], "answer": "hiciste"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "I went to the beach on Saturday.", "mode": "tiles", "answer": "El sábado fui a la playa.", "distractors": ["en"]}, {"prompt": "I had a long class.", "mode": "tiles", "answer": "Tuve una clase larga.", "distractors": ["tengo"]}]},
+      {"title": "Answer in your head, then look", "items": [{"prompt": "¿Adónde fuiste? Say you went to the park.", "mode": "reveal", "answer": "Fui al parque. (I went to the park.)"}, {"prompt": "¿Qué hiciste el fin de semana?", "mode": "free", "answers": ["Fui a la playa y comí en un restaurante."]}]}
+     ],
+     "vocabulary": [
+      {"word": "ir", "meanings": ["to go"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "fui", "present": "voy", "future": "voy a ir"}},
+      {"word": "hacer", "meanings": ["to do", "to make"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "hice", "present": "hago", "future": "voy a hacer"}},
+      {"word": "tener", "meanings": ["to have"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "tuve", "present": "tengo", "future": "voy a tener"}},
+      {"word": "playa", "meanings": ["beach"], "part_of_speech": "noun", "level": "beginner", "reading": "la playa"},
+      {"word": "quedarse en casa", "meanings": ["to stay home"], "part_of_speech": "phrase", "level": "upperBeginner", "tenses": {"past": "me quedé en casa", "present": "me quedo en casa", "future": "me voy a quedar en casa"}, "examples": [{"sentence": "El domingo me quedé en casa.", "meaning": "I stayed home on Sunday."}]}
+     ]
+    }
+   ]
+  }
+ },
+ "it": {
+  "own": "en",
+  "guide": {
+   "title": "Telling Your Weekend: The Italian Past",
+   "overview": "- Build the past with **avere**: ho mangiato, ho visto\n- The verbs that take **essere**: sono andato, sono andata\n- Say where you went and how you got there",
+   "days": [
+    {
+     "day": 1,
+     "title": "ho mangiato: the Past with avere",
+     "minutes": 30,
+     "goals": ["Say what you did", "Know the participle of regular verbs"],
+     "tasks": ["Read the notes and say every example out loud (10 min)", "Answer every item in Practice (12 min)", "Do the Past Form flashcards (8 min)"],
+     "grammar_notes": "## Two words for one past\nTake **avere** in the present and add the participle: **-are** becomes **-ato**, **-ere** becomes **-uto**, **-ire** becomes **-ito**.\n\n| Verb | Participle | I |\n|---|---|---|\n| **mangiare** (to eat) | **mangi<u>ato</u>** | **ho mangiato** |\n| **credere** (to believe) | **cred<u>uto</u>** | **ho creduto** |\n| **dormire** (to sleep) | **dorm<u>ito</u>** | **ho dormito** |\n\n- **Ieri <u>ho mangiato</u> una pizza.** — I ate a pizza yesterday.\n- **<u>Hai dormito</u> bene?** — Did you sleep well?\n- **Mia sorella <u>ha comprato</u> un libro.** — My sister bought a book.\n\n> [!irregular] Short participles\n> Many verbs in **-ere** have one of their own.\n> - **<u>Ho visto</u> un film.** — I watched a movie.\n> - **<u>Ho fatto</u> la spesa.** — I did the shopping.",
+     "practice": [
+      {"title": "Pick the right form", "items": [{"prompt": "Ieri __ una pizza. (I ate)", "mode": "choice", "options": ["ho mangiato", "ho mangiare", "mangio"], "answer": "ho mangiato"}, {"prompt": "dormire → participle", "mode": "choice", "options": ["dormito", "dormuto", "dormato"], "answer": "dormito"}, {"prompt": "__ un film. (I watched)", "mode": "choice", "options": ["Ho visto", "Ho veduto", "Vedo"], "answer": "Ho visto", "hint": "A short participle."}, {"prompt": "Translate: Did you sleep well?", "mode": "choice", "options": ["Hai dormito bene?", "Ho dormito bene?", "Dormi bene?"], "answer": "Hai dormito bene?"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "My sister bought a book.", "mode": "tiles", "answer": "Mia sorella ha comprato un libro.", "distractors": ["ho"]}, {"prompt": "I did the shopping yesterday.", "mode": "tiles", "answer": "Ieri ho fatto la spesa.", "distractors": ["faccio"]}]},
+      {"title": "Say it", "items": [{"prompt": "Say: I ate a pizza.", "mode": "speak", "answers": ["Ho mangiato una pizza.", "Io ho mangiato una pizza."]}]},
+      {"title": "Answer in your head, then look", "items": [{"prompt": "Che cosa hai comprato? Say you bought bread.", "mode": "reveal", "answer": "Ho comprato il pane. (I bought bread.)"}]}
+     ],
+     "vocabulary": [
+      {"word": "mangiare", "meanings": ["to eat"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "ho mangiato", "present": "mangio", "future": "mangerò"}},
+      {"word": "dormire", "meanings": ["to sleep"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "ho dormito", "present": "dormo", "future": "dormirò"}},
+      {"word": "libro", "meanings": ["book"], "part_of_speech": "noun", "level": "beginner", "reading": "il libro"},
+      {"word": "ieri", "meanings": ["yesterday"], "part_of_speech": "adverb", "level": "beginner"},
+      {"word": "fare la spesa", "meanings": ["to do the shopping", "to buy groceries"], "part_of_speech": "phrase", "level": "upperBeginner", "tenses": {"past": "ho fatto la spesa", "present": "faccio la spesa", "future": "farò la spesa"}, "examples": [{"sentence": "Il sabato faccio la spesa.", "meaning": "I do the shopping on Saturdays."}]}
+     ]
+    },
+    {
+     "day": 2,
+     "title": "sono andata: the Past with essere",
+     "minutes": 25,
+     "goals": ["Use essere with verbs of going", "Make the ending fit the person"],
+     "tasks": ["Read the notes (8 min)", "Answer every item in Practice (10 min)", "Say where you went this week (7 min)"],
+     "grammar_notes": "## Going and staying take essere\nWith **andare**, **venire**, **partire** and **restare** the past uses **essere**, and the ending fits who did it.\n- **Marco è andat<u>o</u> al mare.** — Marco went to the seaside.\n- **Anna è andat<u>a</u> al mare.** — Anna went to the seaside.\n- **Sono restat<u>a</u> a casa.** — I stayed home. (a woman)\n\n:::dialogue\nGiulia: **Dove sei andato sabato?** — Where did you go on Saturday?\nTom: **<u>Sono andato</u> al cinema con Anna.** — I went to the movies with Anna.\n:::\n\n> [!mistake] Not **ho andato**\n> **Andare** never takes **avere**.\n> - **<u>Sono andato</u> a Roma.** — I went to Rome.",
+     "practice": [
+      {"title": "avere or essere?", "items": [{"prompt": "__ andata al cinema. (I went)", "mode": "choice", "options": ["Sono", "Ho"], "answer": "Sono"}, {"prompt": "__ mangiato al ristorante. (I ate)", "mode": "choice", "options": ["Ho", "Sono"], "answer": "Ho"}, {"prompt": "Anna è __ a casa. (stayed)", "mode": "choice", "options": ["restata", "restato", "resta"], "answer": "restata"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "Marco went to the seaside.", "mode": "tiles", "answer": "Marco è andato al mare.", "distractors": ["ha"]}, {"prompt": "Where did you go on Saturday?", "mode": "tiles", "answer": "Dove sei andato sabato?", "distractors": ["hai"]}]},
+      {"title": "Say it", "items": [{"prompt": "Say: I went to Rome.", "mode": "speak", "answers": ["Sono andato a Roma.", "Sono andata a Roma."]}]},
+      {"title": "Write", "items": [{"prompt": "Dove sei andato questa settimana?", "mode": "free", "answers": ["Sono andato al lavoro e al cinema."]}]}
+     ],
+     "vocabulary": [
+      {"word": "andare", "meanings": ["to go"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "sono andato", "present": "vado", "future": "andrò"}},
+      {"word": "casa", "meanings": ["house", "home"], "part_of_speech": "noun", "level": "beginner", "reading": "la casa"},
+      {"word": "mare", "meanings": ["sea", "seaside"], "part_of_speech": "noun", "level": "beginner", "reading": "il mare"},
+      {"word": "restare", "meanings": ["to stay"], "part_of_speech": "verb", "level": "upperBeginner", "tenses": {"past": "sono restato", "present": "resto", "future": "resterò"}, "examples": [{"sentence": "Oggi resto a casa.", "meaning": "I'm staying home today."}]}
+     ]
+    },
+    {
+     "day": 3,
+     "title": "Where and How: a, in, con",
+     "minutes": 20,
+     "goals": ["Pick the right little word before a place", "Say how you travelled"],
+     "tasks": ["Read the notes (8 min)", "Answer every item in Practice (12 min)"],
+     "grammar_notes": "## Before a place\nUse **a** with cities and **in** with countries. Many places have a fixed one: **a casa**, **al mare**, **in centro**.\n- **Vivo <u>a</u> Milano.** — I live in Milan.\n- **Sono stato <u>in</u> Spagna.** — I've been to Spain.\n- **Sono andata <u>al</u> lavoro <u>in</u> treno.** — I went to work by train.\n\n| Place | Word | Example |\n|---|---|---|\n| city | **a** | **Vado a Napoli.** — I'm going to Naples. |\n| country | **in** | **Vado in Francia.** — I'm going to France. |\n\n> [!tip] How you got there\n> **In** goes with most ways of travelling, **a** with your feet.\n> - **Vengo <u>a</u> piedi.** — I come on foot.",
+     "practice": [
+      {"title": "a or in?", "items": [{"prompt": "Vivo __ Roma.", "mode": "choice", "options": ["a", "in"], "answer": "a"}, {"prompt": "Vado __ Francia.", "mode": "choice", "options": ["in", "a"], "answer": "in"}, {"prompt": "Vengo __ piedi.", "mode": "choice", "options": ["a", "in"], "answer": "a"}, {"prompt": "Sono andato __ treno.", "mode": "choice", "options": ["in", "a"], "answer": "in"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "I went to work by train.", "mode": "tiles", "answer": "Sono andata al lavoro in treno.", "distractors": ["a"]}]},
+      {"title": "Answer in your head, then look", "items": [{"prompt": "Come sei venuto? Say you came on foot.", "mode": "reveal", "answer": "Sono venuto a piedi. (I came on foot.)"}, {"prompt": "Say: I live in Milan.", "mode": "speak", "answers": ["Vivo a Milano.", "Io vivo a Milano."]}, {"prompt": "Come vai al lavoro?", "mode": "free", "answers": ["Vado al lavoro in autobus."]}]}
+     ],
+     "vocabulary": [
+      {"word": "treno", "meanings": ["train"], "part_of_speech": "noun", "level": "beginner", "reading": "il treno"},
+      {"word": "lavoro", "meanings": ["work", "job"], "part_of_speech": "noun", "level": "beginner", "reading": "il lavoro"},
+      {"word": "a piedi", "meanings": ["on foot"], "part_of_speech": "phrase", "level": "upperBeginner", "examples": [{"sentence": "Andiamo a piedi.", "meaning": "Let's go on foot."}]}
+     ]
+    }
+   ]
+  }
+ },
+ "ja": {
+  "own": "en",
+  "guide": {
+   "title": "Saying What You Did: The Japanese Past",
+   "overview": "- Turn ます into ました\n- Tell に, で and を apart\n- Say how it was: 楽しかったです",
+   "days": [
+    {
+     "day": 1,
+     "title": "ました: Something You Did",
+     "minutes": 30,
+     "goals": ["Put any polite verb in the past", "Say what you didn't do"],
+     "tasks": ["Read the notes and say every example out loud (10 min)", "Answer every item in Practice (12 min)", "Do the Past Form flashcards (8 min)"],
+     "grammar_notes": "## One small change\nThe polite past is always the same: **ます** (masu) becomes **ました** (mashita). For \"didn't\", **ません** (masen) gets **でした** (deshita) behind it.\n\n| Verb | Now | Past | Didn't |\n|---|---|---|---|\n| **飲む** (to drink) | **飲み<u>ます</u>** (nomimasu) | **飲み<u>ました</u>** (nomimashita) | **飲み<u>ませんでした</u>** (nomimasendeshita) |\n| **行く** (to go) | **行き<u>ます</u>** (ikimasu) | **行き<u>ました</u>** (ikimashita) | **行き<u>ませんでした</u>** (ikimasendeshita) |\n\n- **昨日、コーヒーを飲み<u>ました</u>。** (kinou, koohii o nomimashita.) — I drank coffee yesterday.\n- **友だちと映画を見<u>ました</u>。** (tomodachi to eiga o mimashita.) — I watched a movie with a friend.\n- **朝ごはんを食べ<u>ませんでした</u>。** (asagohan o tabemasendeshita.) — I didn't eat breakfast.\n\n:::dialogue\nゆき: **週末、何をしましたか？** (shuumatsu, nani o shimashita ka?) — What did you do at the weekend?\nベン: **家で本を読み<u>ました</u>。** (ie de hon o yomimashita.) — I read a book at home.\n:::\n\n> [!tip] No \"I\" needed\n> People leave out **私** (watashi) when it's clear who did it.\n> - **もう食べ<u>ました</u>。** (mou tabemashita.) — I already ate.",
+     "practice": [
+      {"title": "Make it past", "items": [{"prompt": "飲む (nomu) → past", "mode": "choice", "options": ["飲みました", "飲みます", "飲むました"], "answer": "飲みました"}, {"prompt": "行く (iku) → past", "mode": "choice", "options": ["行きました", "行くました", "行きます"], "answer": "行きました"}, {"prompt": "食べる (taberu) → didn't", "mode": "choice", "options": ["食べませんでした", "食べませんました", "食べません"], "answer": "食べませんでした"}, {"prompt": "Translate: I watched a movie.", "mode": "choice", "options": ["映画を見ました。 (eiga o mimashita.)", "映画を見ます。 (eiga o mimasu.)", "映画を見ません。 (eiga o mimasen.)"], "answer": "映画を見ました。 (eiga o mimashita.)"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "I drank coffee yesterday.", "mode": "tiles", "answer": "昨日、コーヒーを飲みました。", "tiles": ["昨日、", "コーヒーを", "飲みました"], "distractors": ["飲みます"]}, {"prompt": "I read a book at home.", "mode": "tiles", "answer": "家で本を読みました。", "tiles": ["家で", "本を", "読みました"], "distractors": ["家に"]}]},
+      {"title": "Say it", "items": [{"prompt": "Say: I already ate.", "mode": "speak", "answers": ["もう食べました。", "もう食べた。"]}]},
+      {"title": "Answer in your head, then look", "items": [{"prompt": "昨日、何をしましたか？ Say you read a book.", "mode": "reveal", "answer": "本を読みました。 (hon o yomimashita.)"}, {"prompt": "週末、何をしましたか？", "mode": "free", "answers": ["家で本を読みました。"]}]}
+     ],
+     "vocabulary": [
+      {"word": "飲む", "meanings": ["to drink"], "part_of_speech": "verb", "level": "beginner", "reading": "のむ", "tenses": {"past": "飲みました", "present": "飲みます"}},
+      {"word": "行く", "meanings": ["to go"], "part_of_speech": "verb", "level": "beginner", "reading": "いく", "tenses": {"past": "行きました", "present": "行きます"}},
+      {"word": "映画", "meanings": ["movie", "film"], "part_of_speech": "noun", "level": "beginner", "reading": "えいが"},
+      {"word": "昨日", "meanings": ["yesterday"], "part_of_speech": "noun", "level": "beginner", "reading": "きのう"},
+      {"word": "朝ごはん", "meanings": ["breakfast"], "part_of_speech": "noun", "level": "beginner", "reading": "あさごはん", "examples": [{"sentence": "朝ごはんを食べました。", "reading": "asagohan o tabemashita.", "meaning": "I ate breakfast."}]},
+      {"word": "寝坊する", "meanings": ["to oversleep"], "part_of_speech": "verb", "level": "intermediate", "reading": "ねぼうする", "tenses": {"past": "寝坊しました", "present": "寝坊します"}, "examples": [{"sentence": "今朝、寝坊しました。", "reading": "kesa, neboushimashita.", "meaning": "I overslept this morning."}]}
+     ]
+    },
+    {
+     "day": 2,
+     "title": "に, で and を",
+     "minutes": 30,
+     "goals": ["Say where you went and where you did something", "Pick the right particle"],
+     "tasks": ["Read the notes (10 min)", "Answer every item in Practice (12 min)", "Say three things you did this week, and where (8 min)"],
+     "grammar_notes": "## Where to, where, what\n- **に** (ni) — the place you go to: **図書館<u>に</u>行きました。** (toshokan ni ikimashita.) — I went to the library.\n- **図書館<u>で</u>勉強しました。** (toshokan de benkyou shimashita.) — I studied at the library.\n- **パン<u>を</u>買いました。** (pan o kaimashita.) — I bought bread.\n\n| Particle | For | Example |\n|---|---|---|\n| **に** (ni) | where to | **駅に行きます。** (eki ni ikimasu.) — I'm going to the station. |\n| **で** (de) | where it happens | **駅で会いました。** (eki de aimashita.) — We met at the station. |\n| **を** (o) | what | **水を飲みます。** (mizu o nomimasu.) — I drink water. |\n\n> [!mistake] **友だち<u>に</u>会う**, not を\n> In Japanese you meet *to* someone.\n> - **友だち<u>に</u>会いました。** (tomodachi ni aimashita.) — I met a friend.",
+     "practice": [
+      {"title": "Pick the particle", "items": [{"prompt": "図書館__行きました。 (I went to the library.)", "mode": "choice", "options": ["に", "で", "を"], "answer": "に"}, {"prompt": "図書館__勉強しました。 (I studied at the library.)", "mode": "choice", "options": ["で", "に", "を"], "answer": "で"}, {"prompt": "パン__買いました。 (I bought bread.)", "mode": "choice", "options": ["を", "で", "に"], "answer": "を"}, {"prompt": "友だち__会いました。 (I met a friend.)", "mode": "choice", "options": ["に", "を", "で"], "answer": "に", "hint": "You meet to someone."}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "We met at the station.", "mode": "tiles", "answer": "駅で会いました。", "tiles": ["駅で", "会いました"], "distractors": ["駅に"]}, {"prompt": "I went to the library with a friend.", "mode": "tiles", "answer": "友だちと図書館に行きました。", "tiles": ["友だちと", "図書館に", "行きました"], "distractors": ["図書館で"]}]},
+      {"title": "Say it", "items": [{"prompt": "Say: I bought bread.", "mode": "speak", "answers": ["パンを買いました。", "パンを買った。"]}, {"prompt": "Say: I studied at home.", "mode": "speak", "answers": ["家で勉強しました。", "うちで勉強しました。"]}]}
+     ],
+     "vocabulary": [
+      {"word": "図書館", "meanings": ["library"], "part_of_speech": "noun", "level": "upperBeginner", "reading": "としょかん"},
+      {"word": "駅", "meanings": ["station"], "part_of_speech": "noun", "level": "beginner", "reading": "えき"},
+      {"word": "会う", "meanings": ["to meet"], "part_of_speech": "verb", "level": "beginner", "reading": "あう", "tenses": {"past": "会いました", "present": "会います"}},
+      {"word": "勉強する", "meanings": ["to study"], "part_of_speech": "verb", "level": "beginner", "reading": "べんきょうする", "tenses": {"past": "勉強しました", "present": "勉強します"}}
+     ]
+    },
+    {
+     "day": 3,
+     "title": "How Was It? 楽しかったです",
+     "minutes": 25,
+     "goals": ["Put い-adjectives in the past", "Say how your weekend was"],
+     "tasks": ["Read the notes (8 min)", "Answer every item in Practice (10 min)", "Write three sentences about your weekend (7 min)"],
+     "grammar_notes": "## い goes, かった comes\nAn adjective that ends in **い** has a past of its own. **です** (desu) stays as it is.\n- **旅行は楽し<u>かったです</u>。** (ryokou wa tanoshikatta desu.) — The trip was fun.\n- **昨日は寒<u>かったです</u>。** (kinou wa samukatta desu.) — It was cold yesterday.\n- **料理はおいし<u>かったです</u>。** (ryouri wa oishikatta desu.) — The food was delicious.\n\n> [!irregular] **いい** (ii) becomes **よかった** (yokatta)\n> - **天気が<u>よかったです</u>。** (tenki ga yokatta desu.) — The weather was good.\n\n> [!mistake] Not **楽しいでした**\n> Only the adjective changes.\n> - **楽し<u>かったです</u>。** (tanoshikatta desu.) — It was fun.",
+     "practice": [
+      {"title": "Make it past", "items": [{"prompt": "寒い (samui) → past", "mode": "choice", "options": ["寒かったです", "寒いでした", "寒いです"], "answer": "寒かったです"}, {"prompt": "いい (ii) → past", "mode": "choice", "options": ["よかったです", "いかったです", "いいでした"], "answer": "よかったです"}, {"prompt": "おいしい (oishii) → past", "mode": "choice", "options": ["おいしかったです", "おいしいでした", "おいしいです"], "answer": "おいしかったです"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "The trip was fun.", "mode": "tiles", "answer": "旅行は楽しかったです。", "tiles": ["旅行は", "楽しかった", "です"], "distractors": ["楽しい"]}, {"prompt": "The weather was good yesterday.", "mode": "tiles", "answer": "昨日は天気がよかったです。", "tiles": ["昨日は", "天気が", "よかった", "です"], "distractors": ["いい"]}]},
+      {"title": "Answer in your head, then look", "items": [{"prompt": "旅行はどうでしたか？ Say it was fun.", "mode": "reveal", "answer": "楽しかったです。 (tanoshikatta desu.)"}, {"prompt": "Say: It was cold.", "mode": "speak", "answers": ["寒かったです。", "寒かった。"]}, {"prompt": "週末はどうでしたか？", "mode": "free", "answers": ["とても楽しかったです。"]}]}
+     ],
+     "vocabulary": [
+      {"word": "楽しい", "meanings": ["fun", "enjoyable"], "part_of_speech": "adjective", "level": "beginner", "reading": "たのしい", "tenses": {"past": "楽しかったです", "present": "楽しいです"}},
+      {"word": "寒い", "meanings": ["cold"], "part_of_speech": "adjective", "level": "beginner", "reading": "さむい", "tenses": {"past": "寒かったです", "present": "寒いです"}},
+      {"word": "天気", "meanings": ["weather"], "part_of_speech": "noun", "level": "beginner", "reading": "てんき"},
+      {"word": "週末", "meanings": ["weekend"], "part_of_speech": "noun", "level": "upperBeginner", "reading": "しゅうまつ"}
+     ]
+    }
+   ]
+  }
+ },
+ "zh-Hans": {
+  "own": "en",
+  "guide": {
+   "title": "Done, Not Done: Talking About Your Day in Chinese",
+   "overview": "- 了 for something that's done\n- 没 for something that didn't happen\n- Say where: 在家, 去学校",
+   "days": [
+    {
+     "day": 1,
+     "title": "了: It's Done",
+     "minutes": 30,
+     "goals": ["Say what you did today", "Ask if someone has done something"],
+     "tasks": ["Read the notes and say every example out loud (10 min)", "Answer every item in Practice (12 min)", "Do the Meaning flashcards (8 min)"],
+     "grammar_notes": "## The verb doesn't change\nChinese verbs have one form. **了** (le) after the verb says that the action is finished.\n- **我买<u>了</u>两本书。** (wǒ mǎi le liǎng běn shū.) — I bought two books.\n- **她喝<u>了</u>一杯茶。** (tā hē le yì bēi chá.) — She drank a cup of tea.\n- **我昨天看<u>了</u>一个电影。** (wǒ zuótiān kàn le yí ge diànyǐng.) — I watched a movie yesterday.\n\n| Now | Done |\n|---|---|\n| **买** (mǎi) | **买<u>了</u>** (mǎi le) |\n| **看** (kàn) | **看<u>了</u>** (kàn le) |\n\n:::dialogue\n小明: **你吃饭了吗？** (nǐ chīfàn le ma?) — Have you eaten?\nBen: **吃了，你呢？** (chī le, nǐ ne?) — Yes, I have. And you?\n:::\n\n> [!tip] A greeting, too\n> Friends ask **你吃了吗？** (nǐ chī le ma?) around lunch just to say hello.",
+     "practice": [
+      {"title": "Pick the right one", "items": [{"prompt": "我买__两本书。 (I bought two books.)", "mode": "choice", "options": ["了", "吗", "在"], "answer": "了"}, {"prompt": "Translate: She drank a cup of tea.", "mode": "choice", "options": ["她喝了一杯茶。 (tā hē le yì bēi chá.)", "她喝一杯茶吗？ (tā hē yì bēi chá ma?)"], "answer": "她喝了一杯茶。 (tā hē le yì bēi chá.)"}, {"prompt": "你吃饭了__？ (Have you eaten?)", "mode": "choice", "options": ["吗", "了", "呢"], "answer": "吗"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "I watched a movie yesterday.", "mode": "tiles", "answer": "我昨天看了一个电影。", "tiles": ["我", "昨天", "看了", "一个", "电影"], "distractors": ["在"]}, {"prompt": "I bought two books.", "mode": "tiles", "answer": "我买了两本书。", "tiles": ["我", "买了", "两本", "书"], "distractors": ["吗"]}]},
+      {"title": "Say it", "items": [{"prompt": "Say: I've eaten.", "mode": "speak", "answers": ["我吃了。", "吃了。", "我吃饭了。"]}]},
+      {"title": "Answer in your head, then look", "items": [{"prompt": "你买了什么？ Say you bought tea.", "mode": "reveal", "answer": "我买了茶。 (wǒ mǎi le chá.)"}, {"prompt": "你今天做了什么？", "mode": "free", "answers": ["我今天看了一本书。"]}]}
+     ],
+     "vocabulary": [
+      {"word": "买", "meanings": ["to buy"], "part_of_speech": "verb", "level": "beginner", "reading": "mǎi"},
+      {"word": "喝", "meanings": ["to drink"], "part_of_speech": "verb", "level": "beginner", "reading": "hē"},
+      {"word": "电影", "meanings": ["movie", "film"], "part_of_speech": "noun", "level": "beginner", "reading": "diànyǐng"},
+      {"word": "昨天", "meanings": ["yesterday"], "part_of_speech": "noun", "level": "beginner", "reading": "zuótiān"},
+      {"word": "奶茶", "meanings": ["milk tea", "bubble tea"], "part_of_speech": "noun", "level": "upperBeginner", "reading": "nǎichá", "examples": [{"sentence": "我想喝奶茶。", "reading": "wǒ xiǎng hē nǎichá.", "meaning": "I'd like a milk tea."}]}
+     ]
+    },
+    {
+     "day": 2,
+     "title": "没: It Didn't Happen",
+     "minutes": 25,
+     "goals": ["Say what you didn't do", "Never use 了 with 没"],
+     "tasks": ["Read the notes (8 min)", "Answer every item in Practice (10 min)", "Say three things you didn't do yesterday (7 min)"],
+     "grammar_notes": "## 没 before the verb\nFor something that didn't happen, put **没** (méi) or **没有** (méiyǒu) before the verb. **了** goes away.\n- **我昨天<u>没</u>去学校。** (wǒ zuótiān méi qù xuéxiào.) — I didn't go to school yesterday.\n- **他<u>没有</u>吃早饭。** (tā méiyǒu chī zǎofàn.) — He didn't eat breakfast.\n\n| Yes | No |\n|---|---|\n| **我去了。** (wǒ qù le.) — I went. | **我没去。** (wǒ méi qù.) — I didn't go. |\n| **她买了。** (tā mǎi le.) — She bought it. | **她没买。** (tā méi mǎi.) — She didn't buy it. |\n\n> [!mistake] **不** (bù) is for habits and plans\n> **没** is for what didn't happen.\n> - **我<u>不</u>喝咖啡。** (wǒ bù hē kāfēi.) — I don't drink coffee.\n> - **我<u>没</u>喝咖啡。** (wǒ méi hē kāfēi.) — I didn't drink coffee.",
+     "practice": [
+      {"title": "没 or 不?", "items": [{"prompt": "我昨天__去学校。 (I didn't go to school yesterday.)", "mode": "choice", "options": ["没", "不"], "answer": "没"}, {"prompt": "我__喝咖啡，我喝茶。 (I don't drink coffee, I drink tea.)", "mode": "choice", "options": ["不", "没"], "answer": "不"}, {"prompt": "Translate: She didn't buy it.", "mode": "choice", "options": ["她没买。 (tā méi mǎi.)", "她没买了。 (tā méi mǎi le.)", "她不买。 (tā bù mǎi.)"], "answer": "她没买。 (tā méi mǎi.)"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "He didn't eat breakfast.", "mode": "tiles", "answer": "他没有吃早饭。", "tiles": ["他", "没有", "吃", "早饭"], "distractors": ["了"]}]},
+      {"title": "Say it", "items": [{"prompt": "Say: I didn't go.", "mode": "speak", "answers": ["我没去。", "我没有去。"]}, {"prompt": "Say: I don't drink coffee.", "mode": "speak", "answers": ["我不喝咖啡。"]}]},
+      {"title": "Answer in your head, then look", "items": [{"prompt": "你昨天去学校了吗？ Say no.", "mode": "reveal", "answer": "没去。 (méi qù.)"}, {"prompt": "你昨天没做什么？", "mode": "free", "answers": ["我昨天没看电视。"]}]}
+     ],
+     "vocabulary": [
+      {"word": "学校", "meanings": ["school"], "part_of_speech": "noun", "level": "beginner", "reading": "xuéxiào"},
+      {"word": "咖啡", "meanings": ["coffee"], "part_of_speech": "noun", "level": "beginner", "reading": "kāfēi"},
+      {"word": "早饭", "meanings": ["breakfast"], "part_of_speech": "noun", "level": "beginner", "reading": "zǎofàn"},
+      {"word": "没有", "meanings": ["to not have", "there isn't"], "part_of_speech": "verb", "level": "beginner", "reading": "méiyǒu"}
+     ]
+    },
+    {
+     "day": 3,
+     "title": "Where: 在 and 去",
+     "minutes": 25,
+     "goals": ["Say where you did something", "Put the place in the right spot"],
+     "tasks": ["Read the notes (8 min)", "Answer every item in Practice (10 min)", "Write two sentences about your weekend (7 min)"],
+     "grammar_notes": "## The place comes before the verb\n**在** (zài) and the place go in front of what you do. After **去** (qù) comes the place you go to.\n- **我<u>在图书馆</u>学习。** (wǒ zài túshūguǎn xuéxí.) — I study at the library.\n- **他们<u>在家</u>吃饭。** (tāmen zài jiā chīfàn.) — They eat at home.\n- **我们<u>去</u>公园了。** (wǒmen qù gōngyuán le.) — We went to the park.\n\n> [!mistake] Not **我学习在图书馆**\n> The place never comes last.\n> - **我<u>在图书馆</u>学习。** (wǒ zài túshūguǎn xuéxí.) — I study at the library.",
+     "practice": [
+      {"title": "在 or 去?", "items": [{"prompt": "我__图书馆学习。 (I study at the library.)", "mode": "choice", "options": ["在", "去"], "answer": "在"}, {"prompt": "我们__公园了。 (We went to the park.)", "mode": "choice", "options": ["去", "在"], "answer": "去"}]},
+      {"title": "Build the sentence", "instructions": "Tap the words in order. One doesn't belong.", "items": [{"prompt": "I study at the library.", "mode": "tiles", "answer": "我在图书馆学习。", "tiles": ["我", "在", "图书馆", "学习"], "distractors": ["去"]}, {"prompt": "They eat at home.", "mode": "tiles", "answer": "他们在家吃饭。", "tiles": ["他们", "在", "家", "吃饭"], "distractors": ["去"]}]},
+      {"title": "Say it", "items": [{"prompt": "Say: I'm at home.", "mode": "speak", "answers": ["我在家。"]}]},
+      {"title": "Answer in your head, then look", "items": [{"prompt": "你在哪儿学习？ Say at school.", "mode": "reveal", "answer": "我在学校学习。 (wǒ zài xuéxiào xuéxí.)"}, {"prompt": "你周末去了哪儿？", "mode": "free", "answers": ["我去了公园。"]}, {"prompt": "你们去哪儿了？ Say to the park.", "mode": "reveal", "answer": "我们去公园了。 (wǒmen qù gōngyuán le.)"}]}
+     ],
+     "vocabulary": [
+      {"word": "图书馆", "meanings": ["library"], "part_of_speech": "noun", "level": "upperBeginner", "reading": "túshūguǎn"},
+      {"word": "公园", "meanings": ["park"], "part_of_speech": "noun", "level": "beginner", "reading": "gōngyuán"},
+      {"word": "学习", "meanings": ["to study", "to learn"], "part_of_speech": "verb", "level": "beginner", "reading": "xuéxí"},
+      {"word": "家", "meanings": ["home", "family"], "part_of_speech": "noun", "level": "beginner", "reading": "jiā"}
+     ]
+    }
+   ]
+  }
+ }
+}

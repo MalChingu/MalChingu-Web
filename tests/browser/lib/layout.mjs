@@ -3,11 +3,13 @@
 //   const problems = await page.evaluate(layoutProblems, "a title that may break in its middle");
 
 /** In the page: everything it shows or says, by screen reader too. What's marked as English is meant to be, and each
- *  language in a list goes by its own name. */
-export function textsShown() {
+ *  language in a list goes by its own name. `learned`: what's marked as the language someone learns is left out. */
+export function textsShown(learned) {
   const out = new Set(), skip = "script, style, main[lang=en], article[lang=en], option[lang], a[lang]";
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement.closest(skip)) out.add(node.data.trim());
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.parentElement.closest(skip) && !(learned && node.parentElement.closest("[lang]")?.lang === learned)) out.add(node.data.trim());
+  }
   for (const el of document.querySelectorAll("*")) {
     if (el.closest(skip)) continue;
     for (const name of ["aria-label", "placeholder", "title", "alt", "data-placeholder"]) if (el.hasAttribute(name)) out.add(el.getAttribute(name).trim());
@@ -16,9 +18,25 @@ export function textsShown() {
   return [...out].filter(Boolean);
 }
 
+/** In the page of someone who learns `learned` and speaks `own`: Korean where neither is Korean, and Chinese or Japanese that isn't marked as
+ *  such, which would be drawn in another language's font. */
+export function strayTexts([learned, own]) {
+  const out = new Set(), hangul = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/, han = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
+  const unspaced = (code) => code === "ja" || code === "zh-Hans", korean = learned !== "ko" && own !== "ko";
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node.parentElement, text = node.data.trim();
+    if (!text || el.closest("script, style, option, a[lang]")) continue;
+    if (korean && hangul.test(text)) out.add(`Korean: “${text}”`);
+    if (unspaced(learned) && !unspaced(own) && han.test(text) && el.closest("[lang]")?.lang !== learned) out.add(`not marked as ${learned}: “${text}”`);
+  }
+  if (korean) for (const el of document.querySelectorAll("[aria-label], [placeholder], [title]")) for (const name of ["aria-label", "placeholder", "title"]) if (hangul.test(el.getAttribute(name) ?? "")) out.add(`Korean: “${el.getAttribute(name)}”`);
+  return [...out];
+}
+
 /** In the page: what's wider than the window, text that's cut off or sticks out of its button, words broken across lines, tabs,
  *  segments and tags on more than one line, and (but on the smallest phone) short text that wraps because what's beside it takes
- *  the room. `title`: the guide's, which ends in "…" where it's too long. */
+ *  the room. (In a list of words, a phrase may take a second line.) `title`: the guide's, which ends in "…" where it's too long. */
 export function layoutProblems(title) {
   const out = new Set(), root = document.documentElement;
   for (const el of [root, ...document.querySelectorAll(".onboarding, .sheet, .sheet-body, .floating-panel, .upgrade-modal, .confirm")]) {
@@ -70,7 +88,7 @@ export function layoutProblems(title) {
       range.setEnd(node, word.index + word[0].length);
       if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.add(`“${word[0]}” breaks in the middle`);
     }
-    if (innerWidth >= 360 && rows > 1 && !el.closest("h1, h2, .practice-row") && whole.length <= (/[\u3040-\u30ff\u4e00-\u9fff]/.test(whole) ? 12 : 24)) {
+    if (innerWidth >= 360 && rows > 1 && !el.closest("h1, h2, .practice-row, .word-row-left, .task-text") && whole.length <= (/[\u3040-\u30ff\u4e00-\u9fff]/.test(whole) ? 12 : 24)) {
       for (let part = block, n = 0; part.parentElement && n < 3; part = part.parentElement, n++) {
         const row = getComputedStyle(part.parentElement), at = part.getBoundingClientRect();
         if (row.display.endsWith("flex") && row.flexDirection === "row" && [...part.parentElement.children].some((c) => {

@@ -156,6 +156,23 @@ function explain(s: string, words: Word[]): Explained | null {
   return null;
 }
 
+/** Japanese's and Chinese's small words and endings, which are on their own in the notes. */
+const LEARNED_TABLE: Partial<Record<string, Record<string, string>>> = {
+  ja: {
+    は: msg("Topic marker"), が: msg("Subject marker"), を: msg("Object marker"), に: msg("at / to|particle"), で: msg("at / by|particle"), へ: msg("to|particle"),
+    と: msg("and / with|particle"), も: msg("also|particle"), の: msg("'s|particle"), から: msg("from|particle"), まで: msg("until / to|particle"), より: msg("than|particle"),
+    だけ: msg("only|particle"), や: msg("and (among others)|particle"), か: msg("Question ending"), ね: msg("right?|at the end of a sentence"), よ: msg("you know|at the end of a sentence"),
+    です: msg("Polite ending"), ます: msg("Polite ending"), でした: msg("Polite past ending"), ました: msg("Polite past ending"), ません: msg("Not (polite ending)"),
+    ませんでした: msg("Did not (polite ending)"), て: msg("And (links two verbs)"), た: msg("Past marker"), ない: msg("Not (after a verb stem)"), たい: msg("Want to (after a verb)"),
+    ましょう: msg("Let's (after a verb)"), てください: msg("Please (after a verb)"), い: msg("Ending of い adjectives"), かった: msg("Past ending of い adjectives"),
+  },
+  "zh-Hans": {
+    了: msg("Done, or a change"), 过: msg("Has been done before"), 着: msg("Still going on"), 的: msg("'s|particle"), 吗: msg("Question ending"), 呢: msg("And …? (at the end of a question)"),
+    吧: msg("Suggestion ending"), 把: msg("Object marker"), 被: msg("By (someone did it)"), 个: msg("Counting word"), 本: msg("Counting word"),
+  },
+};
+const JAPANESE_PARTICLES = ["から", "まで", "より", "だけ", "は", "が", "を", "に", "で", "へ", "と", "も", "の", "や"];
+
 /** A form of another language someone learns: one of their words or its past, present or future, else what the sentences' small
  *  meanings say of it ("comprarlo" → comprar). Several words at once are for the translator. */
 function learnedGloss(s: string, words: Word[]): Gloss | null {
@@ -166,6 +183,10 @@ function learnedGloss(s: string, words: Word[]): Gloss | null {
     const tense = (["past", "present", "future"] as const).find((t) => w.tenses?.[t] && sameWord(s, w.tenses[t]));
     if (tense) return { form: s, romanization: formReading(w.tenses![tense], w), ...say(GLOSS[tense], w) };
   }
+  const table = LEARNED_TABLE[learnedCode()] ?? {}, fixed = table[s.replace(/^[-〜]/, "")];
+  if (fixed) return { form: s, romanization: "", meaning: t(fixed), word: null };
+  const particle = learnedCode() === "ja" ? JAPANESE_PARTICLES.find((p) => s.length > p.length && s.endsWith(p)) : undefined, noun = particle && words.find((w) => sameWord(s.slice(0, -particle.length), w.hangul));
+  if (particle && noun) return { form: s, romanization: "", word: noun, meaning: t(GLOSS.particle, { word: noun.hangul, meaning: first(noun), particle, name: t(table[particle]) }) };
   const pieces = piecesOf(s), [piece] = pieces;
   if (pieces.length !== 1 || !piece) return null;
   const meaning = pieceMeaning(piece);
