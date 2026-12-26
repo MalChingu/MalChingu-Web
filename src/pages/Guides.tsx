@@ -12,6 +12,7 @@ import { VoiceSummary } from "../components/VoiceSummary";
 import { TranslateCard } from "../components/TranslateCard";
 import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, Toggle, WordRow, useMediaQuery } from "../components/ui";
 import { overviewPoints } from "../core/guideOverview";
+import { learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
 import { useShown } from "../lib/language";
 import { useStore } from "../lib/store";
 import { maxGuideDays, planLimit } from "../core/plan";
@@ -464,9 +465,11 @@ function EditGuideSheet({ guide, onClose }: { guide: StudyGuideRow; onClose: () 
               onChange={(e) => e.target.value && setStart(e.target.value)} />
           </label>
         </Card>
-        <Card>
-          <Toggle label={t("Show Romanization")} checked={romanization} onChange={setRomanization} />
-        </Card>
+        {learnedHasReading() && (
+          <Card>
+            <Toggle label={learnedCode() === "ko" ? t("Show Romanization") : learnedCode() === "ja" ? t("Show Readings") : t("Show Pinyin")} checked={romanization} onChange={setRomanization} />
+          </Card>
+        )}
         <Button type="submit" kind="prominent" full large disabled={!title.trim() || !changed}>{t("Save")}</Button>
         <Button full onClick={onClose}>{t("Cancel")}</Button>
       </form>
@@ -597,7 +600,7 @@ function CreateGuide({ onClose }: { onClose: () => void }) {
       <Card>
         <SectionTitle>{t("Focus")}</SectionTitle>
         <textarea className="text-input text-area" rows={3} value={focus} aria-label={t("Focus")}
-          placeholder={t("Optional, e.g. past tense, travel phrases")} onChange={(e) => setFocus(e.target.value)} />
+          placeholder={learnedHasForms() ? t("Optional, e.g. past tense, travel phrases") : t("Optional, e.g. numbers, travel phrases")} onChange={(e) => setFocus(e.target.value)} />
       </Card>
       <Card>
         <SectionTitle>{t("Request")}</SectionTitle>

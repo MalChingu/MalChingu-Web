@@ -38,7 +38,7 @@ const fresh = () => ({
     { id: "88888888-8888-4888-8888-888888888883", session_id: "66666666-6666-4666-8666-666666666662", guide_id: GUIDE, user_id: USER, position: 0, text: "Ask for the station", done: false, updated_at: stamp },
   ],
   connector_tokens: [],
-  daily_quiz: [],
+  daily_quiz: [], daily_quiz_languages: [],
   user_notes: [],
   saved_translations: [],
   public_profiles: [],

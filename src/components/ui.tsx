@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type P
 import { createPortal } from "react-dom";
 import { posLabel, type DisplayMode, type Example, type PartOfSpeech, type Word } from "../core/models";
 import type { HintWord } from "../core/hints";
+import { learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
 import { attempts, isKnown, isMastered, type WordProgress } from "../core/progress";
-import { displayRomanization, romanize } from "../core/romanizer";
+import { displayRomanization, readAs } from "../core/romanizer";
 import { speak, useVoice } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { streakHeat } from "../core/streak";
@@ -25,26 +26,35 @@ export function PosTag({ pos }: { pos: PartOfSpeech }) {
   return <span className="pos-tag">{t(posLabel[pos]).toUpperCase()}</span>;
 }
 
-/** The Korean side of a word, honouring the Korean / Romanization / Both setting. Here, in lists and in sentences, a word
- *  of a language in our alphabet (Spanish) is written as it's read, so it has no reading under it. */
+/** The language a word is in: Korean when it doesn't say. */
+export const languageOfWord = (word: Pick<Word, "learning">): string => word.learning ?? "ko";
+/** The language of the line under a word, for its font and for screen readers: Japanese has kana in it, the others only our letters. */
+export const languageOfReading = (code: string): string => (code === "ja" || !learnedHasReading(code) ? code : `${code.split("-")[0]}-Latn`);
+
+/** What a word's page is called. Chinese words have no tenses. */
+export const usageTitle = () => (learnedHasForms() ? t("Usage and Tenses") : t("Usage"));
+
+/** How wide a letter of a headline is, next to its height: our letters, and Hangul, kana and Chinese characters. */
+const letterWidth = (text: string) => (/^[\p{Script=Latin}\p{M}\p{P}\s\d]*$/u.test(text) ? 0.64 : 1);
+
+/** The word itself, large, honouring the Korean / Romanization / Both setting, with how it's read under it (for a Spanish or Italian noun its
+ *  article). A language in our alphabet is always shown as it's written: there's nothing to choose. */
 export function KoreanHeadline({ word, mode = "both", size = 52 }: { word: Word; mode?: DisplayMode; size?: number }) {
-  const reading = displayRomanization(word);
+  const code = languageOfWord(word), reading = displayRomanization(word), alone = mode === "romanization" && learnedHasReading(code);
+  const shown = alone ? reading : word.hangul, most = alone ? size * 0.8 : size;
+  // Smaller on a narrow phone, and for a long word, so that it fits without breaking inside. A phrase takes several lines.
+  const longest = Math.max(...shown.split(/[\s-]+/).map((w) => Array.from(w).length)) * letterWidth(shown);
+  const fits = `min(${most}px, ${(most * 0.22).toFixed(1)}vw${longest > 6 ? `, ${(380 / longest).toFixed(1)}px, ${(72 / longest).toFixed(1)}vw` : ""})`;
   return (
     <div className="headline">
-      {/* Smaller on a narrow phone, so a long word or phrase fits without breaking inside a word. */}
-      {mode !== "romanization" && <div className="headline-hangul" style={{ fontSize: `min(${size}px, ${(size * 0.22).toFixed(1)}vw)` }} lang={word.learning ?? "ko"}>{word.hangul}</div>}
-      {(mode === "romanization" || (mode === "both" && reading !== word.hangul)) && (
-        <div className={mode === "romanization" ? "headline-hangul" : "headline-roman"}
-          style={mode === "romanization" ? { fontSize: `min(${size * 0.8}px, ${(size * 0.18).toFixed(1)}vw)` } : undefined}>
-          {reading}
-        </div>
-      )}
+      <div className="headline-hangul" style={{ fontSize: fits }} lang={alone ? languageOfReading(code) : code}>{shown}</div>
+      {!alone && (mode !== "korean" || !learnedHasReading(code)) && reading !== word.hangul && <div className="headline-roman" lang={languageOfReading(code)}>{reading}</div>}
     </div>
   );
 }
 
-/** A speaker icon that reads Korean aloud, or a word in another language (`lang`). Hidden when the browser has no voice for it. */
-export function SpeakButton({ text, size = 20, lang = "ko" }: { text: string; size?: number; lang?: string }) {
+/** A speaker icon that reads the learned language aloud, or a word in another one (`lang`). Hidden when the browser has no voice for it. */
+export function SpeakButton({ text, size = 20, lang = learnedCode() }: { text: string; size?: number; lang?: string }) {
   const voice = useVoice(lang);
   if (!voice) return null;
   return (
@@ -58,7 +68,7 @@ export function SpeakButton({ text, size = 20, lang = "ko" }: { text: string; si
  *  none). See core/hints. */
 export function GlossedKorean({ words }: { words: HintWord[] }) {
   return (
-    <span className="glossed" lang="ko">
+    <span className="glossed" lang={learnedCode()}>
       {words.map((w, i) => (
         <span key={i} className={`glossed-word ${w.target ? "target" : ""}`}>
           <span>{w.text}</span>
@@ -70,19 +80,19 @@ export function GlossedKorean({ words }: { words: HintWord[] }) {
 }
 
 /** One example sentence. `showEnglish` is off when it's used as a quiz hint; `glossed` (a hint at a level that gets
- *  English) shows each word's English under it; `lang` is the word's language. */
-export function ExampleView({ example, showEnglish = true, glossed, lang = "ko" }: { example: Example; showEnglish?: boolean; glossed?: HintWord[] | null; lang?: string }) {
-  const reading = example.romanization || romanize(example.korean);
+ *  English) shows each word's English under it. */
+export function ExampleView({ example, showEnglish = true, glossed }: { example: Example; showEnglish?: boolean; glossed?: HintWord[] | null }) {
+  const reading = readAs(example.korean, example.romanization), lang = learnedCode();
   return (
     // Hangul, then romanization, then the English, with Listen on the right, in line with them (like a tense's row).
     <div className="example">
       <div className="example-text">
         {glossed ? <div className="example-korean"><GlossedKorean words={glossed} /></div>
           : <div className="example-korean" lang={lang}>{example.korean}</div>}
-        {reading !== example.korean && <div className="muted">{reading}</div>}
+        {reading && <div className="muted" lang={languageOfReading(lang)}>{reading}</div>}
         {showEnglish && <div>{example.english}</div>}
       </div>
-      <SpeakButton text={example.korean} lang={lang} />
+      <SpeakButton text={example.korean} />
     </div>
   );
 }
@@ -96,8 +106,8 @@ export function WordRow({ word, progress, onClick, change }: {
   return (
     <button type="button" className="word-row" onClick={onClick}>
       <span className="word-row-left">
-        <span className="word-row-hangul" lang={word.learning ?? "ko"}>{word.hangul}</span>
-        {reading !== word.hangul && <span className="muted small">{reading}</span>}
+        <span className="word-row-hangul" lang={languageOfWord(word)}>{word.hangul}</span>
+        {reading !== word.hangul && <span className="muted small" lang={languageOfReading(languageOfWord(word))}>{reading}</span>}
       </span>
       <span className="word-row-right">
         <span className="word-row-meaning">{word.meanings[0]}</span>

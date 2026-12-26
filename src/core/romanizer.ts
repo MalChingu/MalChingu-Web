@@ -140,3 +140,10 @@ function romanizeRun(input: Syllable[]): string {
 
 export const displayRomanization = (w: { romanization: string; hangul: string }) =>
   w.romanization || romanize(w.hangul);
+
+/** The line that says how a text is read, under it: what's known of it (`given`), or a Korean one's romanization. Empty when there's nothing
+ *  to say, as Spanish is written as it's read. */
+export function readAs(text: string, given?: string | null): string {
+  const reading = given || romanize(text);
+  return reading === text ? "" : reading;
+}

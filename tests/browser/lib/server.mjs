@@ -121,7 +121,7 @@ function changesLearning(item) {
 // ---------------------------------------------------------------- answering
 
 const KEYS = { practice_attempts: ["session_id", "item_key"], public_profiles: ["user_id"], profiles: ["user_id"], word_progress: ["user_id", "word_id"],
-  study_days: ["user_id", "day"], daily_quiz: ["user_id", "day"] };
+  study_days: ["user_id", "day"], daily_quiz: ["user_id", "day"], daily_quiz_languages: ["user_id", "day", "learning"] };
 
 /** Database functions (/rest/v1/rpc/…), by name: each answers with what it returns, or `[body, status]` when it refuses. */
 const RPC = {
@@ -198,7 +198,8 @@ const RPC = {
   },
   // Like the real function: claim today's quiz and save the count together, or do nothing.
   record_daily_quiz({ p_day, p_word_id, p_progress, p_study_day }) {
-    const quiz = db.daily_quiz.find((q) => q.day === p_day && q.word_id === p_word_id && !q.recorded);
+    const other = (p_progress.learning ?? "ko") !== "ko";
+    const quiz = (other ? db.daily_quiz_languages : db.daily_quiz).find((q) => q.day === p_day && q.word_id === p_word_id && !q.recorded && (!other || q.learning === p_progress.learning));
     if (!quiz) return false;
     quiz.recorded = true;
     const upsert = (rows, item, keys) => {

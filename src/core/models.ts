@@ -19,9 +19,6 @@ export const posPlural: Record<PartOfSpeech, string> = {
 };
 
 export type DisplayMode = "korean" | "romanization" | "both";
-export const displayLabel: Record<DisplayMode, string> = {
-  korean: msg("Korean"), romanization: msg("Romanization"), both: msg("Both"),
-};
 
 /** `english` is the sentence in the learner's own language, whichever it is (the phone apps know it by this name). */
 export interface Example {
@@ -160,6 +157,8 @@ export interface SavedTranslationRow {
   /** "en" is the learner's own language, whichever it was then: `language` says which. */
   source_lang: "ko" | "en";
   translation: string;
+  /** How the Japanese or Chinese in it is read. */
+  reading?: string | null;
   language?: string;
   /** The language being learned when it was saved (core/learning.ts). */
   learning?: string;

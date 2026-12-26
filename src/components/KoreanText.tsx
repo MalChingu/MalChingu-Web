@@ -1,13 +1,15 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { koreanWordGaps } from "../core/koreanWords";
+import { learnedCode, learnedToSay, learnedUnspaced } from "../core/learned";
 import { canListen, heardNothing, listenOnce, type Heard } from "../lib/listen";
+import { learnedLanguage } from "../lib/language";
 import { Icon } from "./Icon";
 import { t, unspaced } from "../core/text";
 
-/** Text with a faint dot in the gaps between Korean words (주말에 · 뭐 · 했어요?). The dot is drawn by CSS, so
- *  it isn't part of the text: copying gives plain spaces. */
+/** Text with a faint dot in the gaps between Korean words (주말에 · 뭐 · 했어요?), for someone who learns Korean. The dot is drawn
+ *  by CSS, so it isn't part of the text: copying gives plain spaces. */
 export function KoreanText({ text }: { text: string }) {
-  const gaps = koreanWordGaps(text);
+  const gaps = learnedCode() === "ko" ? koreanWordGaps(text) : [];
   if (gaps.length === 0) return <>{wholeWords(text)}</>;
   const parts: ReactNode[] = [];
   let from = 0;
@@ -19,23 +21,29 @@ export function KoreanText({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-/** Chinese and Japanese wrap anywhere, so the Korean words in them are marked, to stay in one piece (styles.css). */
+/** Chinese and Japanese wrap anywhere, so the Korean words in them are marked, to stay in one piece (styles.css). In a page in another
+ *  writing, the Chinese or Japanese someone learns is marked, for its own font. */
 function wholeWords(text: string): ReactNode {
-  if (!unspaced()) return text;
+  if (!unspaced()) {
+    if (!learnedUnspaced()) return text;
+    return text.split(/((?:[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々]|(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー])[。、，？！])+)/u)
+      .map((part, i) => (i % 2 ? <span key={i} lang={learnedCode()}>{part}</span> : part));
+  }
   return text.split(/(\p{Script=Hangul}+)/u).map((part, i) => (i % 2 ? <span key={i} className="korean-word">{part}</span> : part));
 }
 
-/** Only the Korean in an answer, for reading it aloud: "갔어요 (gasseoyo)" → "갔어요". */
+/** Only the Korean in an answer, or whichever language they learn, for reading it aloud: "갔어요 (gasseoyo)" → "갔어요". */
 export function koreanToSay(text: string): string {
+  if (learnedCode() !== "ko") return learnedToSay(text);
   const plain = text.replace(/[(（][^)）]*[)）]/g, " ").replace(/\[[^\]]*\]/g, " ");
   const runs = plain.match(/[ᄀ-ᇿ㄰-㆏가-힯][ᄀ-ᇿ㄰-㆏가-힯\s.,?!…~]*/g) ?? [];
   return runs.map((r) => r.trim()).filter(Boolean).join(", ");
 }
 
 /** A microphone button: listens once and hands back what was heard. Hidden where the browser can't listen. */
-export function MicButton({ lang, label, onHeard, size = 20, expected = [], whisper = false }: {
-  /** What it listens for: "ko-KR", or the learner's own language (lib/language.ts). */
-  lang: string; label: string; onHeard: (heard: Heard) => void; size?: number;
+export function MicButton({ lang = learnedLanguage().speech, label, onHeard, size = 20, expected = [], whisper = false }: {
+  /** What it listens for: the language they learn, unless it's their own (lib/language.ts). */
+  lang?: string; label: string; onHeard: (heard: Heard) => void; size?: number;
   /** The answers it's likely to hear, to help the recogniser. */
   expected?: string[];
   /** An answer (a Past Form card): also recorded and sent to Whisper, which hears Korean better. */

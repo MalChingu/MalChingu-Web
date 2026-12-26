@@ -1,6 +1,7 @@
 import { isPhotoAvatar, pickAvatarPreset } from "../core/avatars";
 import { useEffect, useState } from "react";
-import { displayLabel, type DisplayMode } from "../core/models";
+import type { DisplayMode } from "../core/models";
+import { learnedCode, learnedHasReading } from "../core/learned";
 import { ACHIEVEMENTS, shownTitle } from "../core/achievements";
 import { levelLabel } from "../core/progress";
 import { Icon } from "../components/Icon";
@@ -12,6 +13,7 @@ import { Button, Card, ConfirmDialog, Logo, Page, RoundButton, SectionTitle, Seg
 import { FeedbackSheet } from "../components/Feedback";
 import { initials } from "../lib/settings";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
+import { learnedLanguage, learnedName } from "../lib/language";
 import { speak, useVoice } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { keptNote } from "../lib/keptNote";
@@ -20,6 +22,9 @@ import { Rich } from "../components/Rich";
 
 /** The policy pages (on this site) and RezPoint's. */
 const DISPLAY_MODES: DisplayMode[] = ["korean", "romanization", "both"];
+/** What Show Word In calls them: the language itself, how it's read, and both. */
+const displayLabel = (mode: DisplayMode) => (mode === "korean" ? t(learnedLanguage().name) : mode === "both" ? t("Both")
+  : learnedCode() === "ko" ? t("Romanization") : learnedCode() === "ja" ? t("Reading|how a word is read") : t("Pinyin"));
 
 const LINKS = {
   privacy: "/privacy",
@@ -172,33 +177,34 @@ export function Profile() {
           <LearnSeveral />
         </Card>
 
-        <Card>
+        {/* A language in our alphabet is written as it's read: there's nothing to choose. */}
+        {learnedHasReading() && <Card>
           <SectionTitle>{t("Word of the Day")}</SectionTitle>
           {narrow ? (
             <label className="form-row show-word-in"><span>{t("Show Word In")}</span>
               <select value={settings.display} onChange={(e) => store.updateSettings({ display: e.target.value as DisplayMode })}>
-                {DISPLAY_MODES.map((m) => <option key={m} value={m}>{t(displayLabel[m])}</option>)}
+                {DISPLAY_MODES.map((m) => <option key={m} value={m}>{displayLabel(m)}</option>)}
               </select>
             </label>
           ) : (
             <>
               <div className="small muted">{t("Show Word In")}</div>
               <Segmented label={t("Show Word In")} value={settings.display} onChange={(display) => store.updateSettings({ display })}
-                options={DISPLAY_MODES.map((m) => ({ value: m, label: t(displayLabel[m]) }))} />
+                options={DISPLAY_MODES.map((m) => ({ value: m, label: displayLabel(m) }))} />
             </>
           )}
-        </Card>
+        </Card>}
 
         <Card>
-          <SectionTitle>{t("Korean Voice")}</SectionTitle>
+          <SectionTitle>{t("{language} Voice", { language: learnedName() })}</SectionTitle>
           <div className="row toggle-row"><span>{t("Listening")}</span><span className="muted">{voice ? t("On") : t("Off")}</span></div>
           {voice ? (
             <>
               <div className="row toggle-row"><span>{t("Voice")}</span><span className="muted">{voice.name}</span></div>
-              <Button icon="speaker" full onClick={() => speak("안녕하세요. 만나서 반갑습니다.")}>{t("Play Sample")}</Button>
+              <Button icon="speaker" full onClick={() => speak(learnedLanguage().hello)}>{t("Play Sample")}</Button>
             </>
           ) : (
-            <p className="small muted">{t("This browser has no Korean voice, so listening is off. Safari and Chrome on most devices include one; on a computer you can add a Korean voice in the system's speech or language settings.")}</p>
+            <p className="small muted">{t("This browser has no {language} voice, so listening is off. Safari and Chrome on most devices include one; on a computer you can add a {language} voice in the system's speech or language settings.", { language: learnedName() })}</p>
           )}
         </Card>
 

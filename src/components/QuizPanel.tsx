@@ -58,7 +58,7 @@ export function QuizPanel({ session, onSubmit, onGiveUp, onRevealHint }: {
             <div key={i} className="hint-open">
               <div className="small muted strong">{t("Hint {n}", { n: i + 1 })}</div>
               <ExampleView example={example} showEnglish={false}
-                glossed={hintHasEnglish(store.level, i, HINT_SLOTS) ? hintWords(example.korean, session.word, store.allWords) : null} />
+                glossed={hintHasEnglish(store.level, i, HINT_SLOTS) ? hintWords(example.korean, session.word, store.allWords, example.asked) : null} />
             </div>
           );
         }
@@ -93,7 +93,7 @@ export function QuizResult({ session }: { session: QuizSession }) {
           ? session.mistakes === 0 ? t("Correct!") : tn(session.mistakes, "Correct after {n} miss.", "Correct after {n} misses.")
           : unknown ? t("Didn't Know") : t("Incorrect")}</span>
         <span className="say-practice">
-          <MicButton lang="ko-KR" label={t("Practice Saying {word}", { word: session.word.hangul })} size={20} expected={[session.word.hangul]} onHeard={onHeard} />
+          <MicButton label={t("Practice Saying {word}", { word: session.word.hangul })} size={20} expected={[session.word.hangul]} onHeard={onHeard} />
           {said && (
             <span key={said.n} className={`say-mark ${said.right ? "right" : "wrong"}`} role="status"
               aria-label={said.right ? t("You said it right") : t("Not quite. Try again")}>

@@ -322,8 +322,8 @@ export function piecesToShow(sentence: string): { text: string; piece: Piece; nu
 
 const COMMON: Partial<Record<string, string>> = {
   en: "the a an is are am was were be been to of and in on at it this that i you he she we they my your his her our their for with not don't do does did have has had will would can what where when how who why there from but or if so very i'm it's",
-  es: "el la los las un una unos unas de del al que y es son está están estoy soy eres fue era en con por para no se me te lo le nos su mi tu este esta eso qué cómo dónde cuándo quién hay muy más pero porque si sí ya yo él ella",
-  it: "il lo la i gli le un uno una di del della dei delle al alla da dal in nel nella con su per tra che e è sono sei siamo ho hai ha non si mi ti ci vi questo questa quello cosa come dove quando chi c'è molto più ma perché se sì io lui lei l' un' dell' all'",
+  es: "a el la los las un una unos unas de del al que y es son está están estoy soy eres fue era en con por para no se me te lo le nos su mi tu este esta eso qué cómo dónde cuándo quién hay muy más pero porque si sí ya yo él ella",
+  it: "a il lo la i gli le un uno una di del della dei delle al alla da dal in nel nella con su per tra che e è sono sei siamo ho hai ha non si mi ti ci vi questo questa quello cosa come dove quando chi c'è molto più ma perché se sì io lui lei l' un' dell' all'",
 };
 const common = new Map(Object.entries(COMMON).map(([code, words]) => [code, new Set(words!.split(" "))]));
 
@@ -357,6 +357,8 @@ export function writtenIn(text: string, own: string = textLanguage()): "learned"
   return learned === theirs ? null : learned > theirs ? "learned" : "own";
 }
 
+/** Whether a word is one of the learned language, as far as the app knows. */
+export const isLearnedWord = (word: string): boolean => !!common.get(now.code)?.has(small(word)) || known(word) !== null;
 /** Whether a word (in small letters) is one of the learner's own language, as far as the app knows. */
 export const isOwnWord = (word: string): boolean => !!common.get(textLanguage())?.has(word) || ownWords().has(word);
 
@@ -444,7 +446,7 @@ const ARTICLES: Partial<Record<string, string[]>> = {
 /** Letters and digits only, in one width; Latin ones without accents. */
 const letters = (text: string) => unaccented(small(text.normalize("NFKC"))).replace(/[(（][^)）]*[)）]/g, " ").replace(/[^\p{L}\p{N}']+/gu, " ").trim();
 /** Pinyin and Japanese letters however long vowels and tones are written: "túshūguǎn", "tushuguan"; "koohii", "kōhī", "kohi". */
-const loose = (text: string) => small(text).normalize("NFD").replace(/[^a-z]/g, "").replace(/ou|oo/g, "o").replace(/uu/g, "u").replace(/aa/g, "a").replace(/ei|ee/g, "e").replace(/ii/g, "i");
+export const looseReading = (text: string) => small(text).normalize("NFD").replace(/[^a-z]/g, "").replace(/ou|oo/g, "o").replace(/uu/g, "u").replace(/aa/g, "a").replace(/ei|ee/g, "e").replace(/ii/g, "i");
 
 /** An answer in English, Spanish or Italian without what it can do without in front: who did it, or the article. */
 function withoutFront(text: string, code: string): string {
@@ -464,7 +466,7 @@ export function learnedRight(given: string, wanted: string, reading = "", code: 
     if (key(given) === key(wanted)) return true;
     const [kana, latin] = reading.includes(" · ") ? reading.split(" · ") : ["", reading];
     if (kana && key(given) === key(kana)) return true;
-    return /^[\p{Script=Latin}\p{M}\s'’.,?!-]+$/u.test(given.trim()) && !!latin && loose(given) === loose(latin);
+    return /^[\p{Script=Latin}\p{M}\s'’.,?!-]+$/u.test(given.trim()) && !!latin && looseReading(given) === looseReading(latin);
   }
   const a = withoutFront(given, code), b = withoutFront(wanted, code);
   if (a === b) return true;

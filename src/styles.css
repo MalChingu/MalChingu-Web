@@ -58,12 +58,14 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* Chinese and Japanese use the system's own fonts, before the Korean ones, which draw the same characters differently.
-   They have no spaces, so they wrap anywhere, except in the Korean in them (KoreanText's .korean-word). */
-:root:lang(zh) { --font-body: "Montserrat", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC",
-  "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
-:root:lang(ja) { --font-body: "Montserrat", "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP",
-  "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+/* Chinese and Japanese use the system's own fonts, before the Korean ones, which draw the same characters differently: on a page in them, and
+   for the words someone learns on a page in another language. They have no spaces, so they wrap anywhere, except in the Korean in them
+   (KoreanText's .korean-word). */
+:lang(zh) { --font-body: "Montserrat", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC",
+  "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; --font-display: ui-rounded, "SF Pro Rounded", var(--font-body); }
+:lang(ja) { --font-body: "Montserrat", "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP",
+  "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; --font-display: ui-rounded, "SF Pro Rounded", var(--font-body); }
+:where(:lang(zh), :lang(ja)):where([lang]) { font-family: var(--font-body); }
 :lang(zh), :lang(ja) { --wrap: normal; word-break: var(--wrap); }
 /* Japanese breaks between phrases where the browser can (Chrome), so a line doesn't end with half a word. */
 :lang(ja) { line-break: strict; }

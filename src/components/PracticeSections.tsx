@@ -4,7 +4,9 @@ import {
   answerTiles, checkChoice, checkSpoken, checkTiles, choiceRows, itemAnswerText, optionParts, practiceKey, practiceMode,
   practiceShuffle, practiceTiles, promptBlank, sectionScore, spokenAnswers, type PracticeItem,
 } from "../core/practice";
+import { learnedCode } from "../core/learned";
 import { withoutRomanizationText } from "../core/noteMarkup";
+import { learnedLanguage } from "../lib/language";
 import { canListen, listenOnce, type Heard } from "../lib/listen";
 import { useStore } from "../lib/store";
 import { GuideSection } from "./GuideNotes";
@@ -12,7 +14,7 @@ import { Icon } from "./Icon";
 import { KoreanText, MicButton, heardNothing, koreanToSay } from "./KoreanText";
 import { sendToTranslate } from "./NoteMenu";
 import { Rich } from "./Rich";
-import { Button, RoundButton, SpeakButton } from "./ui";
+import { Button, languageOfReading, RoundButton, SpeakButton } from "./ui";
 import { t } from "../core/text";
 
 type Recorder = (answer: string, correct: boolean | null) => void;
@@ -131,9 +133,9 @@ function ChoiceAnswer({ item, attempt, record, seed, romanization, tryAgain }: A
         data-menu-text={shown.text} aria-pressed={picked === option} onClick={() => record(option, right)}>
         {(state === "right" || (rows && state === "answer")) && <Icon name="checkCircle" size={rows ? 18 : 16} className="check-mark" />}
         {state === "wrong" && <Icon name="xCircle" size={rows ? 18 : 16} className="check-mark" />}
-        <span className={rows ? "grow" : undefined} lang="ko">
+        <span className={rows ? "grow" : undefined} lang={learnedCode()}>
           <KoreanText text={shown.text} />
-          {shown.romanization && <span className="practice-roman" lang="ko-Latn">{shown.romanization}</span>}
+          {shown.romanization && <span className="practice-roman" lang={languageOfReading(learnedCode())}>{shown.romanization}</span>}
         </span>
         {(state === "right" || state === "answer") && <span className="sr-only">{t(", the right answer")}</span>}
         {state === "wrong" && <span className="sr-only">{t(", not right")}</span>}
@@ -192,7 +194,7 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
         {state === "wrong" && <Icon name="xCircle" size={18} className="check-mark" />}
         <span className="practice-line-tiles">
           {placed.map((i) => (
-            <button key={i} type="button" className="practice-chip placed" disabled={checked} lang="ko" data-menu-text={tiles[i]}
+            <button key={i} type="button" className="practice-chip placed" disabled={checked} lang={learnedCode()} data-menu-text={tiles[i]}
               aria-label={t("Remove {word}", { word: tiles[i] })} onClick={() => setPlaced(placed.filter((j) => j !== i))}>{tiles[i]}</button>
           ))}
         </span>
@@ -202,7 +204,7 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
       {!checked && (
         <div className="practice-chips" role="group" aria-label={t("Tiles")}>
           {tiles.map((tile, i) => !placed.includes(i) && (
-            <button key={i} type="button" className="practice-chip" lang="ko" data-menu-text={tile} onClick={() => setPlaced([...placed, i])}>{tile}</button>
+            <button key={i} type="button" className="practice-chip" lang={learnedCode()} data-menu-text={tile} onClick={() => setPlaced([...placed, i])}>{tile}</button>
           ))}
         </div>
       )}
@@ -246,7 +248,7 @@ function SpokenAnswer(props: AnswerProps) {
   };
   const start = async () => {
     if (listening) { listening.stop(); return; }
-    const session = listenOnce("ko-KR", answers, true);
+    const session = listenOnce(learnedLanguage().speech, answers, true);
     setListening(session);
     const heard = await session.heard;
     setListening(null);
@@ -264,7 +266,7 @@ function SpokenAnswer(props: AnswerProps) {
         {attempt === undefined ? <span className="practice-say-label">{listening ? t("Listening…") : t("Say It")}</span>
           : <span className="practice-said">
             {result === true ? <Icon name="checkCircle" size={18} /> : result === false ? <Icon name="xCircle" size={18} /> : null}
-            <span>{attempt.answer ? <Rich text={t("You said: {answer}")} parts={{ answer: <span lang="ko">{attempt.answer}</span> }} /> : result ? t("Got It") : t("Missed")}</span>
+            <span>{attempt.answer ? <Rich text={t("You said: {answer}")} parts={{ answer: <span lang={learnedCode()}>{attempt.answer}</span> }} /> : result ? t("Got It") : t("Missed")}</span>
           </span>}
         {result === true && <SpeakButton text={koreanToSay(answers[0] ?? "")} size={18} />}
       </div>
@@ -305,10 +307,10 @@ function FreeAnswer({ item, attempt, record }: AnswerProps) {
   const samples = spokenAnswers(item);
   return (
     <>
-      <textarea className="practice-free" lang="ko" rows={2} value={text} placeholder={t("Write or say your answer")} aria-label={t("Your answer")}
+      <textarea className="practice-free" lang={learnedCode()} rows={2} value={text} placeholder={t("Write or say your answer")} aria-label={t("Your answer")}
         onChange={(e) => setText(e.target.value)} />
       <div className="practice-free-row">
-        <MicButton lang="ko-KR" label={t("Say Your Answer")} size={20} whisper onHeard={(heard) => {
+        <MicButton label={t("Say Your Answer")} size={20} whisper onHeard={(heard) => {
           const said = heard.said[0];
           if (said) { setProblem(null); setText(said); } else setProblem(heardNothing(heard));
         }} />

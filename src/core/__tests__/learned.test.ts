@@ -11,10 +11,11 @@ import {
   askedSpans, formReading, kanaLetters, learnedHasForms, learnedHasReading, learnedRight, learnedToSay, learnedUnspaced, pieceMeaning, piecesOf, readSplit, setLearned, writtenIn,
   type LearnedCode, type LearnPack, type LearnTexts,
 } from "../learned";
-import { learnedExamples } from "../learnedNotes";
+import { learnedExamples, shownSpans } from "../learnedNotes";
 import { answerRight, askableForms, shownAnswers } from "../learner";
 import { LEVELS, type Word } from "../models";
 import { cellParts, noteBlocks, noteSpans, withoutRomanizationText } from "../noteMarkup";
+import { readRomanized } from "../romanized";
 import { spansText } from "../spans";
 import { setTexts } from "../text";
 import { builtInWord, builtInWords, guessableWords, setLearnedWords } from "../wordBank";
@@ -156,6 +157,10 @@ describe("the rules of the languages someone learns", () => {
   });
 });
 
+describe("typed as it's read, for Translate", () => {
+  it.each(about(cases.typed))("$learning for $own: $text", (c) => { expect(readRomanized(c.text, setUp(c))).toBe(c.is); });
+});
+
 describe("a duel between people who learn different languages", () => {
   const WORDS = duels.words as Record<string, string>;
   it.each(cases.duelPool)("picks from words that $learning have", (c) => {
@@ -190,6 +195,10 @@ describe("a duel between people who learn different languages", () => {
 });
 
 describe("a guide's notes in another language", () => {
+  it.each(about(cases.shown))("$learning for $own, what stands out: $line", (c) => {
+    setUp(c);
+    expect(shownSpans(noteSpans(c.line), !c.own_notes).map((p) => [p.text, ...(p.form ? ["key", p.form] : [p.its ? "its" : p.kind === "bold" ? "strong" : "text"])])).toEqual(c.parts);
+  });
   it.each(about(cases.notes))("$learning for $own: $line", (c) => {
     setUp(c);
     const found = learnedExamples(noteBlocks(c.line)[0].spans);

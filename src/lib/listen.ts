@@ -1,5 +1,5 @@
-// Listening through the browser's own speech recogniser (Chrome, Edge and Safari; free) and, for answers (Check
-// Yourself, Past Form), also recording the answer for Whisper (the transcribe function, on Groq), which hears Korean
+// Listening through the browser's own speech recogniser (Chrome, Edge and Safari; free) and, for answers (Practice,
+// Past Form), also recording the answer for Whisper (the transcribe function, on Groq), which hears learners
 // better. Firefox has no recogniser: its microphone works only for answers, through Whisper. When Whisper can't be
 // reached the browser's own guesses are used, as before.
 
@@ -7,6 +7,7 @@ import { account } from "./account";
 import { supabase } from "./supabase";
 import { SpeechGate } from "./speechGate";
 import { otherSoundStarting } from "./speech";
+import { learnedCode } from "../core/learned";
 import { t } from "../core/text";
 
 interface RecognitionResultList { [index: number]: { length: number; [alt: number]: { transcript: string } }; length: number }
@@ -167,7 +168,8 @@ async function base64(blob: Blob): Promise<string> {
  *  guesses are used alone. Gives up after 8 seconds. */
 async function transcribe(audio: Blob, expected: string[]): Promise<string[] | null> {
   try {
-    const request = supabase.functions.invoke("transcribe", { body: { audio: await base64(audio), mime: audio.type, expected } });
+    const learning = learnedCode();
+    const request = supabase.functions.invoke("transcribe", { body: { audio: await base64(audio), mime: audio.type, expected, ...(learning !== "ko" && { learning }) } });
     const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 8000));
     const reply = await Promise.race([request, timeout]);
     if (!reply || reply.error) return null;
@@ -178,7 +180,7 @@ async function transcribe(audio: Blob, expected: string[]): Promise<string[] | n
   }
 }
 
-/** Listens until the person stops talking. `said` holds the guesses, best first (empty if nothing was heard);
+/** Listens until the person stops talking, in `lang` ("ko-KR"; an answer for Whisper is always in the language they learn). `said` holds the guesses, best first (empty if nothing was heard);
  *  `error` is set when the microphone wasn't allowed. `expected` is the answers it's likely to hear. With
  *  `whisper`, the answer is also recorded and sent to Whisper, whose text comes first. */
 export function listenOnce(lang: string, expected: string[] = [], whisper = false): { heard: Promise<Heard>; stop: () => void } {

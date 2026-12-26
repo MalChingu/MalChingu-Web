@@ -2,9 +2,10 @@ import { useState } from "react";
 import { displayMeanings } from "../core/answerChecker";
 import type { Word } from "../core/models";
 import { giveUp, newQuiz, revealHint, submit, type QuizSession } from "../core/quiz";
-import { romanize } from "../core/romanizer";
+import { formReading, learnedCode } from "../core/learned";
+import { readAs } from "../core/romanizer";
 import { QuizPanel, QuizResult } from "../components/QuizPanel";
-import { Card, ExampleView, KoreanHeadline, PosTag, SectionTitle, Sheet, SpeakButton } from "../components/ui";
+import { Card, ExampleView, KoreanHeadline, languageOfReading, PosTag, SectionTitle, Sheet, SpeakButton, usageTitle } from "../components/ui";
 import { KoreanText } from "../components/KoreanText";
 import { learningName } from "../lib/language";
 import { useStore } from "../lib/store";
@@ -25,7 +26,7 @@ export function WordSheet({ word, startInQuiz, onClose }: { word: Word; startInQ
   };
 
   return (
-    <Sheet title={revealed ? t("Usage and Tenses") : t("What Does It Mean?")} onClose={onClose}>
+    <Sheet title={revealed ? usageTitle() : t("What Does It Mean?")} onClose={onClose}>
       <Card padding={24}>
         <div className="center stack">
           <PosTag pos={word.pos} />
@@ -65,16 +66,20 @@ export function WordSheet({ word, startInQuiz, onClose }: { word: Word; startInQ
             <Card>
               <SectionTitle>{t("Tenses")}</SectionTitle>
               <div className="divided">
-                {(["past", "present", "future"] as const).map((tense) => (
-                  <div key={tense} className="tense-row">
-                    <span className="muted tense-name">{t(TENSE[tense])}</span>
-                    <span className="tense-form">
-                      <span className="example-korean" lang="ko">{word.tenses![tense]}</span>
-                      <span className="muted">{romanize(word.tenses![tense])}</span>
-                    </span>
-                    <SpeakButton text={word.tenses![tense]} />
-                  </div>
-                ))}
+                {/* Japanese has no future of its own. */}
+                {(["past", "present", "future"] as const).flatMap((tense) => {
+                  const form = word.tenses![tense], reading = readAs(form, formReading(form, word));
+                  return form ? [
+                    <div key={tense} className="tense-row">
+                      <span className="muted tense-name">{t(TENSE[tense])}</span>
+                      <span className="tense-form">
+                        <span className="example-korean" lang={learnedCode()}>{form}</span>
+                        {reading && <span className="muted" lang={languageOfReading(learnedCode())}>{reading}</span>}
+                      </span>
+                      <SpeakButton text={form} />
+                    </div>,
+                  ] : [];
+                })}
               </div>
             </Card>
           )}

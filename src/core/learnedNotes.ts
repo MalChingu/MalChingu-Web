@@ -7,7 +7,7 @@
 // noteMarkup.ts and practice.ts ask here when the language isn't Korean. Where the bold is missing, the words decide (writtenIn).
 // The same rules as Shared/LearnedNotes.swift and Android's core/LearnedNotes.kt; the three share learned.cases.json.
 
-import { isOwnWord, learnedCode, learnedUnspaced, writtenIn } from "./learned";
+import { isLearnedWord, isOwnWord, learnedCode, learnedUnspaced, piecesOf, writtenIn } from "./learned";
 import { sliceSpans, spansText, type NoteSpan } from "./spans";
 
 /** One example of a line: a lead-in before it, the sentence, how it's read ("" when nothing says it) and what it means. */
@@ -37,10 +37,38 @@ export function isReading(text: string): boolean {
   return words.every((w) => (ja ? ROMAJI : PINYIN).test(w) || /^\d+$/.test(w)) && !words.every(isOwnWord);
 }
 
-/** Whether a text is in the learned language, or could be: bold words in it can be tapped. */
+/** Whether bold in a guide's notes is in the learned language, as it should be: all but what surely isn't. "a" is a word of both. */
 export function couldBeLearned(text: string): boolean {
   const is = writtenIn(text);
-  return is === "learned" || (is === null && (learnedUnspaced() ? /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u : /\p{Script=Latin}/u).test(text));
+  return is === "learned" || (is === "own" && !learnedUnspaced() && isLearnedWord(text.trim())) || (is === null && (learnedUnspaced() ? /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u : /\p{Script=Latin}/u).test(text));
+}
+
+/** A piece of a line as it's shown. A key form can be tapped: `form` is what that explains. `its` is the rest of what's in the learned language. */
+export type ShownSpan = NoteSpan & { form?: string; its?: true };
+
+/** How a line's bold shows. All of the learned language is bold in a guide's notes, but as in Korean only what the line is about stands out
+ *  as a key form: the underlined part, or a word or short phrase without one. The rest of a sentence is plain. A tap explains the whole words
+ *  the form is in: "hablé" for "habl<u>é</u>". In the learner's own notes (`sure` is false) only what is surely the language counts. */
+export function shownSpans(spans: NoteSpan[], sure = true): ShownSpan[] {
+  const out: ShownSpan[] = [];
+  for (let i = 0; i < spans.length;) {
+    let end = i;
+    while (end < spans.length && spans[end].kind === "bold") end++;
+    if (end === i) { out.push(spans[i++]); continue; }
+    const run = spans.slice(i, end), text = spansText(run), pieces = piecesOf(text);
+    i = end;
+    if (!(sure ? couldBeLearned(text) : writtenIn(text) === "learned")) { out.push(...run); continue; }
+    const about = run.some((s) => s.underline), sentence = /[.?!…。？！]["'”’」)）]*\s*$/.test(text) || pieces.length > 3;
+    let at = 0;
+    for (const { kind, text: part, underline } of run) {
+      const from = at, to = at += part.length;
+      if (about ? !underline : sentence) { out.push({ kind, text: part, its: true }); continue; }
+      const inWord = learnedUnspaced() || /[\p{L}\p{M}]$/u.test(text.slice(0, from)) || /^[\p{L}\p{M}]/u.test(text.slice(to));
+      const whole = inWord ? pieces.filter((p) => p.start < to && p.end > from) : [];
+      out.push({ kind, text: part, form: whole.length ? text.slice(whole[0].start, whole[whole.length - 1].end) : part.trim() });
+    }
+  }
+  return out;
 }
 
 /** Where a line has the learned language, as it's marked: its bold parts, those next to each other as one. */

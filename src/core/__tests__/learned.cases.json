@@ -163,5 +163,33 @@
     { "learning": "zh-Hans", "own": "en", "form": "学校", "meaning": "school", "word": "学校" },
     { "learning": "es", "own": "en", "form": "Voy a la tienda", "meaning": null, "word": null },
     { "learning": "es", "own": "en", "form": "zzyzx", "meaning": null, "word": null }
+  ],
+  "shown": [
+    {"learning": "es", "own": "en", "line": "**Ayer habl<u>é</u> con Ana.**", "own_notes": false, "parts": [["Ayer habl", "its"], ["é", "key", "hablé"], [" con Ana.", "its"]]},
+    {"learning": "es", "own": "en", "line": "With places, use **a**: **Voy <u>a la escuela</u>.**", "own_notes": false, "parts": [["With places, use ", "text"], ["a", "key", "a"], [": ", "text"], ["Voy ", "its"], ["a la escuela", "key", "a la escuela"], [".", "its"]]},
+    {"learning": "es", "own": "en", "line": "**Voy a casa.** is a sentence, **por la mañana** a phrase.", "own_notes": false, "parts": [["Voy a casa.", "its"], [" is a sentence, ", "text"], ["por la mañana", "key", "por la mañana"], [" a phrase.", "text"]]},
+    {"learning": "es", "own": "en", "line": "**Don't use the article here**, and **-ar** becomes **-é**.", "own_notes": false, "parts": [["Don't use the article here", "strong"], [", and ", "text"], ["-ar", "key", "-ar"], [" becomes ", "text"], ["-é", "key", "-é"], [".", "text"]]},
+    {"learning": "it", "own": "es", "line": "**Sono andat<u>a</u> al mercato.**", "own_notes": false, "parts": [["Sono andat", "its"], ["a", "key", "Sono andata"], [" al mercato.", "its"]]},
+    {"learning": "en", "own": "it", "line": "**She walk<u>s</u> to school.** e **talk<u>ed</u>**", "own_notes": false, "parts": [["She walk", "its"], ["s", "key", "walks"], [" to school.", "its"], [" e ", "text"], ["talk", "its"], ["ed", "key", "talked"]]},
+    {"learning": "en", "own": "ko", "line": "**중요:** **She <u>went</u> home.**", "own_notes": false, "parts": [["중요:", "strong"], [" ", "text"], ["She ", "its"], ["went", "key", "went"], [" home.", "its"]]},
+    {"learning": "ja", "own": "en", "line": "**昨日、市場に行き<u>ました</u>。**", "own_notes": false, "parts": [["昨日、市場に行き", "its"], ["ました", "key", "行きました"], ["。", "its"]]},
+    {"learning": "ja", "own": "en", "line": "**学校** and **important**", "own_notes": false, "parts": [["学校", "key", "学校"], [" and ", "text"], ["important", "strong"]]},
+    {"learning": "zh-Hans", "own": "en", "line": "**我昨天去<u>了</u>市场。**", "own_notes": false, "parts": [["我昨天去", "its"], ["了", "key", "去了"], ["市场。", "its"]]},
+    {"learning": "es", "own": "en", "line": "**Martin** said **escuela** is **important**", "own_notes": true, "parts": [["Martin", "strong"], [" said ", "text"], ["escuela", "key", "escuela"], [" is ", "text"], ["important", "strong"]]}
+  ],
+  "typed": [
+    {"learning": "ja", "own": "en", "text": "toshokan", "is": "図書館"},
+    {"learning": "ja", "own": "en", "text": "Ikimashita", "is": "行きました"},
+    {"learning": "ja", "own": "en", "text": "tōkyō wa", "is": null},
+    {"learning": "ja", "own": "en", "text": "to go", "is": null},
+    {"learning": "ja", "own": "en", "text": "library", "is": null},
+    {"learning": "ja", "own": "zh-Hans", "text": "gakkou", "is": "学校"},
+    {"learning": "ja", "own": "en", "text": "がっこう", "is": null},
+    {"learning": "zh-Hans", "own": "en", "text": "túshūguǎn", "is": "图书馆"},
+    {"learning": "zh-Hans", "own": "en", "text": "tushuguan", "is": "图书馆"},
+    {"learning": "zh-Hans", "own": "en", "text": "xuesheng", "is": "学生"},
+    {"learning": "zh-Hans", "own": "en", "text": "mai", "is": null},
+    {"learning": "zh-Hans", "own": "it", "text": "mani", "is": null},
+    {"learning": "es", "own": "en", "text": "escuela", "is": null}
   ]
 }

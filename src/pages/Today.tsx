@@ -2,7 +2,7 @@ import { useState } from "react";
 import { QuizPanel, QuizResult } from "../components/QuizPanel";
 import { KoreanText } from "../components/KoreanText";
 import { Icon } from "../components/Icon";
-import { Button, Card, ConfirmDialog, KoreanHeadline, Page, PosTag, SectionTitle, SpeakButton, StreakStar } from "../components/ui";
+import { Button, Card, ConfirmDialog, KoreanHeadline, Page, PosTag, SectionTitle, SpeakButton, StreakStar, usageTitle } from "../components/ui";
 import { isFinished } from "../core/quiz";
 import type { GuideSessionRow, GuideTaskRow, StudyGuideRow } from "../core/models";
 import { useStore } from "../lib/store";
@@ -43,7 +43,7 @@ export function Today({ openGuide }: { openGuide: (id: string) => void }) {
               {isFinished(quiz) ? (
                 <div className="stack">
                   <QuizResult session={quiz} />
-                  <Button icon="textBook" full large onClick={() => store.openWord(quiz.word)}>{t("Usage and Tenses")}</Button>
+                  <Button icon="textBook" full large onClick={() => store.openWord(quiz.word)}>{usageTitle()}</Button>
                 </div>
               ) : (
                 <QuizPanel session={quiz} onSubmit={store.submitDaily} onGiveUp={store.giveUpDaily} onRevealHint={store.revealDailyHint} />

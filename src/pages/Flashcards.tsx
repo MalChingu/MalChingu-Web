@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { cardsAgain, inNewOrder, isNew } from "../core/rounds";
 import { keepRound, lastRound } from "../lib/lastRound";
 import { displayMeanings } from "../core/answerChecker";
@@ -7,7 +7,7 @@ import { levelLabel } from "../core/progress";
 import { buildDeck } from "../core/progress";
 import { builtInWords } from "../core/wordBank";
 import { Icon } from "../components/Icon";
-import { Button, Card, ConfirmDialog, GlossedKorean, KoreanHeadline, Page, PosTag, RoundButton, Segmented, Sheet, SpeakButton, Stepper, Toggle, WordRow, useMediaQuery } from "../components/ui";
+import { Button, Card, ConfirmDialog, GlossedKorean, KoreanHeadline, Page, PosTag, RoundButton, Segmented, Sheet, SpeakButton, Stepper, Toggle, WordRow, languageOfReading, languageOfWord, useMediaQuery } from "../components/ui";
 import { hintHasEnglish, hintWords, type HintWord } from "../core/hints";
 import type { CardForm } from "../core/englishForms";
 import { answerRight, askableForms, shownAnswers } from "../core/learner";
@@ -20,8 +20,10 @@ import { duelFinished } from "../core/friends";
 import { standingsLine } from "../components/Friends";
 import { pageZoom } from "../lib/zoom";
 import { MyWords } from "./MyWords";
-import { formInSentence, pastFormRight } from "../core/koreanWords";
-import { romanize } from "../core/romanizer";
+import { pastFormRight, wordInSentence } from "../core/koreanWords";
+import { formReading, learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
+import { readAs } from "../core/romanizer";
+import { learnedName } from "../lib/language";
 import { KoreanText, MicButton, heardNothing } from "../components/KoreanText";
 import type { Example } from "../core/models";
 import { commas, msg, sentences, t, textLanguage, tn } from "../core/text";
@@ -57,6 +59,12 @@ const FORM_ANSWER: Record<CardForm, string> = {
 const FORM_LABEL: Record<CardForm, string> = {
   dictionary: msg("Dictionary|a verb's form"), past: msg("Past"), present: msg("Present"),
 };
+
+/** What a Past Form card asks for. Spanish and Italian verbs say who did it: the form is the one for "I". */
+function askedPast(): string {
+  const code = learnedCode(), I = { es: "yo", it: "io" }[code as string];
+  return I ? t("Past form with “{word}”", { word: I }) : learnedHasReading() ? t("Past form (polite)") : t("Past form");
+}
 
 /** One of the chosen forms that a word has, for its card; the dictionary form when it has none of them. */
 const oneForm = (word: Word, chosen: CardForm[]): CardForm => {
@@ -97,7 +105,9 @@ function QuickRound({ start }: { start: (deck: Deck) => void }) {
 /** The round setup. Every choice is saved with the account, so the next round (and the iPhone/iPad app) starts the same way. */
 function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWords: () => void }) {
   const store = useStore();
-  const { flashcardSource: source, flashcardTypes: types, flashcardLevels: levels, flashcardForms: forms, flashcardSeconds: seconds, deckSize } = store.settings;
+  const { flashcardSource: source, flashcardTypes: types, flashcardLevels: levels, flashcardSeconds: seconds, deckSize } = store.settings;
+  // Chinese words have only one.
+  const forms: CardForm[] = learnedHasForms() ? store.settings.flashcardForms : ["dictionary"];
   const mine = store.allWords.slice(builtInWords().length);
   const words = source === "builtIn" ? builtInWords() : source === "mine" ? mine : store.allWords;
   // Past and Present only use verbs and adjectives with their tenses.
@@ -146,13 +156,17 @@ function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWord
                 onClick={() => toggleLevel(level)}>{t(levelLabel[level])}</button>
             ))}
           </div>
-          <div className="small muted">{t("Forms")}</div>
-          <div className="chips" role="group" aria-label={t("Forms")}>
-            {(["dictionary", "past", "present"] as CardForm[]).map((f) => (
-              <button key={f} type="button" className={`chip ${forms.includes(f) ? "on" : ""}`} aria-pressed={forms.includes(f)}
-                onClick={() => toggleForm(f)}>{t(FORM_LABEL[f])}</button>
-            ))}
-          </div>
+          {learnedHasForms() && (
+            <>
+              <div className="small muted">{t("Forms")}</div>
+              <div className="chips" role="group" aria-label={t("Forms")}>
+                {(["dictionary", "past", "present"] as CardForm[]).map((f) => (
+                  <button key={f} type="button" className={`chip ${forms.includes(f) ? "on" : ""}`} aria-pressed={forms.includes(f)}
+                    onClick={() => toggleForm(f)}>{t(FORM_LABEL[f])}</button>
+                ))}
+              </div>
+            </>
+          )}
           <div className="small muted">{t("Timer")}</div>
           <Segmented label={t("Timer")} value={String(seconds)} onChange={(v) => store.updateSettings({ flashcardSeconds: Number(v) })}
             options={[{ value: "0", label: t("Off") }, { value: "10", label: t("{n} s", { n: 10 }) }, { value: "20", label: t("{n} s", { n: 20 }) }, { value: "30", label: t("{n} s", { n: 30 }) }]} />
@@ -186,20 +200,21 @@ type Phase = { kind: "answering" } | { kind: "revealed"; correct: boolean; given
 /** The example sentence with the word's form in the accent colour (음식이 **맛있었어요**), a dot between words
  *  and Listen. For Past Form it prefers an example that uses the past form. */
 function ExampleLine({ word, prefer }: { word: Word; prefer?: string }) {
-  const example: Example | undefined = (prefer ? word.examples.find((e) => e.korean.includes(prefer)) : undefined) ?? word.examples[0];
+  const example: Example | undefined = (prefer ? word.examples.find((e) => e.korean.toLowerCase().includes(prefer.toLowerCase())) : undefined) ?? word.examples[0];
   if (!example) return null;
-  const range = formInSentence(example.korean, word);
-  const k = example.korean, lang = word.learning ?? "ko";
+  const k = example.korean, lang = languageOfWord(word), ranges = wordInSentence(k, word, example.asked);
   return (
     <div className="example-line">
       <div className="row center-row">
         <span lang={lang} className="example-korean">
-          {range ? <><KoreanText text={k.slice(0, range[0])} /><strong className="accent"><KoreanText text={k.slice(range[0], range[1])} /></strong>
-            <KoreanText text={k.slice(range[1])} /></> : <KoreanText text={k} />}
+          {ranges.map(([from, to], i) => (
+            <Fragment key={from}><KoreanText text={k.slice(ranges[i - 1]?.[1] ?? 0, from)} /><strong className="accent"><KoreanText text={k.slice(from, to)} /></strong></Fragment>
+          ))}
+          <KoreanText text={k.slice(ranges[ranges.length - 1]?.[1] ?? 0)} />
         </span>
         <SpeakButton text={k} size={18} lang={lang} />
       </div>
-      {example.romanization && <span className="small muted romanization">{example.romanization}</span>}
+      {example.romanization && <span className="small muted romanization" lang={languageOfReading(lang)}>{example.romanization}</span>}
       <span className="small muted">{example.english}</span>
     </div>
   );
@@ -396,7 +411,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
       if (helpOpen || leaving || !word) return;
       if (e.ctrlKey && !e.metaKey && !e.altKey) {
         const key = e.key.toLowerCase();
-        if (key === "l") { e.preventDefault(); speak(phase.kind === "revealed" && mode === "past" ? word.tenses?.past ?? shown : shown, word.learning); return; }
+        if (key === "l") { e.preventDefault(); speak(phase.kind === "revealed" && mode === "past" ? word.tenses?.past ?? shown : shown, languageOfWord(word)); return; }
         if (key === "d") { e.preventDefault(); if (answering) swipeLeft(); return; }
       }
       // By the key's place, not its letter: Option+H on a Mac types "˙".
@@ -404,7 +419,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
         e.preventDefault();
         if (!answering || !hint || e.repeat) return;
         setHintShown(true);
-        if (e.code === "KeyL" && hint.kind === "example") speak(hint.example.korean, word.learning);
+        if (e.code === "KeyL" && hint.kind === "example") speak(hint.example.korean, languageOfWord(word));
         return;
       }
       if (e.target instanceof HTMLInputElement) return;
@@ -464,7 +479,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
                     className={r.correct ? "good" : r.dontKnow ? "unknown-text" : "bad"} />
                   <WordRow word={r.word} progress={store.progressFor(r.word.id)} change={streakChange(r.word.id)}
                     onClick={() => store.openWord(r.word)} />
-                  <SpeakButton text={r.word.hangul} size={18} />
+                  <SpeakButton text={r.word.hangul} size={18} lang={languageOfWord(r.word)} />
                 </div>
               ))}
             </div>
@@ -511,24 +526,24 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
                 <PosTag pos={word.pos} />
                 {form !== "dictionary" && <span className="pos-tag form-tag">{t(FORM_LABEL[form]).toUpperCase()}</span>}
               </div>
-              <KoreanHeadline word={form === "dictionary" ? word : { ...word, hangul: shown, romanization: romanize(shown) }} mode="both" size={54} />
-              <SpeakButton text={shown} size={24} lang={word.learning} />
+              <KoreanHeadline word={form === "dictionary" ? word : { ...word, hangul: shown, romanization: formReading(shown, word) }} mode="both" size={54} />
+              <SpeakButton text={shown} size={24} lang={languageOfWord(word)} />
             </div>
             <div className="flashcard-bottom">
               {phase.kind === "answering" ? (
                 <div className="answer-stack">
-                  <span className="small muted">{mode === "past" ? t("Past form (polite)") : t(FORM_MEANING[form])}</span>
+                  <span className="small muted">{mode === "past" ? askedPast() : learnedHasForms() ? t(FORM_MEANING[form]) : t("Meaning")}</span>
                   <div className="answer-row">
-                    <input ref={inputRef} className={`flashcard-input ${mode === "past" ? "beside-mic" : ""}`} value={answer} lang={mode === "past" ? "ko" : textLanguage()} autoFocus={typing}
-                      placeholder={mode === "past" ? t("In Korean or English letters") : t("Meaning in English|own")}
+                    <input ref={inputRef} className={`flashcard-input ${mode === "past" ? "beside-mic" : ""}`} value={answer} lang={mode === "past" ? learnedCode() : textLanguage()} autoFocus={typing}
+                      placeholder={mode !== "past" ? t("Meaning in English|own") : learnedHasReading() ? t("In {language} or English letters", { language: learnedName() }) : t("In {language}", { language: learnedName() })}
                       autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
-                      aria-label={mode === "past" ? t("Past form in Korean") : t(FORM_ANSWER[form])}
+                      aria-label={mode === "past" ? t("Past form in {language}", { language: learnedName() }) : learnedHasForms() ? t(FORM_ANSWER[form]) : t("Meaning in English|own")}
                       onChange={(e) => setAnswer(e.target.value)}
                       // On a phone the keyboard covers the bottom of the screen: keep the box in sight once it's up.
                       onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300); }}
                       onKeyDown={(e) => { if (isEnter(e)) { e.preventDefault(); swipeRight(); } }} />
                     {mode === "past" && (
-                      <MicButton lang="ko-KR" label={t("Say the Past Form")} expected={word.tenses?.past ? [word.tenses.past] : []} whisper onHeard={(heard) => {
+                      <MicButton label={t("Say the Past Form")} expected={word.tenses?.past ? [word.tenses.past] : []} whisper onHeard={(heard) => {
                         // What was heard goes in the box to check (and fix) before submitting.
                         const said = heard.said.find((s) => check(s)) ?? heard.said[0];
                         if (said) {
@@ -540,7 +555,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
                       }} />
                     )}
                   </div>
-                  {hint && (hintShown ? <HintView hint={hint} lang={word.learning}
+                  {hint && (hintShown ? <HintView hint={hint} lang={languageOfWord(word)}
                     glossed={hint.kind === "example" && hintHasEnglish(store.level, 0, 1)
                       ? hintWords(hint.example.korean, word, store.allWords, hint.example.asked) : null} /> : (
                     <button type="button" className="link small hint-button" onClick={() => { setHintShown(true); if (typing) inputRef.current?.focus(); }}>
@@ -552,9 +567,9 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
                 <div className="center stack small-gap">
                   {mode === "past" && word.tenses ? (
                     <>
-                      <div className="meaning-line" lang="ko">{word.tenses.past}</div>
+                      <div className="meaning-line" lang={learnedCode()}>{word.tenses.past}</div>
                       <div className="row center-row">
-                        <span className="small muted">{romanize(word.tenses.past)} · {displayMeanings(word.meanings)[0]}</span>
+                        <span className="small muted">{[readAs(word.tenses.past, formReading(word.tenses.past, word)), displayMeanings(word.meanings)[0]].filter(Boolean).join(" · ")}</span>
                         <SpeakButton text={word.tenses.past} size={18} />
                       </div>
                     </>
@@ -563,7 +578,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
                       <div className="meaning-line">{commas(...shownAnswers(word, form))}</div>
                       <span className="small muted">
                         <Rich text={form === "past" ? t("{form} is the past of {word}") : t("{form} is the present of {word}")}
-                          parts={{ form: <span lang="ko">{shown}</span>, word: <span lang="ko">{word.hangul}</span> }} /> · {displayMeanings(word.meanings)[0]}
+                          parts={{ form: <span lang={learnedCode()}>{shown}</span>, word: <span lang={learnedCode()}>{word.hangul}</span> }} /> · {displayMeanings(word.meanings)[0]}
                       </span>
                     </>
                   ) : (
@@ -667,7 +682,7 @@ function ShortcutsSheet({ onClose }: { onClose: () => void }) {
 
 /** The card's hint: an example sentence in Korean with its romanization (not the English, which would give the answer
  *  away; up to Intermediate, each other word's English shows under it), or the answer's first letter. */
-function HintView({ hint, glossed, lang = "ko" }: { hint: FlashcardHint; glossed: HintWord[] | null; lang?: string }) {
+function HintView({ hint, glossed, lang }: { hint: FlashcardHint; glossed: HintWord[] | null; lang: string }) {
   if (hint.kind === "start") return <p className="hint small" role="status"><Rich text={t("Starts with “{letter}…”")} parts={{ letter: <strong>{hint.text}</strong> }} /></p>;
   const { example } = hint;
   return (
@@ -676,7 +691,7 @@ function HintView({ hint, glossed, lang = "ko" }: { hint: FlashcardHint; glossed
         {glossed ? <GlossedKorean words={glossed} /> : <span lang={lang}><KoreanText text={example.korean} /></span>}
         <SpeakButton text={example.korean} size={16} lang={lang} />
       </div>
-      {example.romanization && <span className="small muted">{example.romanization}</span>}
+      {example.romanization && <span className="small muted" lang={languageOfReading(lang)}>{example.romanization}</span>}
     </div>
   );
 }

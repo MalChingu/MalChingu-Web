@@ -1,5 +1,7 @@
 // Romanized Korean typed into Translate ("gayo", "yeohaeng"): the Korean it spells, when it's a form the app knows. The
-// same cases are in the iPhone/iPad app (romanized-cases.json).
+// same cases are in the iPhone/iPad app (romanized-cases.json). Japanese and Chinese can be typed as they're read, too ("toshokan", "ni hao":
+// `typed` in learned.cases.json).
+import { formReading, learnedCode, learnedUnspaced, looseReading } from "./learned";
 import { withoutAccents } from "./learner";
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
@@ -12,6 +14,9 @@ const loose = (text: string) => key(text).replace(/k/g, "g").replace(/t/g, "d").
 
 const SYLLABLE = /[가-힣]/g;
 
+/** A reading with its tones, for the Chinese words that only those tell apart: mǎi is 买, mài 卖. */
+const toned = (text: string) => text.normalize("NFC").toLowerCase().replace(/[^\p{L}]/gu, "");
+
 interface Index { exact: Map<string, string>; loose: Map<string, string>; own: Set<string> }
 const indexes = new WeakMap<Word[], Index>();
 
@@ -22,7 +27,14 @@ function indexOf(words: Word[]): Index {
   if (cached) return cached;
   const index: Index = { exact: new Map(), loose: new Map(), own: new Set() };
   for (const w of words) {
-    for (const form of [w.hangul, w.tenses?.present, w.tenses?.past, w.tenses?.future]) {
+    if (learnedUnspaced()) {
+      for (const form of [w.hangul, w.tenses?.present, w.tenses?.past]) {
+        const read = (form === w.hangul ? w.romanization : form ? formReading(form, w) : "").split(" · ").pop()!;
+        if (!form || !read) continue;
+        if (!index.exact.has(toned(read))) index.exact.set(toned(read), form);
+        if (!index.loose.has(looseReading(read))) index.loose.set(looseReading(read), form);
+      }
+    } else for (const form of [w.hangul, w.tenses?.present, w.tenses?.past, w.tenses?.future]) {
       if (!form || !containsHangul(form) || /[^가-힣\s]/.test(form)) continue;
       const romanized = romanize(form);
       if (!index.exact.has(key(romanized))) index.exact.set(key(romanized), form);
@@ -41,6 +53,7 @@ function indexOf(words: Word[]): Index {
  *  Korean the app knows: Hangul or other characters, a word that doesn't match, text whose every word is in the
  *  meanings of the learner's words ("to go"), or a single syllable ("son" stays English, not 손). */
 export function readRomanized(text: string, words: Word[]): string | null {
+  if (learnedCode() !== "ko") return learnedUnspaced() ? readUnspaced(text.trim(), words) : null;
   const trimmed = text.trim();
   if (!trimmed || containsHangul(trimmed) || !/^[A-Za-z\s'’\-.,!?]+$/.test(trimmed)) return null;
   const tokens = trimmed.split(/\s+/).map(key).filter(Boolean);
@@ -55,10 +68,22 @@ export function readRomanized(text: string, words: Word[]): string | null {
   return found && (found.match(SYLLABLE)?.length ?? 0) >= 2 ? found : null;
 }
 
+/** The same for Japanese and Chinese: "toshokan" → 図書館, "ni hao" → 你好, "xuexi zhongwen" → 学习中文. The tones and long vowels can be left
+ *  out; where they're there, a word that has just those comes first. One character isn't enough ("son", "take"). */
+function readUnspaced(text: string, words: Word[]): string | null {
+  if (!text || !/^[\p{Script=Latin}\p{M}\s'’\-.,!?]+$/u.test(text)) return null;
+  const tokens = text.split(/\s+/).filter((t) => looseReading(t));
+  if (!tokens.length) return null;
+  const index = indexOf(words);
+  if (tokens.every((t) => index.own.has(withoutAccents(t.toLowerCase()).replace(/[^a-z]/g, "")))) return null;
+  const found = index.exact.get(toned(text)) ?? index.loose.get(looseReading(text)) ?? each(tokens, (t) => index.exact.get(toned(t)) ?? index.loose.get(looseReading(t)), "");
+  return found && Array.from(found).length >= 2 ? found : null;
+}
+
 /** Each word's Korean, joined with spaces; null if any word has none. */
-function each(tokens: string[], find: (token: string) => string | undefined): string | undefined {
+function each(tokens: string[], find: (token: string) => string | undefined, space = " "): string | undefined {
   const forms = tokens.map(find);
-  return forms.every(Boolean) ? forms.join(" ") : undefined;
+  return forms.every(Boolean) ? forms.join(space) : undefined;
 }
 
 /** Whether Korean (a translator's answer) is what the text spelled in romanization: then the text was romanized

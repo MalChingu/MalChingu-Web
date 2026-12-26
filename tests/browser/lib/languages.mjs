@@ -80,7 +80,7 @@ function account(code, { isNew = false } = {}) {
     user_notes: [{ ...row, id: uuid(40), guide_id: GUIDE, day_number: 1, section: "notes", body: guide.note }],
     saved_translations: [{ ...row, id: uuid(50), guide_id: GUIDE, day_number: 1, source: "버스 정류장이 어디에 있어요?", source_lang: "ko",
       translation: guide.saved, language: code }],
-    connector_tokens: [], daily_quiz: [], practice_attempts: [],
+    connector_tokens: [], daily_quiz: [], daily_quiz_languages: [], practice_attempts: [],
     friends: [friend(1, MINJI, "Minji", "Rocket", "accepted", "outgoing"), friend(2, JIN, "Jin", "Chess", "accepted", "incoming"),
       friend(3, SORA, "Sora", "Coffee", "pending", "incoming")],
     challenges: [duel("d1", null, null), duel("d2", 2, 1)],

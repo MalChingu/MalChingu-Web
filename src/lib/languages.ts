@@ -18,15 +18,15 @@ export const LANGUAGES: { code: LanguageCode; name: string; speech: string; tran
 ];
 
 /** The languages Korimal teaches, by their English names, in the same order. `speech` is the voice that reads them and what the microphone
- *  listens for: Spanish is Latin America's, as its words are (carro, jugo, computadora). */
+ *  listens for: Spanish is Latin America's, as its words are (carro, jugo, computadora). `hello` is what Play Sample says. */
 export type LearningCode = LanguageCode;
-export const TAUGHT: { code: LearningCode; name: string; speech: string }[] = [
-  { code: "en", name: msg("English"), speech: "en-US" },
-  { code: "it", name: msg("Italian"), speech: "it-IT" },
-  { code: "es", name: msg("Spanish"), speech: "es-MX" },
-  { code: "zh-Hans", name: msg("Chinese"), speech: "zh-CN" },
-  { code: "ja", name: msg("Japanese"), speech: "ja-JP" },
-  { code: "ko", name: msg("Korean"), speech: "ko-KR" },
+export const TAUGHT: { code: LearningCode; name: string; speech: string; hello: string }[] = [
+  { code: "en", name: msg("English"), speech: "en-US", hello: "Hello. Nice to meet you." },
+  { code: "it", name: msg("Italian"), speech: "it-IT", hello: "Ciao. Piacere di conoscerti." },
+  { code: "es", name: msg("Spanish"), speech: "es-MX", hello: "Hola. Mucho gusto." },
+  { code: "zh-Hans", name: msg("Chinese"), speech: "zh-CN", hello: "你好。很高兴认识你。" },
+  { code: "ja", name: msg("Japanese"), speech: "ja-JP", hello: "こんにちは。はじめまして。" },
+  { code: "ko", name: msg("Korean"), speech: "ko-KR", hello: "안녕하세요. 만나서 반갑습니다." },
 ];
 /** Those that can be picked ("Language to Learn"): only Korean, until the others are open (lib/features.ts). */
 export const LEARNING = TAUGHT.filter((l) => ALL_LANGUAGES_OPEN || l.code === "ko");

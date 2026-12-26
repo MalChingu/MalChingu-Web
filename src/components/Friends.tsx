@@ -17,7 +17,7 @@ import { isEnter } from "../lib/keys";
 import { initials } from "../lib/settings";
 import { USERNAME_RULE, useStore } from "../lib/store";
 import { Icon, type IconName } from "./Icon";
-import { ActionMenu, Button, Card, ConfirmDialog, Page, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, Toggle,
+import { ActionMenu, Button, Card, ConfirmDialog, Page, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, Toggle, languageOfWord,
   type MenuAction } from "./ui";
 import { commas, sentences, t, textLanguage } from "../core/text";
 
@@ -465,10 +465,10 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
               <div key={w.id} className="duel-review-row">
                 <div className="row">
                   <span className="grow stack tiny-gap">
-                    <span className="word-row-hangul" lang={mine.learning ?? "ko"}>{mine.hangul}</span>
+                    <span className="word-row-hangul" lang={languageOfWord(mine)}>{mine.hangul}</span>
                     <span className="small muted">{[displayRomanization(mine), mine.meanings[0]].filter((x) => x && x !== mine.hangul).join(" · ")}</span>
                   </span>
-                  <SpeakButton text={mine.hangul} size={18} lang={mine.learning} />
+                  <SpeakButton text={mine.hangul} size={18} lang={languageOfWord(mine)} />
                 </div>
                 <div className="duel-answers">
                   {[...(me ? [me] : []), ...others].map((p) => answerLine(p, w))}

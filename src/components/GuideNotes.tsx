@@ -2,20 +2,23 @@ import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { cleanForm, gloss } from "../core/gloss";
 import type { NoteSection, Word } from "../core/models";
+import { learnedCode } from "../core/learned";
+import { shownSpans } from "../core/learnedNotes";
+import { hintWords } from "../core/hints";
 import { KoreanText, koreanToSay } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
 import {
   cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount,
   withoutRomanization, type CalloutTone, type NoteBlock, type NoteLineParts, type NoteSpan,
 } from "../core/noteMarkup";
-import { romanize } from "../core/romanizer";
+import { readAs, romanize } from "../core/romanizer";
 import { activeCustomWords, builtInWords } from "../core/wordBank";
 import { useStore } from "../lib/store";
 import { useShown } from "../lib/language";
 import { pageZoom } from "../lib/zoom";
 import { translate, translateAI, usedUp, type AITranslation } from "../lib/translator";
 import { Icon, type IconName } from "./Icon";
-import { SpeakButton } from "./ui";
+import { GlossedKorean, languageOfReading, SpeakButton } from "./ui";
 import { msg, t } from "../core/text";
 
 const HANGUL = /[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7AF]/;
@@ -43,27 +46,36 @@ const TipContext = createContext<TipControls | null>(null);
 /** The note line being drawn, for its purple forms' pop-ups. */
 const BlockContext = createContext<NoteBlock | null>(null);
 /** How a guide day's notes are shown. `newer`: a day the connector saved from 1.15 on (notes_format 2), whose example
- *  lines get Listen and are split one sentence at a time. `romanization`: the guide's Romanization switch in Edit Guide. */
-const NoteOptions = createContext<{ newer: boolean; romanization: boolean }>({ newer: false, romanization: true });
+ *  lines get Listen and are split one sentence at a time. `romanization`: the guide's Romanization switch in Edit Guide.
+ *  `guide`: a guide's notes, not the learner's own. */
+const NoteOptions = createContext<{ newer: boolean; romanization: boolean; guide?: boolean }>({ newer: false, romanization: true });
 
-function Spans({ spans }: { spans: NoteSpan[] }) {
+/** `sentence`: they're an example on a line of its own, in the learned language. */
+function Spans({ spans, sentence = false }: { spans: NoteSpan[]; sentence?: boolean }) {
   const tips = useContext(TipContext);
   const block = useContext(BlockContext);
+  const { guide = false } = useContext(NoteOptions);
+  const learned = learnedCode();
+  // Korean's key forms are what's bold in it. In another language all of it is bold, and shownSpans says what stands out.
+  const shown = learned === "ko" ? spans.map((s) => (s.kind === "bold" && HANGUL.test(s.text) ? { ...s, form: s.text, its: undefined } : { ...s, form: undefined, its: undefined }))
+    : shownSpans(spans, guide).map((s) => ({ ...s, form: s.form, its: s.its, ...((s.form || s.its) && { underline: undefined }) }));
   return (
     <>
-      {spans.map((s, i) => {
+      {shown.map((s, i) => {
+        if (s.its) { const Tag = sentence ? "span" : "strong"; return <Tag key={i} lang={learned}><KoreanText text={s.text} /></Tag>; }
         if (s.kind === "bold") {
           // Short key forms such as -았어요 stay on one line.
           const wrap = [s.text.length <= 14 ? "nowrap" : "", s.underline ? "note-u" : ""].filter(Boolean).join(" ");
-          if (!HANGUL.test(s.text) || !tips) return <strong key={i} className={wrap || undefined}>{s.text}</strong>;
+          const form = s.form;
+          if (!form || !tips) return <strong key={i} className={wrap || undefined}>{s.text}</strong>;
           // Purple Korean: hover, focus or tap shows what it means.
           return (
             // An inline span acting as a button, so the text around it wraps naturally.
-            <strong key={i} role="button" tabIndex={0} lang="ko" className={`note-key ${wrap}`} aria-describedby="gloss-tip"
-              onMouseEnter={(e) => tips.hover(s.text, e.currentTarget, block)} onMouseLeave={tips.leave}
-              onFocus={(e) => tips.hover(s.text, e.currentTarget, block)} onBlur={tips.leave}
-              onClick={(e) => tips.toggle(s.text, e.currentTarget, block)}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tips.toggle(s.text, e.currentTarget, block); } }}>
+            <strong key={i} role="button" tabIndex={0} lang={learned} className={`note-key ${wrap}`} aria-describedby="gloss-tip"
+              onMouseEnter={(e) => tips.hover(form, e.currentTarget, block)} onMouseLeave={tips.leave}
+              onFocus={(e) => tips.hover(form, e.currentTarget, block)} onBlur={tips.leave}
+              onClick={(e) => tips.toggle(form, e.currentTarget, block)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tips.toggle(form, e.currentTarget, block); } }}>
               <KoreanText text={s.text} />
             </strong>
           );
@@ -83,7 +95,7 @@ export function AIExtras({ ai }: { ai: AITranslation }) {
     <div className="ai-extras">
       {ai.dictionaryForm && (
         <span className="small">
-          <span className="muted">{t("Dictionary form:")}</span> <strong lang="ko">{ai.dictionaryForm}</strong>
+          <span className="muted">{t("Dictionary form:")}</span> <strong lang={learnedCode()}>{ai.dictionaryForm}</strong>
           {ai.dictionaryMeaning && <span className="muted"> · {ai.dictionaryMeaning}</span>}
         </span>
       )}
@@ -110,7 +122,13 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
   const [ai, setAI] = useState<AITranslation | null>(null);
   const [hoursLeft, setHoursLeft] = useState<number | null>(null);
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
-  const form = known?.form ?? cleanForm(tip.form);
+  const form = known?.form ?? cleanForm(tip.form), learned = learnedCode();
+  /** Several words the app knows, but not together: what each means, as under a hint. */
+  const each = useMemo(() => {
+    const list = !known && !noted && learned !== "ko" ? hintWords(form, { hangul: "" }, words) : [];
+    return list.length > 1 && list.some((w) => w.english) ? list : null;
+  }, [known, noted, learned, form, words]);
+  const reading = readAs(form.replace(/^-/, ""), known?.romanization);
   const spoken = form.replace(/^-/, "");
   // Above the word, or below it near the top of the window; kept inside the window sideways. With Text Size above
   // 100% the page is zoomed: the word's screen position is divided by the zoom to place the (zoomed) popup.
@@ -133,17 +151,17 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
     <div id="gloss-tip" role="tooltip" className={`gloss-tip ${below ? "below" : ""}`} onMouseEnter={keep} onMouseLeave={leave}
       style={{ left: x, top: below ? rect.bottom + 8 : rect.top - 8 }}>
       <div className="row gloss-head">
-        <strong lang="ko" className="gloss-form grow">{form}</strong>
+        {each ? <span className="gloss-each grow"><GlossedKorean words={each} /></span> : <strong lang={learned} className="gloss-form grow">{form}</strong>}
         <SpeakButton text={spoken} size={18} />
       </div>
-      <span className="small muted">{known?.romanization ?? romanize(spoken)}</span>
+      {reading && <span className="small muted" lang={languageOfReading(learned)}>{reading}</span>}
       {known && <span className="gloss-meaning">{known.meaning}</span>}
       {noted && <><span className="gloss-meaning">{noted}</span><span className="small muted">{t("From the notes")}</span></>}
       {!known && !noted && translation && <span className="gloss-meaning">{translation}</span>}
       {!known && !noted && translation && ai && <AIExtras ai={ai} />}
       {!known && !noted && !translation && (
         <>
-          <span className="small muted">{t("Not in your words.")}</span>
+          {!each && <span className="small muted">{t("Not in your words.")}</span>}
           {state === "idle" && <button type="button" className="link small gloss-translate" onClick={run}>{t("Translate")}</button>}
           {state === "pending" && <span className="small muted">{t("Translating…")}</span>}
           {state === "failed" && <span className="small muted">{hoursLeft ? usedUp(hoursLeft) : t("Couldn't translate this right now.")}</span>}
@@ -216,8 +234,8 @@ function LineText({ block, romanized }: { block: NoteBlock; romanized: boolean }
     return (
       <>
         {parts.lead && <span className="note-lead"><Spans spans={parts.lead} /></span>}
-        <span className="note-korean"><Spans spans={parts.korean} /></span>
-        {romanization && <span className="note-roman">{parts.romanization}</span>}
+        <span className="note-korean" lang={learnedCode()}><Spans spans={parts.korean} sentence /></span>
+        {romanization && parts.romanization && <span className="note-roman" lang={languageOfReading(learnedCode())}>{parts.romanization}</span>}
         {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}
       </>
     );
@@ -229,12 +247,12 @@ function LineText({ block, romanized }: { block: NoteBlock; romanized: boolean }
 /** One example on a newer day: its lead-in, the Korean with Listen at its end, the romanization (unless the guide hides
  *  it) and the English, each on a line of its own. */
 function Example({ parts, romanization }: { parts: NoteLineParts; romanization: boolean }) {
-  const spoken = koreanToSay(parts.korean.filter((s) => s.kind !== "pron").map((s) => s.text).join(""));
+  const text = parts.korean.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim(), spoken = learnedCode() === "ko" ? koreanToSay(text) : text;
   return (
     <span className="note-example">
       {parts.lead && <span className="note-lead"><Spans spans={parts.lead} /></span>}
-      <span className="note-korean"><Spans spans={parts.korean} />{spoken && <> <SpeakButton text={spoken} size={16} /></>}</span>
-      {romanization && <span className="note-roman">{parts.romanization}</span>}
+      <span className="note-korean" lang={learnedCode()}><Spans spans={parts.korean} sentence />{spoken && <> <SpeakButton text={spoken} size={16} /></>}</span>
+      {romanization && parts.romanization && <span className="note-roman" lang={languageOfReading(learnedCode())}>{parts.romanization}</span>}
       {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}
     </span>
   );
@@ -279,9 +297,9 @@ function NoteTable({ block }: { block: NoteBlock }) {
     return (
       <BlockContext.Provider value={{ kind: "paragraph", spans }}>
         <span className="note-cell">
-          <Spans spans={romanization ? parts.korean : withoutRomanization(parts.korean)} />
+          <Spans spans={romanization ? parts.korean : withoutRomanization(parts.korean)} sentence />
           {parts.english && <span className="note-meaning">{parts.english}</span>}
-          {romanization && parts.romanization && <span className="note-roman">{parts.romanization}</span>}
+          {romanization && parts.romanization && <span className="note-roman" lang={languageOfReading(learnedCode())}>{parts.romanization}</span>}
         </span>
       </BlockContext.Provider>
     );
@@ -453,7 +471,7 @@ export function GuideSection({ icon, title, actions, below, section, startOpen =
 export function GuideNotes({ text, newer = false, romanization = true, startOpen }: { text: string; newer?: boolean; romanization?: boolean; startOpen?: boolean }) {
   const blocks = useMemo(() => noteBlocks(text), [text]);
   const fold = newer && noteWordCount(text) > NOTE_FOLD_WORDS;
-  const options = useMemo(() => ({ newer, romanization }), [newer, romanization]);
+  const options = useMemo(() => ({ newer, romanization, guide: true }), [newer, romanization]);
   return (
     <GuideSection icon="book" title={t("Notes")} section="notes" startOpen={startOpen}>
       <NoteOptions.Provider value={options}>

@@ -2,12 +2,13 @@
 // also gives the dictionary form and what an ending adds; then the browser's own translator (Chrome and Edge on a
 // computer, on-device) when Groq can't be used. Other browsers without it then show only what the app knows itself.
 
+import { learnedCode } from "../core/learned";
 import { tn } from "../core/text";
-import { currentLanguage } from "./language";
+import { currentLanguage, LANGUAGES } from "./language";
 import { account } from "./account";
 import { supabase } from "./supabase";
 
-/** Korean, or the learner's own language: "en" stands for it, whichever it is, as in saved_translations. */
+/** The language they learn ("ko" stands for it, whichever it is, as in saved_translations) or their own ("en"). */
 type Language = "ko" | "en";
 type Availability = "unavailable" | "downloadable" | "downloading" | "available";
 interface BrowserTranslator { translate(text: string): Promise<string> }
@@ -16,7 +17,7 @@ interface TranslatorAPI {
   availability(options: Pair): Promise<Availability>;
   create(options: Pair): Promise<BrowserTranslator>;
 }
-const nameOf = (language: Language) => (language === "ko" ? "ko" : currentLanguage().translator);
+const nameOf = (language: Language) => (language === "ko" ? LANGUAGES.find((l) => l.code === learnedCode())! : currentLanguage()).translator;
 const pair = (from: Language, to: Language): Pair => ({ sourceLanguage: nameOf(from), targetLanguage: nameOf(to) });
 
 const api = (): TranslatorAPI | undefined => (globalThis as { Translator?: TranslatorAPI }).Translator;
@@ -61,14 +62,16 @@ export async function translate(text: string, from: Language, to: Language): Pro
   }
 }
 
-/** An AI translation: the translation, plus, when useful, the Korean (for text in their own language, including romanized
- *  Korean like "haetgo"), the dictionary form with its meaning, and a one-line note on what a particle or ending adds. */
+/** An AI translation: the translation, plus, when useful, the text in the language they learn (`korean`, for text in their own, including
+ *  romanized Korean like "haetgo"), the dictionary form with its meaning, a one-line note on what a particle or ending adds, and how a
+ *  Japanese or Chinese text is read. */
 export type AITranslation = {
   translation: string;
   korean: string | null;
   dictionaryForm: string | null;
   dictionaryMeaning: string | null;
   note: string | null;
+  reading: string | null;
 };
 
 /** What came of asking the AI: its translation, or null when it can't be had (signed out, offline, no key). `hoursLeft` is
@@ -82,13 +85,13 @@ const asked = new Map<string, Promise<AIAnswer>>();
  *  it's translated as used there. Gives up after 10 seconds; translations are kept for the session. */
 export function translateAI(text: string, from: Language, context = ""): Promise<AIAnswer> {
   if (!account.exists) return Promise.resolve(NOTHING);
-  const language = currentLanguage().code;
-  const key = `${language}|${from}|${text}|${context}`;
+  const language = currentLanguage().code, learning = learnedCode();
+  const key = `${learning}|${language}|${from}|${text}|${context}`;
   const known = asked.get(key);
   if (known) return known;
   const answer = (async (): Promise<AIAnswer> => {
     try {
-      const body: Record<string, string> = { text, from, language };
+      const body: Record<string, string> = { text, from, language, ...(learning !== "ko" && { learning }) };
       if (context && context !== text) body.context = context;
       const request = supabase.functions.invoke("translate", { body });
       const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), 10_000));
@@ -114,7 +117,7 @@ export function readAI(data: unknown): AITranslation | null {
   if (!translation) return null;
   return {
     translation, korean: text(r.korean), dictionaryForm: text(r.dictionaryForm),
-    dictionaryMeaning: text(r.dictionaryForm) ? text(r.dictionaryMeaning) : null, note: text(r.note),
+    dictionaryMeaning: text(r.dictionaryForm) ? text(r.dictionaryMeaning) : null, note: text(r.note), reading: text(r.reading),
   };
 }
 

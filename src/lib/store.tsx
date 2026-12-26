@@ -7,7 +7,7 @@ import { noteSection } from "../core/models";
 import { computeStats, emptyDay, emptyProgress, estimateLevel, recordOnDay, recordOnWord,
   type Answer, type StudyDay, type WordProgress } from "../core/progress";
 import { giveUp, newQuiz, revealHint, submit, isFinished, type Outcome, type QuizSession } from "../core/quiz";
-import { activeCustomWords, builtInWord, builtInWords } from "../core/wordBank";
+import { activeCustomWords, builtInWord, builtInWords, guessableWords } from "../core/wordBank";
 import { challengeNeedsMe, challengePlayers, friendLabel, isValidUsername, looksLikeEmail, namesLine, normalizeUsername, pickDuelWords,
   shortLabel,
   type BlockRow, type ChallengeRow, type DuelAnswer, type FriendStatsRow, type FriendRow, type ReportReason, type UserSearchRow } from "../core/friends";
@@ -49,12 +49,13 @@ interface Data {
   hasConnectorToken: boolean;
   /** The account's connector key, shared by every device. Null for links made before keys were shared. */
   connectorToken: string | null;
-  /** Today's word-of-the-day quiz, shared with the app so hints and the result match on every device. */
-  dailyQuiz: DailyQuizRow | null;
+  /** Today's word-of-the-day quiz in each language, shared with the app so hints and the result match on every device. */
+  dailyQuizzes: DailyQuizRow[];
 }
 
-/** A row of `daily_quiz`. */
+/** A row of `daily_quiz` (Korean's, which the phone apps write too) or of `daily_quiz_languages`, the other languages'. */
 interface DailyQuizRow {
+  learning?: string;
   day: string;
   word_id: string;
   state: QuizSession["state"];
@@ -65,7 +66,7 @@ interface DailyQuizRow {
 }
 
 const EMPTY: Data = { profile: {}, customWords: [], progress: [], studyDays: [], guides: [], sessions: [], tasks: [],
-  practiceAttempts: [], notes: [], savedTranslations: [], hasConnectorToken: false, connectorToken: null, dailyQuiz: null };
+  practiceAttempts: [], notes: [], savedTranslations: [], hasConnectorToken: false, connectorToken: null, dailyQuizzes: [] };
 
 async function selectAll<T>(table: string, order: string): Promise<T[]> {
   const rows: T[] = [];
@@ -163,7 +164,7 @@ export interface Store {
   /** False when it couldn't be saved. */
   saveNote: (note: Pick<UserNoteRow, "body" | "guide_id" | "day_number" | "section"> & { id?: string }) => Promise<boolean>;
   deleteNote: (id: string) => Promise<void>;
-  saveTranslation: (t: Pick<SavedTranslationRow, "source" | "source_lang" | "translation" | "guide_id" | "day_number">) => Promise<void>;
+  saveTranslation: (t: Pick<SavedTranslationRow, "source" | "source_lang" | "translation" | "reading" | "guide_id" | "day_number">) => Promise<void>;
   deleteTranslation: (id: string) => Promise<void>;
   /** Deletes several words at once. */
   deleteWords: (ids: string[]) => Promise<void>;
@@ -439,17 +440,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         selectAll<GuideSessionRow>("guide_sessions", "id"),
         selectAll<GuideTaskRow>("guide_tasks", "id"),
         selectAll<{ user_id: string; token: string | null }>("connector_tokens", "user_id"),
-        supabase.from("daily_quiz").select("*").eq("day", dayString()).then(({ data, error }) => {
-          if (error) throw new Error(error.message);
+        Promise.all(["daily_quiz", "daily_quiz_languages"].map((table) => supabase.from(table).select("*").eq("day", dayString()).then(({ data, error }) => {
+          // (PGRST205: a preview of the site can be ahead of the database, where the second one doesn't exist yet.)
+          if (error && error.code !== "PGRST205") throw new Error(error.message);
           return (data ?? []) as DailyQuizRow[];
-        }),
+        }))).then((rows) => rows.flat()),
         selectAll<UserNoteRow>("user_notes", "id"),
         selectAll<SavedTranslationRow>("saved_translations", "id"),
         selectAll<PracticeAttemptRow>("practice_attempts", "session_id,item_key"),
       ]);
       const loaded: Data = { profile: profiles[0] ?? {}, customWords, progress, studyDays, guides, sessions, tasks, practiceAttempts,
         notes: notes.map((n) => ({ ...n, section: noteSection(n.section) })), savedTranslations,
-        hasConnectorToken: tokens.length > 0, connectorToken: tokens[0]?.token ?? null, dailyQuiz: quizzes[0] ?? null };
+        hasConnectorToken: tokens.length > 0, connectorToken: tokens[0]?.token ?? null, dailyQuizzes: quizzes };
       // Keep anything edited here after this load started; the server copy is older than the edit.
       setData((current) => {
         const next = { ...loaded };
@@ -555,12 +557,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   // The same built-in word each day for everyone at your level. A quiz already saved today keeps its word, so moving
   // up a level mid-day doesn't change it.
-  const wordOfTheDay = useMemo(() => pickWordOfTheDay(today, builtInWords(), level, data.dailyQuiz), [today, level, data.dailyQuiz, language]);
+  const dailyQuiz = data.dailyQuizzes.find((q) => (q.learning ?? "ko") === learning) ?? null;
+  const wordOfTheDay = useMemo(() => pickWordOfTheDay(today, guessableWords(), level, dailyQuiz), [today, level, dailyQuiz, language]);
 
   // Today's quiz comes from the shared daily_quiz row, so it matches the app.
   const quiz = useMemo<QuizSession | null>(() => {
     if (!wordOfTheDay) return null;
-    const row = data.dailyQuiz;
+    const row = dailyQuiz;
     if (!row || row.day !== today || row.word_id !== wordOfTheDay.id) return newQuiz(wordOfTheDay);
     return {
       word: wordOfTheDay,
@@ -568,7 +571,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       state: row.state,
       revealedHints: row.revealed_hints.filter((i) => i >= 0 && i < wordOfTheDay.examples.length).sort((x, y) => x - y),
     };
-  }, [wordOfTheDay, data.dailyQuiz, today]);
+  }, [wordOfTheDay, dailyQuiz, today]);
 
   /** Saves run one at a time: each re-reads the day's totals, so overlapping saves would lose counts. */
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
@@ -627,22 +630,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const quizQueue = useRef<Promise<unknown>>(Promise.resolve());
   const upsertQuiz = useCallback((row: DailyQuizRow) => {
     if (!userID) return;
-    edit("dailyQuiz");
-    setData((d) => ({ ...d, dailyQuiz: row }));
+    edit("dailyQuizzes");
+    setData((d) => ({ ...d, dailyQuizzes: [...d.dailyQuizzes.filter((q) => (q.learning ?? "ko") !== (row.learning ?? "ko")), row] }));
+    const saving = row.learning ? supabase.from("daily_quiz_languages") : supabase.from("daily_quiz");
     quizQueue.current = quizQueue.current.then(() =>
-      supabase.from("daily_quiz").upsert({ ...row, user_id: userID }, { onConflict: "user_id,day" }).then(({ error }) => {
+      saving.upsert({ ...row, user_id: userID }, { onConflict: row.learning ? "user_id,day,learning" : "user_id,day" }).then(({ error }) => {
         if (error) failed(error);
       }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userID]);
 
   const saveQuiz = useCallback((next: QuizSession) => {
-    const sameQuiz = data.dailyQuiz?.day === today && data.dailyQuiz.word_id === next.word.id;
+    const sameQuiz = dailyQuiz?.day === today && dailyQuiz.word_id === next.word.id;
     upsertQuiz({
-      day: today, word_id: next.word.id, state: next.state, mistakes: next.mistakes,
-      revealed_hints: next.revealedHints, recorded: sameQuiz && data.dailyQuiz!.recorded, updated_at: now(),
+      ...(learning !== "ko" && { learning }), day: today, word_id: next.word.id, state: next.state, mistakes: next.mistakes,
+      revealed_hints: next.revealedHints, recorded: sameQuiz && dailyQuiz!.recorded, updated_at: now(),
     });
-  }, [today, data.dailyQuiz, upsertQuiz]);
+  }, [today, dailyQuiz, learning, upsertQuiz]);
 
   // A finished quiz is counted in the stats once, and only marked as counted after that has saved, so
   // closing the page mid-save doesn't lose it: it's counted on the next load instead.
@@ -651,7 +655,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // twice nor marked without being counted. The quiz's own save goes first (quizQueue).
   const counting = useRef<string | null>(null);
   useEffect(() => {
-    const row = data.dailyQuiz;
+    const row = dailyQuiz;
     if (!userID || !quiz || !row || row.day !== today || row.word_id !== quiz.word.id) return;
     if (!isFinished(quiz) || row.recorded) return;
     const key = `${row.day}:${row.word_id}`;
@@ -663,13 +667,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
     quizQueue.current = quizQueue.current.then(async () => {
       if (await record(quiz.word.id, answer, { day: row.day, word_id: row.word_id })) {
-        edit("dailyQuiz");
-        setData((d) => d.dailyQuiz?.day === row.day ? { ...d, dailyQuiz: { ...d.dailyQuiz, recorded: true } } : d);
+        edit("dailyQuizzes");
+        setData((d) => ({ ...d, dailyQuizzes: d.dailyQuizzes.map((q) => (q.day === row.day && q.word_id === row.word_id ? { ...q, recorded: true } : q)) }));
       } else {
         counting.current = null;   // try again on the next change or load
       }
     });
-  }, [userID, quiz, data.dailyQuiz, today, record]);
+  }, [userID, quiz, dailyQuiz, today, record]);
 
   const submitDaily = useCallback((answer: string): Outcome => {
     if (!quiz) return { kind: "ignored" };
@@ -801,7 +805,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (error) failed(error, msg("Couldn't delete the note. Please try again."));
   }, []);
 
-  const saveTranslation = useCallback(async (t: Pick<SavedTranslationRow, "source" | "source_lang" | "translation" | "guide_id" | "day_number">) => {
+  const saveTranslation = useCallback(async (t: Pick<SavedTranslationRow, "source" | "source_lang" | "translation" | "reading" | "guide_id" | "day_number">) => {
     const stamp = now();
     const row: SavedTranslationRow = { ...t, language: textLanguage(), learning, id: crypto.randomUUID(), created_at: stamp, updated_at: stamp };
     edit("savedTranslations");

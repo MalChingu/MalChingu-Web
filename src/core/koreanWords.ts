@@ -4,7 +4,7 @@
 //  - checking a spoken or typed Korean answer,
 //  - finding a word's form in an example sentence to highlight it.
 
-import { formReading, learnedCode, learnedRight, learnedSaid } from "./learned";
+import { askedSpans, formReading, learnedCode, learnedRight, learnedSaid } from "./learned";
 import type { Tenses, Word } from "./models";
 import { romanize } from "./romanizer";
 
@@ -187,6 +187,14 @@ export function pastFormRight(given: string, past: string, word?: Pick<Word, "ha
   if (learnedCode() !== "ko") return learnedRight(given, past, word ? formReading(past, word) : "");
   const g = soundKey(given);
   return g.length > 0 && koreanLetters(past).length > 0 && (koreanLetters(given) === koreanLetters(past) || g === soundKey(past));
+}
+
+/** Where a card's word is in an example sentence, to highlight it: one stretch in Korean, in other languages maybe more ("take" and "off").
+ *  `asked` says which words it is in a built-in sentence of those (Example.asked). */
+export function wordInSentence(sentence: string, word: Pick<Word, "hangul"> & Partial<Pick<Word, "tenses">>, asked?: number[]): [number, number][] {
+  if (learnedCode() !== "ko") return askedSpans(sentence, word, asked);
+  const range = formInSentence(sentence, word);
+  return range ? [range] : [];
 }
 
 /** Where the word appears in an example sentence, in any of its forms (갔어요 in 어제 서울에 갔어요.), so it can be

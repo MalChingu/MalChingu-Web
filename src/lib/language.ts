@@ -29,6 +29,11 @@ export function learningName(code: string | undefined): string {
   return textLanguage() === "en" ? name : name.toLowerCase();
 }
 
+/** The language someone learns now. */
+export const learnedLanguage = () => TAUGHT.find((l) => l.code === learnedCode())!;
+/** Its name in the middle of a sentence. */
+export const learnedName = () => learningName(learnedCode());
+
 /** The language the page is in. */
 export const currentLanguage = () => LANGUAGES.find((l) => l.code === textLanguage()) ?? LANGUAGES[0];
 
