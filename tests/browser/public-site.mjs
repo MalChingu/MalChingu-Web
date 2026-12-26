@@ -76,7 +76,7 @@ test("A page opens in the reader's language", async () => {
 
   // Picking another one goes to its address, and is remembered.
   const english = await reads("en-US", "faq#cancel"), select = english.page.locator(".site-bar > .site-language select");
-  check(await select.locator("option:disabled").allInnerTexts().then((names) => names.join()) === "한국어", "한국어 can't be picked while Korean is the only one to learn");
+  check(await select.locator("option").count() === 6 && await select.locator("option[disabled]").count() === 0, "every language can be picked");
   await select.selectOption("it");
   await english.page.waitForURL(`${site}it/faq#cancel`);
   check(true, "picking Italiano opens the same page in Italian");
@@ -84,6 +84,12 @@ test("A page opens in the reader's language", async () => {
   await english.page.locator(".site-footer").getByRole("link", { name: "English" }).click();
   await english.page.waitForURL(`${site}contact`);
   check((await open(english.page, "pricing")).at === "/pricing", "until English is picked again, here at the bottom of the page");
+  // Only the pages that everyone needs are in Korean, so elsewhere it opens the sign-in page.
+  await select.selectOption("ko");
+  await english.page.waitForURL(`${site}ko/login`);
+  await english.page.getByRole("heading", { name: "Korimal에 로그인", exact: true }).waitFor();
+  await shot(english.page, "korean");
+  check(await select.inputValue() === "ko" && (await open(english.page, "login")).at === "/ko/login" && (await open(english.page, "pricing")).at === "/pricing", "한국어 opens the sign-in page in Korean, and is remembered where there's a page in it");
 });
 
 test("Someone who's signed in goes straight to the app", async () => {

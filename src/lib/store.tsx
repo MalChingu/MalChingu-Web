@@ -18,7 +18,7 @@ import { duelPool, wordIn } from "../core/duelWords";
 import { inLanguage, isTranslated, otherLanguages } from "../core/learning";
 import { insist, isConnectionError } from "./insist";
 import { paidPlan, readSubscription, type Interval, type PaidPlan, type Subscription } from "./subscription";
-import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage, wordsIn, type LearningCode } from "./language";
+import { currentLanguage, rememberedLanguage, showLanguage, takePickedLanguage, useLanguage, wordsIn, type LanguageCode, type LearningCode } from "./language";
 import { readSettings, settingsPatch, type ProfileRow, type Settings } from "./settings";
 import { CONNECTOR_BASE_URL, supabase } from "./supabase";
 import { forgetAccount } from "./keptNote";
@@ -147,9 +147,10 @@ export interface Store {
   record: (wordID: string, answer: Answer, quiz?: { day: string; word_id: string }) => Promise<boolean>;
   refresh: () => Promise<void>;
   updateSettings: (change: Partial<Settings>) => Promise<void>;
-  /** Changes the language to learn and loads what they have in it. It waits for the server, which can refuse (once a month
-   *  on Free and Pro) and deletes what the change deletes. Resolves to an error message, or null when it's done. */
-  changeLearning: (to: LearningCode) => Promise<string | null>;
+  /** Changes the language to learn, and Your Language (`own`) with it when the two swap, then loads what they have in it. It
+   *  waits for the server, which can refuse (once a month on Free and Pro) and deletes what the change deletes. Resolves to an
+   *  error message, or null when it's done. */
+  changeLearning: (to: LearningCode, own?: LanguageCode) => Promise<string | null>;
   /** On Max: how many of My Words are still to be translated into the language they're learning. `waiting`: not now, it's
    *  tried again later. Null when there are none. */
   carrying: { left: number; waiting: boolean } | null;
@@ -693,17 +694,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     await settingsQueue.current;
   }, [userID]);
 
-  const changeLearning = useCallback(async (to: LearningCode) => {
+  const changeLearning = useCallback(async (to: LearningCode, own?: LanguageCode) => {
     if (!userID) return t("Sign in first.");
     await settingsQueue.current;
-    const { error } = await supabase.from("profiles").upsert({ user_id: userID, learning: to, updated_at: now() }, { onConflict: "user_id" });
+    // Both at once: one can't be what the other still is. The page follows the account's language by itself.
+    const change = { learning: to, ...(own && { language: own }) };
+    const { error } = await supabase.from("profiles").upsert({ user_id: userID, ...change, updated_at: now() }, { onConflict: "user_id" });
     if (error) {
       if (error.code === "P0001") return serverText(error.message);   // too soon
       failed(error);
       return t("Couldn't change the language. Please try again.");
     }
     edit("profile");
-    setData((d) => ({ ...d, profile: { ...d.profile, learning: to } }));
+    setData((d) => ({ ...d, profile: { ...d.profile, ...change } }));
     await refresh();
     return null;
   }, [userID, refresh, failed]);

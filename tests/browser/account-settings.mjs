@@ -7,8 +7,8 @@ for (const [label, viewport] of SIZES) {
     const page = await visit("#profile", { viewport });
     await page.getByRole("radio", { name: "Settings", exact: true }).click();
     await page.getByText("Connector", { exact: true }).waitFor();
-    check(await page.locator(".connector-steps li").count() === 2 && await page.getByText("No authentication", { exact: false }).isVisible(),
-      "Profile's Connector explains both Claude and ChatGPT");
+    check(await page.getByText("Add a custom connector there (ChatGPT calls it a custom MCP server), name it Korimal and paste the link.").isVisible(),
+      "Profile's Connector says how, for Claude and ChatGPT alike");
     check(await page.getByRole("button", { name: "Create a New Link" }).count() === 0, `${label}: no way to replace an active link`);
     // Word of the Day: no note under it, and Show Word In is a select on a phone ("Romanization" doesn't fit a third of
     // the card) and the segmented control on a wide screen.
@@ -63,6 +63,6 @@ test("The languages in Settings", async () => {
     && await page.getByRole("combobox", { name: "Language to Learn", exact: true }).isDisabled() === !LEARNING[1]
     && await page.locator(".card").first().getByText("Languages", { exact: true }).isVisible(),
     `${scheme}: Settings starts with Languages: Your Language, and Language to Learn${LEARNING[1] ? "" : " locked"}`);
-  check((await page.getByRole("combobox", { name: "Your Language", exact: true }).locator("option:disabled").allInnerTexts()).join() === "한국어",
-    `${scheme}: in Settings, Your Language can't be the one they learn`);
+  check(await page.locator(".language-row option[disabled]").count() === 0 && await page.getByRole("button", { name: "Switch", exact: true }).isDisabled(),
+    `${scheme}: every language can be picked, and Switch waits until something is`);
 });

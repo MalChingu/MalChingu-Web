@@ -20,7 +20,8 @@ export const LANGUAGES: { code: LanguageCode; name: string; speech: string; tran
 export type LearningCode = "ko";
 export const LEARNING: { code: LearningCode; name: string }[] = [{ code: "ko", name: msg("Korean") }];
 
-/** The first language to learn for someone who speaks this one; undefined when there's none, so it can't be Your Language. */
+/** The first language to learn for someone who speaks this one; undefined when there's none (for Korean, while it's the only one
+ *  to learn). */
 export const firstToLearn = (own: LanguageCode): LearningCode | undefined => LEARNING.find((l) => l.code !== own)?.code;
 
 export const isLanguage = (code: unknown): code is LanguageCode => LANGUAGES.some((l) => l.code === code);

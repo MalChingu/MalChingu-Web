@@ -122,10 +122,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Continue with** (Create Guide's Request, How to Add Words' Example Request): "Continue with" in grey on the left,
   centred with the buttons on the right: two glass logo buttons (Claude's orange mark, and the ChatGPT mark in the text
   colour), "or" in grey, and a glass copy button (copy icon; a ✓ after copying), all the same width (64), no text. Each
-  logo copies the request and opens a new chat with it. Tips, our own only (no browser tooltip): ChatGPT's "Only with
-  Plus Plans" and the copy button's "Copy Request" ("Copied" after), on hover or keyboard focus (web, iPad) or a long
-  press (a popover on iPhone, a tooltip on Android). A tip sits over its button's right edge so it stays inside the
-  card. On narrow cards (under 400; phones), or whenever they don't fit beside the label (measured by the buttons'
+  logo copies the request and opens a new chat with it. The copy button has a tip, our own only (no browser tooltip):
+  "Copy Request" ("Copied" after), on hover or keyboard focus (web, iPad) or a long press (a popover on iPhone, a tooltip
+  on Android). It sits over the button's right edge so it stays inside the card. On narrow cards (under 400; phones), or whenever they don't fit beside the label (measured by the buttons'
   real width), the buttons go on their own line, left-aligned under the label.
 - **Today's guide card:** the guide and day, the day's title, its tasks, then Open Guide (glass), centred in the card.
 - **Card:** glass, radius 26px (web, Apple) / 28dp (Android `GlassCard`), padding 18–20, 12 between rows, full
@@ -320,16 +319,20 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   one line on top that says so in the reader's language.
 - **Language to Learn** is Korean, the only one for now. Its select is locked: grey text and no arrow, as there's
   nothing to pick.
-- **Never the same one twice.** The language they learn is faded in Your Language's list, and their own in Language to Learn's.
-  So 한국어 is listed everywhere, but nobody can pick it until there's a second language to learn. Korimal doesn't open in it
-  by itself either: with only Korean to learn, a Korean phone or browser gets its next language, or English.
+- **Never the same one twice.** Both lists offer every language, none faded. While the two are the same, "Pick two different
+  languages." shows, small and muted, and Switch (Continue in sign-up) is faded. So 한국어 can be picked everywhere, but nobody can go on
+  with it until there's a second language to learn. Korimal doesn't open in it by itself either: with only Korean to learn, a Korean
+  phone or browser gets its next language, or English.
 - **Where they're chosen.** Each language goes by its own name (Italiano, 简体中文), so everyone finds theirs, and the page
   changes in place:
   - **the sign-in page:** a globe and a select at the top right, Your Language only. It opens in the browser's or the
     phone's language if Korimal has it, else in English. On the web every public page has it (section 13);
   - **sign-up**, now 4 steps: the first is "Welcome to Korimal" with Your Language, Language to Learn and Continue, then
     the name, the username and the picture;
-  - **Profile → Settings → Languages**, the first card: the same two.
+  - **Profile → Settings → Languages**, the first card: the same two, and **Switch** (prominent, with Translate's ⇄) right under
+    them. It changes to what's picked: nothing changes before it's pressed. It's as wide as the two boxes: across the card on a
+    phone, at the right under them on a wide screen, where a line about them goes at its left. It's faded until something else is
+    picked. Your Language alone changes any time, without a question.
 - **On a phone** the widget, the notifications and Listen's and the microphone's names are in it too. iPhone and iPad: the
   app follows a language picked for Korimal in Apple's Settings, and what Apple shows itself (the widget's options, the
   question before the first use of the microphone) follows the app's from its next launch. Notifications from the server
@@ -351,12 +354,14 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     | Study guides | deleted | put away with their words | put away |
     | Streak and stats | stay | stay | stay |
 
-    The first change has no wait, and the choice at sign-up isn't a change. What's put away comes back with its language.
+    The first change has no wait, and the choice at sign-up isn't a change. Swapping the two (Korean from English, to English from
+    Korean) is the month's change too, as the one they learn changes with it. What's put away comes back with its language.
     When Max ends, they keep the language they're in, and the others are put away, not deleted.
-  - **Free and Pro are asked first:** "Change to Spanish?", what's deleted with its numbers, what comes back or stays, and
-    "You can change again in 30 days." Under a divider: what Max keeps, with Upgrade to Max. Then Cancel and Change
-    Language, outlined in red like Delete Account. After a change the select is locked like above, with "You can change it
-    again on Jan 24." under it. On Max it changes without a question.
+  - **Free and Pro are asked first,** after Switch: "Change to Spanish?", what's deleted with its numbers, what comes back or stays, and
+    "You can change again in 30 days." When Your Language changes too, it's "Change Your Languages?", and starts with "Korimal will
+    be in 한국어, and you'll learn Spanish." Under a divider: what Max keeps, with Upgrade to Max. Then Cancel (what they picked stays,
+    but nothing changes) and Change Language, outlined in red like Delete Account. After a change the select is locked like above, with "You can
+    change it again on Jan 24." by Switch. On Max, Switch just changes it.
   - **My Words on Max** are translated a few at a time and show up as they come, with one muted line and a globe above them:
     "Translating 34 words to Spanish…", or how many are still to come when it can't be done now. Words that are built in for
     the language, or that it has no everyday word for, are left out. A translated word says what it was under its meaning
@@ -585,6 +590,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     muted chevron at its right, and a tap opens Usage and Tenses for the word it comes from (마셨어요 opens 마시다). On
     the phones that page is a sheet over Translate. An ending or particle on its own (은/는) has no word, so it's plain
     text with no chevron.
+  - **Typing picks the direction:** Hangul is Korean → English, any other letters English → Korean. Once the swap button has
+    picked it, that decides until the text is cleared.
   - Romanized Korean ("gayo", "yeohaeng") is read as the Korean it spells: the Korean, its romanization and Listen on
     top, the direction switches to Korean → English, then its English (from your words, else the translator).
   - It stays English when every word is English in your words, when it's one syllable ("son" is son, not 손), or once
@@ -781,7 +788,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   connector."
 - **The connector's link (Settings → Connector)** is in one box, with its key hidden: "…/mcp?key=kt_" and 12 asterisks. A copy
   icon at the box's right end is the only way to copy it (a ✓ for 2 seconds after), so the text can't be selected, and Android
-  doesn't show it when it's copied. Under it, Turn Off Connector, outlined in red like Delete Account.
+  doesn't show it when it's copied. Under it, Turn Off Connector, outlined in red like Delete Account. Then one small text on what
+  the link does and how to add it, the same for Claude and ChatGPT.
 - **Study days and rest days:** Claude or ChatGPT picks a guide's study days within its timeframe from how the learner
   studies on each weekday (the connector's `study_by_weekday`). A day with no lesson is a rest day: the guide's status
   reads "Rest Day · Day 3 of 14", the Days list skips it, and opening the guide shows the nearest study day (the later
@@ -875,7 +883,8 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
 - **A link in the middle of a text** is semibold and in the accent colour, so it's not only the colour that says so.
 - **Languages:** each page has an address in each language (`/pricing`, `/it/pricing`). One without a language opens in the reader's,
-  and the select and the languages at the bottom go to the same page in another. There are none in Korean until there's a second
-  language to learn.
+  and the select and the languages at the bottom go to the same page in another. In Korean there are only the ones everybody needs
+  (Sign In, the Privacy Policy, Terms and Delete Account): on the others, 한국어 goes to Sign In. Search engines aren't told of them
+  until there's a second language to learn.
 - **The Privacy Policy, Terms and Delete Account** have the other two at the top.
 - **An address there's nothing at** says "There's Nothing Here", with the way home.

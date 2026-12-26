@@ -49,7 +49,8 @@ covers is an error, so nothing new stays untested by accident.
 2. A new file goes into `suites.json` under the suites that cover it. A new test file says its suites at the top:
    `// Suites: flashcards, words`.
 3. Run `npm run suite changed` before pushing. Before a release: `all`, then `live`.
-4. When a fault could have slipped through, add it to that platform's `faults.json` and run `npm run suite prove <suite> <platform>`.
+4. When a fault could have slipped through, add it to that platform's `faults.json` and run `npm run suite prove <suite> <platform>`. Every run
+   says so when the code that a fault breaks has changed since.
 
 ## Where the tests are
 

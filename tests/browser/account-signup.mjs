@@ -34,7 +34,7 @@ test("Signing up", { account: "new" }, async () => {
     && (await learning.locator("option").allInnerTexts()).join() === LEARNING.map(([, name]) => name).join(),
     `sign-up starts with Your Language filled in, and Language to Learn on Korean${LEARNING[1] ? "" : ", locked"}`);
   check((await yours.locator("option").allInnerTexts()).join() === "English,Italiano,Español,简体中文,日本語,한국어", "each language is listed by its own name");
-  check((await yours.locator("option:disabled").allInnerTexts()).join() === "한국어", "Your Language can't be the one to learn");
+  check(await setup.locator("option[disabled]").count() === 0 && await setup.getByRole("button", { name: "Continue", exact: true }).isEnabled(), "every language can be picked, and the two it starts with are different");
   const arrows = await Promise.all([yours, learning].map((el) => el.evaluate((s) => getComputedStyle(s).backgroundImage !== "none")));
   check(arrows[0] && arrows[1] === !!LEARNING[1], `only a select that can be changed has an arrow (${arrows})`);
   check(await setup.getByRole("button", { name: "Sign in with a Different Account" }).isVisible()

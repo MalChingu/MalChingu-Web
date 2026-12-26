@@ -105,6 +105,17 @@ function uncovered() {
   });
 }
 
+/** Each platform's faults for `prove`: what to break on purpose, and the suite that should notice. */
+const faultsOf = (platform) => {
+  const path = REPOS[platform] && join(REPOS[platform], { web: "tests", server: "supabase/tests", iphone: "KTalkTests", android: "app/src/test" }[platform], "faults.json");
+  return path && existsSync(path) ? JSON.parse(readFileSync(path, "utf8")).faults : [];
+};
+const canBreak = (text, fault) => text.split(fault.from).length === 2;
+/** Faults whose code has changed since, so they can't be put in any more. */
+const staleFaults = () => Object.keys(PLATFORMS).flatMap((platform) => faultsOf(platform)
+  .filter((f) => { const file = join(REPOS[platform], f.file); return !existsSync(file) || !canBreak(readFileSync(file, "utf8"), f); })
+  .map((f) => `${PLATFORMS[platform]}: faults.json, "${f.what}": ${f.file} no longer has the code it breaks. Bring its "from" and "to" up to date.`));
+
 const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 /** Files that have to be the same in all three repositories (rules, words, texts, the design guide, this suite), and what's
  *  known to be missing on one platform. */
@@ -523,9 +534,7 @@ function report(rows, cannot, gaps, seconds) {
 async function prove(platforms, wanted) {
   const rows = [];
   for (const platform of platforms) {
-    const dir = REPOS[platform], path = dir && join(dir, platform === "server" ? "supabase/tests/faults.json" : platform === "web" ? "tests/faults.json" : platform === "iphone" ? "KTalkTests/faults.json" : "app/src/test/faults.json");
-    if (!path || !existsSync(path)) continue;
-    const faults = JSON.parse(readFileSync(path, "utf8")).faults.filter((f) => !wanted.length || wanted.includes(f.suite));
+    const dir = REPOS[platform], faults = faultsOf(platform).filter((f) => !wanted.length || wanted.includes(f.suite));
     if (!faults.length) continue;
     const results = [], began = Date.now(), { bring, copies: most = 1 } = LIST.prove[platform], copies = Math.min(most, faults.length, Math.max(1, CPUS >> 1));
     say(`  ${PLATFORMS[platform]}: ${plural(faults.length, "fault")}…`);
@@ -551,7 +560,7 @@ async function prove(platforms, wanted) {
       await whole;
       for (let fault; (fault = waiting.shift());) {
         const file = join(copy, fault.file), before = readFileSync(file, "utf8");
-        if (before.split(fault.from).length !== 2) { results.push({ file: fault.suite, test: fault.what, ok: false, message: `${fault.file} no longer has this once, so it can't be broken: ${fault.from}` }); continue; }
+        if (!canBreak(before, fault)) { results.push({ file: fault.suite, test: fault.what, ok: false, message: `${fault.file} no longer has this once, so it can't be broken: ${fault.from}` }); continue; }
         writeFileSync(file, before.replace(fault.from, () => fault.to));
         const { code, out } = await suite(`prove-${platform}-${fault.suite}`, [fault.suite, ...(fault.words ?? [])], Math.max(1, Math.floor(CPUS / copies)));
         const noticed = code === 1 && !/· (vitest|gradle|swift|deno|build|types) · /.test(fault.compiles === false ? "" : out);
@@ -624,7 +633,7 @@ async function main(words) {
 
   // The suite itself, first: it takes no time.
   const rows = [], cannot = [], here = everywhere.map((p) => `${PLATFORMS[p]}: `);
-  const own = [...problems, ...(process.env.KORIMAL_PROVING ? [] : uncovered())].filter((p) => here.some((h) => p.startsWith(h)));
+  const own = [...problems, ...(process.env.KORIMAL_PROVING ? [] : [...uncovered(), ...staleFaults()])].filter((p) => here.some((h) => p.startsWith(h)));
   const shared = REPOS.web && (REPOS.iphone || REPOS.android) && !process.env.KORIMAL_PROVING ? sharedFiles() : { count: 0, problems: [], gaps: [] };
   rows.push({ platform: "The suite", seconds: 0, results: [
     ...(own.length ? own.map((p) => ({ file: "suites.json", test: p, ok: false })) : [{ file: "suites.json", test: "every test has a suite, and every part of the app is covered", ok: true }]),

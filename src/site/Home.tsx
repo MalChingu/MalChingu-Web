@@ -102,7 +102,7 @@ export function Home({ language, sample }: { language: LanguageCode; sample: Sam
             </li>
           ))}
         </ol>
-        <p className="small muted center">{t("You connect Claude or ChatGPT once, with a link from your profile. Claude's free plan is enough.")}</p>
+        <p className="small muted center">{t("You connect Claude or ChatGPT once, with a link from your profile. Their free plans are enough.")}</p>
       </Section>
 
       <Section title={t("Each Day Is Ready to Study")} className="wide-shot"

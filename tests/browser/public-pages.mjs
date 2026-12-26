@@ -79,7 +79,10 @@ test("korimal.com's public pages", async () => {
   const go = p2.getByRole("button", { name: "Delete My Account" });
   await go.waitFor({ timeout: 15000 });
   check(await go.isDisabled(), "signed in: Delete My Account waits for the phrase");
-  await p2.getByRole("textbox", { name: "Type delete my account" }).fill("delete my account");
+  const phrase = p2.getByRole("textbox", { name: "Type delete my account" });
+  await phrase.fill("delete my");
+  check(await go.isDisabled(), "and for all of it");
+  await phrase.fill("delete my account");
   await go.click();
   await p2.getByText("Your Korimal account and all of its data have been deleted.").waitFor({ timeout: 10000 });
   check(server.deleteCalls === before + 1, "signed in: it deletes the account with the delete-account function, once");

@@ -13,7 +13,8 @@ export * from "./languages";
 // (store.tsx). With nothing chosen yet, it's the browser's own language when Korimal is in it, else English. Every public
 // page has an address for each language (site/pages.ts).
 //
-// Someone's own language is never the one they learn. While Korean is the only one to learn, it's listed but can't be picked.
+// Someone's own language is never the one they learn. Any can be picked, but two that are the same can't be saved (components/
+// Language.tsx). So while Korean is the only one to learn, no account is in it.
 //
 // A language is two files in core/languages: its texts (<code>.json) and its built-in words (<code>.words.json). They load
 // only for the people who use it. English has none: the code and words.json are in English. Korean has only its texts: the

@@ -40,7 +40,7 @@ test("Create Guide: Continue with Claude or ChatGPT", async () => {
     check(await claude.locator("svg.assistant-logo").count() === 1 && await gpt.locator("svg.assistant-logo").count() === 1
       && !(await claude.textContent()).trim() && !(await gpt.textContent()).trim() && !(await copy.textContent()).trim(),
       `${scheme}: the buttons are the app logos and a copy icon, without text`);
-    check(!(await row.textContent()).replace(/Only with Plus Plans|Copy Request|Copied/g, "").includes("*")
+    check(!(await row.textContent()).replace(/Copy Request|Copied/g, "").includes("*")
       && await page.getByRole("dialog", { name: "Create Guide" }).getByRole("button", { name: /Copy Request/ }).count() === 1,
       `${scheme}: no *, and Copy Request only in the row`);
     check(await row.locator("[title]").count() === 0, `${scheme}: no browser tooltips (title) in the row, only our own`);
@@ -49,7 +49,8 @@ test("Create Guide: Continue with Claude or ChatGPT", async () => {
       `${scheme}: "Continue with" on the left; logos, "or" and the copy icon on one line on the right (${JSON.stringify(sh)})`);
     if ((page.viewportSize()?.width ?? 0) > 600) {
       check(sh.labelBeside, `${scheme}: on a wide screen "Continue with" is centred with the buttons`);
-      for (const [btn, text] of [[gpt, "Only with Plus Plans"], [copy, "Copy Request"]]) {
+      check(await row.getByRole("tooltip").count() === 1, `${scheme}: only the copy button has a tip`);
+      for (const [btn, text] of [[copy, "Copy Request"]]) {
         await btn.hover();
         await page.waitForTimeout(200);
         const tip = btn.locator("xpath=..").getByRole("tooltip");

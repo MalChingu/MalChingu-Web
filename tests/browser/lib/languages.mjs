@@ -296,8 +296,8 @@ function visiting(code, size, part = "", design = false) {
 async function visit(code, size, design) {
   const { t, words, phone, touch, open, peek } = visiting(code, size, "", design), { ask } = LANGUAGES[code];
 
-  // Signed out: the page opens in the browser's language. (There are pages in Korean once there's something else to learn.)
-  if (code !== "ko" || LEARNING[1]) {
+  // Signed out: the page opens in the browser's language (in Korean once it was picked: site.open).
+  {
     const site = await open(standIn(account(code)), { signedIn: false });
     const { page, look, button } = site;
     /** Opens a page at its plain address, which goes on to the one in the browser's language. */
@@ -310,10 +310,9 @@ async function visit(code, size, design) {
     const select = page.getByRole("combobox", { name: t("Your Language"), exact: true });
     check(await select.inputValue() === code && await page.evaluate(() => document.documentElement.lang) === code,
       `${code} · ${size}: the sign-in page opens in the browser's language`);
-    check(await select.locator("option[value=ko]").innerText() === "한국어" && await select.locator("option:disabled").count() === (LEARNING[1] ? 0 : 1),
-      `${code} · ${size}: 한국어 is listed${LEARNING[1] ? "" : ", but can't be picked while Korean is the only one to learn"}`);
+    check(await select.locator("option[value=ko]").innerText() === "한국어" && await select.locator("option[disabled]").count() === 0, `${code} · ${size}: every language can be picked`);
     await look("Sign-In");
-    // The pages for everyone, where there are any in the language (Korean has only the ones above and below).
+    // The pages about Korimal, where there are any in the language (Korean has only the ones above and below).
     for (const [name, path] of SAMPLES.includes(code) ? [["Home", ""], ["Sample guide", "sample-guide"], ["Pricing", "pricing"], ["Questions", "faq"], ["Contact", "contact"]] : []) {
       await to(path);
       if (path === "sample-guide") await page.locator("[data-live] .day-card").waitFor();
@@ -343,12 +342,22 @@ async function visit(code, size, design) {
   const { page, look, button, tab, heading, close, scrolled, toTop } = site;
   await page.goto(SITE);
   if (phone) {
-    const next = button("Continue");
     await heading("Welcome to Korimal").waitFor();
     check(await page.getByRole("combobox", { name: t("Your Language"), exact: true }).inputValue() === code
       && await page.getByRole("combobox", { name: t("Language to Learn"), exact: true }).isDisabled() === !LEARNING[1],
       `${code}: sign-up starts with Your Language filled in${LEARNING[1] ? "" : ", and Language to Learn locked"}`);
     await look("Sign-Up 1 Languages");
+  }
+  // While Korean is the only one to learn, sign-up doesn't go on in Korean. (The on-sale version, with a second one, does.)
+  const waits = phone && code === "ko" && !LEARNING[1];
+  if (waits) {
+    await page.getByText(t("Pick two different languages."), { exact: true }).waitFor();
+    check(await button("Continue").isDisabled(), `${code}: sign-up waits for two different languages`);
+    Object.assign(db, account(code), { profiles: [{ ...account(code).profiles[0] }] });
+    await page.reload();
+  }
+  if (phone && !waits) {
+    const next = button("Continue");
     await next.click();
     await page.getByRole("textbox").fill("Test Learner");
     await look("Sign-Up 2 Name");
@@ -557,15 +566,22 @@ async function visit(code, size, design) {
   await look("Delete Account");
   await close();
   const other = code === "en" ? "it" : "en";
-  check(await language.locator("option[value=ko]:disabled").count() === 1 && await language.locator("option:disabled").count() === 1,
-    `${code} · ${size}: Your Language can't be the one they learn`);
+  const save = page.locator(".language-switch button");
+  if (code !== "ko") {
+    await language.selectOption("ko");
+    await page.getByText(t("Pick two different languages."), { exact: true }).waitFor();
+    check(await save.isDisabled(), `${code} · ${size}: Korean can be picked, but not saved beside itself`);
+    await look("Settings, twice the same");
+  }
   await language.selectOption(other);
+  await save.click();
   await page.getByText(textsIn(filesOf(other)[0])("Language to Learn"), { exact: true }).waitFor();
   await page.waitForFunction((lang) => document.documentElement.lang === lang, other);
   await page.waitForTimeout(300);
   check(db.profiles[0].language === other, `${code} · ${size}: changing Your Language changes the page in place and saves it`);
   if (code !== "ko") {
     await language.selectOption(code);
+    await save.click();
     await page.getByText(t("Language to Learn"), { exact: true }).waitFor();
   }
   await site.context.close();
@@ -737,11 +753,8 @@ async function visitMore(code, size, design) {
   // Suspended: signed out, and the sign-in page says why.
   db.status = "suspended";
   await page.reload();
-  if (code === "ko" && !LEARNING[1]) await page.getByRole("button", { name: "Sign in with Apple", exact: true }).waitFor();
-  else {
-    await button("Sign in with Apple").waitFor();
-    await look("Suspended");
-  }
+  await button("Sign in with Apple").waitFor();
+  await look("Suspended");
   await site.context.close();
 }
 
@@ -785,14 +798,18 @@ async function visitChange(code, size) {
     await page.getByRole("radio", { name: t("Settings"), exact: true }).click();
     await page.locator(".language-row select").first().waitFor();
   };
-  const ask = async (name) => {
+  /** `both`: Your Language too, as someone who speaks the other one has to. */
+  const ask = async (name, both = code === other) => {
     await settings();
+    if (both) await page.locator(".language-row select").first().selectOption(code === "en" ? "it" : "en");
     await learning.selectOption(other);
+    await page.locator(".language-switch button").click();
     await question.waitFor();
     await look(name);
     await question.getByRole("button", { name: t("Cancel"), exact: true }).click();
   };
   await ask("Change Language, Free");
+  await ask("Change Your Languages, Free", true);
   db.plan = { ...busyAccount(code).plan, words_to_carry: 0 };
   await ask("Change Language, Pro");
   db.study_guides = [];
@@ -852,8 +869,8 @@ export function everyScreen(code) {
       }
       sharedTest(`${code} · ${size}: changing the language to learn`, { on: "onsale" }, () => visitChange(code, size));
     }
-    // English is what the browser starts in, and Korean can't be picked while it's the only one to learn.
-    if (code !== "en" && (code !== "ko" || LEARNING[1])) sharedTest(`${code}: picking it on the sign-in page`, () => picking(code));
+    // English is what the browser starts in.
+    if (code !== "en") sharedTest(`${code}: picking it on the sign-in page`, () => picking(code));
   });
 }
 

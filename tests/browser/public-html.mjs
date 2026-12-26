@@ -88,6 +88,7 @@ test("The sitemap, robots.txt, and other addresses", async () => {
   check(missing.status === 404 && text.includes('content="noindex"') && text.includes("There&#x27;s Nothing Here"), "an address there's nothing at says so, and isn't for searching");
   const slash = await fetch(`${site}it/pricing/`, { redirect: "manual" });
   check(slash.status === 308 && slash.headers.get("location") === "/it/pricing", "an address with a / at its end goes on to the one without");
-  check((await fetch(`${site}ko/login`)).status === (LEARNING[1] ? 200 : 404), "there are no pages in Korean while it's the only language to learn");
+  const korean = await fetch(`${site}ko/login`);
+  check(korean.status === 200 && (await korean.text()).includes('content="noindex"') === !LEARNING[1], "the sign-in page is in Korean too, but isn't for searching while Korean is the only one to learn");
   check((await fetch(site)).headers.get("x-frame-options") === "DENY", "the pages are sent with their safety headers");
 });

@@ -18,7 +18,7 @@ interface PageInfo {
   description: string;
   /** The Privacy Policy and the Terms: in English for everyone, in a page of the reader's language that says so. */
   english?: boolean;
-  /** Someone who can't be shown the other pages (they aren't in Korean yet) still needs this one. */
+  /** In every language, Korean too: someone who can't be shown the other pages still needs this one. */
   everyone?: boolean;
 }
 
@@ -69,15 +69,22 @@ export const PAGE_NAMES = Object.keys(PAGES) as PageName[];
 /** The part of an address that says the language. */
 const PREFIX: Record<LanguageCode, string> = addresses;
 
-/** The languages a page is in. A language that leaves its speaker nothing to learn has none. */
+/** The languages a page is in. */
 export const languagesOf = (page: PageName): LanguageCode[] =>
-  LANGUAGES.map((l) => l.code).filter((code) => firstToLearn(code) && (PAGES[page].everyone || SAMPLE_LANGUAGES.includes(code)));
+  LANGUAGES.map((l) => l.code).filter((code) => PAGES[page].everyone || SAMPLE_LANGUAGES.includes(code));
+
+/** The ones for search engines: not one that leaves its speaker nothing to learn yet (Korean). */
+export const searchedIn = (page: PageName): LanguageCode[] => languagesOf(page).filter((code) => firstToLearn(code));
 
 /** A page's address in a language; the English one where it isn't in that language. */
 export function pathFor(page: PageName, language: LanguageCode): string {
   const parts = [languagesOf(page).includes(language) ? PREFIX[language] : "", page === "home" ? "" : page];
   return `/${parts.filter(Boolean).join("/")}`;
 }
+
+/** Where picking a language on a page goes: the page in that language, or its sign-in page where there's none. */
+export const pathInstead = (page: PageName | null, language: LanguageCode): string =>
+  pathFor(languagesOf(page ?? "home").includes(language) ? page ?? "home" : "login", language);
 
 /** The page and language at an address, or null. */
 export function pageAt(path: string): { page: PageName; language: LanguageCode } | null {

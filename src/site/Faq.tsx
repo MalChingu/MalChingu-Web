@@ -30,7 +30,7 @@ export const QUESTIONS: QuestionInfo[] = [
   { id: "tutor", group: "start", question: msg("Do I need a tutor?"),
     answer: [msg("No. A page of a textbook, an article or a list of words works too. You can also just say what you want to learn, like the past tense or words for a trip.")] },
   { id: "ai", group: "start", question: msg("Which AI does it work with?"),
-    answer: [msg("Claude and ChatGPT, with your own account. Claude's free plan is enough. ChatGPT needs a paid one."),
+    answer: [msg("Claude and ChatGPT, with your own account. Their free plans are enough."),
       msg("Without either you still have the word of the day, flashcards with 1,000 built-in words, Translate, notes and stats.")] },
   { id: "apps", group: "start", question: msg("Is there an app for my phone?"),
     answer: [msg("Korimal works in the browser on any phone, tablet or computer, and everything you do is on all of them. Apps for iPhone, iPad and Android are on the way.")] },

@@ -144,6 +144,8 @@ test("Blocking, the name filter, and Delete Account", async () => {
   const sure = page.getByRole("dialog", { name: "Delete Your Account?" });
   const confirm = sure.getByRole("button", { name: "Delete Account" });
   check(await confirm.isDisabled(), "Delete Account stays off until the phrase is typed");
+  await sure.getByRole("textbox").fill("delete my");
+  check(await confirm.isDisabled(), "and until all of it is");
   await sure.getByRole("textbox").fill("delete my account");
   check(await confirm.isEnabled(), "typing delete my account turns it on");
   await shot(page, "delete-account");

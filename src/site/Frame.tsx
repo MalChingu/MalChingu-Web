@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
 import { msg, t } from "../core/text";
-import { firstToLearn, LANGUAGES, type LanguageCode } from "../lib/languages";
-import { languagesOf, pathFor, type PageName } from "./pages";
+import { LANGUAGES, type LanguageCode } from "../lib/languages";
+import { languagesOf, pathFor, pathInstead, type PageName } from "./pages";
 
 // What's around every public page: the header with the other pages, and the footer. It's drawn once, when the site is built;
 // site/live.ts makes the language select and the menu work.
@@ -17,15 +17,14 @@ const FOOTER: [string, [PageName, string][]][] = [
 
 export interface Place { page: PageName | null; language: LanguageCode }
 
-/** Every language, by its own name, with this page's address in it. One that can't be picked yet is faded (Korean, while it's the
- *  only one to learn). */
+/** Every language, by its own name, with this page's address in it. */
 function LanguageSelect({ page, language }: Place) {
   return (
     <label className="site-language">
       <Icon name="globe" size={20} />
       <select data-languages defaultValue={language} aria-label={t("Your Language")}>
         {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code} lang={l.code} disabled={!firstToLearn(l.code)} data-path={pathFor(page ?? "home", l.code)}>{l.name}</option>
+          <option key={l.code} value={l.code} lang={l.code} data-path={pathInstead(page, l.code)}>{l.name}</option>
         ))}
       </select>
     </label>

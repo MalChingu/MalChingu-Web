@@ -578,6 +578,13 @@ label.form-row > span { white-space: nowrap; }
   .card .language-row > span { color: inherit; font-size: inherit; }
   .card .language-row select { width: 200px; min-height: 0; }
 }
+/* Switch, right under the two languages and as wide as their selects. What there's to say about them goes under it, or beside it
+   on a wide screen. */
+.language-switch { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+@media (min-width: 600px) {
+  .language-switch { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 16px; }
+  .language-switch .button { flex: none; width: 200px; }
+}
 /* Every select in the app, now and later: the arrow sits as far in from the right edge as the text is from the left
    (--select-pad). Don't restyle a select's arrow on its own; change it here (see CLAUDE.md). */
 select {
@@ -1215,10 +1222,10 @@ a.easter-egg, a.easter-egg:hover { color: inherit; font-weight: inherit; text-de
   .continue-in { flex-direction: column; align-items: flex-start; gap: 8px; }
   .continue-with { margin-right: 0; }
 }
-.plus-tip { position: absolute; bottom: calc(100% + 6px); right: 0; white-space: nowrap; padding: 6px 10px;
+.continue-tip { position: absolute; bottom: calc(100% + 6px); right: 0; white-space: nowrap; padding: 6px 10px;
   border-radius: 8px; background: var(--text); color: var(--base); font-size: 0.8rem; font-weight: 500; pointer-events: none;
   opacity: 0; transition: opacity 0.12s; z-index: 5; }
-.continue-slot:hover .plus-tip, .continue-slot:focus-within .plus-tip { opacity: 1; }
+.continue-slot:hover .continue-tip, .continue-slot:focus-within .continue-tip { opacity: 1; }
 .stack.tiny-gap { gap: 2px; }
 /* The latest duel and challenge: a plain list (no card), a line between rows, like a mail app's. */
 .challenge-list { border-top: 1px solid var(--divider); border-bottom: 1px solid var(--divider); }
@@ -1549,7 +1556,6 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .report-reasons .button { white-space: normal; padding: 8px 14px; line-height: 1.3; }
 
 /* Profile → Connector: the Claude and ChatGPT setup steps. */
-.connector-steps { margin: 4px 0 8px; padding-left: 18px; display: grid; gap: 6px; }
 
 /* ---------------------------------------------------------------- korimal.com's public pages (src/site) */
 

@@ -16,7 +16,7 @@ import { Frame } from "./Frame";
 import { Home } from "./Home";
 import { Login } from "./Login";
 import { NotFound } from "./NotFound";
-import { ADDRESS, languagesOf, PAGE_NAMES, PAGES, pageAt, pathFor, type PageName } from "./pages";
+import { ADDRESS, languagesOf, PAGE_NAMES, PAGES, pageAt, pathFor, searchedIn, type PageName } from "./pages";
 import { Pricing } from "./Pricing";
 import { SamplePage } from "./SamplePage";
 import type { SampleText } from "./sample/guide";
@@ -94,7 +94,7 @@ const quote = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot
 function head(page: PageName | null, language: LanguageCode, early: string, files: Files): string {
   const title = page ? t(PAGES[page].title) : t("There's Nothing Here"), description = page ? t(PAGES[page].description) : "";
   // A document in English is the same page whatever language is around it.
-  const english = !!page && !!PAGES[page].english, others = page && !english ? languagesOf(page) : [];
+  const english = !!page && !!PAGES[page].english, searched = page ? searchedIn(page) : [], others = english ? [] : searched;
   const meta = (name: string, content: string) => `<meta ${name.includes(":") && !name.startsWith("twitter") ? "property" : "name"}="${name}" content="${quote(content)}" />`;
   const lines = [`<title>${quote(title)}</title>`];
   if (page) {
@@ -107,7 +107,8 @@ function head(page: PageName | null, language: LanguageCode, early: string, file
       meta("twitter:card", "summary_large_image"));
     const said = facts(page, language);
     if (said.length) lines.push(`<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": said }).replace(/</g, "\\u003c")}</script>`);
-  } else lines.push(meta("robots", "noindex"));
+  }
+  if (!english && !searched.includes(language)) lines.push(meta("robots", "noindex"));
   // On an address without a language: where the page is in the others.
   const paths = page && language === "en" ? Object.fromEntries(languagesOf(page).filter((code) => code !== "en").map((code) => [code, pathFor(page, code)])) : null;
   lines.push(`<script${page ? ` data-page="${page}"` : ""}${paths ? ` data-paths="${quote(JSON.stringify(paths))}"` : ""}>${early}</script>`);
@@ -134,9 +135,9 @@ export function drawSite(template: string, early: string, files: Files): Record<
   for (const page of PAGE_NAMES) for (const language of languagesOf(page)) {
     pages[`${pathFor(page, language)}/index.html`.replace(/^\/+/, "")] = drawPage({ page, language }, template, early, files);
   }
-  const places = PAGE_NAMES.flatMap((page) => (PAGES[page].english ? ["en" as const] : languagesOf(page)).map((language) => [
+  const places = PAGE_NAMES.flatMap((page) => (PAGES[page].english ? ["en" as const] : searchedIn(page)).map((language) => [
     "  <url>", `    <loc>${url(page, language)}</loc>`,
-    ...(PAGES[page].english ? [] : languagesOf(page).map((code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${url(page, code)}" />`)), "  </url>"].join("\n")));
+    ...(PAGES[page].english ? [] : searchedIn(page).map((code) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${url(page, code)}" />`)), "  </url>"].join("\n")));
   pages["sitemap.xml"] = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${places.join("\n")}\n</urlset>\n`;
   return pages;
 }

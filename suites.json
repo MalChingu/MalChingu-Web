@@ -90,7 +90,7 @@
       "covers": {
         "web": ["src/components/TranslateCard.tsx", "src/lib/translator.ts", "src/core/{romanized,deromanize,gloss}.ts", "src/lib/account.ts"],
         "iphone": ["KTalk/Views/TranslatePanel.swift", "Shared/{Romanized,Deromanize,Gloss}.swift"],
-        "android": ["ui/translate/**", "data/Translator.kt", "core/Gloss.kt"],
+        "android": ["ui/translate/**", "data/Translator.kt", "core/{Romanized,Deromanize,Gloss}.kt"],
         "server": ["supabase/functions/translate/**"]
       }
     },
@@ -274,13 +274,7 @@
     { "web": "src/core/languages/ko.json", "iphone": "Shared/languages/ko.json", "android": "app/src/main/resources/languages/ko.json" },
     { "web": "src/core/__tests__/*.cases.json", "iphone": "KTalkTests/*-cases.json", "android": "app/src/test/resources/*-cases.json" }
   ],
-  "gaps": [
-    {
-      "platform": "android",
-      "shared": "src/core/__tests__/{romanized,deromanize}.cases.json",
-      "missing": "Translate doesn't read Korean typed in English letters (\"gayo\" as 가요), as the website and iPhone do"
-    }
-  ],
+  "gaps": [],
   "prove": {
     "web": { "bring": ["node_modules"], "copies": 2 },
     "server": { "bring": [], "copies": 2 },

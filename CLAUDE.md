@@ -13,7 +13,7 @@
   - A new or changed text needs its line in all five files in `src/core/languages/` (`it.json`, `es.json`, `zh-Hans.json`,
     `ja.json`, `ko.json`) in the same commit. `languages.test.ts` fails while one is missing or left over.
   - The public pages' texts are in `src/site/texts/<code>.json` instead, and the sample guide's in `src/site/sample/<code>.json`. The
-    phone apps don't have those. Not in Korean, except the few pages that will have to be.
+    phone apps don't have those. In Korean there are only the few pages that everybody needs.
   - `src/core/languages/<code>.words.json` (meanings, examples and hints of the built-in words) is built from
     `Tools/languages` in `malchingu-swift`. Change it there, not here.
 - **Public pages (`src/site`):** korimal.com for someone who isn't signed in. The build makes a real page of each one in each language
