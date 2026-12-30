@@ -734,7 +734,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   romanization muted under it, then the translation, each on a line of its own, and the next example 6 px below.
   - Two sentences on a line are two examples, and so is what's listed with " · " between, which then isn't shown. Two forms of one
     word stay together: "오다 → 와서", with one romanization. What a line says before an example ("Example:") is on a line above it, and
-    what it says about one ("ㅡ drops") is where a translation would be.
+    what it says about one ("ㅡ drops") is where a translation would be. In a table, or where words are listed, the translation counts
+    without a dash too: "가다 (gada) to go".
   - No brackets and no dots are left in an example. A sentence that mentions words ("because 네 (your) and 내 (my) sound almost the
     same") isn't one, and stays as it's written: a line is all examples or all text (`noteExamples`, shared).
 - **Newer guide days (`notes_format` 2, saved by connector 1.15 or later):**

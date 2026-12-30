@@ -21,7 +21,7 @@ import { learnedCode } from "./learned";
 import { learnedCell, learnedExamples, readingCuts } from "./learnedNotes";
 import { readingStyle, shownReading } from "./readings";
 import { isRomanization } from "./romanized";
-import { listedSpans, sliceSpans, spansText, type NoteSpan } from "./spans";
+import { listedSpans, MEANING_BESIDE, sliceSpans, spansText, type NoteSpan } from "./spans";
 
 export type { NoteSpan };
 /** One turn of a dialogue: who says it (left out when the line names nobody) and what they say. */
@@ -307,7 +307,7 @@ function startsExample(text: string): boolean {
 }
 
 /** The Korean examples a line is from character `from` to its end, one after another; null when it's anything else. `loose` lets the first start
- *  with other text, up to its bracket: "past 더웠어요 (deowosseoyo)", "name + 씨의 (ssiui)". */
+ *  with other text, up to its bracket: "past 더웠어요 (deowosseoyo)", "name + 씨의 (ssiui)", and its meaning come without a dash. */
 function examplesFrom(spans: NoteSpan[], from: number, romanize: (korean: string) => string, loose = false): Example[] | null {
   const text = spansText(spans), korean: NoteSpan[] = [], forms: { said: string; roman: string | null }[] = [], links: string[] = [];
   let meaning: [number, number] | null = null, at = from + text.slice(from).search(/\S|$/);
@@ -357,6 +357,8 @@ function examplesFrom(spans: NoteSpan[], from: number, romanize: (korean: string
     return goesOn(text.length) ? null : and(upTo(text.length), true);
   }
   if (/^[.,:;!?。！？]*\s*$/.test(tail)) return and(inBracket());
+  const beside = loose && read && !meaning && !/[가-힣]/.test(tail) ? tail.match(MEANING_BESIDE) : null;
+  if (beside) return and(sliceSpans(spans, at + beside[0].length, text.trimEnd().length), true);
   const next = (read || meaning) && STARTS.test(tail.trimStart()) ? examplesFrom(spans, at, romanize) : null;
   return next && and(inBracket(), false, next);
 }
@@ -367,7 +369,7 @@ function linesExamples(spans: NoteSpan[], romanize: (korean: string) => string, 
   if (whole) return whole;
   const text = spansText(spans);
   for (const m of text.matchAll(BEFORE_EXAMPLE)) {
-    const cut = m.index + m[0].length, rest = examplesFrom(spans, cut, romanize);
+    const cut = m.index + m[0].length, rest = examplesFrom(spans, cut, romanize) ?? (loose ? examplesFrom(spans, cut, romanize, true) : null);
     if (!rest?.every((e) => e.read || e.english)) continue;
     rest[0] = { ...rest[0], lead: sliceSpans(spans, 0, text.slice(0, cut).trimEnd().length) };
     return rest;
