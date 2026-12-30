@@ -1,6 +1,6 @@
 // Suites: billing, pro
 // Paying on the site: Stripe's checkout and back, the subscription in Settings, cancelling and resuming.
-import { check, server, shot, signedIn, site, stripePages, test } from "./lib/korimal.mjs";
+import { ZOOM, check, server, shot, signedIn, site, stripePages, test } from "./lib/korimal.mjs";
 
 // Korimal Pro through Stripe: Start Free Trial goes to Stripe's checkout (monthly or yearly); the way back shows Welcome
 // to Korimal Pro once the plan says Pro; Profile shows the subscription with Manage Subscription (Stripe's portal).
@@ -80,7 +80,7 @@ test("Korimal Pro through Stripe", async () => {
     && await confirm.getByRole("button", { name: "Keep Pro" }).isVisible(),
     "Cancel asks first: the trial ends without a charge, with Keep Pro");
   await page.waitForTimeout(250);   // it has finished rising in
-  const oneLine = await confirm.evaluate((el) => [...el.querySelectorAll(".confirm-buttons .button")].every((b) => b.getBoundingClientRect().height <= 48));
+  const oneLine = await confirm.evaluate((el, zoom) => [...el.querySelectorAll(".confirm-buttons .button")].every((b) => b.getBoundingClientRect().height <= 48 * zoom), ZOOM);
   check(oneLine, "the dialog's Keep Pro and Cancel Pro each fit on one line");
   await shot(page, "cancel-subscription");
   await confirm.getByRole("button", { name: "Keep Pro" }).click();

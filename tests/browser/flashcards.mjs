@@ -1,6 +1,6 @@
 // Suites: flashcards
 // A round of flashcards, answering by keyboard or touch, and the hints.
-import { COMPUTER, PHONE, USER, check, db, visit, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
+import { COMPUTER, PHONE, USER, ZOOM, check, db, visit, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
 
 test("A round of flashcards, all wrong", async () => {
   const label = "phone";
@@ -140,7 +140,7 @@ test("Hints by level, and the answer box", async () => {
     return { want, input: getComputedStyle(document.querySelector(".flashcard-input")).backgroundColor,
       hint: getComputedStyle(document.querySelector(".hint")).backgroundColor };
   });
-  const box = await page.locator(".flashcard-input").evaluate((el) => { const st = getComputedStyle(el); return [Math.round(el.getBoundingClientRect().height), st.fontSize]; });
+  const box = await page.locator(".flashcard-input").evaluate((el, zoom) => { const st = getComputedStyle(el); return [Math.round(el.getBoundingClientRect().height / zoom), st.fontSize]; }, ZOOM);
   check(box[0] === 44 && box[1] === "17.6px", `a flashcard's answer box is the size of Today's (44px tall, 1.1rem text) (${box})`);
   // Its placeholder is Text 2, the apps' grey, not the browser's own (Safari's is much lighter).
   const hintText = await page.locator(".flashcard-input").evaluate((el) => getComputedStyle(el, "::placeholder").color);
@@ -187,7 +187,8 @@ test("A guide's words in the forms it has taught", async () => {
   const row = page.locator(".flash-row"), names = async () => (await row.getByRole("button").allInnerTexts()).join(", ");
   await row.waitFor();
   check(await names() === "Meaning, -고 (and), -지만 (but)", `day 1 has taught -고 and brings -지만, and nothing is in the past yet (${await names()})`);
-  const meaning = async () => (await row.getByRole("button", { name: "Meaning" }).boundingBox()).width, wide = await meaning();
+  // (In the page's own pixels: a computer's page is zoomed, a phone's isn't.)
+  const meaning = () => row.getByRole("button", { name: "Meaning" }).evaluate((b) => b.getBoundingClientRect().width / Number(document.documentElement.style.zoom || 1)), wide = await meaning();
   await page.getByRole("button", { name: "Next Day" }).click();
   await page.getByText("Day 2 of 2").waitFor();
   check(await names() === "Meaning, Past Form, Future Form, -서 (so), -고 (and)", `day 2 has the past, the future and -서 too (${await names()})`);

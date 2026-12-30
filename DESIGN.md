@@ -170,11 +170,11 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   the page's header (8, below). ☰ shrinks it to 76 px, only its icons, so the page has more room, and opens it again. Every icon
   stays exactly where it was; ☰ takes the logo's line, the plan's badge keeps only its word, and Upgrade to Pro is a round button with its bolt. An
   icon's name shows beside it (white on the text colour) when it's pointed at or reached with Tab, and what a plan adds
-  opens beside the sidebar. This browser remembers it (`lib/sidebars.ts`).
-- **Text Size (web, computers):** the sidebar's last row: 100, 125, 150 and 200%, one after the other. The app is at 125% until
-  someone picks another, or at 100% in a window that has no room for the sidebar at 125% (under 1125 px). The public pages start at 100%, and
-  phones always stay there.
-- **Text Size on a zoomed laptop (web):** at 150% or 200% on a window too small for the sidebar (☰ opens it), a
+  opens beside the sidebar. With Pro or Max its right border is 3 px in the badge's colours (the Pro gradient) while it's shrunk. This browser
+  remembers it (`lib/sidebars.ts`).
+- **Text Size (web, computers):** the sidebar's last row: 125, 150 and 200%, one after the other. The app is at 125% until
+  someone picks another. The public pages are at 100% until then, and phones always are.
+- **Text Size without the sidebar (web):** in a window too small for it (under 1125 px at 125%, or a laptop's at 150% or 200%) ☰ opens it, and a
   round accent button at the bottom left shows only a magnifying glass with + in its lens (`zoomIn`), centred, and moves to the next size
   (its label says the size). The page's column leaves room on both sides for the floating buttons, which sit in the
   middle of the space between the content and the window's edge: Text Size on the left, a guide's Translate and Notes
@@ -182,7 +182,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Floating buttons (web):** 48 px with a 22 px icon, a little bigger than a page's back and ⋯ buttons (40 px), and
   growing with the Text Size like them. On wide screens with the sidebar they sit under the last button of the page's header, lined
   up with the content's right edge; a guide whose right sidebar is closed leaves 64 px for them, so they're never over it. A window
-  with room beside the content (1536 px and up at 100%, 1910 at 125%) puts them just beside it
+  with room beside the content (1910 px and up at 125%) puts them just beside it
   instead, 20 px from its right edge and level with the bottom of the sidebar and a guide's side column, never over
   the content. Notes and Translate
   open their panel and close it when pressed again; a click anywhere else on the page closes it too (a note with

@@ -28,12 +28,12 @@ test("Create Guide: Continue with Claude or ChatGPT", async () => {
     const shape = async () => {
       const [cb, gb, c, label, or, cp] = [await claude.boundingBox(), await gpt.boundingBox(), await card(),
         await row.getByText("Continue with", { exact: true }).boundingBox(), await row.getByText("or", { exact: true }).boundingBox(), await copy.boundingBox()];
-      const mid = (b) => b.y + b.height / 2;
+      const mid = (b) => b.y + b.height / 2, inset = 18 * await page.evaluate(() => Number(document.documentElement.style.zoom || 1));
       return {
         same: Math.abs(cb.width - gb.width) <= 1 && Math.abs(cp.width - gb.width) <= 1,
         actionsLine: Math.abs(mid(cb) - mid(gb)) < 2 && Math.abs(mid(gb) - mid(or)) < 4 && Math.abs(mid(gb) - mid(cp)) < 2,
         order: cb.x < gb.x && gb.x + gb.width <= or.x && or.x + or.width <= cp.x,
-        labelLeft: Math.abs(label.x - (c.left + 18)) <= 2, copyRight: Math.abs(cp.x + cp.width - (c.right - 18)) <= 2,
+        labelLeft: Math.abs(label.x - (c.left + inset)) <= 2, copyRight: Math.abs(cp.x + cp.width - (c.right - inset)) <= 2,
         labelBeside: Math.abs(mid(label) - mid(gb)) < 2,
       };
     };

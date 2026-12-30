@@ -1,6 +1,6 @@
 // Suites: free, guides, words
 // The free plan on the site: 2 guides at a time, of up to a week, and 50 words, with Upgrade to Pro where it runs out.
-import { COMPUTER, check, db, visit, shot, stamp, test } from "./lib/korimal.mjs";
+import { COMPUTER, ZOOM, check, db, visit, shot, stamp, test } from "./lib/korimal.mjs";
 
 test("One guide: no limit note, and Upgrade to Pro in the sidebar", async () => {
   const page = await visit("#guides", { viewport: COMPUTER });
@@ -17,7 +17,7 @@ test("One guide: no limit note, and Upgrade to Pro in the sidebar", async () => 
   check(look[0] === "1" && look[1] === null, `free: the sidebar's Upgrade to Pro is a normal button now that checkout is set up (${look})`);
   // The size of Start Free Trial: compact and centred, not the sidebar's width.
   const [upgradeBox, planBox] = [await sideUpgrade.boundingBox(), await page.locator(".tabs-plan").boundingBox()];
-  check(Math.round(upgradeBox.height) === 36 && upgradeBox.width < planBox.width * 0.9
+  check(Math.round(upgradeBox.height) === 36 * ZOOM && upgradeBox.width < planBox.width * 0.9
     && Math.abs(upgradeBox.x + upgradeBox.width / 2 - (planBox.x + planBox.width / 2)) < 2,
     `the sidebar's Upgrade to Pro is Start Free Trial's size, centred (${Math.round(upgradeBox.width)}×${Math.round(upgradeBox.height)} in ${Math.round(planBox.width)})`);
   await sideUpgrade.hover();
@@ -112,14 +112,15 @@ test("A guide longer than a week: Upgrade to Pro", async () => {
     "free: 2 weeks opens Upgrade to Pro and keeps 1 week");
   // Opened with a click: the same list, then Monthly/Yearly, the price, the small Start Free Trial and what it means.
   const cta = modal.getByRole("button", { name: "Start Free Trial" });
-  await page.waitForTimeout(350);   // it has finished growing in
+  // It has finished growing in: the same height twice in a row.
+  await page.waitForFunction(() => { const now = document.querySelector(".upgrade-modal")?.getBoundingClientRect().height, was = window.__height; window.__height = now; return now && now === was; }, null, { polling: 120 });
   const ctaLook = await cta.evaluate((b) => {
     const st = getComputedStyle(b); const card = b.closest(".upgrade-modal").getBoundingClientRect(); const r = b.getBoundingClientRect();
     const price = b.closest(".upgrade-modal").querySelector(".upgrade-price").getBoundingClientRect();
     return { opacity: st.opacity, disabled: b.disabled, height: Math.round(r.height), below: r.top >= price.bottom,
       centred: Math.abs((r.left + r.right) / 2 - (card.left + card.right) / 2) < 2, narrow: r.width < card.width * 0.8 };
   });
-  check(ctaLook.opacity === "1" && !ctaLook.disabled && ctaLook.height === 36 && ctaLook.below && ctaLook.centred && ctaLook.narrow,
+  check(ctaLook.opacity === "1" && !ctaLook.disabled && ctaLook.height === 36 * ZOOM && ctaLook.below && ctaLook.centred && ctaLook.narrow,
     `clicked open: the small Start Free Trial, centred under the price (${JSON.stringify(ctaLook)})`);
   const billing = modal.getByRole("radiogroup", { name: "Billing" });
   const priceNow = async () => (await modal.locator(".upgrade-price").innerText()).replace(/\s+/g, " ").replace(/ \//g, "/").trim();

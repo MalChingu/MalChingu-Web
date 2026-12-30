@@ -1,6 +1,6 @@
 // Suites: friends, account
 // Reporting and blocking, a suspended account, and deleting your own.
-import { FRIEND, SESSION_KEY, check, pageTitled, server, shot, signedIn, signedOut, site, stamp, test } from "./lib/korimal.mjs";
+import { FRIEND, SESSION_KEY, ZOOM, check, pageTitled, server, shot, signedIn, signedOut, site, stamp, test } from "./lib/korimal.mjs";
 
 // Report: only a friend can be reported (a request has Block, not Report). It asks why (four reasons), then thanks
 // you; reporting also blocks them.
@@ -121,7 +121,7 @@ test("Blocking, the name filter, and Delete Account", async () => {
   check(await edit.getByRole("radio", { name: "Camera" }).count() === 1 && await edit.getByRole("radio", { name: "Car" }).count() === 0,
     "the pictures include Camera and not Car");
   const [first, second] = [await edit.getByRole("radio").nth(0).boundingBox(), await edit.getByRole("radio").nth(1).boundingBox()];
-  check(second.x - first.x < 80, `the pictures sit close together on a wide screen (${Math.round(second.x - first.x)}px apart)`);
+  check(second.x - first.x < 80 * ZOOM, `the pictures sit close together on a wide screen (${Math.round(second.x - first.x)}px apart)`);
   await edit.getByRole("textbox", { name: "Your name" }).fill("Big Bitch");
   check(await edit.getByText("Choose a different name.").isVisible() && await edit.getByRole("button", { name: "Save" }).isDisabled(),
     "an offensive name is refused: a message, and Save stays off");

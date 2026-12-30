@@ -10,4 +10,4 @@ export const useCompact = (): boolean => useSyncExternalStore(layout, () => "com
 export const useNarrow = (): boolean => useSyncExternalStore(layout, () => "narrow" in document.documentElement.dataset, () => false);
 
 /** The size in use and a way to change it. Every user (the sidebar's Text Size, the compact layout's button) follows a change made by any. */
-export const useZoom = (): [Zoom, (next: Zoom) => void] => [useSyncExternalStore(size, readZoom, () => 1), chooseZoom];
+export const useZoom = (): [Zoom | 1, (next: Zoom) => void] => [useSyncExternalStore(size, readZoom, () => 1), chooseZoom];

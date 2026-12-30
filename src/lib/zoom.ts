@@ -1,11 +1,10 @@
-// Text size for big, sharp screens: the whole page at 100%, 125%, 150% or 200%. The app is at 125% until someone picks one, which is remembered in
-// this browser only; a window that has no room for the sidebar at 125% starts at 100%, and so do the public pages. Only on screens wide enough for
-// the sidebar (where its button is): phones always show the page at 100%.
-export type Zoom = 1 | 1.25 | 1.5 | 2;
-export const ZOOMS: Zoom[] = [1, 1.25, 1.5, 2];
+// Text size for computers: the whole page at 125%, 150% or 200%. The app is at 125% until someone picks another, which is remembered in this
+// browser only, and the public pages are at 100% until then. Only in windows wide enough for the sidebar: phones always show the page at 100%.
+export type Zoom = 1.25 | 1.5 | 2;
+export const ZOOMS: Zoom[] = [1.25, 1.5, 2];
 const KEY = "malchingu.zoom";
 /** The size to start with. */
-let start: Zoom = 1;
+let start: Zoom | 1 = 1;
 
 /** The room, in page pixels, for the sidebar beside the page, and for a guide's right column too (the same widths as in styles.css). */
 const WITH_SIDEBAR = 900, ROOMY = 1140;
@@ -24,16 +23,16 @@ function remembered(): Zoom | null {
 }
 
 /** The size picked in this browser, or the one the page starts with. */
-export const readZoom = (): Zoom => picked ?? remembered() ?? (pageWidth(start) >= WITH_SIDEBAR ? start : 1);
+export const readZoom = (): Zoom | 1 => picked ?? remembered() ?? start;
 
-/** The next size for the Text Size button: 100% → 125% → 150% → 200% → back to 100%. */
-export const nextZoom = (zoom: Zoom): Zoom => ZOOMS[(ZOOMS.indexOf(zoom) + 1) % ZOOMS.length];
+/** The next size for the Text Size button: 125% → 150% → 200% → back to 125%. */
+export const nextZoom = (zoom: Zoom | 1): Zoom => ZOOMS[(ZOOMS.findIndex((size) => size === zoom) + 1) % ZOOMS.length];
 
 /** The same width as the sidebar layout in styles.css. */
 const isWide = () => window.innerWidth >= WITH_SIDEBAR;
 
 /** The size in use (100% on narrow screens). */
-let current: Zoom = 1;
+let current: Zoom | 1 = 1;
 let watching = false;
 
 /** The page's zoom, for code that turns the window's size, or where the pointer is in it, into the page's own pixels. */
@@ -50,14 +49,14 @@ export function placeOf(el: Element): DOMRect {
 export const LAYOUT_EVENT = "korimal:layout";
 
 /** Zoomed in so far that there's no sidebar (it opens from ☰) and no side column on a guide. At 150% and 200% that's a window too small for
- *  both, e.g. a laptop; at 125% the sidebar stays as long as it fits. At 100% and on wide monitors the layout is unchanged. */
+ *  both, e.g. a laptop; at 125% the sidebar stays as long as it fits (from 1125 px). */
 export const isCompact = () => current > 1 && pageWidth(current) < (current < 1.5 ? WITH_SIDEBAR : ROOMY);
 /** Zoomed in so far that a guide's right column doesn't fit beside it. */
 const isNarrow = () => current > 1 && pageWidth(current) < ROOMY;
 
 /** The content column's widest (1440 px, as in styles.css), zoomed: the floating buttons go beside it when the window
  *  is wider than that by enough for them (20 px from the content, 48 px wide, and at least 20 px from the window's
- *  edge), i.e. 1536 px and up at 100%. */
+ *  edge), i.e. 1910 px and up at 125%. */
 const MAX_CONTENT = 1440;
 const roomBeside = () => !isCompact() && isWide() && window.innerWidth >= (MAX_CONTENT + 56) * current + 40;
 
