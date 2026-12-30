@@ -62,7 +62,7 @@ test("Text Size starts at 125%", async () => {
   check(sizes.join(", ") === "125, 150, 200, 100", `the button goes ${sizes.join(", ")}`);
   await page.reload();
   await page.locator(".tab.text-size").waitFor();
-  check((await look()).zoom === 1 && (await page.locator(".text-size-value").innerText()) === "100%", "100% is remembered once it's picked");
+  check(await page.evaluate(() => document.documentElement.style.zoom) === "" && (await page.locator(".text-size-value").innerText()) === "100%", "100% is remembered once it's picked");
 });
 
 // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass with +) sits at
