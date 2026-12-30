@@ -1549,6 +1549,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
   background: repeating-linear-gradient(var(--brand-from), var(--brand-from) 6.6%, var(--ember) 8.33%, var(--brand-from) 10.06%, var(--brand-to) 33.33%,
     var(--brand-from) 56.6%, var(--ember) 58.33%, var(--brand-from) 60.06%, var(--brand-from) 66.66%); }
 .plan-flow::after { left: 50%; animation-direction: reverse; }
+.plan-flow.paused::before, .plan-flow.paused::after { animation-play-state: paused; }
 @keyframes flow-around { to { transform: translateY(-66.66%); } }
 @media (prefers-reduced-motion: reduce) { .plan-flow { visibility: hidden; } }
 /* The note on the left, Upgrade to Pro on the right in line with it. */

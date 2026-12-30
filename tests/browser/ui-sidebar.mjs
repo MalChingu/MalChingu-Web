@@ -148,6 +148,19 @@ test("The Max and Pro badges in the shrunk sidebar", async () => {
       const both = (list) => list.map(([colour, at]) => `${colour} ${at.toFixed(1)}`).sort().join(), end = Math.max(...stops.map(([, at]) => at));
       check(stops.length === 9 && both(stops) === both(stops.map(([colour, at]) => [colour, end - at])), "max: its colours are the same both ways up, so the halves meet in the same one");
       check(stops.filter(([colour]) => colour === "rgb(255, 61, 31)").length === 2, "max: with two hints of the sparks' red");
+      // The easter egg: a double click on the badge stops the flow where it is, and the next one lets it go on. The sparks don't mind.
+      const at = () => flow.evaluate((e) => getComputedStyle(e, "::before").transform), sparks = () => badge.evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.animationName === "spark-rise" && a.playState === "running").length);
+      await badge.click();
+      check(await moving() !== "", "max: one click doesn't stop it");
+      await page.waitForTimeout(600);   // (not the first half of a double click)
+      await badge.dblclick();
+      await page.waitForTimeout(100);   // it stops with the next frame
+      const stopped = await at();
+      await page.waitForTimeout(250);
+      check(await moving() === "" && await at() === stopped && await flow.isVisible() && await sparks() === 30, "max: a double click on the badge stops the border where it is");
+      await badge.dblclick();
+      await page.waitForTimeout(250);
+      check(await moving() !== "" && await at() !== stopped, "max: and another lets it go on");
       await page.emulateMedia({ reducedMotion: "reduce" });
       check(!(await flow.isVisible()) && !!(await edge(page)), "max, reduced motion: the still border, as on Pro");
       await page.emulateMedia({ reducedMotion: null });

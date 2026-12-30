@@ -70,14 +70,14 @@ const canHover = () => window.matchMedia?.("(hover: hover)").matches ?? true;
 /** The badge of an account on Pro or Max: pointed at (or focused), it shines and lists all the account has (on Max, Pro's
  *  lines too), which goes when the pointer leaves. On a touch screen a tap shows it instead. No price, nothing to buy.
  *  Max's is like a window with sparks behind it, so the two aren't taken for each other. */
-export function PlanBadge() {
+export function PlanBadge({ onDoubleClick }: { onDoubleClick?: () => void }) {
   const plan: PaidPlan = useStore().max ? "max" : "pro";
   const name = PLAN_NAMES[plan];
   return (
     <button type="button" className={`pro-badge ${plan}`} aria-label={t("Korimal {plan}: what {plan} adds", { plan: name })}
       onMouseEnter={(e) => showPlan(e.currentTarget, plan, "badge", true)} onMouseLeave={hidePlan}
       onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showPlan(e.currentTarget, plan, "badge", true); }} onBlur={hidePlan}
-      onClick={(e) => { if (!canHover()) showPlan(e.currentTarget, plan, "badge"); }}>
+      onClick={(e) => { if (!canHover()) showPlan(e.currentTarget, plan, "badge"); }} onDoubleClick={onDoubleClick}>
       <Icon name="seal" size={16} /> <span>{name}</span>
       {plan === "max" && <Sparks />}
     </button>

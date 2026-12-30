@@ -172,7 +172,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   icon's name shows beside it (white on the text colour) when it's pointed at or reached with Tab, and what a plan adds
   opens beside the sidebar. With Pro or Max its border is 2 px in the badge's colours (the Pro gradient) while it's shrunk. Max's
   flows: the colours go around it, down on the right and up on the left, once in 10 s, with two short hints of the sparks' red (`#FF3D1F`,
-  `--ember`) in the purple. With Reduce Motion it's still, like Pro's. This browser remembers what was chosen (`lib/sidebars.ts`).
+  `--ember`) in the purple. With Reduce Motion it's still, like Pro's. An easter egg: a double click on Max's badge stops the flow, and the next
+  one lets it go on. This browser remembers whether the sidebar is shrunk (`lib/sidebars.ts`).
 - **Text Size (web, computers):** the sidebar's last row: 125, 150 and 200%, one after the other. The app is at 125% until
   someone picks another. The public pages are at 100% until then, and phones always are.
 - **Text Size without the sidebar (web):** in a window too small for it (under 1125 px at 125%, or a laptop's at 150% or 200%) ☰ opens it, and a
