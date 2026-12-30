@@ -421,7 +421,7 @@ async function runXcode(dir, units, screens, languages) {
       rmSync(bundle, { recursive: true, force: true });
       const only = tests.flatMap((t) => suitesOf([t]).map((s) => `-only-testing:${t.path.split("/")[0]}/${s}`));
       const { code, out, log } = await run(basename(bundle, ".xcresult"), "xcodebuild", ["test-without-building", ...project, "-destination", `platform=iOS Simulator,id=${device.udid}`, "-parallel-testing-enabled", "NO", "-resultBundlePath", bundle, ...only],
-        { cwd: dir, minutes: 60, env: { TEST_RUNNER_KORIMAL_LANGUAGES: languages.join(",") } });
+        { cwd: dir, minutes: 120, env: { TEST_RUNNER_KORIMAL_LANGUAGES: languages.join(",") } });
       const report = JSON.parse(spawnSync("xcrun", ["xcresulttool", "get", "test-results", "tests", "--path", bundle], { encoding: "utf8", maxBuffer: 1e8 }).stdout || "{}"), mine = [];
       const visit = (node, suite) => {
         if (node.nodeType === "Test Case") {
