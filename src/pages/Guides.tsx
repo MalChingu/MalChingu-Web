@@ -24,6 +24,7 @@ import { KoreanText, NamedText } from "../components/KoreanText";
 import { pageZoom } from "../lib/zoom";
 import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, tidyNote, unsavedNote, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
 import { keepNote, keptNote, useKeptNote } from "../lib/keptNote";
+import { useSidebar } from "../lib/sidebars";
 import { useCompact, useNarrow } from "../lib/useZoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
 import { Notebook } from "./Notebook";
@@ -247,10 +248,15 @@ function TranslatePanel({ onClose, ...card }: { guideID: string | null; dayNumbe
     : <FloatingPanel title={t("Translate")} onClose={onClose} onOutside={onClose}>{inside}</FloatingPanel>;
 }
 
-/** Whether Translate opens from its own button: where the side column isn't beside the page. */
-function useFloatingTranslate() {
+/** Whether there's room for a guide's right sidebar (Translate and Days) beside its page. */
+function useRoomBeside() {
   const narrow = useNarrow();
-  return useMediaQuery("(max-width: 1139px)") || narrow;
+  return useMediaQuery("(min-width: 1140px)") && !narrow;
+}
+/** Whether Translate opens from its own button: where the right sidebar isn't beside the page, or is closed. */
+function useFloatingTranslate() {
+  const room = useRoomBeside(), [open] = useSidebar("guide");
+  return !room || !open;
 }
 
 /** Where a round of flashcards was started from. */
@@ -270,6 +276,7 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
   const store = useStore();
   /** Translate is a button that opens a panel (a sheet on a phone) rather than a card in the side column. */
   const floating = useFloatingTranslate();
+  const roomBeside = useRoomBeside(), [sideOpen, toggleSide] = useSidebar("guide");
   const days = guideSessions(store.data.sessions, guide).map((s) => s.day_number);
   // Back to Guide, after a round of flashcards: the day it was started from.
   const [selected, setSelected] = useState(() => (roundFrom?.guide === guide.id && days.includes(roundFrom.day) ? roundFrom.day : startingDay(guide, days)));
@@ -291,14 +298,17 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
   }, [guide.id]);
 
   return (
-    <Page title={guide.title} back={{ label: t("Back to Study Guides"), onClick: onBack }} actions={
+    <Page title={guide.title} back={{ label: t("Back to Study Guides"), onClick: onBack }} actions={<>
       <ActionMenu label={t("Guide Options")} actions={[
         { label: t("Edit Guide"), icon: "pencil", onSelect: () => setEditing(true) },
         { label: t("Delete Guide"), icon: "trash", destructive: true, onSelect: () => setConfirmingDelete(true) },
       ]} />
-    }>
+      {roomBeside && (
+        <RoundButton icon={sideOpen ? "leave" : "enter"} tint="glass" label={sideOpen ? t("Hide Translate and Days") : t("Show Translate and Days")} onClick={toggleSide} size={40} />
+      )}
+    </>}>
       <NoteMenuProvider onAddNote={(section) => addNote({ body: "", guide_id: guide.id, day_number: day, section })}>
-        <GuideDays guide={guide} selected={selected} select={setSelected} practice={start} compact={compact}
+        <GuideDays guide={guide} selected={selected} select={setSelected} practice={start} alone={compact || (roomBeside && !sideOpen)}
           beside={!floating && <TranslateCard guideID={guide.id} dayNumber={day} openSaved={() => openSaved(day)} />} />
       </NoteMenuProvider>
 
@@ -328,8 +338,10 @@ const guideSessions = (all: GuideSessionRow[], guide: StudyGuideRow) => all.filt
 
 /** What's in a guide: its overview, the day that's open, and the list of days, with `beside` above it (Translate). The sample guide
  *  (SampleGuide.tsx) is just this. */
-export function GuideDays({ guide, selected, select, practice, compact, beside, notesOpen }: {
-  guide: StudyGuideRow; selected: number; select: (day: number) => void; practice: Practice; compact?: boolean; beside?: ReactNode;
+export function GuideDays({ guide, selected, select, practice, alone, beside, notesOpen }: {
+  guide: StudyGuideRow; selected: number; select: (day: number) => void; practice: Practice; beside?: ReactNode;
+  /** Without the list of days: the arrows go from one to the next. */
+  alone?: boolean;
   /** Each day opens with its notes showing. */
   notesOpen?: boolean;
 }) {
@@ -358,7 +370,7 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
   const points = overviewPoints(guide.overview);
 
   return (
-    <div className="guide-layout">
+    <div className={`guide-layout ${alone ? "alone" : ""}`}>
       <div className="guide-main">
         <Card>
           {/* Open until the guide's first day is over; after that the day itself comes first. */}
@@ -397,7 +409,7 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
 
       {/* The side column (Translate, then Days) stays beside the page while it scrolls, always the window's height:
           Translate at the top, and the list of days fills the rest and scrolls inside its card (see .guide-side). */}
-      {!compact && <aside ref={side} className="guide-side">
+      {!alone && <aside ref={side} className="guide-side">
       {beside}
       <nav className="glass card day-list" aria-label={t("Days")}>
         <div className="section-title">{t("Days")}</div>

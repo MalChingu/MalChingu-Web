@@ -78,7 +78,7 @@ export function PlanBadge() {
       onMouseEnter={(e) => showPlan(e.currentTarget, plan, "badge", true)} onMouseLeave={hidePlan}
       onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) showPlan(e.currentTarget, plan, "badge", true); }} onBlur={hidePlan}
       onClick={(e) => { if (!canHover()) showPlan(e.currentTarget, plan, "badge"); }}>
-      <Icon name="seal" size={16} /> {name}
+      <Icon name="seal" size={16} /> <span>{name}</span>
       {plan === "max" && <Sparks />}
     </button>
   );

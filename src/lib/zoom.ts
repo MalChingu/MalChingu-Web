@@ -1,9 +1,11 @@
-// Text size for big, sharp screens: the whole page at 100%, 125%, 150% or 200%. It's 125% until someone picks one, which is remembered in this
-// browser only; a window that has no room for the sidebar at 125% starts at 100%. Only on screens wide enough for the sidebar (where its button
-// is): phones always show the page at 100%.
+// Text size for big, sharp screens: the whole page at 100%, 125%, 150% or 200%. The app is at 125% until someone picks one, which is remembered in
+// this browser only; a window that has no room for the sidebar at 125% starts at 100%, and so do the public pages. Only on screens wide enough for
+// the sidebar (where its button is): phones always show the page at 100%.
 export type Zoom = 1 | 1.25 | 1.5 | 2;
 export const ZOOMS: Zoom[] = [1, 1.25, 1.5, 2];
-const START: Zoom = 1.25, KEY = "malchingu.zoom";
+const KEY = "malchingu.zoom";
+/** The size to start with. */
+let start: Zoom = 1;
 
 /** The room, in page pixels, for the sidebar beside the page, and for a guide's right column too (the same widths as in styles.css). */
 const WITH_SIDEBAR = 900, ROOMY = 1140;
@@ -22,7 +24,7 @@ function remembered(): Zoom | null {
 }
 
 /** The size picked in this browser, or the one the page starts with. */
-export const readZoom = (): Zoom => picked ?? remembered() ?? (pageWidth(START) >= WITH_SIDEBAR ? START : 1);
+export const readZoom = (): Zoom => picked ?? remembered() ?? (pageWidth(start) >= WITH_SIDEBAR ? start : 1);
 
 /** The next size for the Text Size button: 100% → 125% → 150% → 200% → back to 100%. */
 export const nextZoom = (zoom: Zoom): Zoom => ZOOMS[(ZOOMS.indexOf(zoom) + 1) % ZOOMS.length];
@@ -65,7 +67,13 @@ function markLayout() {
 
 export const ZOOM_EVENT = "korimal:zoom";
 
-export function applyZoom() {
+/** When a page opens: the app, or one of the public pages. */
+export function startZoom(inApp: boolean) {
+  start = inApp ? 1.25 : 1;
+  applyZoom();
+}
+
+function applyZoom() {
   const before = current;
   current = isWide() ? readZoom() : 1;
   const root = document.documentElement;

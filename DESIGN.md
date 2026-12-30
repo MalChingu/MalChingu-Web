@@ -143,9 +143,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     they still line up). Where a label may be too long for that, every select in the card goes under its label, across the card,
     and the label is small and Text 2 (Languages, Show Word In). An iPhone's are the list's own rows: the label on the left,
     the choice ending at the card's right edge, and a long one (a guide's title) is cut there, never the label.
-  - Two buttons that belong together are equally wide and fill the row (Vocabulary's Meaning and Past Form, under their
-    label; Decline and Accept). More than two (Vocabulary's, once the guide has taught more forms) are under their label on every
-    screen, in equal columns: two on a phone, three elsewhere. A dialog's two go under each other when they don't fit.
+  - Two buttons that belong together are equally wide and fill the row (Decline and Accept). A dialog's two go under each other
+    when they don't fit. Vocabulary's flashcard buttons don't: each is as wide as its text, whether there's one or six. They're under
+    their label from the left and go on to the next line, and on a wider screen beside it, at the right.
   - A short label, a tab or a segment never wraps because of what's beside it.
 - **Big enough to tap:** on a touch screen everything that can be tapped takes a finger at least 40 px around it (web), 48 dp (Android) or
   44 points (Apple), also when it looks smaller: a small link or icon has room around it that counts. Android's note toolbar and rows of
@@ -165,14 +165,24 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   written; after sending, "Thanks for your feedback!" and Done. It's saved to the feedback table. On the web's wide
   screens it opens from Feedback at the bottom of the sidebar (a tab-like row just above Text Size); on iPhone, iPad,
   Android and the web without the sidebar, from a round feedback icon at the top right of Profile.
+- **The sidebar (web, computers):** 300 px wide (280 in a small window), as wide as a guide's right sidebar, with the same 32 px
+  between each and the page. At its top the logo, Korimal and ☰, a round glass button like a page's back button, on one line with
+  the page's header (8, below). ☰ shrinks it to 76 px, only its icons, so the page has more room, and opens it again. Every icon
+  stays exactly where it was; ☰ takes the logo's line, the plan's badge keeps only its word, and Upgrade to Pro is a round button with its bolt. An
+  icon's name shows beside it (white on the text colour) when it's pointed at or reached with Tab, and what a plan adds
+  opens beside the sidebar. This browser remembers it (`lib/sidebars.ts`).
+- **Text Size (web, computers):** the sidebar's last row: 100, 125, 150 and 200%, one after the other. The app is at 125% until
+  someone picks another, or at 100% in a window that has no room for the sidebar at 125% (under 1125 px). The public pages start at 100%, and
+  phones always stay there.
 - **Text Size on a zoomed laptop (web):** at 150% or 200% on a window too small for the sidebar (☰ opens it), a
   round accent button at the bottom left shows only a magnifying glass with + in its lens (`zoomIn`), centred, and moves to the next size
   (its label says the size). The page's column leaves room on both sides for the floating buttons, which sit in the
   middle of the space between the content and the window's edge: Text Size on the left, a guide's Translate and Notes
   on the right, never over the content.
 - **Floating buttons (web):** 48 px with a 22 px icon, a little bigger than a page's back and ⋯ buttons (40 px), and
-  growing with the Text Size like them. On wide screens with the sidebar they sit under the page's ⋯ button, lined up with the
-  content's right edge. A window with room beside the content (1536 px and up at 100%) puts them just beside it
+  growing with the Text Size like them. On wide screens with the sidebar they sit under the last button of the page's header, lined
+  up with the content's right edge; a guide whose right sidebar is closed leaves 64 px for them, so they're never over it. A window
+  with room beside the content (1536 px and up at 100%, 1910 at 125%) puts them just beside it
   instead, 20 px from its right edge and level with the bottom of the sidebar and a guide's side column, never over
   the content. Notes and Translate
   open their panel and close it when pressed again; a click anywhere else on the page closes it too (a note with
@@ -596,7 +606,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 ## 8. Page headers
 
 - **Web:** `Page` header (`.page-header`): Back on the left, round actions on the right, a 2rem title. It scrolls with
-  the page.
+  the page. On a computer it's always 104 px high (`--head`) with everything in its middle, so Back, the title, the actions and the
+  sidebar's logo and ☰ are on one line, and every page starts at the same height. The title is 2.6rem and gets smaller to stay on one line; a
+  longer one takes two lines, small enough for the same 104 px.
 - **Android:** `Page` (`ui/Page.kt`): the same. The header is the list's first item and scrolls away; nothing is
   pinned. Behind the status bar is a strip of the page's own background (`washBackground()`, lined up with the
   window), so it can't be seen and scrolled cards disappear under the clock. Never a lighter or white band.
@@ -623,7 +635,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (usernames only).
 - **Translate (the web's card, a sheet on phones and tablets):** Korean ⇄ Your Language ("English" below stands for it).
   Both can be typed or said.
-  - **Where it is:** in the guide's side column on a wide web page (1180 px and up).
+  - **Where it is:** in the guide's right sidebar on a wide web page (1140 px and up, less when it's zoomed) while that's open.
     Anywhere narrower (a phone, a tablet, the web zoomed in), a Translate button on the guide page opens the whole
     card: on the web the round button above Notes (a sheet under 900 px, a floating panel above that; no card at the
     bottom of the page), on iPhone/iPad a Translate button (`translate`) in the toolbar that opens a sheet (Done to
@@ -668,8 +680,11 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (web `listBullet`, Apple `list.bullet`, Android `FormatListBulleted`) and the same arrow as a day's Notes and Practice.
   It's open before the guide starts and on its first day, closed from Day 2 on, and that isn't remembered. The progress
   bar, "x of y tasks · z words" and All Vocabulary Flashcards sit below it and always show.
-- **The guide's side column (web, wide screens):** Translate on top, then Days, always beside the page while it
-  scrolls. The column always reaches down to 32 px above the window's bottom (under the title at first, the window's
+- **The guide's right sidebar (web, wide screens):** Translate on top, then Days, always beside the page while it
+  scrolls. A round button right of ⋯ closes it and opens it again: an arrow that leaves (`leave`), or one that comes in (`enter`)
+  while it's closed. Then the page has its room, the arrows beside "Day 2 of 7" go from day to day, and Translate has its round
+  button above Notes. This browser remembers it, for every guide. Where there's no room for it (under 1140 px, or zoomed in)
+  Days is under the page, Translate has its button, and there's nothing to close. The column always reaches down to 32 px above the window's bottom (under the title at first, the window's
   height less 64 px once it sticks) and never scrolls itself: Days fills the rest and its list scrolls inside the card;
   a long translation scrolls inside Translate. Neither shows a scrollbar, like every other scrolling area. When the
   Notes button sits over the Days card's corner, the list keeps room at its end so the last day can scroll clear of
@@ -764,9 +779,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Lesson days:** a card at the top of the day, tinted with the accent at 12% with 12 px corners: a people icon in
   the accent, then "Lesson with Jihoo" (the guide's tutor) in semibold, or "Lesson" when the guide names no tutor,
   then " · 60 min" muted.
-- **What a day's Vocabulary can be practised for:** Meaning, and Past Form when it has verbs or adjectives. Future Form, -서 (so) and -고 (and)
-  join them on the day the guide teaches that form, and on every day after it (`taughtDrills`, shared); the last two are for Korean only. A
-  card shows the word and says what it asks for ("Future form (polite)", "With -서 (so)"). Its hint is how the form starts; -고 has none, as
+- **What a day's Vocabulary can be practised for:** Meaning, and each form from the day the guide has got to it, for the words that have it
+  (`taughtDrills`, shared). Korimal makes Past Form, Future Form and, in Korean, -서 (so) and -고 (and) itself: once the guide uses, names or
+  teaches them, on that day and every one after it. Any other form comes with a day, written by Claude for its words (`word_forms`), and
+  its button has the name it was given: "-지만 (but)", "Imperfect (yo)", "〜て (and)". So a day has only the buttons it needs. A
+  card shows the word and says what it asks for ("Future form (polite)", "With -서 (so)", "Imperfect (yo)"). Its hint is how the form starts;
+  one that came with the guide shows as far as it's like the word and a letter more, and -고 has none, as
   that's the word itself. Back to Guide comes back to the day the round was started from.
 - **Answering a card that asks for a form, by voice or by typing:** answers are checked by how they sound, so a spelling the
   microphone writes differently counts (가써요 for 갔어요), and so do the full form (보아서 for 봐서) and one in English letters

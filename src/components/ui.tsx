@@ -435,7 +435,9 @@ function FitTitle({ text }: { text: string }) {
       h1.style.fontSize = "";
       h1.style.overflowWrap = "normal"; // a word that doesn't fit makes the title too wide…
       const base = parseFloat(getComputedStyle(h1).fontSize);
-      const fits = (lines: number) => h1.scrollHeight <= parseFloat(getComputedStyle(h1).lineHeight) * lines + 2 && h1.scrollWidth <= h1.clientWidth;
+      // On a computer the header's height is always the same: two lines have to fit it.
+      const most = parseFloat(getComputedStyle(h1).maxHeight) || Infinity;
+      const fits = (lines: number) => h1.scrollHeight <= Math.min(parseFloat(getComputedStyle(h1).lineHeight) * lines + 2, most) && h1.scrollWidth <= h1.clientWidth;
       for (const [lines, smallest] of [[1, 12], [2, 8]]) {
         for (let step = 20; step >= smallest; step--) {
           h1.style.fontSize = step === 20 ? "" : `${(base * step) / 20}px`;

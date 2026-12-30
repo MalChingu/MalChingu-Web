@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FeedbackSheet } from "./components/Feedback";
+import { useSidebar } from "./lib/sidebars";
 import { useCompact, useZoom } from "./lib/useZoom";
 import { nextZoom } from "./lib/zoom";
 import { isNewNoteShortcut, requestNewNote, shortcutBlocked } from "./lib/newNote";
@@ -75,8 +76,7 @@ function TextSize() {
     <button type="button" className="tab text-size" onClick={() => setZoom(next)}
       aria-label={t("Text Size {size}%. Change to {next}%", { size: zoom * 100, next: next * 100 })} title={t("Change to {next}%", { next: next * 100 })}>
       <Icon name="textSize" size={22} />
-      <span>{t("Text Size")}</span>
-      <span className="text-size-value">{zoom * 100}%</span>
+      <span className="text-size-label"><span>{t("Text Size")}</span> <span className="text-size-value">{zoom * 100}%</span></span>
     </button>
   );
 }
@@ -98,6 +98,9 @@ export function App() {
   const compact = useCompact();
   const [drawer, setDrawer] = useState(false);
   useEffect(() => { if (!compact) setDrawer(false); }, [compact]);
+  // Anywhere else it's beside the page, whole or only its icons.
+  const [menuOpen, toggleMenu] = useSidebar("menu");
+  const menuLabel = compact ? t("Close") : menuOpen ? t("Minimize Sidebar") : t("Open Sidebar");
   useEffect(() => {
     if (!drawer) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawer(false); };
@@ -190,7 +193,10 @@ export function App() {
       {drawer && <div className="drawer-backdrop" onMouseDown={() => setDrawer(false)} />}
       <nav className={`tabs glass ${drawer ? "open" : ""}`} aria-label={t("Sections")} aria-hidden={compact && !drawer ? true : undefined}
         inert={compact && !drawer ? true : undefined}>
-        <div className="tabs-brand"><Logo size={32} blink="hover" className="brand-logo" /> Korimal</div>
+        <div className="tabs-brand">
+          <span className="tabs-name"><Logo size={32} blink="hover" className="brand-logo" /> Korimal</span>
+          <RoundButton icon="menu" tint="glass" label={menuLabel} onClick={() => (compact ? setDrawer(false) : toggleMenu())} size={40} />
+        </div>
         {TABS.map((item) => (
           <button key={item.id} type="button"
             className={`tab ${tab === item.id ? "on" : ""} ${item.id === "profile" ? `profile-tab level-${store.level}` : ""}`} aria-current={tab === item.id ? "page" : undefined}
