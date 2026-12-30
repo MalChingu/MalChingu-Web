@@ -21,7 +21,7 @@ import { LimitNote } from "../components/Plan";
 import { formatDay, guideDate, guideDayNumber } from "./guideDates";
 import { TaskList } from "./Today";
 import { KoreanText, NamedText } from "../components/KoreanText";
-import { pageZoom } from "../lib/zoom";
+import { pageZoom, placeOf } from "../lib/zoom";
 import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, tidyNote, unsavedNote, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
 import { keepNote, keptNote, useKeptNote } from "../lib/keptNote";
 import { useSidebar } from "../lib/useSidebar";
@@ -454,7 +454,7 @@ function useWindowHighColumn() {
       if (!el) return;
       if (getComputedStyle(el).position !== "sticky") { el.style.height = ""; return; }
       const z = pageZoom();
-      const top = Math.max(32, el.getBoundingClientRect().top / z);
+      const top = Math.max(32, placeOf(el).top);
       el.style.height = `${Math.max(240, window.innerHeight / z - top - 32)}px`;
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(fit); };

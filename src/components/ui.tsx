@@ -11,7 +11,7 @@ import { streakHeat } from "../core/streak";
 import { Icon, type IconName } from "./Icon";
 import { NamedText } from "./KoreanText";
 export { Logo } from "./Logo";
-import { pageZoom } from "../lib/zoom";
+import { pageZoom, placeOf } from "../lib/zoom";
 import { t, textLanguage, tn } from "../core/text";
 
 
@@ -537,9 +537,8 @@ export function ActionMenu({ label, actions, size = 40 }: { label: string; actio
   }, [at]);
   const toggle = () => {
     if (at) { setAt(null); return; }
-    const rect = button.current!.getBoundingClientRect();
-    const z = pageZoom();
-    setAt({ x: Math.max(8, rect.right / z - 200), y: rect.bottom / z + 6 });
+    const { right, bottom } = placeOf(button.current!);
+    setAt({ x: Math.max(8, right - 200), y: bottom + 6 });
   };
   return (
     <>

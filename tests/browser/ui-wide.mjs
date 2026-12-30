@@ -1,6 +1,6 @@
 // Suites: ui, notes, guides
 // Large and zoomed windows: where the floating buttons and panels go.
-import { check, shot, signedIn, site, test } from "./lib/korimal.mjs";
+import { check, db, shot, signedIn, site, test } from "./lib/korimal.mjs";
 
 // A 2K screen (2560 wide) has room beside the content: the Notes button sits just beside it (20px from its right
 // edge, level with the side column's bottom), not over the Days card, which then only scrolls when its days don't
@@ -63,6 +63,52 @@ test("Text Size starts at 125%", async () => {
   await page.reload();
   await page.locator(".tab.text-size").waitFor();
   check(await page.evaluate(() => document.documentElement.style.zoom) === "" && (await page.locator(".text-size-value").innerText()) === "100%", "100% is remembered once it's picked");
+});
+
+// What opens beside something is beside it, at every Text Size: a guide's ⋯ menu, what a word in the notes means, what Pro adds, and the right
+// sidebar reaches the bottom. Safari measures a zoomed page in the page's own pixels, Chrome in the window's: once as each does it.
+test("Menus and pop-ups open where they belong", async () => {
+  db.guide_sessions[0].grammar_notes = "## Hello\n- **안녕하세요** is hello.\n- Say **감사합니다** for thank you.";
+  for (const browser of ["Chrome", "Safari"]) for (const zoom of [1, 1.25, 2]) {
+    const context = await signedIn({ viewport: { width: 1440 * Math.max(1, zoom - 0.25), height: 900 }, zoom }), page = await context.newPage(), at = `${browser}, ${zoom * 100}%`;
+    if (browser === "Safari") await page.addInitScript(() => {
+      const real = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function () { const b = real.call(this), z = Number(document.documentElement.style.zoom || 1); return new DOMRect(b.x / z, b.y / z, b.width / z, b.height / z); };
+    });
+    await page.goto(`${site}#guides`);
+    await page.locator(".guide-card").first().click();
+    await page.locator(".day-card").first().waitFor();
+    await page.waitForTimeout(150);
+    const height = page.viewportSize().height;
+    const side = await page.locator(".guide-side").boundingBox();
+    check(Math.abs(height - 32 * zoom - side.y - side.height) <= 2, `${at}: the right sidebar reaches down to the bottom (${Math.round(side.y + side.height)} of ${height})`);
+    const more = page.getByRole("button", { name: "Guide Options" }), button = await more.boundingBox();
+    await more.click();
+    const menu = await page.getByRole("menu").boundingBox();
+    check(menu.y >= button.y + button.height && menu.y < button.y + button.height + 12 * zoom && Math.abs(menu.x + menu.width - button.x - button.width) <= 24 * zoom,
+      `${at}: the menu opens right under ⋯ (${JSON.stringify([button, menu].map((b) => [Math.round(b.x), Math.round(b.y), Math.round(b.width)]))})`);
+    await page.keyboard.press("Escape");
+    // (On the next page, and lower down.)
+    const notes = page.locator(".section-toggle", { hasText: "Notes" });
+    if (await notes.getAttribute("aria-expanded") === "false") await notes.click();
+    const word = page.locator(".note-key").last();
+    await word.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await word.hover();
+    const tip = page.locator("#gloss-tip");
+    await tip.waitFor();
+    const [w, p] = [await word.boundingBox(), await tip.boundingBox()], middle = w.x + w.width / 2;
+    const gap = p.y >= w.y + w.height ? p.y - w.y - w.height : w.y - p.y - p.height;
+    check(gap >= 0 && gap <= 14 * zoom && p.x <= middle && p.x + p.width >= middle, `${at}: a word's meaning opens beside it (${Math.round(gap)} px away)`);
+    await page.mouse.move(5, 5);
+    const pro = page.locator(".tabs .upgrade-button"), from = await pro.boundingBox();
+    await pro.hover();
+    const list = page.getByRole("dialog", { name: "Upgrade to Pro" });
+    await list.waitFor();
+    await page.waitForTimeout(350);
+    const l = await list.boundingBox(), menuBox = await page.locator(".tabs").boundingBox();
+    check(l.x >= menuBox.x && l.x + l.width <= menuBox.x + menuBox.width && l.y + l.height <= from.y && from.y - l.y - l.height <= 20 * zoom, `${at}: what Pro adds opens above its button, inside the sidebar`);
+  }
 });
 
 // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass with +) sits at

@@ -17,7 +17,7 @@ import { romanize as inLetters } from "../core/romanizer";
 import { activeCustomWords, builtInWords } from "../core/wordBank";
 import { useStore } from "../lib/store";
 import { useShown } from "../lib/language";
-import { pageZoom } from "../lib/zoom";
+import { pageZoom, placeOf } from "../lib/zoom";
 import { keptTranslation, translateForm, usedUp, type AITranslation } from "../lib/translator";
 import { Icon, type IconName } from "./Icon";
 import { GlossedKorean, SpeakButton } from "./ui";
@@ -132,11 +132,8 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
   const spoken = form.replace(/^-/, "");
   // Kept for the session, so a word translated once has it whenever it's opened again.
   const [found, setFound] = useState(() => keptTranslation(spoken, tip.line)), translation = found?.translation, ai = found?.ai;
-  // Above the word, or below it near the top of the window; kept inside the window sideways. With Text Size above
-  // 100% the page is zoomed: the word's screen position is divided by the zoom to place the (zoomed) popup.
-  const z = pageZoom();
-  const rect = { top: tip.rect.top / z, bottom: tip.rect.bottom / z, left: tip.rect.left / z, width: tip.rect.width / z };
-  const width = window.innerWidth / z;
+  // Above the word, or below it near the top of the window; kept inside the window sideways.
+  const { rect } = tip, width = window.innerWidth / pageZoom();
   const below = rect.top < 150;
   const half = Math.min(150, width / 2 - 16);
   const x = Math.min(Math.max(rect.left + rect.width / 2, half + 16), width - half - 16);
@@ -184,9 +181,9 @@ function GlossTips({ children }: { children: ReactNode }) {
     timer.current = window.setTimeout(() => setTip((now) => (now?.pinned ? now : null)), 180);
   };
   const controls = useMemo<TipControls>(() => ({
-    hover: (form, el, block) => { window.clearTimeout(timer.current); setTip((now) => (now?.pinned ? now : { form, rect: el.getBoundingClientRect(), pinned: false, line: lineOf(el), block })); },
+    hover: (form, el, block) => { window.clearTimeout(timer.current); setTip((now) => (now?.pinned ? now : { form, rect: placeOf(el), pinned: false, line: lineOf(el), block })); },
     leave,
-    toggle: (form, el, block) => setTip((now) => (now?.pinned && now.form === form ? null : { form, rect: el.getBoundingClientRect(), pinned: true, line: lineOf(el), block })),
+    toggle: (form, el, block) => setTip((now) => (now?.pinned && now.form === form ? null : { form, rect: placeOf(el), pinned: true, line: lineOf(el), block })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
   useEffect(() => {

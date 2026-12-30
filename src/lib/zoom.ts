@@ -36,8 +36,16 @@ const isWide = () => window.innerWidth >= WITH_SIDEBAR;
 let current: Zoom = 1;
 let watching = false;
 
-/** The page's zoom, for code that turns screen positions into page positions (popups at a word). */
+/** The page's zoom, for code that turns the window's size, or where the pointer is in it, into the page's own pixels. */
 export const pageZoom = () => current;
+
+/** Where something is in the window, in the page's own pixels, for what opens beside it. Chrome and Firefox measure a zoomed page in the window's
+ *  pixels, but Safari has divided by the zoom already (WebKit bug 77998): how wide the body says it is tells which. */
+export function placeOf(el: Element): DOMRect {
+  const box = el.getBoundingClientRect(), { body } = document;
+  if (current === 1 || !body.offsetWidth || Math.abs(body.getBoundingClientRect().width / body.offsetWidth - 1) < 0.05) return box;
+  return new DOMRect(box.x / current, box.y / current, box.width / current, box.height / current);
+}
 
 export const LAYOUT_EVENT = "korimal:layout";
 
