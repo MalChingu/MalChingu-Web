@@ -25,6 +25,11 @@ test("Your words, their forms, and Korean typed in English letters", async () =>
   const { page, card, field, translate, direction, known } = await translateBesideAGuide();
   await translate("했어요");
   check((await known()).includes("Past of 하다") && (await known()).includes("to do"), `Translate 했어요: Past of 하다 and to do (${await known()})`);
+  // Any other form too, without asking the AI: 많아서 is 많다 and "so".
+  const asked = server.translateCalls.length;
+  await translate("많아서");
+  check((await known()).includes("많다") && (await known()).includes("to be many") && (await known()).includes("-서 (so)"), `Translate 많아서: 많다 · to be many + -서 (so) (${await known()})`);
+  check(server.translateCalls.length === asked, "Translate 많아서: the app knows it itself, without the AI");
   // From Your Words opens the word it comes from, in both directions; a particle on its own has no word to open.
   const opens = async (row, hangul) => {
     await row.click();
