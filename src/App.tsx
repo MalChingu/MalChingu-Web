@@ -100,6 +100,8 @@ export function App() {
   useEffect(() => { if (!compact) setDrawer(false); }, [compact]);
   // Anywhere else it's beside the page, whole or only its icons.
   const [menuOpen, toggleMenu] = useSidebar("menu");
+  // An easter egg: a double click on Max's badge, with only the icons there, stops the border's flow. The next one lets it go on.
+  const [flowing, setFlowing] = useState(true);
   const menuLabel = compact ? t("Close") : menuOpen ? t("Minimize Sidebar") : t("Open Sidebar");
   useEffect(() => {
     if (!drawer) return;
@@ -212,10 +214,11 @@ export function App() {
           </button>
         ))}
         {/* The plan sits at the bottom, above Text Size: a Pro (or Max) badge, or Upgrade to Pro. */}
-        {store.plan && <div className="tabs-plan">{store.plan === "pro" ? <PlanBadge /> : <UpgradeButton full={false} compact />}</div>}
+        {store.plan && <div className="tabs-plan">{store.plan === "pro" ? <PlanBadge onDoubleClick={store.max && !menuOpen && !compact ? () => setFlowing(!flowing) : undefined} />
+          : <UpgradeButton full={false} compact />}</div>}
         <FeedbackTab />
         <TextSize />
-        {store.max && <span className="plan-flow" aria-hidden="true" />}
+        {store.max && <span className={`plan-flow ${flowing ? "" : "paused"}`} aria-hidden="true" />}
       </nav>
       {/* A Flashcard Duel covers the whole app until it's finished or left, so it's played (and scored) once. */}
       {store.duel && (
