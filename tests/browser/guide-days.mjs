@@ -124,11 +124,12 @@ test("Newer guide days, and the same notes on an older one", async () => {
     `an example in a table has its Korean, romanization and translation on lines of their own (${JSON.stringify(cells)})`);
   await shot(card.locator(".note-table-wrap"), "notes-table-examples");
   day.grammar_notes = notesBefore;
-  // The same notes on an older day: the older layout, no Listen on example lines.
+  // The same notes on an older day: the examples look the same there, only without Listen.
   day.notes_format = null;
   card = await open();
-  check(await card.locator(".notes-panel li").first().locator(".note-example").count() === 0,
-    "an older day keeps the older layout for the same line (no split, no Listen)");
+  const older = card.locator(".notes-panel li").first();
+  check(await older.locator(".note-example").count() > 0 && await older.getByRole("button", { name: /^Listen/ }).count() === 0,
+    "an older day shows its examples the same way, only without Listen");
   // Long notes on a newer day fold into their sections; on an older day they don't.
   const long = Array.from({ length: 6 }, (_, i) => `## Part ${i + 1}\n` +
     Array.from({ length: 8 }, () => "- 학교에 가요. (hakgyoe gayo.) — I go to school every day with my friends.").join("\n")).join("\n");

@@ -975,5 +975,13 @@
  "How something is done": "表示方式（……地）",
  "More (comparing two)": "更（两者比较）",
  "The most": "最",
- "Not (short form)": "不（缩写）"
+ "Not (short form)": "不（缩写）",
+  "{noun} ends in a consonant, so it's {ending}. After a vowel it's {other}.": "{noun} 以辅音结尾（有收音），所以用 {ending}。元音后用 {other}。",
+  "{noun} ends in a vowel, so it's {ending}. After a consonant it's {other}.": "{noun} 以元音结尾，所以用 {ending}。辅音（收音）后用 {other}。",
+  "The last vowel is {vowel}, so it's {ending}. After other vowels it's {other}.": "最后的元音是 {vowel}，所以用 {ending}。其他元音后用 {other}。",
+  "The last vowel is {vowel}, so it's {ending}. After ㅏ or ㅗ it's {other}.": "最后的元音是 {vowel}，所以用 {ending}。ㅏ 或 ㅗ 后用 {other}。",
+  "After ㄹ it's {ending}, as after a vowel.": "ㄹ 后用 {ending}，和元音后一样。",
+  "{first} + {rest} become one: {word}.": "{first} + {rest} 合写成 {word}。",
+  "The ㅂ turns into 우 before a vowel: {word}.": "ㅂ 在元音前变成 우：{word}。",
+  "No past before -서. The past comes at the end of the sentence.": "-서 前面不用过去式。过去式放在句末。"
 }

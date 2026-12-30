@@ -2,7 +2,7 @@
 // How a guide's overview and a day's notes are read.
 import { describe, expect, it } from "vitest";
 import { overviewPoints } from "../guideOverview";
-import { cellExamples, cellParts, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount, withoutRomanization, withoutRomanizationText } from "../noteMarkup";
+import { cellExamples, cellParts, noteBlocks, noteExamples, noteMeaning, noteRomanization, noteSections, noteWordCount, withoutRomanization, withoutRomanizationText } from "../noteMarkup";
 import { isRomanization } from "../romanized";
 import { romanize as romanizeKorean } from "../romanizer";
 import noteExtrasCases from "./noteExtras.cases.json";
@@ -42,11 +42,6 @@ describe("note lines (shared cases)", () => {
     expect(noteMeaning(c.form, noteBlocks(c.line)[0], romanizeKorean)).toBe(c.expect);
   });
   const joined = (spans: { text: string }[] | null) => (spans ? spans.map((s) => s.text).join("") : null);
-  it.each(noteLinesCases.cases)("$line", (c) => {
-    const parts = noteLineParts(noteBlocks(c.line)[0], romanizeKorean);
-    expect(parts && { ...(parts.lead ? { lead: joined(parts.lead) } : {}), korean: joined(parts.korean),
-      romanization: parts.romanization, english: joined(parts.english) }).toEqual(c.expect);
-  });
   it.each(noteLinesCases.cellParts)("cell $cell", (c) => {
     const parts = cellParts(noteBlocks(`| ${c.cell} |\n|---|`)[0].rows![0][0]);
     expect({ korean: joined(parts.korean), romanization: parts.romanization, english: parts.english })
@@ -54,7 +49,7 @@ describe("note lines (shared cases)", () => {
   });
 });
 
-describe("newer guide days (shared cases)", () => {
+describe("examples in the notes (shared cases)", () => {
   it.each(noteLinesCases.cellExamples)("a table cell: $cell", (c) => {
     const found = cellExamples(noteBlocks(`| ${c.cell} |\n|---|`)[0].rows![0][0], romanizeKorean);
     expect(found && found.map((e) => ({ korean: joined(e.korean), romanization: e.romanization, english: joined(e.english) }))).toEqual(c.expect);
@@ -64,14 +59,6 @@ describe("newer guide days (shared cases)", () => {
     const parts = noteExamples(noteBlocks(c.line)[0], romanizeKorean);
     expect(parts && parts.map((e) => ({ ...(e.lead ? { lead: joined(e.lead) } : {}), korean: joined(e.korean),
       romanization: e.romanization, english: joined(e.english) }))).toEqual(c.expect);
-  });
-  it("a line with one example gives what noteLineParts gives", () => {
-    for (const c of noteLinesCases.cases) {
-      const block = noteBlocks(c.line)[0];
-      const one = noteLineParts(block, romanizeKorean);
-      const many = noteExamples(block, romanizeKorean);
-      if (one && many?.length === 1) expect(many[0]).toEqual(one);
-    }
   });
   it.each(noteExtrasCases.isRomanization)("$text after $korean", (c) => {
     expect(isRomanization(c.text, c.korean, c.likely)).toBe(c.expect);

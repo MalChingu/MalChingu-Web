@@ -443,3 +443,69 @@ test("Tiles without who did it", async () => {
   await other.getByRole("button", { name: "Check" }).click();
   check(await other.locator(".practice-line.wrong").count() === 1, "\"our house\" needs its 우리");
 });
+
+/** A guide's first day with these exercises, open on a page this wide. */
+async function practising(items, viewport, attempts = []) {
+  Object.assign(db.guide_sessions[0], { practice: [{ title: "Part 1: Past of 이다", items }], notes_format: 2 });
+  db.practice_attempts = attempts;
+  const context = await signedIn({ viewport }), page = await context.newPage();
+  await page.goto(`${site}#guides`);
+  await page.getByRole("button", { name: /Travel Basics/ }).click();
+  const card = page.locator(".day-card").first(), open = card.getByRole("button", { name: /^Practice · / });
+  await open.waitFor();
+  if (await open.getAttribute("aria-expanded") !== "true") await open.click();
+  await card.locator(".practice-row").first().waitFor();
+  return { page, card, row: (n) => card.locator(".practice-row").nth(n) };
+}
+
+// Two answers that mean the same, and only one of them right: how would anyone know?
+test("A wrong pick says why", async () => {
+  const items = [
+    { prompt: "생일 파티이다 (It was a birthday party.)", mode: "choice", options: ["생일 파티었어요", "생일 파티예요", "생일 파티였어요"], answer: "생일 파티였어요" },
+    { prompt: "토요일이다 (It was Saturday.)", mode: "choice", options: ["토요일였어요", "토요일이에요", "토요일이었어요"], answer: "토요일이었어요" },
+    { prompt: "오다 (to come) → -서", mode: "choice", options: ["오아서", "와서"], answer: "와서", why: "오 and 아 join: 와." },
+    { prompt: "비가 왔어요. 그래서 우산을 샀어요.", mode: "tiles", answer: "비가 와서 우산을 샀어요.", distractors: ["왔어서"] },
+    { prompt: "가다 → past", mode: "choice", options: ["갔어요", "가써요"], answer: "갔어요" },
+  ];
+  const { page, card, row } = await practising(items, { width: 390, height: 844 }), pick = (n, name) => row(n).getByRole("button", { name, exact: true }).click(), why = (n) => row(n).getByRole("note");
+  check(await card.getByRole("note").count() === 0, "nothing is explained before an answer");
+  check(await row(0).getByRole("button", { name: "생일 파티었어요", exact: true }).count() === 1, "an option is called what it says, without the dot between its words");
+  await pick(0, "생일 파티었어요");
+  check(await why(0).innerText() === "파티 ends in a vowel, so it's -였어요. After a consonant it's -이었어요.", `a misspelled ending: the rule (${await why(0).innerText()})`);
+  await pick(1, "토요일이에요");
+  check((await why(1).innerText()).replace(/\s+/g, " ") === "토요일이에요 토요일 · Saturday + -이에요 (is) 토요일이었어요 토요일 · Saturday + -이었어요 (was)", `another tense: what each means (${await why(1).innerText()})`);
+  await pick(2, "오아서");
+  check(await why(2).innerText() === "오 and 아 join: 와.", "the guide's own reason comes first");
+  for (const tile of ["비가", "왔어서", "우산을", "샀어요"]) await pick(3, tile);
+  await row(3).getByRole("button", { name: "Check", exact: true }).click();
+  check(await why(3).innerText() === "No past before -서. The past comes at the end of the sentence.", "tiles with a trap tile: why not that one");
+  await pick(4, "가써요");
+  check(await why(4).count() === 0 && await row(4).getByRole("button", { name: "Try Again" }).isVisible(), "where the app isn't sure it says nothing");
+  const layout = await row(0).evaluate((el) => { const top = (q) => el.querySelector(q).getBoundingClientRect().top; return top(".practice-chips") < top(".practice-why") && top(".practice-why") < top(".practice-again"); });
+  check(layout && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "it's between the options and Try Again, and nothing sticks out");
+  await shot(card.locator(".practice"), "why");
+  await row(0).getByRole("button", { name: "Try Again" }).click();
+  await pick(0, "생일 파티였어요");
+  check(await why(0).count() === 0, "the right answer needs no reason");
+});
+
+test("Open writing: Check in Translate stays on the right, and Checked comes under it", async () => {
+  const items = [{ prompt: "주말에 뭐 했어요? (What did you do on the weekend?)", hint: "Say where you went.", mode: "free", answers: ["친구를 만났어요."] }];
+  for (const width of [1280, 768, 390, 360]) {
+    const { page, card, row } = await practising(items, { width, height: 900 });
+    const button = row(0).getByRole("button", { name: "Check in Translate" }), place = () => row(0).evaluate((el) => {
+      const box = (q) => el.querySelector(q)?.getBoundingClientRect(), b = box(".practice-free-row .button"), c = box(".practice-checked"), t = box("textarea"), mic = box(".practice-free-row .icon-button, .practice-free-row button");
+      return { right: Math.round(t.right - b.right), beside: b.top < mic.bottom, top: Math.round(b.top - t.top), checked: c && { under: c.top >= b.bottom, right: Math.round(t.right - c.right) } };
+    });
+    await row(0).locator("textarea").fill("gajokae haenduphoneu sasseoyo");
+    const before = await place();
+    await button.click();
+    // Translate opens with the text; the exercise is marked behind it.
+    await page.keyboard.press("Escape");
+    await row(0).getByText("Checked").waitFor();
+    const after = await place();
+    check(before.right <= 1 && after.right <= 1 && after.top === before.top && (width < 600 || after.beside), `${width} px: the button stays where it is, at the right edge (${JSON.stringify(after)})`);
+    check(after.checked.under && after.checked.right <= 1, `${width} px: Checked is under it, at the right edge too`);
+    await shot(card.locator(".practice"), `checked-${width}`);
+  }
+});

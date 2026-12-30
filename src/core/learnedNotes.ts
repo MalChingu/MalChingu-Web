@@ -8,7 +8,7 @@
 // The same rules as Shared/LearnedNotes.swift and Android's core/LearnedNotes.kt; the three share learned.cases.json.
 
 import { isLearnedWord, isOwnWord, learnedCode, learnedUnspaced, piecesOf, writtenIn } from "./learned";
-import { sliceSpans, spansText, type NoteSpan } from "./spans";
+import { listedSpans, sliceSpans, spansText, type NoteSpan } from "./spans";
 
 /** One example of a line: a lead-in before it, the sentence, how it's read ("" when nothing says it) and what it means. */
 export interface LearnedExample { lead: NoteSpan[] | null; korean: NoteSpan[]; romanization: string; english: NoteSpan[] | null }
@@ -85,61 +85,89 @@ function marked(spans: NoteSpan[]): [number, number][] {
   return out;
 }
 
-/** The example that starts at a place in a line: null when it isn't one. `end` is where the line goes on. */
-function exampleAt(spans: NoteSpan[], text: string, ranges: [number, number][], from: number): { example: LearnedExample; end: number } | null {
-  const bold = ranges.find(([a, b]) => b > from && a >= from && !/[^\s"“'¿¡]/.test(text.slice(from, a)));
-  let end: number;
-  if (bold) end = bold[1] + (text.slice(bold[1]).match(/^[.?!…。？！"”'’]+/)?.[0].length ?? 0);
-  else {
-    // Not marked: what's before the dash or bracket, when its words are the learned language's.
-    const stop = text.slice(from).search(STOP);
-    if (stop < 1 || writtenIn(text.slice(from, from + stop)) !== "learned") return null;
-    end = from + text.slice(from, from + stop).trimEnd().length;
+/** What may stand before a marked example: quotes, a Spanish ¿ or ¡, a reply's arrow, a ✅ or ❌. */
+const OPENS = /^[\s"“'¿¡→✅❌✓✗]*$/;
+/** Between two forms of one example: "**飲む** (nomu) → **飲みました** (nomimashita)". */
+const LINK = /^\s*([→/])\s*/;
+/** Where a line may go on with an example: after a full stop, ?, ! or a colon. */
+const BEFORE_EXAMPLE = /(?:[.!?…~]["'”’)]?\s+|[。？！]["'”’」』)）]?\s*|:\s+|：\s*)(?:→\s*)?$/;
+/** More about a form, right after how it's read: "**行く** (iku): irregular". */
+const MORE = /^[:：,，.。]\s*/;
+
+/** The examples a line is from a place to its end, one after another; null when it's anything else. */
+function examplesFrom(spans: NoteSpan[], ranges: [number, number][], from: number): LearnedExample[] | null {
+  const text = spansText(spans), korean: NoteSpan[] = [], readings: string[] = [];
+  let at = from + text.slice(from).search(/\S|$/), meaning: [number, number] | null = null, bracket: RegExpMatchArray | null;
+  const starts = (place: number) => ranges.find(([a]) => a >= place && OPENS.test(text.slice(place, a)));
+  for (;;) {
+    const bold = starts(at);
+    let end: number;
+    if (bold) end = bold[1] + (text.slice(bold[1]).match(/^[.?!…。？！"”'’]+/)?.[0].length ?? 0);
+    else {
+      // Not marked: what's before the dash or bracket, when its words are the learned language's. (What a line says before a marked example isn't.)
+      const stop = text.slice(at).search(STOP), marks = ranges.find(([a]) => a > at && a < at + stop);
+      if (stop < 1 || writtenIn(text.slice(at, at + stop)) !== "learned" || (marks && writtenIn(text.slice(at, marks[0])) === "own")) return null;
+      end = at + text.slice(at, at + stop).trimEnd().length;
+    }
+    korean.push(...sliceSpans(spans, at, end));
+    bracket = text.slice(end).match(BRACKET);
+    at = end + (bracket?.[0].length ?? 0);
+    meaning = null;
+    if (bracket && isReading(bracket[1])) readings.push(bracket[1].trim());
+    else if (bracket) meaning = [at - 1 - bracket[1].length, at - 1];
+    const link = bracket && !meaning ? text.slice(at).match(LINK) : null;
+    if (!link || !starts(at + link[0].length)) break;
+    korean.push({ kind: "text", text: ` ${link[1]} ` });
+    readings.push(link[1]);
+    at += link[0].length;
   }
-  const bracket = text.slice(end).match(BRACKET);
-  let at = end, reading = "", meaning: [number, number] | null = null;
-  if (bracket) {
-    at = end + bracket[0].length;
-    if (isReading(bracket[1])) reading = bracket[1].trim(); else meaning = [at - 1 - bracket[1].length, at - 1];
-  }
-  let english: NoteSpan[] | null = meaning && sliceSpans(spans, ...meaning), next = at;
-  const dash = text.slice(at).match(DASH);
-  if (dash) {
-    const after = at + dash[0].length;
-    // Up to the next example: a marked one after a full stop, with its own bracket or dash.
-    const then = ranges.find(([a, b]) => a > after && /(?:[.!?…~]["'”’)]?\s+|[。？！]["'”’」』)）]?\s*)$/.test(text.slice(after, a)) && (BRACKET.test(text.slice(b).replace(/^[.?!…。？！]+/, "")) || DASH.test(text.slice(b).replace(/^[.?!…。？！]+/, ""))));
-    next = then ? then[0] : text.length;
+  const and = (english: NoteSpan[] | null, after: LearnedExample[] = []): LearnedExample[] =>
+    [{ lead: null, korean, romanization: readings.join(" "), english: english?.length ? english : null }, ...after];
+  const inBracket = () => meaning && sliceSpans(spans, ...meaning);
+  /** Whether a marked part is an example itself: how it's read, or what it means, comes right after it. */
+  const isExample = ([, b]: [number, number]) => { const rest = text.slice(b).replace(/^[.?!…。？！]+/, ""); return BRACKET.test(rest) || DASH.test(rest); };
+  const tail = text.slice(at), dash = tail.match(DASH), more = dash || !readings.length || meaning ? null : tail.match(MORE);
+  if (dash || (more && tail.slice(more[0].length).trim())) {
+    const after = at + (dash ?? more)![0].length, now = more && starts(after);
+    const next = now && isExample(now) ? examplesFrom(spans, ranges, after) : null;
+    if (next) return and(null, next);
     // A meaning in brackets before the dash is where it starts: "**ir** (to go) — irregular".
-    const start = meaning ? meaning[0] - 1 : after, stop = text.slice(0, next).trimEnd().length;
-    english = stop > start ? sliceSpans(spans, start, stop) : null;
-  } else if (text.slice(at).trim() && !(bracket && ranges.some(([a]) => a >= at && !text.slice(at, a).trim()))) return null;
-  const start = from + (text.slice(from, end).match(/^\s*/)?.[0].length ?? 0);
-  return { example: { lead: null, korean: sliceSpans(spans, start, end), romanization: reading, english }, end: next };
-}
-
-function examplesFrom(spans: NoteSpan[]): LearnedExample[] | null {
-  const text = spansText(spans), ranges = marked(spans), out: LearnedExample[] = [];
-  for (let at = 0; text.slice(at).trim();) {
-    const found = exampleAt(spans, text, ranges, at);
-    if (!found) return null;
-    out.push(found.example);
-    at = found.end;
+    const start = meaning ? meaning[0] - 1 : after, upTo = (end: number) => sliceSpans(spans, start, text.slice(0, end).trimEnd().length);
+    // "**昨日** (きのう), yesterday, **今日** (きょう), today" is a sentence that goes on.
+    const goesOn = (end: number) => !!more && !/^[:：]/.test(more[0]) && ranges.some((r) => r[0] >= after && r[0] < end && BRACKET.test(text.slice(r[1])));
+    for (const range of ranges) {
+      if (range[0] <= after || !BEFORE_EXAMPLE.test(text.slice(after, range[0])) || !isExample(range)) continue;
+      const cut = range[0] - (text.slice(after, range[0]).match(/→\s*$/)?.[0].length ?? 0), then = examplesFrom(spans, ranges, cut);
+      if (then) return goesOn(cut) ? null : and(upTo(cut), then);
+    }
+    return goesOn(text.length) ? null : and(upTo(text.length));
   }
-  return out.length ? out : null;
+  if (/^[.,:;!?。！？]*\s*$/.test(tail)) return and(inBracket());
+  const next = bracket && starts(at) ? examplesFrom(spans, ranges, at) : null;
+  return next && and(inBracket(), next);
 }
 
-/** A line's examples, one after another, each with how it's read and what it means; the text before the first ("With places: **Voy a
- *  casa.** — …") goes on it as its lead-in. Null when the line isn't examples, so it shows as it's written. */
-export function learnedExamples(spans: NoteSpan[]): LearnedExample[] | null {
-  const whole = examplesFrom(spans);
+/** The examples of a line, or of one thing it lists: all of it, or what's after a lead-in ("With places: **Voy a casa.** — …"). */
+function linesExamples(spans: NoteSpan[]): LearnedExample[] | null {
+  const ranges = marked(spans), text = spansText(spans), whole = examplesFrom(spans, ranges, 0);
   if (whole) return whole;
-  const text = spansText(spans);
-  const first = marked(spans).find(([a]) => /(?::\s+|：\s*)$/.test(text.slice(0, a)));
-  if (!first) return null;
-  const rest = examplesFrom(sliceSpans(spans, first[0], text.length));
-  if (!rest?.some((e) => e.english)) return null;
-  rest[0] = { ...rest[0], lead: sliceSpans(spans, 0, text.slice(0, first[0]).trimEnd().length) };
-  return rest;
+  for (const [a] of ranges) {
+    if (!BEFORE_EXAMPLE.test(text.slice(0, a))) continue;
+    const rest = examplesFrom(spans, ranges, a);
+    if (!rest?.every((e) => e.romanization || e.english)) continue;
+    rest[0] = { ...rest[0], lead: sliceSpans(spans, 0, text.slice(0, a).trimEnd().length) };
+    return rest;
+  }
+  return null;
+}
+
+/** A line's examples, or a table cell's, by the same rules as Korean's (noteMarkup.ts): one per sentence, or per thing it lists with " · "
+ *  between them. A lead-in goes on the one it's before. Null when the line isn't examples, so it shows as it's written. */
+export function learnedExamples(spans: NoteSpan[], cell = false): LearnedExample[] | null {
+  const pieces = listedSpans(spans, (piece) => marked(piece).length > 0);
+  if (pieces.length > 1) return pieces.flatMap((piece) => linesExamples(piece) ?? [{ lead: null, korean: piece, romanization: "", english: null }]);
+  const examples = linesExamples(spans);
+  return cell && examples?.length === 1 && !examples[0].romanization && !examples[0].english ? null : examples;
 }
 
 /** A table cell or an answer: the words, and what's in brackets behind them: how they're read or what they mean. */

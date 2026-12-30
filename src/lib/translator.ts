@@ -108,6 +108,22 @@ export function translateAI(text: string, from: Language, context = ""): Promise
   return answer;
 }
 
+/** A word's translation in a popup: from the AI, else the browser's translator. */
+export type FormTranslation = { translation: string; ai: AITranslation | null };
+const kept = new Map<string, FormTranslation>();
+const keptAs = (form: string, context = "") => `${learnedCode()}|${currentLanguage().code}|${form}|${context}`;
+
+/** Translates a word tapped in the notes, as it's used in its line. Null when it can't be: `hoursLeft` says when today's are used up. */
+export async function translateForm(form: string, context: string): Promise<{ found: FormTranslation | null; hoursLeft: number | null }> {
+  const places = [keptAs(form, context), keptAs(form)], { ai, hoursLeft } = await translateAI(form, "ko", context);
+  const translation = ai?.translation ?? await translate(form, "ko", "en");
+  const found = translation ? { translation, ai } : null;
+  if (found) for (const place of places) kept.set(place, found);
+  return { found, hoursLeft };
+}
+/** What a word's popup found out earlier in this session, best in the same line: it still has it when it's opened again. */
+export const keptTranslation = (form: string, context: string): FormTranslation | null => kept.get(keptAs(form, context)) ?? kept.get(keptAs(form)) ?? null;
+
 /** The function's reply, or null if it isn't one. */
 export function readAI(data: unknown): AITranslation | null {
   if (!data || typeof data !== "object") return null;

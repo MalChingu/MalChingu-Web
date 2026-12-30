@@ -71,6 +71,8 @@
 :lang(ja) { line-break: strict; }
 @supports (word-break: auto-phrase) { :lang(ja) { --wrap: auto-phrase; } }
 :lang(ko), .korean-word { word-break: keep-all; }
+/* An ending with its hyphen: -이었어요. */
+.ending { white-space: nowrap; }
 
 * { box-sizing: border-box; }
 /* Links are purple, never underlined (like RezPoint Inc. in Profile). */
@@ -312,7 +314,8 @@ button:disabled { cursor: default; opacity: 0.45; }
 @media (hover: none) { .task-remove { opacity: 0.5; } }
 /* A faint dot between Korean words; drawn, not part of the text, so copying leaves it out. */
 .kw-gap { position: relative; padding: 0 0.12em; }
-.kw-gap::after { content: "·"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -52%); color: var(--text-3);
+/* Nothing for a screen reader to say; the first line is for browsers that don't know the second. */
+.kw-gap::after { content: "·"; content: "·" / ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -52%); color: var(--text-3);
   font-weight: 400; pointer-events: none; }
 .mic.listening { color: var(--on-fill); background: var(--accent-fill); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px var(--accent-soft); } }
@@ -360,7 +363,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 /* A taught sentence: the Korean, its romanization, then the English, each on its own line. */
 .note-lead, .note-korean, .note-english { display: block; }
 .note-text { display: flex; flex-direction: column; gap: 6px; }
-/* Newer guide days: one example per sentence (Korean with Listen, romanization, English), a little apart. */
+/* Several examples on one line come under each other, a little apart. */
 .note-example { display: block; }
 .note-example + .note-example { margin-top: 6px; }
 /* Listen stays beside the last word: it takes no room of its own, so it never goes to a line by itself, and the text leaves some for it. */
@@ -405,13 +408,18 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-table td + td, .note-table th + th { border-left: 1px solid var(--divider); }
 .note-cell { display: block; min-width: 4.5em; max-width: 13em; overflow-wrap: break-word; }
 .note-table th .note-cell { max-width: none; }
-/* A whole example gets a little more room, so that it takes fewer lines. */
-.note-cell:has(.note-example) { min-width: 10em; max-width: 16em; }
+/* Forms ("가다 → 갔어요") and whole examples get a little more room, so that they take fewer lines. */
+.note-cell:has(.note-example) { min-width: 6em; max-width: 16em; }
+.note-cell:has(.note-english) { min-width: 10em; }
 /* Phones: a little smaller and tighter, so three short columns fit without scrolling. */
 @media (max-width: 420px) {
   .note-table { font-size: 0.94em; }
-  .note-table th, .note-table td { padding: 7px 8px; }
-  .note-cell:not(:has(.note-example)) { min-width: 4em; }
+  .note-table th, .note-table td { padding: 7px; }
+  .note-cell:not(:has(.note-english)) { min-width: 3.2em; }
+}
+@media (max-width: 375px) {
+  .note-table { font-size: 0.9em; }
+  .note-table th, .note-table td { padding: 7px 5px; }
 }
 .note-text .note-heading { font-size: 1.05rem; }
 .note-preview-line { display: block; }
@@ -509,6 +517,11 @@ ul.note-list.level-3 { list-style-type: square; }
 .practice-line.right .practice-chip.placed { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
 .practice-line.wrong .practice-chip.placed { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); }
 .practice-again { align-self: flex-start; margin-left: 32px; }
+/* Why a wrong answer is wrong: a rule in a line or two, or the two words with what each means. */
+.practice-why { align-items: flex-start; line-height: 1.45; }
+.practice-why svg { flex: none; margin-top: 3px; }
+.why-forms { display: flex; flex-direction: column; gap: 2px; }
+.why-forms strong { margin-right: 4px; }
 /* Say it: the round accent microphone, then "Say It" or what was heard with ✓ / ✗. */
 .practice-say { display: flex; align-items: center; gap: 10px; padding-left: 32px; }
 .practice-say-label { color: var(--text-2); font-weight: 600; }
@@ -537,7 +550,9 @@ ul.note-list.level-3 { list-style-type: square; }
   border-radius: 12px; background: var(--field); font: inherit; color: var(--text); outline: none; }
 .practice-free:focus { border-color: var(--accent); }
 .practice-free-row { display: flex; align-items: center; gap: 10px; padding-left: 32px; flex-wrap: wrap; }
-.practice-checked { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: var(--text-small); }
+.practice-free-row .button { margin-left: auto; }
+/* Under the button it's about, at the right edge like it. */
+.practice-checked { align-self: flex-end; display: flex; align-items: center; gap: 4px; color: var(--text-2); font-size: var(--text-small); }
 .guide-card { cursor: pointer; }
 progress { width: 100%; height: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--divider); accent-color: var(--accent); }
 progress::-webkit-progress-bar { background: var(--divider); }

@@ -975,5 +975,13 @@
  "How something is done": "やり方を表す（〜に）",
  "More (comparing two)": "もっと（2つを比べて）",
  "The most": "いちばん",
- "Not (short form)": "〜ない（短縮形）"
+ "Not (short form)": "〜ない（短縮形）",
+  "{noun} ends in a consonant, so it's {ending}. After a vowel it's {other}.": "{noun}は子音（パッチム）で終わるので{ending}です。母音のあとは{other}です。",
+  "{noun} ends in a vowel, so it's {ending}. After a consonant it's {other}.": "{noun}は母音で終わるので{ending}です。子音（パッチム）のあとは{other}です。",
+  "The last vowel is {vowel}, so it's {ending}. After other vowels it's {other}.": "最後の母音が{vowel}なので{ending}です。ほかの母音のあとは{other}です。",
+  "The last vowel is {vowel}, so it's {ending}. After ㅏ or ㅗ it's {other}.": "最後の母音が{vowel}なので{ending}です。ㅏとㅗのあとは{other}です。",
+  "After ㄹ it's {ending}, as after a vowel.": "ㄹのあとは、母音のあとと同じく{ending}です。",
+  "{first} + {rest} become one: {word}.": "{first} + {rest}は縮まって{word}になります。",
+  "The ㅂ turns into 우 before a vowel: {word}.": "ㅂは母音の前で우になります。{word}です。",
+  "No past before -서. The past comes at the end of the sentence.": "-서の前では過去形を使いません。過去形は文の最後に来ます。"
 }

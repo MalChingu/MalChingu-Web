@@ -118,7 +118,20 @@
     { "learning": "ja", "own": "zh-Hans", "line": "- **学校に行きます。** (gakkou ni ikimasu.) — 我去学校。", "examples": [{ "lead": "", "text": "学校に行きます。", "reading": "gakkou ni ikimasu.", "meaning": "我去学校。" }] },
     { "learning": "zh-Hans", "own": "en", "line": "- **我去学校。** (wǒ qù xuéxiào.) — I go to school. **他也去。** (tā yě qù.) — He goes too.", "examples": [{ "lead": "", "text": "我去学校。", "reading": "wǒ qù xuéxiào.", "meaning": "I go to school." }, { "lead": "", "text": "他也去。", "reading": "tā yě qù.", "meaning": "He goes too." }] },
     { "learning": "zh-Hans", "own": "ja", "line": "- **我去学校。** (wǒ qù xuéxiào.) — 学校に行きます。", "examples": [{ "lead": "", "text": "我去学校。", "reading": "wǒ qù xuéxiào.", "meaning": "学校に行きます。" }] },
-    { "learning": "zh-Hans", "own": "it", "line": "- **去** (andare)", "examples": [{ "lead": "", "text": "去", "reading": "", "meaning": "andare" }] }
+    { "learning": "zh-Hans", "own": "it", "line": "- **去** (andare)", "examples": [{ "lead": "", "text": "去", "reading": "", "meaning": "andare" }] },
+    {"learning": "es", "own": "en", "line": "- **hablar** → **habl<u>é</u>** · **comer** → **com<u>í</u>**", "examples": [{"lead": "", "text": "hablar → hablé", "reading": "", "meaning": ""}, {"lead": "", "text": "comer → comí", "reading": "", "meaning": ""}]},
+    {"learning": "es", "own": "en", "line": "Use it for one time in the past. **Fui a casa.** — I went home.", "examples": [{"lead": "Use it for one time in the past.", "text": "Fui a casa.", "reading": "", "meaning": "I went home."}]},
+    {"learning": "es", "own": "en", "line": "- Say **hola** (hi) or **adiós** (bye).", "examples": null},
+    {"learning": "ja", "own": "en", "line": "- **飲む** (nomu) → **飲みました** (nomimashita) · **行く** (iku) → **行きました** (ikimashita): the past", "examples": [{"lead": "", "text": "飲む → 飲みました", "reading": "nomu → nomimashita", "meaning": ""}, {"lead": "", "text": "行く → 行きました", "reading": "iku → ikimashita", "meaning": "the past"}]},
+    {"learning": "ja", "own": "en", "line": "Example: **公園に行きました。** (kouen ni ikimashita.) **楽しかったです。** (tanoshikatta desu.)", "examples": [{"lead": "Example:", "text": "公園に行きました。", "reading": "kouen ni ikimashita.", "meaning": ""}, {"lead": "", "text": "楽しかったです。", "reading": "tanoshikatta desu.", "meaning": ""}]},
+    {"learning": "zh-Hans", "own": "en", "line": "- **你去吗？** (nǐ qù ma?) — Are you going? → **我不去。** (wǒ bú qù.) — I'm not going.", "examples": [{"lead": "", "text": "你去吗？", "reading": "nǐ qù ma?", "meaning": "Are you going?"}, {"lead": "", "text": "→ 我不去。", "reading": "wǒ bú qù.", "meaning": "I'm not going."}]},
+    { "learning": "ja", "own": "en", "line": "A few words never take it: **昨日** (kinou), yesterday, **今日** (kyou), today, and **明日** (ashita), tomorrow.", "examples": null }
+  ],
+  "cellExamples": [
+    {"learning": "ja", "own": "en", "cell": "**飲みます** (nomimasu) · **行きます** (ikimasu)", "examples": [{"lead": "", "text": "飲みます", "reading": "nomimasu", "meaning": ""}, {"lead": "", "text": "行きます", "reading": "ikimasu", "meaning": ""}]},
+    {"learning": "zh-Hans", "own": "en", "cell": "**我不去。** (wǒ bú qù.) — I'm not going.", "examples": [{"lead": "", "text": "我不去。", "reading": "wǒ bú qù.", "meaning": "I'm not going."}]},
+    {"learning": "es", "own": "en", "cell": "**hablé**", "examples": null},
+    {"learning": "es", "own": "en", "cell": "5 days · 30 min", "examples": null}
   ],
   "cells": [
     { "learning": "es", "own": "en", "cell": "**fui** (I went)", "text": "fui", "reading": null, "meaning": "I went" },

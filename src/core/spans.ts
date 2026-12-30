@@ -16,3 +16,12 @@ export function sliceSpans(spans: NoteSpan[], from: number, to: number): NoteSpa
 }
 
 export const spansText = (spans: NoteSpan[]) => spans.map((s) => s.text).join("");
+
+/** What a line lists with " · " between them, when each has some of the learned language; else the whole line. */
+export function listedSpans(spans: NoteSpan[], learned: (piece: NoteSpan[]) => boolean): NoteSpan[][] {
+  const text = spansText(spans), pieces: NoteSpan[][] = [];
+  let at = 0;
+  for (const m of text.matchAll(/\s+·\s+/g)) { pieces.push(sliceSpans(spans, at, m.index)); at = m.index + m[0].length; }
+  pieces.push(sliceSpans(spans, at, text.length));
+  return pieces.length > 1 && pieces.every(learned) ? pieces : [spans];
+}

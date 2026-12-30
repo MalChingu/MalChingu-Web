@@ -975,5 +975,13 @@
  "How something is done": "어떻게 하는지 나타냄 (~하게)",
  "More (comparing two)": "더 (둘을 비교할 때)",
  "The most": "가장",
- "Not (short form)": "아니다 (줄임말)"
+ "Not (short form)": "아니다 (줄임말)",
+  "{noun} ends in a consonant, so it's {ending}. After a vowel it's {other}.": "{noun}: 받침이 있어서 {ending}. 받침이 없으면 {other}.",
+  "{noun} ends in a vowel, so it's {ending}. After a consonant it's {other}.": "{noun}: 받침이 없어서 {ending}. 받침이 있으면 {other}.",
+  "The last vowel is {vowel}, so it's {ending}. After other vowels it's {other}.": "마지막 모음이 {vowel}라서 {ending}. 다른 모음 뒤에는 {other}.",
+  "The last vowel is {vowel}, so it's {ending}. After ㅏ or ㅗ it's {other}.": "마지막 모음이 {vowel}라서 {ending}. ㅏ나 ㅗ 뒤에는 {other}.",
+  "After ㄹ it's {ending}, as after a vowel.": "ㄹ 뒤에는 모음 뒤처럼 {ending}.",
+  "{first} + {rest} become one: {word}.": "{first} + {rest}: 줄여서 {word}.",
+  "The ㅂ turns into 우 before a vowel: {word}.": "ㅂ은 모음 앞에서 우로 바뀌어요: {word}.",
+  "No past before -서. The past comes at the end of the sentence.": "-서 앞에는 과거형을 쓰지 않아요. 과거형은 문장 끝에 와요."
 }

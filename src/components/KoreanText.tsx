@@ -21,11 +21,14 @@ export function KoreanText({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-/** Chinese and Japanese wrap anywhere, so the Korean words in them are marked, to stay in one piece (styles.css). In a page in another
- *  writing, the Chinese or Japanese someone learns is marked, for its own font. */
+/** Chinese and Japanese wrap anywhere, so the Korean words in them are marked, to stay in one piece (styles.css), and so is an ending with
+ *  its hyphen in any language (-이었어요). In a page in another writing, the Chinese or Japanese someone learns is marked, for its own font. */
 function wholeWords(text: string): ReactNode {
   if (!unspaced()) {
-    if (!learnedUnspaced()) return text;
+    if (!learnedUnspaced()) {
+      const parts = text.split(/(-[가-힣]+)/);
+      return parts.length === 1 ? text : parts.map((part, i) => (i % 2 ? <span key={i} className="ending">{part}</span> : part));
+    }
     return text.split(/((?:[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々]|(?<=[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー])[。、，？！])+)/u)
       .map((part, i) => (i % 2 ? <span key={i} lang={learnedCode()}>{part}</span> : part));
   }

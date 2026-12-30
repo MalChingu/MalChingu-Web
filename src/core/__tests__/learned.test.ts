@@ -210,6 +210,11 @@ describe("a guide's notes in another language", () => {
     const found = learnedExamples(noteBlocks(c.line)[0].spans);
     expect(found?.map((e) => ({ lead: spansText(e.lead ?? []), text: spansText(e.korean), reading: e.romanization, meaning: spansText(e.english ?? []) })) ?? null).toEqual(c.examples);
   });
+  it.each(about(cases.cellExamples))("$learning for $own, a cell's examples: $cell", (c) => {
+    setUp(c);
+    const found = learnedExamples(noteBlocks(`| ${c.cell} |\n|---|`)[0].rows![0][0], true);
+    expect(found?.map((e) => ({ lead: spansText(e.lead ?? []), text: spansText(e.korean), reading: e.romanization, meaning: spansText(e.english ?? []) })) ?? null).toEqual(c.examples);
+  });
   it.each(about(cases.cells))("$learning for $own, a cell: $cell", (c) => {
     setUp(c);
     const found = cellParts(noteSpans(c.cell));

@@ -1029,5 +1029,13 @@
  "How something is done": "Come si fa qualcosa",
  "More (comparing two)": "Più (tra due)",
  "The most": "Il più",
- "Not (short form)": "Non (forma breve)"
+ "Not (short form)": "Non (forma breve)",
+  "{noun} ends in a consonant, so it's {ending}. After a vowel it's {other}.": "{noun} finisce per consonante, quindi è {ending}. Dopo una vocale è {other}.",
+  "{noun} ends in a vowel, so it's {ending}. After a consonant it's {other}.": "{noun} finisce per vocale, quindi è {ending}. Dopo una consonante è {other}.",
+  "The last vowel is {vowel}, so it's {ending}. After other vowels it's {other}.": "L'ultima vocale è {vowel}, quindi è {ending}. Dopo le altre vocali è {other}.",
+  "The last vowel is {vowel}, so it's {ending}. After ㅏ or ㅗ it's {other}.": "L'ultima vocale è {vowel}, quindi è {ending}. Dopo ㅏ o ㅗ è {other}.",
+  "After ㄹ it's {ending}, as after a vowel.": "Dopo ㄹ è {ending}, come dopo una vocale.",
+  "{first} + {rest} become one: {word}.": "{first} + {rest} si uniscono: {word}.",
+  "The ㅂ turns into 우 before a vowel: {word}.": "La ㅂ diventa 우 davanti a una vocale: {word}.",
+  "No past before -서. The past comes at the end of the sentence.": "Niente passato prima di -서. Il passato va alla fine della frase."
 }

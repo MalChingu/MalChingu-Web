@@ -8,7 +8,7 @@ import { hintWords } from "../core/hints";
 import { KoreanText, koreanToSay, NamedText } from "./KoreanText";
 import { useNoteMenu } from "./NoteMenu";
 import {
-  cellExamples, cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteLineParts, noteMeaning, noteRomanization, noteSections, noteWordCount,
+  cellExamples, cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteMeaning, noteRomanization, noteSections, noteWordCount,
   shownReadings, withoutRomanization, type CalloutTone, type NoteBlock, type NoteLineParts, type NoteSpan,
 } from "../core/noteMarkup";
 import { katakana, languageOfReading, readAs, readingStyle, shownReading } from "../core/readings";
@@ -17,7 +17,7 @@ import { activeCustomWords, builtInWords } from "../core/wordBank";
 import { useStore } from "../lib/store";
 import { useShown } from "../lib/language";
 import { pageZoom } from "../lib/zoom";
-import { translate, translateAI, usedUp, type AITranslation } from "../lib/translator";
+import { keptTranslation, translateForm, usedUp, type AITranslation } from "../lib/translator";
 import { Icon, type IconName } from "./Icon";
 import { GlossedKorean, SpeakButton } from "./ui";
 import { msg, t } from "../core/text";
@@ -47,7 +47,7 @@ const TipContext = createContext<TipControls | null>(null);
 /** The note line being drawn, for its purple forms' pop-ups. */
 const BlockContext = createContext<NoteBlock | null>(null);
 /** How a guide day's notes are shown. `newer`: a day the connector saved from 1.15 on (notes_format 2), whose example
- *  lines get Listen and are split one sentence at a time. `romanization`: the guide's Romanization switch in Edit Guide.
+ *  lines get Listen. `romanization`: the guide's Romanization switch in Edit Guide.
  *  `guide`: a guide's notes, not the learner's own. */
 const NoteOptions = createContext<{ newer: boolean; romanization: boolean; guide?: boolean }>({ newer: false, romanization: true });
 
@@ -119,8 +119,6 @@ function lineOf(el: HTMLElement): string {
 function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: () => void; leave: () => void }) {
   const known = useMemo(() => glossInSentence(tip.form, words), [tip.form, words]);
   const noted = useMemo(() => (!known && tip.block ? noteMeaning(tip.form, tip.block, romanize) : null), [known, tip.form, tip.block]);
-  const [translation, setTranslation] = useState<string | null>(null);
-  const [ai, setAI] = useState<AITranslation | null>(null);
   const [hoursLeft, setHoursLeft] = useState<number | null>(null);
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
   const form = known?.form ?? cleanForm(tip.form), learned = learnedCode();
@@ -131,6 +129,8 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
   }, [known, noted, learned, form, words]);
   const reading = readAs(form.replace(/^-/, ""), known?.romanization);
   const spoken = form.replace(/^-/, "");
+  // Kept for the session, so a word translated once has it whenever it's opened again.
+  const [found, setFound] = useState(() => keptTranslation(spoken, tip.line)), translation = found?.translation, ai = found?.ai;
   // Above the word, or below it near the top of the window; kept inside the window sideways. With Text Size above
   // 100% the page is zoomed: the word's screen position is divided by the zoom to place the (zoomed) popup.
   const z = pageZoom();
@@ -141,12 +141,10 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
   const x = Math.min(Math.max(rect.left + rect.width / 2, half + 16), width - half - 16);
   const run = async () => {
     setState("pending");
-    const answer = await translateAI(spoken, "ko", tip.line);
-    setAI(answer.ai);
+    const answer = await translateForm(spoken, tip.line);
     setHoursLeft(answer.hoursLeft);
-    const result = answer.ai?.translation ?? await translate(spoken, "ko", "en");
-    setTranslation(result);
-    setState(result ? "idle" : "failed");
+    setFound(answer.found);
+    setState(answer.found ? "idle" : "failed");
   };
   return createPortal(
     <div id="gloss-tip" role="tooltip" className={`gloss-tip ${below ? "below" : ""}`} onMouseEnter={keep} onMouseLeave={leave}
@@ -236,27 +234,15 @@ function Reading({ of, given }: { of: NoteSpan[]; given: string | null }) {
 
 function LineText({ block, romanized }: { block: NoteBlock; romanized: boolean }) {
   const { newer, romanization } = useContext(NoteOptions);
-  // Newer days: one example per sentence, each with Listen.
-  const examples = romanized && newer ? noteExamples(block, romanize) : null;
-  if (examples) return <>{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} />)}</>;
-  const parts = romanized && !newer ? noteLineParts(block, romanize) : null;
-  if (parts) {
-    return (
-      <>
-        {parts.lead && <span className="note-lead"><Spans spans={parts.lead} /></span>}
-        <span className="note-korean" lang={learnedCode()}><Spans spans={parts.korean} sentence /></span>
-        {romanization && <Reading of={parts.korean} given={parts.romanization} />}
-        {parts.english && <span className="note-english"><Spans spans={parts.english} /></span>}
-      </>
-    );
-  }
+  const examples = romanized ? noteExamples(block, romanize) : null;
+  if (examples) return <>{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} listen={newer} />)}</>;
   const roman = romanized && romanization ? noteRomanization(block, romanize) : null;
   return <><Spans spans={(romanization ? shownReadings : withoutRomanization)(block.spans)} />{roman && <span className="note-roman" lang={languageOfReading(learnedCode())}>{roman}</span>}</>;
 }
 
-/** One example on a newer day: its lead-in, the Korean with Listen at its end, the romanization (unless the guide hides
- *  it) and the English, each on a line of its own. `listen`: older days have no Listen in their notes. */
-function Example({ parts, romanization, listen = true }: { parts: NoteLineParts; romanization: boolean; listen?: boolean }) {
+/** One example, the same wherever it is: its lead-in, the Korean with Listen at its end, the romanization (unless the guide hides it) and the
+ *  English, each on a line of its own. `listen`: older days have none in their notes, and neither have the forms in a table. */
+function Example({ parts, romanization, listen }: { parts: NoteLineParts; romanization: boolean; listen: boolean }) {
   const text = parts.korean.filter((s) => s.kind !== "pron").map((s) => s.text).join("").trim(), spoken = learnedCode() === "ko" ? koreanToSay(text) : text;
   return (
     <span className="note-example">
@@ -307,7 +293,7 @@ function NoteTable({ block }: { block: NoteBlock }) {
     if (examples) {
       return (
         <BlockContext.Provider value={{ kind: "paragraph", spans }}>
-          <span className="note-cell">{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} listen={newer} />)}</span>
+          <span className="note-cell">{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} listen={newer && !!e.english} />)}</span>
         </BlockContext.Provider>
       );
     }

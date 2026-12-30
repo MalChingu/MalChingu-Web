@@ -1,550 +1,144 @@
 {
- "_about": "Rules for guide days the connector saved from version 1.15 on (notes_format 2), and for hiding romanization. noteExamples(block, romanize) (the `examples` list): a note line's Korean examples, each with its Korean, romanization (written in brackets, else made by the romanizer) and English (null when none), and a lead-in on the first when the line has one; null when the line isn't examples. `korean`, `english` and `lead` are the parts' text. isRomanization(text, korean, likely) (`isRomanization`): whether what's in brackets after Korean is how it sounds, not what it means; `likely` (left out when false) is for a bracket with \"— English\" after it. withoutRomanizationText(text) (`withoutRomanization`): the text without romanization written in brackets right after its Korean; a meaning in brackets stays. withoutRomanization(spans) (`withoutRomanizationSpans`): the same on a line's spans (the line parsed with noteBlocks), keeping each span's kind and underline. noteWordCount(text) (`wordCount`): how many words notes have, for the connector's limit and for folding long notes. noteSections(blocks) (`sections`): the notes split at their headings, each group's heading text (null before the first heading) and how many blocks it holds. The same file is in the iPhone/iPad/Mac app and Android (note-extras-cases.json), and the connector's tests read the iPhone app's copy.",
- "examples": [
-  {
-   "line": "- 버스가 안 왔어요. (beoseuga an wasseoyo.) 그래서 늦었어요. (geuraeseo neujeosseoyo.) — The bus didn't come, so I was late.",
-   "expect": [
-    {
-     "korean": "버스가 안 왔어요.",
-     "romanization": "beoseuga an wasseoyo.",
-     "english": null
-    },
-    {
-     "korean": "그래서 늦었어요.",
-     "romanization": "geuraeseo neujeosseoyo.",
-     "english": "The bus didn't come, so I was late."
-    }
-   ]
-  },
-  {
-   "line": "- **마셔요** (masyeoyo) — I drink. **마셨어요** (masyeosseoyo) — I drank.",
-   "expect": [
-    {
-     "korean": "마셔요",
-     "romanization": "masyeoyo",
-     "english": "I drink."
-    },
-    {
-     "korean": "마셨어요",
-     "romanization": "masyeosseoyo",
-     "english": "I drank."
-    }
-   ]
-  },
-  {
-   "line": "- 저는 커피**는** 좋아해요. (jeoneun keopineun joahaeyo.) — I like coffee.",
-   "expect": [
-    {
-     "korean": "저는 커피는 좋아해요.",
-     "romanization": "jeoneun keopineun joahaeyo.",
-     "english": "I like coffee."
-    }
-   ]
-  },
-  {
-   "line": "- 하고 works after any noun: 동생하고 식당에 갔어요. — I went to a restaurant with my sibling.",
-   "expect": [
-    {
-     "lead": "하고 works after any noun:",
-     "korean": "동생하고 식당에 갔어요.",
-     "romanization": "dongsaenghago sikdange gasseoyo.",
-     "english": "I went to a restaurant with my sibling."
-    }
-   ]
-  },
-  {
-   "line": "- 학교에 가요. — I go to school.",
-   "expect": [
-    {
-     "korean": "학교에 가요.",
-     "romanization": "hakgyoe gayo.",
-     "english": "I go to school."
-    }
-   ]
-  },
-  {
-   "line": "- 먹어요 = I eat. 먹었어요 = I ate.",
-   "expect": [
-    {
-     "korean": "먹어요",
-     "romanization": "meogeoyo",
-     "english": "I eat."
-    },
-    {
-     "korean": "먹었어요",
-     "romanization": "meogeosseoyo",
-     "english": "I ate."
-    }
-   ]
-  },
-  {
-   "line": "- 가요 (gayo) — I go. 가다 is the verb.",
-   "expect": [
-    {
-     "korean": "가요",
-     "romanization": "gayo",
-     "english": "I go. 가다 is the verb."
-    }
-   ]
-  },
-  {
-   "line": "- 씻었어요 [씨서써요] means washed",
-   "expect": null
-  },
-  {
-   "line": "## 에 vs 에서",
-   "expect": null
-  },
-  {
-   "line": "- Use 에서 for actions",
-   "expect": null
-  },
-  {
-   "line": "어제 뭐 했어요? (eoje mwo haesseoyo?) — What did you do yesterday? 영화를 봤어요. (yeonghwareul bwasseoyo.) — I watched a movie.",
-   "expect": [
-    {
-     "korean": "어제 뭐 했어요?",
-     "romanization": "eoje mwo haesseoyo?",
-     "english": "What did you do yesterday?"
-    },
-    {
-     "korean": "영화를 봤어요.",
-     "romanization": "yeonghwareul bwasseoyo.",
-     "english": "I watched a movie."
-    }
-   ]
-  },
-  {
-   "line": "- 가 (ga) — goes",
-   "expect": null
-  },
-  {
-   "line": "- **마시다** (to drink)",
-   "expect": [
-    {
-     "korean": "마시다",
-     "romanization": "masida",
-     "english": "to drink"
-    }
-   ]
-  },
-  {
-   "line": "- 가다 (to go) 오다 (to come)",
-   "expect": [
-    {
-     "korean": "가다",
-     "romanization": "gada",
-     "english": "to go"
-    },
-    {
-     "korean": "오다",
-     "romanization": "oda",
-     "english": "to come"
-    }
-   ]
-  },
-  {
-   "line": "- 우리 (we, our) — used for family. 우리 집이에요. (uri jibieyo.) — It's our house.",
-   "expect": [
-    {
-     "korean": "우리",
-     "romanization": "uri",
-     "english": "(we, our) — used for family."
-    },
-    {
-     "korean": "우리 집이에요.",
-     "romanization": "uri jibieyo.",
-     "english": "It's our house."
-    }
-   ]
-  }
- ],
- "isRomanization": [
-  {
-   "text": "masida",
-   "korean": "마시다",
-   "expect": true
-  },
-  {
-   "text": "to drink",
-   "korean": "마시다",
-   "expect": false
-  },
-  {
-   "text": "exercise",
-   "korean": "운동하다",
-   "expect": false
-  },
-  {
-   "text": "it's Saturday",
-   "korean": "토요일이다",
-   "expect": false
-  },
-  {
-   "text": "masyeoyo",
-   "korean": "저는 커피를 마셔요",
-   "expect": true
-  },
-  {
-   "text": "jeoneun keopireul masyeoyo.",
-   "korean": "저는 커피를 마셔요.",
-   "expect": true
-  },
-  {
-   "text": "eun/neun",
-   "korean": "은/는",
-   "expect": true
-  },
-  {
-   "text": "kamsahamnida",
-   "korean": "감사합니다",
-   "expect": true
-  },
-  {
-   "text": "Gayo!",
-   "korean": "가요!",
-   "expect": true
-  },
-  {
-   "text": "masyeoyo / masyeosseoyo",
-   "korean": "마셔요 / 마셨어요",
-   "expect": true
-  },
-  {
-   "text": "go",
-   "korean": "가고",
-   "expect": false
-  },
-  {
-   "text": "many",
-   "korean": "많이",
-   "expect": false
-  },
-  {
-   "text": "mani",
-   "korean": "많이",
-   "expect": true
-  },
-  {
-   "text": "hate",
-   "korean": "싫어하다",
-   "expect": false
-  },
-  {
-   "text": "drama",
-   "korean": "드라마",
-   "expect": false
-  },
-  {
-   "text": "consonant",
-   "korean": "받침 O",
-   "expect": false
-  },
-  {
-   "text": "",
-   "korean": "가요",
-   "expect": false
-  },
-  {
-   "text": "gayo",
-   "korean": "",
-   "expect": false
-  },
-  {
-   "text": "Paul ssi, eodiyeyo?",
-   "korean": "폴 씨, 어디예요?",
-   "expect": true
-  },
-  {
-   "text": "beoseuga an wasseyo",
-   "korean": "버스가 안 왔어요",
-   "expect": true
-  },
-  {
-   "text": "The bus did not come",
-   "korean": "버스가 안 왔어요",
-   "expect": false
-  },
-  {
-   "text": "mothaeyo",
-   "korean": "못해요",
-   "expect": false
-  },
-  {
-   "text": "mothaeyo",
-   "korean": "못해요",
-   "likely": true,
-   "expect": true
-  },
-  {
-   "text": "many",
-   "korean": "많이",
-   "likely": true,
-   "expect": false
-  },
-  {
-   "text": "we, our",
-   "korean": "우리",
-   "likely": true,
-   "expect": false
-  },
-  {
-   "text": "se si",
-   "korean": "3시",
-   "expect": true
-  },
-  {
-   "text": "3 o'clock",
-   "korean": "3시",
-   "expect": false
-  },
-  {
-   "text": "three o'clock",
-   "korean": "3시",
-   "expect": false
-  },
-  {
-   "text": "October",
-   "korean": "10월",
-   "expect": false
-  },
-  {
-   "text": "siwol",
-   "korean": "10월",
-   "expect": true
-  },
-  {
-   "text": "April 5",
-   "korean": "4월 5일",
-   "expect": false
-  },
-  {
-   "text": "sawol oil",
-   "korean": "4월 5일",
-   "expect": true
-  },
-  {
-   "text": "jeoneun seumuldaseot sarieyo",
-   "korean": "저는 25살이에요",
-   "expect": true
-  },
-  {
-   "text": "I'm twenty-five",
-   "korean": "저는 25살이에요",
-   "expect": false
-  }
- ],
- "withoutRomanization": [
-  {
-   "input": "가요. (gayo.) — I go.",
-   "expect": "가요. — I go."
-  },
-  {
-   "input": "보다 (boda)",
-   "expect": "보다"
-  },
-  {
-   "input": "어제 뭐 했어요? (eoje mwo haesseoyo?)",
-   "expect": "어제 뭐 했어요?"
-  },
-  {
-   "input": "친구랑 (chingurang) 카페에 (kapee) 갔어요 (gasseoyo)",
-   "expect": "친구랑 카페에 갔어요"
-  },
-  {
-   "input": "ㅂ → 워 (wo)",
-   "expect": "ㅂ → 워"
-  },
-  {
-   "input": "Use 에 (e) for places",
-   "expect": "Use 에 (e) for places"
-  },
-  {
-   "input": "English (not romanized)",
-   "expect": "English (not romanized)"
-  },
-  {
-   "input": "[씨서써요] (ssiseosseoyo)",
-   "expect": "[씨서써요] (ssiseosseoyo)"
-  },
-  {
-   "input": "\"가요.\" (gayo.) is polite",
-   "expect": "\"가요.\" is polite"
-  },
-  {
-   "input": "마셔요（masyeoyo）",
-   "expect": "마셔요"
-  },
-  {
-   "input": "마시다 (to drink)",
-   "expect": "마시다 (to drink)"
-  },
-  {
-   "input": "운동하다 (exercise), 러닝하다 (go running)",
-   "expect": "운동하다 (exercise), 러닝하다 (go running)"
-  },
-  {
-   "input": "가고 (go and…), 만나고 (mannago)",
-   "expect": "가고 (go and…), 만나고"
-  },
-  {
-   "input": "마시다 (masida) (to drink)",
-   "expect": "마시다 (to drink)"
-  },
-  {
-   "input": "마시다 (masida, to drink)",
-   "expect": "마시다 (masida, to drink)"
-  },
-  {
-   "input": "3시 (se si), 3시 (three o'clock)",
-   "expect": "3시, 3시 (three o'clock)"
-  },
-  {
-   "input": "어제는 뭐 했어요? (What did you do yesterday?)",
-   "expect": "어제는 뭐 했어요? (What did you do yesterday?)"
-  }
- ],
- "withoutRomanizationSpans": [
-  {
-   "line": "- **마셔요** (masyeoyo) — I <u>drink</u>.",
-   "expect": [
-    {
-     "kind": "bold",
-     "text": "마셔요"
-    },
-    {
-     "kind": "text",
-     "text": " — I "
-    },
-    {
-     "kind": "text",
-     "text": "drink",
-     "underline": true
-    },
-    {
-     "kind": "text",
-     "text": "."
-    }
-   ]
-  },
-  {
-   "line": "- 먹<u>었</u>어요 (meogeosseoyo) — ate",
-   "expect": [
-    {
-     "kind": "text",
-     "text": "먹"
-    },
-    {
-     "kind": "text",
-     "text": "었",
-     "underline": true
-    },
-    {
-     "kind": "text",
-     "text": "어요 — ate"
-    }
-   ]
-  },
-  {
-   "line": "- **받다** (to receive / to get): 받아요 (badayo) → **받았어요** (badasseoyo)",
-   "expect": [
-    {
-     "kind": "bold",
-     "text": "받다"
-    },
-    {
-     "kind": "text",
-     "text": " (to receive / to get): 받아요 → "
-    },
-    {
-     "kind": "bold",
-     "text": "받았어요"
-    }
-   ]
-  }
- ],
- "wordCount": [
-  {
-   "text": "## Past tense\n- **먹다** (meokda) — to eat",
-   "expect": 6
-  },
-  {
-   "text": "| Verb | Present |\n|---|---|\n| 마시다 (masida) | 마셔요 (masyeoyo) |",
-   "expect": 6
-  },
-  {
-   "text": ":::dialogue\nA: 어제 뭐 했어요?\n:::",
-   "expect": 4
-  },
-  {
-   "text": "> [!tip] Remember\n> - 가요 (gayo)",
-   "expect": 3
-  },
-  {
-   "text": "1. Add 았어요 → 갔어요",
-   "expect": 3
-  },
-  {
-   "text": "먹<u>었</u>어요",
-   "expect": 1
-  },
-  {
-   "text": "",
-   "expect": 0
-  },
-  {
-   "text": "  - nested `code` here\n\n\n- 3 times",
-   "expect": 5
-  }
- ],
- "sections": [
-  {
-   "input": "Intro line\n## A\n- x\n## B\nText",
-   "expect": [
-    {
-     "heading": null,
-     "blocks": 1
-    },
-    {
-     "heading": "A",
-     "blocks": 1
-    },
-    {
-     "heading": "B",
-     "blocks": 1
-    }
-   ]
-  },
-  {
-   "input": "## Only",
-   "expect": [
-    {
-     "heading": "Only",
-     "blocks": 0
-    }
-   ]
-  },
-  {
-   "input": "Just text",
-   "expect": [
-    {
-     "heading": null,
-     "blocks": 1
-    }
-   ]
-  },
-  {
-   "input": "**Bold heading:**\n- a\n- b\n## Next\n| a |\n|---|",
-   "expect": [
-    {
-     "heading": "Bold heading",
-     "blocks": 2
-    },
-    {
-     "heading": "Next",
-     "blocks": 1
-    }
-   ]
-  }
- ]
+  "_about": "Rules for a guide day's notes. noteExamples(block, romanize) (the `examples` list): a note line's Korean examples, one per sentence or per thing it lists with \" · \", each with its Korean, romanization (written in brackets, else made by the romanizer) and what it means or what's said of it (null when nothing is), and a lead-in where the line has one before it; null when the line isn't examples, so it shows as written. `korean`, `english` and `lead` are the parts' text. isRomanization(text, korean, likely) (`isRomanization`): whether what's in brackets after Korean is how it sounds, not what it means; `likely` (left out when false) is for a bracket with \"— English\" after it. withoutRomanizationText(text) (`withoutRomanization`): the text without romanization written in brackets right after its Korean; a meaning in brackets stays. withoutRomanization(spans) (`withoutRomanizationSpans`): the same on a line's spans (the line parsed with noteBlocks), keeping each span's kind and underline. noteWordCount(text) (`wordCount`): how many words notes have, for the connector's limit and for folding long notes. noteSections(blocks) (`sections`): the notes split at their headings, each group's heading text (null before the first heading) and how many blocks it holds. The same file is in the iPhone/iPad/Mac app and Android (note-extras-cases.json), and the connector's tests read the iPhone app's copy.",
+  "examples": [
+    {"line": "- 버스가 안 왔어요. (beoseuga an wasseoyo.) 그래서 늦었어요. (geuraeseo neujeosseoyo.) — The bus didn't come, so I was late.", "expect": [{"korean": "버스가 안 왔어요.", "romanization": "beoseuga an wasseoyo.", "english": null}, {"korean": "그래서 늦었어요.", "romanization": "geuraeseo neujeosseoyo.", "english": "The bus didn't come, so I was late."}]},
+    {"line": "- **마셔요** (masyeoyo) — I drink. **마셨어요** (masyeosseoyo) — I drank.", "expect": [{"korean": "마셔요", "romanization": "masyeoyo", "english": "I drink."}, {"korean": "마셨어요", "romanization": "masyeosseoyo", "english": "I drank."}]},
+    {"line": "- 저는 커피**는** 좋아해요. (jeoneun keopineun joahaeyo.) — I like coffee.", "expect": [{"korean": "저는 커피는 좋아해요.", "romanization": "jeoneun keopineun joahaeyo.", "english": "I like coffee."}]},
+    {"line": "- 하고 works after any noun: 동생하고 식당에 갔어요. — I went to a restaurant with my sibling.", "expect": [{"lead": "하고 works after any noun:", "korean": "동생하고 식당에 갔어요.", "romanization": "dongsaenghago sikdange gasseoyo.", "english": "I went to a restaurant with my sibling."}]},
+    {"line": "- 학교에 가요. — I go to school.", "expect": [{"korean": "학교에 가요.", "romanization": "hakgyoe gayo.", "english": "I go to school."}]},
+    {"line": "- 먹어요 = I eat. 먹었어요 = I ate.", "expect": [{"korean": "먹어요", "romanization": "meogeoyo", "english": "I eat."}, {"korean": "먹었어요", "romanization": "meogeosseoyo", "english": "I ate."}]},
+    {"line": "- 가요 (gayo) — I go. 가다 is the verb.", "expect": [{"korean": "가요", "romanization": "gayo", "english": "I go. 가다 is the verb."}]},
+    {"line": "- 씻었어요 [씨서써요] means washed", "expect": null},
+    {"line": "## 에 vs 에서", "expect": null},
+    {"line": "- Use 에서 for actions", "expect": null},
+    {"line": "어제 뭐 했어요? (eoje mwo haesseoyo?) — What did you do yesterday? 영화를 봤어요. (yeonghwareul bwasseoyo.) — I watched a movie.", "expect": [{"korean": "어제 뭐 했어요?", "romanization": "eoje mwo haesseoyo?", "english": "What did you do yesterday?"}, {"korean": "영화를 봤어요.", "romanization": "yeonghwareul bwasseoyo.", "english": "I watched a movie."}]},
+    {"line": "- 가 (ga) — goes", "expect": [{"korean": "가", "romanization": "ga", "english": "goes"}]},
+    {"line": "- **마시다** (to drink)", "expect": [{"korean": "마시다", "romanization": "masida", "english": "to drink"}]},
+    {"line": "- 가다 (to go) 오다 (to come)", "expect": [{"korean": "가다", "romanization": "gada", "english": "to go"}, {"korean": "오다", "romanization": "oda", "english": "to come"}]},
+    {"line": "- 우리 (we, our) — used for family. 우리 집이에요. (uri jibieyo.) — It's our house.", "expect": [{"korean": "우리", "romanization": "uri", "english": "(we, our) — used for family."}, {"korean": "우리 집이에요.", "romanization": "uri jibieyo.", "english": "It's our house."}]},
+    {"line": "- 저는 커피**는** 좋아하고 차**는** 안 좋아해요. (jeoneun keopineun joahago chaneun an joahaeyo.) — I like coffee, but not tea.", "expect": [{"korean": "저는 커피는 좋아하고 차는 안 좋아해요.", "romanization": "jeoneun keopineun joahago chaneun an joahaeyo.", "english": "I like coffee, but not tea."}]},
+    {"line": "- 강아지랑 고양이는 춤을 춰요. 토끼**는** 노래를 불러요. — The dog and the cat dance. The rabbit sings.", "expect": [{"korean": "강아지랑 고양이는 춤을 춰요. 토끼는 노래를 불러요.", "romanization": "gangajirang goyangineun chumeul chwoyo. tokkineun noraereul bulleoyo.", "english": "The dog and the cat dance. The rabbit sings."}]},
+    {"line": "- 누가 왔어요? → 친구**가** 왔어요. — Who came? My friend did.", "expect": [{"korean": "누가 왔어요? → 친구가 왔어요.", "romanization": "nuga wasseoyo? → chinguga wasseoyo.", "english": "Who came? My friend did."}]},
+    {"line": "- 이 고래**는** 큰데, 저 고래**는** 작아요. (i goraeneun keunde, jeo goraeneun jagayo.) — This whale is big, but that one is small (contrast).", "expect": [{"korean": "이 고래는 큰데, 저 고래는 작아요.", "romanization": "i goraeneun keunde, jeo goraeneun jagayo.", "english": "This whale is big, but that one is small (contrast)."}]},
+    {"line": "1. 어제 바빴어요", "expect": [{"korean": "어제 바빴어요", "romanization": "eoje bappasseoyo", "english": null}]},
+    {"line": "- 가다 = to go", "expect": [{"korean": "가다", "romanization": "gada", "english": "to go"}]},
+    {"line": "어제 친구를 만났어요. - I met a friend yesterday.", "expect": [{"korean": "어제 친구를 만났어요.", "romanization": "eoje chingureul mannasseoyo.", "english": "I met a friend yesterday."}]},
+    {"line": "씻었어요 [씨서써요] means washed", "expect": null},
+    {"line": "- 저는 학생이에요 (존댓말)", "expect": null},
+    {"line": "- Last stem vowel ㅏ or ㅗ → **-았어요**: 좋다 → 좋았어요", "expect": null},
+    {"line": "## 은/는 for contrast", "expect": null},
+    {"line": "- 네 — yes", "expect": null},
+    {"line": "- **하고** works after any noun: 동생**하고** 식당에 갔어요. (dongsaenghago sikdange gasseoyo.) — I went to a restaurant with my younger sibling.", "expect": [{"lead": "하고 works after any noun:", "korean": "동생하고 식당에 갔어요.", "romanization": "dongsaenghago sikdange gasseoyo.", "english": "I went to a restaurant with my younger sibling."}]},
+    {"line": "- **이랑** after a batchim: 동생**이랑** 피자 먹었어요. (dongsaengirang pija meogeosseoyo.) — I ate pizza with my sibling.", "expect": [{"lead": "이랑 after a batchim:", "korean": "동생이랑 피자 먹었어요.", "romanization": "dongsaengirang pija meogeosseoyo.", "english": "I ate pizza with my sibling."}]},
+    {"line": "- Example: 친구**랑** 카페에 갔어요. — I went to a café with my friend.", "expect": [{"lead": "Example:", "korean": "친구랑 카페에 갔어요.", "romanization": "chingurang kapee gasseoyo.", "english": "I went to a café with my friend."}]},
+    {"line": "- 저는 집**에서** 게임(을) 했어요. — I played games at home.", "expect": [{"korean": "저는 집에서 게임(을) 했어요.", "romanization": "jeoneun jibeseo geim(eul) haesseoyo.", "english": "I played games at home."}]},
+    {"line": "-고 links two actions: 가**고** (go and…), 만나**고** (meet and…).", "expect": null},
+    {"line": "- 랑/이랑 sounds more casual; 하고 is neutral.", "expect": null},
+    {"line": "- 우리 (we, our) — used for family and home.", "expect": [{"korean": "우리", "romanization": "uri", "english": "(we, our) — used for family and home."}]},
+    {"line": "- 못해요. (mothaeyo.) — I can't do it.", "expect": [{"korean": "못해요.", "romanization": "mothaeyo.", "english": "I can't do it."}]},
+    {"line": "- 운동하다 (exercise), 러닝하다 (go running)", "expect": null},
+    {"line": "Example: 토요일에 친구하고 식당에 갔어요. (toyoire chinguhago sikdange gasseoyo.) 식당에서 볶음밥을 먹었어요. (sikdangeseo bokkeumbabeul meogeosseoyo.) 정말 맛있었어요! (jeongmal masisseosseoyo!)", "expect": [{"lead": "Example:", "korean": "토요일에 친구하고 식당에 갔어요.", "romanization": "toyoire chinguhago sikdange gasseoyo.", "english": null}, {"korean": "식당에서 볶음밥을 먹었어요.", "romanization": "sikdangeseo bokkeumbabeul meogeosseoyo.", "english": null}, {"korean": "정말 맛있었어요!", "romanization": "jeongmal masisseosseoyo!", "english": null}]},
+    {"line": "- 오다 → 오아서 → **와서** (waseo) · 보다 → **봐서** (bwaseo)", "expect": [{"korean": "오다 → 오아서 → 와서", "romanization": "waseo", "english": null}, {"korean": "보다 → 봐서", "romanization": "bwaseo", "english": null}]},
+    {"line": "- 제 (je), my polite · 내 (nae), my casual · 네 / 니 (ne / ni), your casual · name + 씨의 (ssiui), your polite", "expect": [{"korean": "제", "romanization": "je", "english": "my polite"}, {"korean": "내", "romanization": "nae", "english": "my casual"}, {"korean": "네 / 니", "romanization": "ne / ni", "english": "your casual"}, {"korean": "name + 씨의", "romanization": "ssiui", "english": "your polite"}]},
+    {"line": "New words: 빨리 (ppalli), quickly · 밤 (bam), night", "expect": [{"lead": "New words:", "korean": "빨리", "romanization": "ppalli", "english": "quickly"}, {"korean": "밤", "romanization": "bam", "english": "night"}]},
+    {"line": "- **신기해요!** (singihaeyo!) — That's interesting! · **멋있어요!** (meosisseoyo!) — That's cool!", "expect": [{"korean": "신기해요!", "romanization": "singihaeyo!", "english": "That's interesting!"}, {"korean": "멋있어요!", "romanization": "meosisseoyo!", "english": "That's cool!"}]},
+    {"line": "- 쓰다 → **썼어요** (sseosseoyo) — wrote · the ㅡ drops: 바쁘다 → **바빴어요** (bappasseoyo) — was busy", "expect": [{"korean": "쓰다 → 썼어요", "romanization": "sseosseoyo", "english": "wrote"}, {"lead": "the ㅡ drops:", "korean": "바쁘다 → 바빴어요", "romanization": "bappasseoyo", "english": "was busy"}]},
+    {"line": "- 덥다 → **더워요** (deowoyo) — it's hot · past **더웠어요** (deowosseoyo)", "expect": [{"korean": "덥다 → 더워요", "romanization": "deowoyo", "english": "it's hot"}, {"korean": "past 더웠어요", "romanization": "deowosseoyo", "english": null}]},
+    {"line": "토요일이었어요 [토요이리어써요] · 수업 후에 [수어푸에] (ㅂ + ㅎ → ㅍ)", "expect": [{"korean": "토요일이었어요 토요이리어써요", "romanization": "toyoirieosseoyo", "english": null}, {"korean": "수업 후에 수어푸에 (ㅂ + ㅎ → ㅍ)", "romanization": "sueop hue", "english": null}]},
+    {"line": "Easy trick: make the present tense, then change 요 to 서. 좋아요 (joayo) → 좋아서 (joaseo) · 먹어요 (meogeoyo) → 먹어서 (meogeoseo)", "expect": [{"lead": "Easy trick: make the present tense, then change 요 to 서.", "korean": "좋아요 → 좋아서", "romanization": "joayo → joaseo", "english": null}, {"korean": "먹어요 → 먹어서", "romanization": "meogeoyo → meogeoseo", "english": null}]},
+    {"line": "- 쉬다 → 쉬 + 었어요 = **쉬었어요**", "expect": [{"korean": "쉬다 → 쉬 + 었어요 = 쉬었어요", "romanization": "swida → swi + eosseoyo = swieosseoyo", "english": null}]},
+    {"line": "- 예쁘다 → 예쁘어서 → **예뻐서** (yeppeoseo): ㅡ drops", "expect": [{"korean": "예쁘다 → 예쁘어서 → 예뻐서", "romanization": "yeppeoseo", "english": "ㅡ drops"}]},
+    {"line": "마시어서 → ✅ 마셔서 (masyeoseo): ㅣ + 어 = ㅕ", "expect": [{"korean": "마시어서 → ✅ 마셔서", "romanization": "masyeoseo", "english": "ㅣ + 어 = ㅕ"}]},
+    {"line": "토요일였어요 → ✅ 토요일이었어요 (toyoirieosseoyo). 일 ends in ㄹ, so use 이었어요.", "expect": [{"korean": "토요일였어요 → ✅ 토요일이었어요", "romanization": "toyoirieosseoyo", "english": "일 ends in ㄹ, so use 이었어요."}]},
+    {"line": "- 읽다 → **읽었어요** (vowel ㅣ, so 었어요)", "expect": [{"korean": "읽다 → 읽었어요", "romanization": "ikda → ilgeosseoyo", "english": "vowel ㅣ, so 었어요"}]},
+    {"line": "- ❌ 집에서 있어요 → ✅ **집에** 있어요 (있다 is existence)", "expect": [{"korean": "❌ 집에서 있어요 → ✅ 집에 있어요", "romanization": "jibeseo isseoyo → jibe isseoyo", "english": "있다 is existence"}]},
+    {"line": "- **만들다** (mandeulda): to make: 만들어요 (mandeureoyo) · 만들었어요 (mandeureosseoyo)", "expect": [{"korean": "만들다", "romanization": "mandeulda", "english": "to make:"}, {"korean": "만들어요", "romanization": "mandeureoyo", "english": null}, {"korean": "만들었어요", "romanization": "mandeureosseoyo", "english": null}]},
+    {"line": "- **장(을) 보다** (jang(eul) boda): to go grocery shopping", "expect": [{"korean": "장(을) 보다", "romanization": "jang(eul) boda", "english": "to go grocery shopping"}]},
+    {"line": "Things only you own → 제: 제 가방 (je gabang), 제 이름 (je ireum).", "expect": [{"lead": "Things only you own → 제:", "korean": "제 가방", "romanization": "je gabang", "english": null}, {"korean": "제 이름", "romanization": "je ireum", "english": null}]},
+    {"line": "- Who: 누**가** 왔어요? (nuga wasseoyo?) — Who came? → 친구**가** 왔어요. (chinguga wasseoyo.) — My friend came.", "expect": [{"lead": "Who:", "korean": "누가 왔어요?", "romanization": "nuga wasseoyo?", "english": "Who came?"}, {"korean": "→ 친구가 왔어요.", "romanization": "chinguga wasseoyo.", "english": "My friend came."}]},
+    {"line": "People often say 니 instead of 네, because 네 (your) and 내 (my) sound almost the same.", "expect": null},
+    {"line": "- Family, home and groups → 우리 (uri). Your own things → 제 (je).", "expect": null},
+    {"line": "Use 에 with movement verbs: **가요** (go), **와요** (come).", "expect": null},
+    {"line": "- Topic marker: **은** after a consonant (유진**은**), **는** after a vowel (지후**는**)", "expect": null},
+    {"line": "- 5 days · 30 minutes a day", "expect": null},
+    {"line": "A few words never take it: 어제 (eoje), yesterday, 오늘 (oneul), today, and 내일 (naeil), tomorrow.", "expect": null},
+    {"line": "가 already ends in a vowel, so ㅆ goes straight under it: 갔어요 (gasseoyo). It's the same with 만나다 (mannada), to meet.", "expect": null},
+    {"line": "- 제 (je), my polite. 제 이름 (je ireum), my name.", "expect": [{"korean": "제", "romanization": "je", "english": "my polite."}, {"korean": "제 이름", "romanization": "je ireum", "english": "my name."}]}
+  ],
+  "isRomanization": [
+    {"text": "masida", "korean": "마시다", "expect": true},
+    {"text": "to drink", "korean": "마시다", "expect": false},
+    {"text": "exercise", "korean": "운동하다", "expect": false},
+    {"text": "it's Saturday", "korean": "토요일이다", "expect": false},
+    {"text": "masyeoyo", "korean": "저는 커피를 마셔요", "expect": true},
+    {"text": "jeoneun keopireul masyeoyo.", "korean": "저는 커피를 마셔요.", "expect": true},
+    {"text": "eun/neun", "korean": "은/는", "expect": true},
+    {"text": "kamsahamnida", "korean": "감사합니다", "expect": true},
+    {"text": "Gayo!", "korean": "가요!", "expect": true},
+    {"text": "masyeoyo / masyeosseoyo", "korean": "마셔요 / 마셨어요", "expect": true},
+    {"text": "go", "korean": "가고", "expect": false},
+    {"text": "many", "korean": "많이", "expect": false},
+    {"text": "mani", "korean": "많이", "expect": true},
+    {"text": "hate", "korean": "싫어하다", "expect": false},
+    {"text": "drama", "korean": "드라마", "expect": false},
+    {"text": "consonant", "korean": "받침 O", "expect": false},
+    {"text": "", "korean": "가요", "expect": false},
+    {"text": "gayo", "korean": "", "expect": false},
+    {"text": "Paul ssi, eodiyeyo?", "korean": "폴 씨, 어디예요?", "expect": true},
+    {"text": "beoseuga an wasseyo", "korean": "버스가 안 왔어요", "expect": true},
+    {"text": "The bus did not come", "korean": "버스가 안 왔어요", "expect": false},
+    {"text": "mothaeyo", "korean": "못해요", "expect": false},
+    {"text": "mothaeyo", "korean": "못해요", "likely": true, "expect": true},
+    {"text": "many", "korean": "많이", "likely": true, "expect": false},
+    {"text": "we, our", "korean": "우리", "likely": true, "expect": false},
+    {"text": "se si", "korean": "3시", "expect": true},
+    {"text": "3 o'clock", "korean": "3시", "expect": false},
+    {"text": "three o'clock", "korean": "3시", "expect": false},
+    {"text": "October", "korean": "10월", "expect": false},
+    {"text": "siwol", "korean": "10월", "expect": true},
+    {"text": "April 5", "korean": "4월 5일", "expect": false},
+    {"text": "sawol oil", "korean": "4월 5일", "expect": true},
+    {"text": "jeoneun seumuldaseot sarieyo", "korean": "저는 25살이에요", "expect": true},
+    {"text": "I'm twenty-five", "korean": "저는 25살이에요", "expect": false}
+  ],
+  "withoutRomanization": [
+    {"input": "가요. (gayo.) — I go.", "expect": "가요. — I go."},
+    {"input": "보다 (boda)", "expect": "보다"},
+    {"input": "어제 뭐 했어요? (eoje mwo haesseoyo?)", "expect": "어제 뭐 했어요?"},
+    {"input": "친구랑 (chingurang) 카페에 (kapee) 갔어요 (gasseoyo)", "expect": "친구랑 카페에 갔어요"},
+    {"input": "ㅂ → 워 (wo)", "expect": "ㅂ → 워"},
+    {"input": "Use 에 (e) for places", "expect": "Use 에 (e) for places"},
+    {"input": "English (not romanized)", "expect": "English (not romanized)"},
+    {"input": "[씨서써요] (ssiseosseoyo)", "expect": "[씨서써요] (ssiseosseoyo)"},
+    {"input": "\"가요.\" (gayo.) is polite", "expect": "\"가요.\" is polite"},
+    {"input": "마셔요（masyeoyo）", "expect": "마셔요"},
+    {"input": "마시다 (to drink)", "expect": "마시다 (to drink)"},
+    {"input": "운동하다 (exercise), 러닝하다 (go running)", "expect": "운동하다 (exercise), 러닝하다 (go running)"},
+    {"input": "가고 (go and…), 만나고 (mannago)", "expect": "가고 (go and…), 만나고"},
+    {"input": "마시다 (masida) (to drink)", "expect": "마시다 (to drink)"},
+    {"input": "마시다 (masida, to drink)", "expect": "마시다 (masida, to drink)"},
+    {"input": "3시 (se si), 3시 (three o'clock)", "expect": "3시, 3시 (three o'clock)"},
+    {"input": "어제는 뭐 했어요? (What did you do yesterday?)", "expect": "어제는 뭐 했어요? (What did you do yesterday?)"}
+  ],
+  "withoutRomanizationSpans": [
+    {"line": "- **마셔요** (masyeoyo) — I <u>drink</u>.", "expect": [{"kind": "bold", "text": "마셔요"}, {"kind": "text", "text": " — I "}, {"kind": "text", "text": "drink", "underline": true}, {"kind": "text", "text": "."}]},
+    {"line": "- 먹<u>었</u>어요 (meogeosseoyo) — ate", "expect": [{"kind": "text", "text": "먹"}, {"kind": "text", "text": "었", "underline": true}, {"kind": "text", "text": "어요 — ate"}]},
+    {"line": "- **받다** (to receive / to get): 받아요 (badayo) → **받았어요** (badasseoyo)", "expect": [{"kind": "bold", "text": "받다"}, {"kind": "text", "text": " (to receive / to get): 받아요 → "}, {"kind": "bold", "text": "받았어요"}]}
+  ],
+  "wordCount": [
+    {"text": "## Past tense\n- **먹다** (meokda) — to eat", "expect": 6},
+    {"text": "| Verb | Present |\n|---|---|\n| 마시다 (masida) | 마셔요 (masyeoyo) |", "expect": 6},
+    {"text": ":::dialogue\nA: 어제 뭐 했어요?\n:::", "expect": 4},
+    {"text": "> [!tip] Remember\n> - 가요 (gayo)", "expect": 3},
+    {"text": "1. Add 았어요 → 갔어요", "expect": 3},
+    {"text": "먹<u>었</u>어요", "expect": 1},
+    {"text": "", "expect": 0},
+    {"text": "  - nested `code` here\n\n\n- 3 times", "expect": 5}
+  ],
+  "sections": [
+    {"input": "Intro line\n## A\n- x\n## B\nText", "expect": [{"heading": null, "blocks": 1}, {"heading": "A", "blocks": 1}, {"heading": "B", "blocks": 1}]},
+    {"input": "## Only", "expect": [{"heading": "Only", "blocks": 0}]},
+    {"input": "Just text", "expect": [{"heading": null, "blocks": 1}]},
+    {"input": "**Bold heading:**\n- a\n- b\n## Next\n| a |\n|---|", "expect": [{"heading": "Bold heading", "blocks": 2}, {"heading": "Next", "blocks": 1}]}
+  ]
 }

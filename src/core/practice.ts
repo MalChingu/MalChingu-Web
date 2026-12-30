@@ -24,6 +24,8 @@ export interface PracticeItem {
   /** One of PracticeMode; older guides have "type" (now shown as speak). */
   mode?: string;
   hint?: string;
+  /** Why the answer is right, in the learner's language: shown after a wrong one (core/practiceWhy.ts). */
+  why?: string;
   /** choice: what to pick from. */
   options?: string[];
   /** choice: the right option; tiles: the whole sentence; reveal: the answer shown. */

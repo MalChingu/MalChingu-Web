@@ -4,13 +4,14 @@ import {
   answerTiles, checkChoice, checkSpoken, checkTiles, choiceRows, itemAnswerText, optionParts, practiceKey, practiceMode,
   practiceShuffle, practiceTiles, promptBlank, sectionScore, spokenAnswers, type PracticeItem,
 } from "../core/practice";
+import { whyWrong } from "../core/practiceWhy";
 import { learnedCode } from "../core/learned";
 import { shownReadingsText, withoutRomanizationText } from "../core/noteMarkup";
 import { languageOfReading } from "../core/readings";
 import { learnedLanguage } from "../lib/language";
 import { canListen, listenOnce, type Heard } from "../lib/listen";
 import { useStore } from "../lib/store";
-import { GuideSection } from "./GuideNotes";
+import { GuideSection, useKnownWords } from "./GuideNotes";
 import { Icon } from "./Icon";
 import { KoreanText, MicButton, heardNothing, koreanToSay } from "./KoreanText";
 import { sendToTranslate } from "./NoteMenu";
@@ -119,9 +120,25 @@ function AnswerLine({ text, say, bare = false }: { text: string; say: string; /*
   );
 }
 
+/** Why a wrong answer is wrong: the rule that decides it, or what it and the right one mean. Nothing when neither the guide nor the app knows. */
+function Why({ item, picked }: { item: PracticeItem; picked: string }) {
+  const words = useKnownWords(), why = useMemo(() => whyWrong(item, picked, words), [item, picked, words]);
+  if (!why) return null;
+  return (
+    <div className="practice-hint practice-why" role="note">
+      <Icon name="bulb" size={14} />
+      {why.rule ? <span><KoreanText text={why.rule} /></span> : (
+        <span className="why-forms">
+          {why.forms.map(({ form, meaning }, i) => <span key={form}><strong lang={learnedCode()} className={i ? "good" : "bad"}>{form}</strong> <KoreanText text={meaning} /></span>)}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** Multiple choice: the options in an order fixed per item, as chips, or as rows across the card when one is a sentence
  *  or has a romanization line (`choiceRows`). A pick is saved and locks the item: it turns green (✓) or red (✗), the
- *  right one is marked green, and Listen is beside it. Under a wrong pick, Try Again opens the item again. */
+ *  right one is marked green, and Listen is beside it. Under a wrong pick is why it's wrong, and Try Again opens the item again. */
 function ChoiceAnswer({ item, attempt, record, seed, romanization, tryAgain }: AnswerProps & { romanization: boolean; tryAgain: () => void }) {
   const options = useMemo(() => practiceShuffle(item.options ?? [], `${seed}:options`), [item.options, seed]);
   const rows = choiceRows(options, romanization);
@@ -155,7 +172,10 @@ function ChoiceAnswer({ item, attempt, record, seed, romanization, tryAgain }: A
         {!rows && picked !== null && listen}
       </div>
       {attempt?.correct === false && (
-        <button type="button" className="link small practice-again" onClick={tryAgain}>{t("Try Again")}</button>
+        <>
+          <Why item={item} picked={attempt.answer} />
+          <button type="button" className="link small practice-again" onClick={tryAgain}>{t("Try Again")}</button>
+        </>
       )}
     </>
   );
@@ -217,6 +237,7 @@ function TilesAnswer({ item, attempt, record, seed }: AnswerProps) {
       {state === "wrong" && (
         <>
           <AnswerLine text={answer} say={answer} />
+          <Why item={item} picked={placed.map((i) => tiles[i]).join(" ")} />
           <button type="button" className="link small practice-again" onClick={() => { setPlaced([]); setChecked(false); }}>
             {t("Try Again")}
           </button>
@@ -325,12 +346,11 @@ function FreeAnswer({ item, attempt, record }: AnswerProps) {
             {sample ? t("Hide Sample") : t("Sample Answer")}
           </button>
         )}
-        <span className="grow" />
-        {checked && <span className="practice-checked"><Icon name="check" size={14} /> {t("Checked")}</span>}
         <Button compact icon="translate" disabled={!text.trim()} onClick={() => { record(text.trim(), null); sendToTranslate(text.trim()); }}>
           {t("Check in Translate")}
         </Button>
       </div>
+      {checked && <div className="practice-checked"><Icon name="check" size={14} /> {t("Checked")}</div>}
       {problem && <p className="small muted practice-problem" role="status">{problem}</p>}
       {sample && <AnswerLine text={samples.join(" · ")} say={samples[0] ?? ""} bare />}
     </>
