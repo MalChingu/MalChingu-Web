@@ -1,5 +1,5 @@
 {
-  "_about": "The forms a guide day's Vocabulary can be practised in (core/drills.ts). forms: what a card asks for, null when the word has no such form. taught: which of future, so (-서) and and (-고) the days' notes have taught, with this one word in the guide. The same file is in the iPhone/iPad app (drills-cases.json) and Android (drills-cases.json).",
+  "_about": "The forms a guide day's Vocabulary can be practised in (core/drills.ts). forms: what a card asks for, null when the word has no such form. taught: what the days up to one have got to, with the words above in the guide: past, future, so (-서) and and (-고), and the names of the forms that came with the day. given: a form that came with the guide: what its card says, its hint, and which answers are right.",
   "forms": [
     {"learning": "ko", "word": "가다", "tenses": {"past": "갔어요", "present": "가요", "future": "갈 거예요"}, "past": "갔어요", "future": "갈 거예요", "so": "가서", "and": "가고"},
     {"learning": "ko", "word": "오다", "tenses": {"past": "왔어요", "present": "와요", "future": "올 거예요"}, "past": "왔어요", "future": "올 거예요", "so": "와서", "and": "오고"},
@@ -31,7 +31,32 @@
     {"learning": "ko", "about": "all three", "texts": ["-ㄹ 거예요, -고 and -서"], "expect": ["future", "so", "and"]},
     {"learning": "ko", "about": "nothing yet", "texts": ["## 에 marks where you're going"], "expect": []},
     {"learning": "es", "about": "a verb in the future", "texts": ["- **Voy a ir** al mercado. — I'm going to go to the market."], "expect": ["future"]},
-    {"learning": "es", "about": "only the present and past", "texts": ["- **Fui** al mercado. — I went to the market."], "expect": []},
-    {"learning": "ja", "about": "Japanese has no future form", "texts": ["## 未来\n明日行きます"], "expect": []}
+    {"learning": "es", "about": "only the present and past", "texts": ["- **Fui** al mercado. — I went to the market."], "expect": ["past"]},
+    {"learning": "ja", "about": "Japanese has no future form", "texts": ["## 未来\n明日行きます"], "expect": []},
+    {"learning": "ko", "about": "the past in a sentence", "texts": ["- 어제 갔어요. (eoje gasseoyo.) — I went yesterday."], "expect": ["past"]},
+    {"learning": "ko", "about": "있어요 and 하겠습니다 aren't the past", "texts": ["- 책이 있어요. (chaegi isseoyo.) — There's a book.\n- 제가 하겠습니다. (jega hagetseumnida.) — I'll do it."], "expect": []},
+    {"learning": "ko", "about": "the past's ending", "texts": ["Add **-았/었어요** to the stem."], "expect": ["past"]},
+    {"learning": "ko", "about": "the past in the day's title, in Italian", "texts": ["# Il passato: ieri", "오다 → 와요"], "expect": ["past"]},
+    {"learning": "ko", "about": "a task that asks for it by its button", "texts": ["Do the Past Form flashcards (8 min)"], "expect": ["past"]},
+    {"learning": "es", "about": "with its ending underlined", "texts": ["- **f<u>ui</u>** — I went"], "expect": ["past"]},
+    {"learning": "ja", "about": "another verb in the past", "texts": ["- **昨日、本を読みました。** (kinou, hon o yomimashita.) — I read a book yesterday."], "expect": ["past"]},
+    {"learning": "ko", "about": "a form that came with the day", "texts": ["## -지만: but"], "given": [{"name": "-지만 (but)", "forms": [{"word": "가다", "form": "가지만"}]}], "expect": ["-지만 (but)"]},
+    {"learning": "ko", "about": "after the ones Korimal makes itself", "texts": ["어제 갔어요. Then -고 and -지만."], "given": [{"name": "-지만 (but)", "forms": [{"word": "가다", "form": "가지만"}]}, {"name": "-고 싶어요 (want to)", "forms": [{"word": "가다", "form": "가고 싶어요"}]}], "expect": ["past", "and", "-지만 (but)", "-고 싶어요 (want to)"]},
+    {"learning": "ko", "about": "one that Korimal makes itself is there once", "texts": ["Two verbs in a row."], "given": [{"name": "고 form", "forms": [{"word": "가다", "form": "가고"}]}], "expect": ["and"]},
+    {"learning": "ko", "about": "a form for words that aren't the day's", "texts": ["## -지만"], "given": [{"name": "-지만 (but)", "forms": [{"word": "먹다", "form": "먹지만"}]}], "expect": []},
+    {"learning": "ko", "about": "a form without a name or words", "texts": ["## -지만"], "given": [{"name": "", "forms": [{"word": "가다", "form": "가지만"}]}, {"name": "-지만 (but)", "forms": []}], "expect": []},
+    {"learning": "es", "about": "another past tense", "texts": ["- **Iba** al mercado. — I used to go to the market."], "given": [{"name": "Imperfect (yo)", "forms": [{"word": "ir", "form": "iba"}]}], "expect": ["Imperfect (yo)"]},
+    {"learning": "ko", "about": "the day after: what the day before taught, but not what came with it", "days": [{"texts": ["Use **-고** for and, **-지만** for but."], "given": [{"name": "-지만 (but)", "forms": [{"word": "가다", "form": "가지만"}]}]}, {"texts": ["## 에 marks where you're going"]}], "expect": ["and"]},
+    {"learning": "es", "about": "a verb of the day before in the past", "days": [{"texts": ["- **Fui** al mercado. — I went to the market."]}, {"texts": ["- **Compré** pan."], "words": [{"hangul": "comprar", "tenses": {"past": "compré", "present": "compro", "future": "voy a comprar"}}]}], "expect": ["past"]}
+  ],
+  "given": [
+    {"learning": "ko", "word": "가다", "under": "gada", "name": "-지만 (but)", "form": "가지만", "asked": "With -지만 (but)", "hint": "가지", "right": ["가지만", "gajiman"], "wrong": ["가고", "가지"]},
+    {"learning": "ko", "word": "춥다", "under": "chupda", "name": "-(으)면 (if)", "form": "추우면", "asked": "With -(으)면 (if)", "hint": "추", "right": ["추우면", "chuumyeon"], "wrong": ["춥으면"]},
+    {"learning": "ko", "word": "가다", "under": "gada", "name": "-고 싶어요 (want to)", "form": "가고 싶어요", "asked": "With -고 싶어요 (want to)", "hint": "가고", "right": ["가고 싶어요", "가고싶어요"], "wrong": ["가고"]},
+    {"learning": "es", "word": "ir", "under": "", "name": "Imperfect (yo)", "form": "iba", "asked": "Imperfect (yo)", "hint": "ib", "right": ["iba", "Yo iba"], "wrong": ["fui"]},
+    {"learning": "it", "word": "parlare", "under": "", "name": "Imperfetto (io)", "form": "parlavo", "asked": "Imperfetto (io)", "hint": "parlav", "right": ["parlavo", "io parlavo"], "wrong": ["parlo"]},
+    {"learning": "en", "word": "go", "under": "/ɡoʊ/", "name": "-ing form", "form": "going", "asked": "With -ing form", "hint": "goi", "right": ["going"], "wrong": ["goes"]},
+    {"learning": "ja", "word": "飲む", "under": "のむ · nomu", "name": "〜て (and)", "form": "飲んで", "asked": "With 〜て (and)", "hint": "飲ん", "right": ["飲んで", "のんで", "nonde"], "wrong": ["飲みて"]},
+    {"learning": "zh-Hans", "word": "去", "under": "qù", "name": "过 (ever)", "form": "去过", "reading": "qùguo", "asked": "过 (ever)", "hint": null, "right": ["去过", "qù guo", "quguo"], "wrong": ["去了"]}
   ]
 }

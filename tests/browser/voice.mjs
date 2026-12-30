@@ -65,8 +65,8 @@ test("Listen says the word", async () => {
 
 test("Past Form cards by voice", async () => {
   const day = db.guide_sessions[0];
-  const vocabulary = day.vocabulary;
-  day.vocabulary = ["가다"];
+  const { vocabulary, grammar_notes: notes } = day;
+  Object.assign(day, { vocabulary: ["가다"], grammar_notes: "- 어제 갔어요. (eoje gasseoyo.) — I went yesterday." });
   const context = await signedIn({ viewport: { width: 1280, height: 860 } });
   await context.addInitScript(() => {
     window.__starts = [];
@@ -105,7 +105,7 @@ test("Past Form cards by voice", async () => {
   check(JSON.stringify(starts) === JSON.stringify(["phrases", "plain", "plain"]),
     `a recogniser that refuses expected answers listens again without them, and isn't sent them again (${starts})`);
   await context.close();
-  day.vocabulary = vocabulary;
+  Object.assign(day, { vocabulary, grammar_notes: notes });
 });
 
 // Past Form cards and Whisper: the answer is recorded too (a fake microphone: a tone, then quiet) and sent to the
@@ -113,8 +113,8 @@ test("Past Form cards by voice", async () => {
 // Whisper can't be used, the browser's guess is used, and a browser without a recogniser still gets a microphone.
 test("Past Form cards and Whisper", async () => {
   const day = db.guide_sessions[0];
-  const vocabulary = day.vocabulary;
-  day.vocabulary = ["가다"];
+  const { vocabulary, grammar_notes: notes } = day;
+  Object.assign(day, { vocabulary: ["가다"], grammar_notes: "- 어제 갔어요. (eoje gasseoyo.) — I went yesterday." });
   const context = await signedIn({ viewport: { width: 1280, height: 860 } });
   await context.addInitScript(() => {
     class FakeRecognition {
@@ -172,7 +172,7 @@ test("Past Form cards and Whisper", async () => {
     check(await p2.getByRole("button", { name: "Say the Past Form" }).isVisible(), "without a speech recogniser, Past Form cards still have a microphone (Whisper)");
     await plain.close();
   }
-  day.vocabulary = vocabulary;
+  Object.assign(day, { vocabulary, grammar_notes: notes });
 });
 
 // Voice summaries are off for now (lib/features.ts): a day with a summary shows neither the player nor the locked

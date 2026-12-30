@@ -40,8 +40,6 @@ const tabFromHash = (): Tab => {
   return TABS.some((t) => t.id === hash) ? hash : "today";
 };
 
-/** Bottom of the sidebar on wide screens: one button that steps the page through 100%, 150% and 200%, for big,
- *  sharp monitors. */
 /** Bottom of the sidebar, above Text Size: Feedback, which opens a sheet to send feedback about the app. */
 function FeedbackTab() {
   const [open, setOpen] = useState(false);
@@ -69,6 +67,7 @@ function ZoomFab() {
   );
 }
 
+/** Bottom of the sidebar on wide screens: one button that steps the page through 100%, 125%, 150% and 200%, for big, sharp monitors. */
 function TextSize() {
   const [zoom, setZoom] = useZoom();
   const next = nextZoom(zoom);

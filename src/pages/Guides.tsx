@@ -24,11 +24,11 @@ import { KoreanText, NamedText } from "../components/KoreanText";
 import { pageZoom } from "../lib/zoom";
 import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, tidyNote, unsavedNote, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
 import { keepNote, keptNote, useKeptNote } from "../lib/keptNote";
-import { useCompact } from "../lib/useZoom";
+import { useCompact, useNarrow } from "../lib/useZoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
 import { Notebook } from "./Notebook";
-import { drillForm, taughtDrills, type Drill } from "../core/drills";
-import { DRILL_LABEL, type Practice } from "./Flashcards";
+import { drillForm, drillName, taughtDrills, type Drill } from "../core/drills";
+import type { Practice } from "./Flashcards";
 import { msg, t, tn } from "../core/text";
 
 export function Guides({ openGuideID, setOpenGuideID, practice }: {
@@ -45,7 +45,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   // Zoomed in on a laptop: Translate opens from its own button instead of the side column, one panel at a time. The
   // same on a phone or tablet, where the side column would be at the bottom of the page.
   const compact = useCompact();
-  const floating = useFloatingTranslate(compact);
+  const floating = useFloatingTranslate();
   const [translatePanel, setTranslatePanel] = useState<{ initial?: string } | null>(null);
   /** Translate on the Study Guides page itself, which has no guide to save to. */
   const [translating, setTranslating] = useState(false);
@@ -247,9 +247,10 @@ function TranslatePanel({ onClose, ...card }: { guideID: string | null; dayNumbe
     : <FloatingPanel title={t("Translate")} onClose={onClose} onOutside={onClose}>{inside}</FloatingPanel>;
 }
 
-/** Whether Translate opens from its own button (zoomed in, or where the side column isn't beside the page). */
-function useFloatingTranslate(compact: boolean) {
-  return useMediaQuery("(max-width: 1179px)") || compact;
+/** Whether Translate opens from its own button: where the side column isn't beside the page. */
+function useFloatingTranslate() {
+  const narrow = useNarrow();
+  return useMediaQuery("(max-width: 1139px)") || narrow;
 }
 
 /** Where a round of flashcards was started from. */
@@ -268,7 +269,7 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
 }) {
   const store = useStore();
   /** Translate is a button that opens a panel (a sheet on a phone) rather than a card in the side column. */
-  const floating = useFloatingTranslate(compact);
+  const floating = useFloatingTranslate();
   const days = guideSessions(store.data.sessions, guide).map((s) => s.day_number);
   // Back to Guide, after a round of flashcards: the day it was started from.
   const [selected, setSelected] = useState(() => (roundFrom?.guide === guide.id && days.includes(roundFrom.day) ? roundFrom.day : startingDay(guide, days)));
@@ -342,11 +343,14 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
   const language = useShown();
   const wordsByDay = useMemo(() => new Map(sessions.map((s) => [s.day_number, guideDayWords(s.vocabulary ?? [], mine)])),
     [sessions, mine, language]);
-  // What the days up to the open one have taught, so its words can be practised in those forms too.
-  const drills = useMemo(() => taughtDrills(sessions.filter((s) => s.day_number <= selected).flatMap((s) => [s.grammar_notes ?? "", ...(s.practice ?? []).flatMap((p) =>
-    [p.title, p.instructions ?? "", ...p.items.map((item) => item.prompt)])]), wordsByDay.get(selected) ?? []), [sessions, selected, wordsByDay]);
   const vocabulary = useMemo(() => guideDayWords(sessions.flatMap((s) => s.vocabulary ?? []), mine), [sessions, mine, language]);
   const tasks = store.data.tasks.filter((task) => task.guide_id === guide.id);
+  // What the days up to the open one have taught, so its words can be practised in those forms too.
+  const drills = useMemo(() => taughtDrills(sessions.filter((s) => s.day_number <= selected).map((s) => ({
+    words: wordsByDay.get(s.day_number) ?? [], given: s.word_forms,
+    texts: [`# ${s.title}`, s.grammar_notes ?? "", ...(s.practice ?? []).flatMap((p) => [p.title, p.instructions ?? "", ...p.items.map((item) => item.prompt)]),
+      ...store.data.tasks.filter((task) => task.session_id === s.id).map((task) => task.text)],
+  }))), [sessions, selected, wordsByDay, store.data.tasks]);
   const done = tasks.filter((task) => task.done).length;
   const shuffled = (words: Word[]) => [...words].sort(() => Math.random() - 0.5);
   const index = Math.max(0, dayNumbers.indexOf(selected));
@@ -507,7 +511,7 @@ function DayCard({ guide, session, isToday, words, drills, practice, notesOpen }
   const store = useStore();
   const menu = useNoteMenu();
   // Each form that some of the day's words have, with those words.
-  const rounds = (["past", ...drills] as Drill[]).map((drill) => ({ drill, asked: words.filter((w) => drillForm(w, drill)) })).filter((r) => r.asked.length > 0);
+  const rounds = drills.map((drill) => ({ drill, asked: words.filter((w) => drillForm(w, drill)) }));
   return (
     <Card className="day-card">
       {/* The day's title, goals and tasks share one right-click menu: Add Note to Goals & Tasks. */}
@@ -544,10 +548,12 @@ function DayCard({ guide, session, isToday, words, drills, practice, notesOpen }
       {words.length > 0 && (
         // The flashcards work without opening the list: the meaning, or a form of the verbs and adjectives.
         <GuideSection icon="cards" title={t("Vocabulary · {n}", { n: words.length })} section="vocabulary" below={
-          <div className={`flash-row ${rounds.length > 1 ? "many" : ""}`}>
-            <span className="small muted grow">{t("Flashcards")}</span>
-            <Button compact kind="prominent" onClick={() => practice(words, "meaning")}>{t("Meaning")}</Button>
-            {rounds.map(({ drill, asked }) => <Button key={drill} compact kind="prominent" onClick={() => practice(asked, drill)}>{t(DRILL_LABEL[drill])}</Button>)}
+          <div className="flash-row">
+            <span className="small muted">{t("Flashcards")}</span>
+            <div className="flash-buttons">
+              <Button compact kind="prominent" onClick={() => practice(words, "meaning")}>{t("Meaning")}</Button>
+              {rounds.map(({ drill, asked }) => <Button key={drillName(drill)} compact kind="prominent" onClick={() => practice(asked, drill)}>{drillName(drill)}</Button>)}
+            </div>
           </div>
         }>
           <div className="divided">

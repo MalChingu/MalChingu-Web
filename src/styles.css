@@ -33,8 +33,9 @@
   --font-display: ui-rounded, "SF Pro Rounded", var(--font-body);
   /* Korean wraps between words, not inside them. */
   --wrap: keep-all;
-  /* The sidebar and a guide's right-hand column share one width. */
-  --side-width: 300px;
+  /* The sidebar and a guide's right-hand column share one width, a little less in a small window, and there's the same gap beside both. */
+  --side-width: clamp(280px, calc(100vw / var(--zoom, 1) * 0.2344), 300px);
+  --column-gap: 32px;
   --text-body: 16px;
   --text-small: 0.85rem;
   --text-h1: 2rem;
@@ -826,12 +827,12 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 
 /* Study guides: a grid of cards on wide screens. */
 .guide-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-@media (min-width: 1180px) { .guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
+@media (min-width: 1140px) { :root:not([data-narrow]) .guide-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } }
 
 /* Wide screens: the sidebar and the content sit side by side as one centred group. */
 @media (min-width: 900px) {
   .app {
-    display: grid; grid-template-columns: var(--side-width) minmax(0, 1fr); gap: 48px; align-items: start;
+    display: grid; grid-template-columns: var(--side-width) minmax(0, 1fr); gap: var(--column-gap); align-items: start;
     /* The same space above and below as the sidebar keeps (32px), so a short page fits the window without scrolling. */
     max-width: 1440px; margin: 0 auto; padding: 32px 40px;
   }
@@ -911,20 +912,20 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
 .day-item.on .day-number { background: var(--accent-fill); color: var(--on-fill); }
 .day-item-text { display: flex; flex-direction: column; min-width: 0; }
 .day-item-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (min-width: 1180px) {
-  .guide-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-width); gap: 20px; align-items: start; }
+@media (min-width: 1140px) {
+  :root:not([data-narrow]) .guide-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--side-width); gap: var(--column-gap); align-items: start; }
   /* Stays beside the page while it scrolls and always reaches down to 32px above the window's bottom (its height is set
      as the page scrolls: useWindowHighColumn), never scrolling itself: Translate at the top, then Days filling the
      rest, its list scrolling inside the card. A long translation scrolls inside Translate, so Days keeps room. (No
      overflow: hidden here: it cuts off the cards' shadows, which leaves a darker strip behind them.) */
-  .guide-side { position: sticky; top: 32px; height: calc(100dvh / var(--zoom, 1) - 64px); }
-  .guide-side .translate-card { flex: 0 1 auto; min-height: 0; max-height: 60%; overflow-y: auto; overscroll-behavior: contain; }
+  :root:not([data-narrow]) .guide-side { position: sticky; top: 32px; height: calc(100dvh / var(--zoom, 1) - 64px); }
+  :root:not([data-narrow]) .guide-side .translate-card { flex: 0 1 auto; min-height: 0; max-height: 60%; overflow-y: auto; overscroll-behavior: contain; }
   /* The last days can scroll clear of the floating Notes button over the card's corner. With room beside the content
      the button sits there instead (data-beside), and the list only scrolls when its days don't fit. No scrollbar, like
      everywhere else. */
-  .guide-side .day-list { flex: 1 1 0; min-height: 168px; overflow-y: auto; overscroll-behavior: contain;
+  :root:not([data-narrow]) .guide-side .day-list { flex: 1 1 0; min-height: 168px; overflow-y: auto; overscroll-behavior: contain;
     padding-bottom: calc((var(--fab, 48px) + 24px) / var(--zoom, 1)); }
-  :root[data-beside] .guide-side .day-list { padding-bottom: 14px; }
+  :root[data-beside]:not([data-narrow]) .guide-side .day-list { padding-bottom: 14px; }
 }
 
 /* Confirmation dialog. */
@@ -1026,16 +1027,14 @@ button.achievement { cursor: pointer; }
 /* Goals: plain lines under a small label. */
 .goals-block { display: flex; flex-direction: column; gap: 6px; }
 
-/* Flashcards for a guide day's vocabulary. */
-.flash-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-/* Phones: the label above, the buttons under it side by side, equally wide. */
+/* Flashcards for a guide day's vocabulary: each button as wide as its text, however many there are. */
+.flash-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+.flash-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* Phones: the label above, the buttons under it from the left. */
 @media (max-width: 599px) {
-  .flash-row .grow { flex-basis: 100%; }
-  .flash-row .button { flex: 1; min-width: max-content; }
+  .flash-row { flex-direction: column; align-items: flex-start; }
+  .flash-buttons { justify-content: flex-start; }
 }
-/* More than two: under the label on a computer too, in equal columns: three there, two on a phone. */
-.flash-row.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(30%, 124px), 1fr)); }
-.flash-row.many .grow { grid-column: 1 / -1; }
 
 /* A flashcard answer: the prompt above the input, a microphone beside it for Past Form. */
 .answer-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
@@ -1345,7 +1344,7 @@ a.easter-egg, a.easter-egg:hover { color: inherit; font-weight: inherit; text-de
 .tab-dot { position: absolute; top: -2px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--red-fill); border: 1.5px solid var(--base); }
 .text-input.sheet-input { flex: none; }
 
-/* Zoomed in (150% / 200%) on a laptop-sized window (see lib/zoom.ts isCompact): no sidebar, but ☰ at the top opens
+/* Zoomed in (150% / 200%, or 125% in a small window) on a laptop-sized window (see lib/zoom.ts isCompact): no sidebar, but ☰ at the top opens
    it as a drawer over the page; guides have no side column (Translate opens from its own button). */
 .compact-bar { display: none; }
 :root[data-compact] .app { display: block; max-width: 900px; padding: 20px 28px 40px; }
@@ -1353,7 +1352,7 @@ a.easter-egg, a.easter-egg:hover { color: inherit; font-weight: inherit; text-de
 .menu-button { position: relative; display: inline-flex; }
 .menu-button .tab-dot { top: 0; right: 0; }
 :root[data-compact] .tabs {
-  position: fixed; z-index: 50; top: 16px; left: 16px; bottom: 16px; height: auto; width: var(--side-width); overflow-y: auto;
+  position: fixed; z-index: 50; top: 16px; left: 16px; bottom: 16px; height: auto; width: 300px; overflow-y: auto;
   transform: translateX(calc(-100% - 24px)); visibility: hidden; transition: transform 0.22s ease-out, visibility 0.22s;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
 }
@@ -1361,7 +1360,6 @@ a.easter-egg, a.easter-egg:hover { color: inherit; font-weight: inherit; text-de
 :root[data-compact] .tabs:not(.open) .tabs-brand { display: flex; }
 .drawer-backdrop { position: fixed; inset: 0; z-index: 45; background: rgba(10, 8, 30, 0.35); animation: fade 0.18s ease-out; }
 :root[data-compact] .page-header { padding: 20px 0 24px; }
-:root[data-compact] .guide-layout { display: flex; }
 /* The compact column leaves room on each side for the floating buttons, and they sit in the middle of the space
    between the content (inside the column's 28px padding) and the window's edge: Translate and Notes on the right,
    Text Size on the left. --fab-side is in screen pixels (the buttons are drawn at the window's scale); the panels above

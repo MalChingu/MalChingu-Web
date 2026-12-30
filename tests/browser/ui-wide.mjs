@@ -32,6 +32,39 @@ test("A 2K screen", async () => {
     `1440 window (no room beside the content): the Notes button sits right under the ⋯ button (⋯ ${mid(menu)}, Notes ${mid(fab)})`);
 });
 
+// Nobody has picked a Text Size yet: 125%, with the sidebar beside the page on a laptop and a guide's right column too when both fit. The two are
+// as wide as each other, and so are the gaps beside the page. A window with no room for the sidebar at 125% starts at 100%, and phones stay there.
+test("Text Size starts at 125%", async () => {
+  const context = await signedIn({ viewport: { width: 1440, height: 900 }, zoom: null }), page = await context.newPage();
+  await page.goto(`${site}#guides`);
+  await page.getByRole("button", { name: /Travel Basics/ }).click();
+  await page.locator(".day-card").first().waitFor({ timeout: 10000 });
+  const look = () => page.evaluate(() => {
+    const box = (q) => { const b = document.querySelector(q)?.getBoundingClientRect(); return b?.width ? b : null; }, menu = box(".tabs"), main = box(".guide-main"), side = box(".guide-side");
+    const beside = !!side && side.left >= main.right, inWindow = document.documentElement.scrollWidth <= innerWidth + 1;
+    return { zoom: Number(document.documentElement.style.zoom || 1), menu: !!menu && menu.right <= main.left && menu.left >= 0, beside, inWindow,
+      gaps: beside ? [main.left - menu.right, side.left - main.right].map(Math.round) : null, widths: beside ? [menu.width, side.width].map(Math.round) : null };
+  });
+  for (const [width, zoom, beside] of [[2560, 1.25, true], [1920, 1.25, true], [1512, 1.25, true], [1440, 1.25, true], [1366, 1.25, false], [1280, 1.25, false], [1125, 1.25, false], [1100, 1, false], [900, 1, false], [390, 1, false]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(120);
+    const at = await look();
+    check(at.zoom === zoom && at.beside === beside && at.inWindow && at.menu === (width >= 900), `${width} px: ${zoom * 100}%, ${beside ? "with" : "without"} a guide's right column beside it (${JSON.stringify(at)})`);
+    if (beside) check(at.gaps[0] === at.gaps[1] && at.widths[0] === at.widths[1], `${width} px: the same gap on both sides (${at.gaps.join(" and ")} px), and columns of the same width (${at.widths.join(" and ")} px)`);
+    if (width < 900) check(!(await page.locator(".tab.text-size").isVisible()), "no Text Size on a phone");
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(120);
+  await shot(page, "text-size-125");
+  // Each press is the next size, and after 200% it's 100%, which stays when the page is opened again.
+  const sizes = [], button = page.getByRole("button", { name: /^Text Size \d+%/ });
+  for (let i = 0; i < 4; i++) { sizes.push((await button.first().getAttribute("aria-label")).match(/\d+/)[0]); if (i < 3) await button.first().click(); }
+  check(sizes.join(", ") === "125, 150, 200, 100", `the button goes ${sizes.join(", ")}`);
+  await page.reload();
+  await page.locator(".tab.text-size").waitFor();
+  check((await look()).zoom === 1 && (await page.locator(".text-size-value").innerText()) === "100%", "100% is remembered once it's picked");
+});
+
 // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass with +) sits at
 // the bottom left. The floating buttons are a little bigger than the page's back button (48px against 40px, zoomed) and sit in the middle of the space
 // between the content and the window's edge. Notes and Translate open and close their panels, a click elsewhere

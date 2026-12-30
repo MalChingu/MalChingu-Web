@@ -1,8 +1,9 @@
 // Suites: flashcards, guides
 // What a guide day's Vocabulary can be practised for.
 import { afterEach, describe, expect, it } from "vitest";
-import { drillForm, taughtDrills, type Drill } from "../drills";
+import { askedForm, drillForm, drillName, drillReading, taughtDrills, type Drill, type TaughtDay } from "../drills";
 import { flashcardHint } from "../flashcardHint";
+import { formRight } from "../koreanWords";
 import { setLearned, type LearnedCode } from "../learned";
 import type { Tenses } from "../models";
 import { builtInWords } from "../wordBank";
@@ -18,9 +19,19 @@ describe("the forms a card asks for (shared cases)", () => {
     learning(c.learning);
     expect(DRILLS.map((d) => drillForm({ hangul: c.word, tenses: c.tenses as Tenses | null }, d))).toEqual([c.past, c.future, c.so, c.and]);
   });
-  it.each(cases.taught)("$about ($learning)", (c) => {
+  it.each(cases.taught as { learning: string; about: string; texts?: string[]; given?: TaughtDay["given"]; days?: Partial<TaughtDay>[]; expect: string[] }[])("$about ($learning)", (c) => {
     learning(c.learning);
-    expect(taughtDrills(c.texts, cases.words[c.learning as "ko"])).toEqual(c.expect);
+    const words = cases.words[c.learning as "ko"], days = c.days ?? [{ texts: c.texts, given: c.given }];
+    expect(taughtDrills(days.map((d) => ({ words, texts: [], ...d }))).map((d) => (typeof d === "object" ? d.name : d))).toEqual(c.expect);
+  });
+  it.each(cases.given)("$name of $word, which came with the guide", (c) => {
+    learning(c.learning);
+    const word = { hangul: c.word, romanization: c.under, learning: c.learning as LearnedCode, meanings: [], examples: [], tenses: null };
+    const drill = { name: c.name, forms: [{ word: "other", form: "other" }, { word: c.word, form: c.form, ...("reading" in c ? { reading: c.reading } : {}) }] };
+    expect([drillName(drill), drillForm(word, drill), askedForm(drill)]).toEqual([c.name, c.form, c.asked]);
+    expect(flashcardHint(word, c.word, drill)).toEqual(c.hint ? { kind: "start", text: c.hint } : null);
+    const right = (given: string) => formRight(given, c.form, word, drillReading(word, drill));
+    expect([...c.right, ...c.wrong].map(right)).toEqual([...c.right.map(() => true), ...c.wrong.map(() => false)]);
   });
 });
 

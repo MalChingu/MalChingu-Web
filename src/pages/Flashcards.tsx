@@ -20,7 +20,7 @@ import { duelFinished } from "../core/friends";
 import { standingsLine } from "../components/Friends";
 import { pageZoom } from "../lib/zoom";
 import { MyWords } from "./MyWords";
-import { drillForm, type Drill, type PracticeMode } from "../core/drills";
+import { askedForm, drillForm, drillReading, type PracticeMode } from "../core/drills";
 import { formRight, wordInSentence } from "../core/koreanWords";
 import { formReading, learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
 import { languageOfReading, readAs, shownReading } from "../core/readings";
@@ -57,18 +57,6 @@ const FORM_ANSWER: Record<CardForm, string> = {
 };
 const FORM_LABEL: Record<CardForm, string> = {
   dictionary: msg("Dictionary|a verb's form"), past: msg("Past"), present: msg("Present"),
-};
-
-/** What a card that asks for a form says. Spanish and Italian verbs say who did it: the form is the one for "I". */
-function askedForm(drill: Drill): string {
-  const code = learnedCode(), I = { es: "yo", it: "io" }[code as string], past = drill === "past";
-  if (drill === "so" || drill === "and") return t("With {ending}", { ending: t(DRILL_LABEL[drill]) });
-  if (I) return past ? t("Past form with “{word}”", { word: I }) : t("Future form with “{word}”", { word: I });
-  return learnedHasReading() ? (past ? t("Past form (polite)") : t("Future form (polite)")) : past ? t("Past form") : t("Future form");
-}
-/** What each kind of card is called, on the buttons of a guide's Vocabulary. */
-export const DRILL_LABEL: Record<Drill, string> = {
-  past: msg("Past Form"), future: msg("Future Form"), so: msg("-서 (so)"), and: msg("-고 (and)"),
 };
 
 /** One of the chosen forms that a word has, for its card; the dictionary form when it has none of them. */
@@ -296,6 +284,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
   const last = index === words.length - 1;
   // A guide's card can ask for a form instead: `asked` is the one this card wants.
   const drill = mode === "meaning" ? null : mode, asked = (word && drill && drillForm(word, drill)) ?? "";
+  const askedReading = word && drill ? drillReading(word, drill) ?? formReading(asked, word) : "";
   // The form this card shows: 갔어요 for a Past card.
   const form: CardForm = drill ? "dictionary" : cards[index]?.form ?? "dictionary";
   const shown = (form === "past" ? word?.tenses?.past : form === "present" ? word?.tenses?.present : undefined) ?? word?.hangul ?? "";
@@ -350,7 +339,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
   };
 
   const check = (given: string) => drill
-    ? formRight(given, asked)
+    ? formRight(given, asked, word, askedReading)
     : !!word && answerRight(given, word, form);
 
   const submitAnswer = (given: string, spoken = false) => {
@@ -577,7 +566,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
                     <>
                       <div className="meaning-line" lang={learnedCode()}>{asked}</div>
                       <div className="row center-row">
-                        <span className="small muted">{[readAs(asked, formReading(asked, word)), displayMeanings(word.meanings)[0]].filter(Boolean).join(" · ")}</span>
+                        <span className="small muted">{[readAs(asked, askedReading), displayMeanings(word.meanings)[0]].filter(Boolean).join(" · ")}</span>
                         <SpeakButton text={asked} size={18} />
                       </div>
                     </>
