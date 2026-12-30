@@ -124,7 +124,7 @@ test("The sidebar shrinks to its icons", async () => {
 
 test("The Max and Pro badges in the shrunk sidebar", async () => {
   /** The sidebar's border: how wide it is on each side (2 px, which are 2 of the screen's at 125%, so 1.6 of the page's) and its colours, or null without one of its own. */
-  const edge = (page) => page.locator(".tabs").evaluate((e) => { const s = getComputedStyle(e, "::after"); return s.content === "none" ? null : [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth, s.backgroundImage].join(" "); });
+  const edge = (page) => page.locator(".tabs").evaluate((e) => { const s = getComputedStyle(e, "::before"); return s.content === "none" ? null : [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth, s.backgroundImage].join(" "); });
   for (const plan of ["pro", "max"]) {
     [server.plan, server.subscription] = ["pro", { source: "stripe", status: "active", interval: "month", renews_at: "2027-01-27T12:00:00Z", trial_available: false, max: plan === "max" }];
     const context = await signedIn({ viewport: { width: 1440, height: 900 } });
@@ -138,9 +138,23 @@ test("The Max and Pro badges in the shrunk sidebar", async () => {
     // Its border has the badge's colours, all the way around, only while it's shrunk.
     const colours = await badge.evaluate((b) => getComputedStyle(b).backgroundImage);
     check(await edge(page) === `1.6px 1.6px 1.6px 1.6px ${colours}`, `${plan}: the shrunk sidebar's border has the badge's colours (${await edge(page)})`);
+    // Max's flows around it, all the time: one half goes up, the other down, over the still one.
+    const flow = page.locator(".tabs .plan-flow"), moving = () => page.locator(".tabs").evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.animationName === "flow-around" && a.playState === "running")
+      .map((a) => { const { direction, iterations } = a.effect.getTiming(); return `${a.effect.pseudoElement} ${direction} ${iterations}`; }).sort().join(", "));
+    if (plan === "pro") check(await flow.count() === 0 && await moving() === "", "pro: it's still");
+    else {
+      check(await flow.isVisible() && await moving() === "::after reverse Infinity, ::before normal Infinity", `max: the border flows (${await moving()})`);
+      const stops = await flow.evaluate((e) => [...getComputedStyle(e, "::before").backgroundImage.matchAll(/(rgb\([^)]*\))(?: ([\d.]+)%)?/g)].map(([, colour, at]) => [colour, Number(at ?? 0)]));
+      const both = (list) => list.map(([colour, at]) => `${colour} ${at.toFixed(1)}`).sort().join(), end = Math.max(...stops.map(([, at]) => at));
+      check(stops.length === 9 && both(stops) === both(stops.map(([colour, at]) => [colour, end - at])), "max: its colours are the same both ways up, so the halves meet in the same one");
+      check(stops.filter(([colour]) => colour === "rgb(255, 61, 31)").length === 2, "max: with two hints of the sparks' red");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      check(!(await flow.isVisible()) && !!(await edge(page)), "max, reduced motion: the still border, as on Pro");
+      await page.emulateMedia({ reducedMotion: null });
+    }
     await shot(page, `sidebar-icons-${plan}`);
     await page.getByRole("button", { name: "Open Sidebar" }).click();
-    check(await edge(page) === null, `${plan}: opened, it has none`);
+    check(await edge(page) === null && !(await flow.isVisible()), `${plan}: opened, it has none`);
   }
   [server.plan, server.subscription] = ["free", {}];
   const page = await (await signedIn({ viewport: { width: 1440, height: 900 } })).newPage();
