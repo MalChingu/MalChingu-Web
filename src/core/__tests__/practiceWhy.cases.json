@@ -1,0 +1,27 @@
+{
+  "_about": "Why a wrong answer to an exercise is wrong (core/practiceWhy.ts), for someone who reads English. whyWrong(item, picked, words) with the built-in words: `rule` is the sentence it shows, `forms` what the picked word and the right one mean, and null when the app isn't sure of anything. `mode` is choice unless it's there. The same file is in the iPhone/iPad app and Android (practice-why-cases.json).",
+  "cases": [
+    {"item": {"prompt": "생일 파티이다 (It was a birthday party.)", "answer": "생일 파티였어요"}, "picked": "생일 파티었어요", "expect": {"rule": "파티 ends in a vowel, so it's -였어요. After a consonant it's -이었어요.", "forms": []}},
+    {"item": {"prompt": "토요일이다 (It was Saturday.)", "answer": "토요일이었어요"}, "picked": "토요일였어요", "expect": {"rule": "토요일 ends in a consonant, so it's -이었어요. After a vowel it's -였어요.", "forms": []}},
+    {"item": {"prompt": "생일 파티이다 (It was a birthday party.)", "answer": "생일 파티였어요"}, "picked": "생일 파티예요", "expect": {"rule": null, "forms": [{"form": "파티예요", "meaning": "파티 · party + -예요 (is)"}, {"form": "파티였어요", "meaning": "파티 · party + -였어요 (was)"}]}},
+    {"item": {"prompt": "토요일이다 (It was Saturday.)", "answer": "토요일이었어요"}, "picked": "토요일이에요", "expect": {"rule": null, "forms": [{"form": "토요일이에요", "meaning": "토요일 · Saturday + -이에요 (is)"}, {"form": "토요일이었어요", "meaning": "토요일 · Saturday + -이었어요 (was)"}]}},
+    {"item": {"prompt": "오다 (to come) → -서", "answer": "와서"}, "picked": "오아서", "expect": {"rule": "오 + 아서 become one: 와서.", "forms": []}},
+    {"item": {"prompt": "오다 (to come) → -서", "answer": "와서"}, "picked": "왔어서", "expect": {"rule": "No past before -서. The past comes at the end of the sentence.", "forms": []}},
+    {"item": {"prompt": "보다 (boda)", "answer": "봐서"}, "picked": "보서", "expect": {"rule": "보 + 아서 become one: 봐서.", "forms": []}},
+    {"item": {"prompt": "예쁘다 → -서", "answer": "예뻐서"}, "picked": "예쁘어서", "expect": {"rule": "예쁘 + 어서 become one: 예뻐서.", "forms": []}},
+    {"item": {"prompt": "공부하다 → -서", "answer": "공부해서"}, "picked": "공부하어서", "expect": {"rule": "공부하 + 어서 become one: 공부해서.", "forms": []}},
+    {"item": {"prompt": "춥다 → -서", "answer": "추워서"}, "picked": "춥어서", "expect": {"rule": "The ㅂ turns into 우 before a vowel: 추워서.", "forms": []}},
+    {"item": {"prompt": "먹다 → past", "answer": "먹었어요"}, "picked": "먹았어요", "expect": {"rule": "The last vowel is ㅓ, so it's -었어요. After ㅏ or ㅗ it's -았어요.", "forms": []}},
+    {"item": {"prompt": "좋다 → past", "answer": "좋았어요"}, "picked": "좋었어요", "expect": {"rule": "The last vowel is ㅗ, so it's -았어요. After other vowels it's -었어요.", "forms": []}},
+    {"item": {"prompt": "저__ 학생이에요.", "answer": "는"}, "picked": "은", "expect": {"rule": "저 ends in a vowel, so it's -는. After a consonant it's -은.", "forms": []}},
+    {"item": {"prompt": "책__ 읽었어요.", "answer": "을"}, "picked": "를", "expect": {"rule": "책 ends in a consonant, so it's -을. After a vowel it's -를.", "forms": []}},
+    {"item": {"prompt": "지하철__ 가요.", "answer": "로"}, "picked": "으로", "expect": {"rule": "After ㄹ it's -로, as after a vowel.", "forms": []}},
+    {"item": {"prompt": "저는 집__ 있어요.", "answer": "에"}, "picked": "에서", "expect": {"rule": null, "forms": [{"form": "집에서", "meaning": "집 (house) + 에서 · at / from"}, {"form": "집에", "meaning": "집 (house) + 에 · at / to"}]}},
+    {"item": {"prompt": "마시다 → past", "answer": "마셨어요"}, "picked": "마셔요", "expect": {"rule": null, "forms": [{"form": "마셔요", "meaning": "Present of 마시다 · to drink"}, {"form": "마셨어요", "meaning": "Past of 마시다 · to drink"}]}},
+    {"item": {"prompt": "마시다 → past", "answer": "마셨어요"}, "picked": "마싰어요", "expect": null},
+    {"item": {"prompt": "Translate: I went to a café with my friend.", "answer": "친구랑 카페에 갔어요.\n(chingurang kapee gasseoyo.)"}, "picked": "친구랑 카페에서 갔어요.\n(chingurang kapeeseo gasseoyo.)", "expect": {"rule": null, "forms": [{"form": "카페에서", "meaning": "카페 (café) + 에서 · at / from"}, {"form": "카페에", "meaning": "카페 (café) + 에 · at / to"}]}},
+    {"item": {"prompt": "비가 왔어요. 그래서 우산을 샀어요.", "answer": "비가 와서 우산을 샀어요.", "mode": "tiles"}, "picked": "비가 왔어서 우산을 샀어요", "expect": {"rule": "No past before -서. The past comes at the end of the sentence.", "forms": []}},
+    {"item": {"prompt": "비가 왔어요. 그래서 우산을 샀어요.", "answer": "비가 와서 우산을 샀어요.", "mode": "tiles"}, "picked": "우산을 비가 와서 샀어요", "expect": null},
+    {"item": {"prompt": "오다 → -서", "answer": "와서", "why": "오 joins 아: 와."}, "picked": "오아서", "expect": {"rule": "오 joins 아: 와.", "forms": []}}
+  ]
+}

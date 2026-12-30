@@ -8,8 +8,9 @@ import { account } from "../lib/account";
 import { currentLanguage } from "../lib/language";
 import { readSettings } from "../lib/settings";
 import { StoreContext, type Store } from "../lib/store";
-import { sampleGuide, type SampleText } from "../site/sample/guide";
-import { Round, type PracticeMode } from "./Flashcards";
+import { lessonIn, sampleGuide, type SampleText } from "../site/sample/guide";
+import { Round } from "./Flashcards";
+import type { PracticeMode } from "../core/drills";
 import { GuideDays } from "./Guides";
 import { WordSheet } from "./WordSheet";
 
@@ -24,7 +25,7 @@ const NO_WORDS: CustomWordRow[] = [];
 export function SampleGuide({ text }: { text: SampleText }) {
   account.exists = false;
   const [start] = useState(() => dayString());
-  const { guide, sessions, tasks: all } = useMemo(() => sampleGuide(text, start), [text, start]);
+  const { guide, sessions, tasks: all } = useMemo(() => sampleGuide(text, lessonIn(currentLanguage().code), start), [text, start]);
   const [selected, setSelected] = useState(sessions[0].day_number);
   const [tasks, setTasks] = useState<GuideTaskRow[]>(all);
   const [attempts, setAttempts] = useState<PracticeAttemptRow[]>([]);

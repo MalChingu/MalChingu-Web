@@ -1,5 +1,5 @@
 {
-  "_about": "English in hints, by level: which hints show English (Beginner all 3, Upper Beginner hints 2–3, Intermediate hint 3, Advanced none; a flashcard's one hint up to Intermediate), and the English under each word of a hint sentence (built-in words), the asked-about word left without. Shared by the web, iPhone/iPad and Android tests.",
+  "_about": "English in hints, by level: which hints show English (Beginner all 3, Upper Beginner hints 2–3, Intermediate hint 3, Advanced none; a flashcard's one hint up to Intermediate), and the English under each word of a hint sentence (built-in words), the asked-about word left without. Shared by the web, iPhone/iPad and Android tests. written: a sentence that Claude wrote for a guide's word, worked out with the sentence's translation; \"*\" is the word being asked about. given: one that came with what each word means (`words`), unless those aren't the sentence's. chosen: a built-in sentence where a word's meaning depends on the sentence.",
   "english": [
     {
       "level": "beginner",
@@ -548,5 +548,36 @@
         }
       ]
     }
+  ],
+  "written": [
+    {"target": "저희", "sentence": "거기는 저희 자리예요.", "english": "Those are our seats.", "expect": [["거기는", "there"], ["저희", "*"], ["자리예요.", "seat (is)"]]},
+    {"target": "못", "sentence": "너무 매워서 못 먹어요.", "english": "It's too spicy, so I can't eat it.", "expect": [["너무", "too"], ["매워서", "spicy (so)"], ["못", "*"], ["먹어요.", "to eat"]]},
+    {"target": "무슨", "sentence": "무슨 파티였어요?", "english": "What kind of party was it?", "expect": [["무슨", "*"], ["파티였어요?", "party (was)"]]},
+    {"target": "활동", "sentence": "싫어하는 활동이 있어요?", "english": "Is there an activity you dislike?", "expect": [["싫어하는", "dislike"], ["활동이", "*"], ["있어요?", "to be"]]},
+    {"target": "씨", "sentence": "민지 씨는 제 친구예요.", "english": "Minji is my friend.", "expect": [["민지", "Minji (a name)"], ["씨는", "*"], ["제", "my"], ["친구예요.", "friend (is)"]]},
+    {"target": "시장", "sentence": "시장에서 산 과일이 싸고 맛있어요.", "english": "The fruit I bought at the market is cheap and delicious.", "expect": [["시장에서", "*"], ["산", "buy (past)"], ["과일이", "fruit"], ["싸고", "to be cheap"], ["맛있어요.", "to be delicious"]]},
+    {"target": "창문", "sentence": "더우면 창문을 열어도 돼요.", "english": "If you're hot, you may open the window.", "expect": [["더우면", "hot (if)"], ["창문을", "*"], ["열어도", "open (even if)"], ["돼요.", "to be okay"]]},
+    {"target": "편의점", "sentence": "편의점은 스물네 시간 열려 있어요.", "english": "The convenience store is open 24 hours.", "expect": [["편의점은", "*"], ["스물네", "24"], ["시간", "hour"], ["열려", "open"], ["있어요.", "to be"]]},
+    {"target": "어디", "sentence": "이거 제 거예요. 어디 가세요?", "english": "This is mine. Where are you going?", "expect": [["이거", "this"], ["제", "my"], ["거예요.", "thing (is)"], ["어디", "*"], ["가세요?", "go (polite)"]]},
+    {"target": "우산", "sentence": "비가 올 것 같으니까 우산을 가져가세요.", "english": "It looks like rain, so take an umbrella.", "expect": [["비가", "rain"], ["올", "come"], ["것", "thing"], ["같으니까", "seem (so)"], ["우산을", "*"], ["가져가세요.", "take (something) with you (please / polite)"]]},
+    {"target": "수업", "sentence": "3시에 수업이 끝날 거예요.", "english": "Class will end at 3.", "expect": [["3시에", "3 o'clock"], ["수업이", "*"], ["끝날", "end"], ["거예요.", "will"]]}
+  ],
+  "given": [
+    {"target": "온천", "sentence": "저도요! 빙수를 먹어 봤어요.", "english": "Me too! I've tried bingsu.", "words": [["저도요", "me too"], ["빙수를", "shaved ice"], ["먹어", "eat"], ["봤어요", "tried"]], "expect": [["저도요!", "me too"], ["빙수를", "shaved ice"], ["먹어", "eat"], ["봤어요.", "tried"]]},
+    {"target": "자리", "sentence": "거기는 저희 자리예요.", "english": "Those are our seats.", "words": [["거기는", "there"], ["저희", "our"], ["자리예요", "seats (are)"]], "expect": [["거기는", "there"], ["저희", "our"], ["자리예요.", "*"]]},
+    {"target": "자리", "sentence": "거기는 저희 자리예요.", "english": "Those are our seats.", "words": [["여기는", "here"], ["자리예요", "seats (are)"]], "expect": [["거기는", "there"], ["저희", "our"], ["자리예요.", "*"]]}
+  ],
+  "chosen": [
+    {"target": "마시다", "sentence": "차를 마실 거예요.", "english": "I will drink tea.", "expect": [["차를", "tea"], ["마실", "*"], ["거예요.", "*"]]},
+    {"target": "먹다", "sentence": "저는 아침을 먹어요.", "english": "I eat breakfast.", "expect": [["저는", "I"], ["아침을", "breakfast"], ["먹어요.", "*"]]},
+    {"target": "안경", "sentence": "저는 안경을 써요.", "english": "I wear glasses.", "expect": [["저는", "I"], ["안경을", "*"], ["써요.", "to wear"]]},
+    {"target": "돈", "sentence": "돈을 많이 썼어요.", "english": "I spent a lot of money.", "expect": [["돈을", "*"], ["많이", "a lot"], ["썼어요.", "to spend (past)"]]},
+    {"target": "감기", "sentence": "감기에 걸렸어요.", "english": "I caught a cold.", "expect": [["감기에", "*"], ["걸렸어요.", "to catch (past)"]]},
+    {"target": "눈", "sentence": "그는 제 눈을 피해요.", "english": "He avoids my gaze.", "expect": [["그는", "he"], ["제", "my"], ["눈을", "*"], ["피해요.", "to avoid"]]},
+    {"target": "건너다", "sentence": "다리를 건넜어요.", "english": "I crossed the bridge.", "expect": [["다리를", "bridge"], ["건넜어요.", "*"]]},
+    {"target": "피하다", "sentence": "그는 제 눈을 피해요.", "english": "He avoids my gaze.", "expect": [["그는", "he"], ["제", "my"], ["눈을", "snow / eye"], ["피해요.", "*"]]},
+    {"target": "낳다", "sentence": "언니가 딸을 낳았어요.", "english": "My older sister had a daughter.", "expect": [["언니가", "older sister (said by a female)"], ["딸을", "daughter"], ["낳았어요.", "*"]]},
+    {"target": "인간", "sentence": "인간은 혼자 살 수 없어요.", "english": "Humans can't live alone.", "expect": [["인간은", "*"], ["혼자", "alone"], ["살", "live"], ["수", "can (수 있다)"], ["없어요.", "to not exist"]]},
+    {"target": "누리다", "sentence": "그들은 행복한 삶을 누렸어요.", "english": "They enjoyed a happy life.", "expect": [["그들은", "they"], ["행복한", "happy"], ["삶을", "life"], ["누렸어요.", "*"]]}
   ]
 }

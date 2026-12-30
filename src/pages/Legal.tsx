@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Contact, Section } from "../components/Section";
-import { MAX_ON_SALE, VOICE_SUMMARIES } from "../lib/features";
+import { ALL_LANGUAGES_OPEN, MAX_ON_SALE, OPENED_ON, VOICE_SUMMARIES } from "../lib/features";
 
 // The Privacy Policy and the Terms of Service: the documents themselves, only in English. korimal.com/privacy and /terms show them
 // (site/Documents.tsx). What the questions page says about plans, payments and data comes from here: change them together.
@@ -12,8 +12,8 @@ function Privacy() {
   return (
     <>
       <p>
-        Korimal (코리말, formerly Malchingu) is a Korean study app made by RezPoint Inc. ("we", "our") for the web, iPhone,
-        iPad and Android. The iPad app also runs on Macs with an Apple chip. This policy covers all of them: what Korimal
+        Korimal (코리말, formerly Malchingu) is {ALL_LANGUAGES_OPEN ? "an app for learning Korean and other languages," : "a Korean study app"} made
+        by RezPoint Inc. ("we", "our") for the web, iPhone, iPad and Android. The iPad app also runs on Macs with an Apple chip. This policy covers all of them: what Korimal
         stores about you, why, and the choices you have. Korimal has no ads and does not sell or rent your information.
       </p>
       <Section title="Information We Collect">
@@ -64,12 +64,12 @@ function Privacy() {
       </Section>
       <Section title="Speech, Voice and Translation">
         <ul>
-          <li>Listen uses a Korean voice on your device or in your browser, and the text is not sent to us. Some browsers' voices work online, as in Chrome, so the browser's maker receives the text.</li>
-          <li>When you translate something that isn't in your words (in Translate, or a word in the notes), the text, your language and, for a word in the notes, the line it's in are sent through Korimal's server to Groq, which translates it with an AI model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. Korimal keeps the translation in a shared cache, without who asked, so the same text isn't sent again; it is never stored with your account unless you save it.</li>
+          <li>Listen uses {ALL_LANGUAGES_OPEN ? "a voice" : "a Korean voice"} on your device or in your browser, and the text is not sent to us. Some browsers' voices work online, as in Chrome, so the browser's maker receives the text.</li>
+          <li>When you translate something that isn't in your words (in Translate, or a word in the notes), the text, {ALL_LANGUAGES_OPEN ? "your language, the one you're learning" : "your language"} and, for a word in the notes, the line it's in are sent through Korimal's server to Groq, which translates it with an AI model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. Korimal keeps the translation in a shared cache, without who asked, so the same text isn't sent again; it is never stored with your account unless you save it.</li>
           {MAX_ON_SALE && <li>On Korimal Max, when you learn another language, the words in My Words (each with its meanings, its type and an example sentence) and the names of your languages are sent through Korimal's server to Groq, which translates them with an AI model under the same policy. The translations are saved to My Words.</li>}
-          <li>When that can't be used, translators that run on your device are used instead: Apple Translation, Google ML Kit on Android, or your browser's built-in translator. ML Kit may download its Korean language model once.</li>
+          <li>When that can't be used, translators that run on your device are used instead: Apple Translation, Google ML Kit on Android, or your browser's built-in translator. ML Kit may download {ALL_LANGUAGES_OPEN ? "the models of your languages" : "its Korean language model"} once.</li>
           <li>When you tap the microphone, what you say is turned into text by your device's or browser's speech recogniser (from Apple, Google or your browser's maker), which may process the audio on their servers under their own policies.</li>
-          <li>When you answer by speaking, on a Past Form card or in Practice, your answer (a few seconds of audio) is also recorded and sent through Korimal's server to Groq, along with the expected answer. Groq turns it into text with the Whisper speech model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. On Android, the app asks for the microphone the first time.</li>
+          <li>When you answer by speaking, on a Past Form card or in Practice, your answer (a few seconds of audio) is also recorded and sent through Korimal's server to Groq, along with the expected answer{ALL_LANGUAGES_OPEN && " and which language it's in"}. Groq turns it into text with the Whisper speech model under <External href="https://groq.com/privacy-policy/">Groq's Privacy Policy</External>. On Android, the app asks for the microphone the first time.</li>
           <li>Korimal never stores or logs recordings. The words heard are used to check your answer, and in Practice they are saved as your answer.</li>
           {VOICE_SUMMARIES && <li>Voice summaries (Korimal Pro): the spoken summary that Claude or ChatGPT writes for each day of a guide is sent through Korimal's server to Google Cloud Text-to-Speech, which reads it aloud under the <External href="https://cloud.google.com/terms/cloud-privacy-notice">Google Cloud Privacy Notice</External>. The audio is stored with your account, so it plays again without being made again, and is deleted with the guide or your account.</li>}
         </ul>
@@ -89,10 +89,10 @@ function Privacy() {
       <Section title="Third-Party Services">
         <ul>
           <li>Supabase stores your account and study data and runs the connector.</li>
-          <li>Stripe processes Korimal Pro payments and subscriptions on korimal.com and in the Android app (its checkout opens in your browser) under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
+          <li>Stripe processes {MAX_ON_SALE ? "Korimal Pro and Korimal Max" : "Korimal Pro"} payments and subscriptions on korimal.com and in the Android app (its checkout opens in your browser) under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
           <li>Apple processes Korimal Pro bought in the iPhone and iPad app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
           <li>Apple and Google provide sign-in, and on their devices the voice, translation and speech features described above. Apple Push Notification service and Google's Firebase Cloud Messaging deliver notifications to your device; they receive the device token and the notification's text.</li>
-          <li>Groq turns spoken answers into text and translates text that isn't in your words{MAX_ON_SALE && ", and on Korimal Max the words in My Words"} (see Speech, Voice and Translation); it receives only the recording and the expected answer, or the text and your language, not your account details.</li>
+          <li>Groq turns spoken answers into text and translates text that isn't in your words{MAX_ON_SALE && ", and on Korimal Max the words in My Words"} (see Speech, Voice and Translation); it receives only the recording and the expected answer, or the text and {ALL_LANGUAGES_OPEN ? "your languages" : "your language"}, not your account details.</li>
           {VOICE_SUMMARIES && <li>Google Cloud Text-to-Speech reads Pro voice summaries aloud (see Speech, Voice and Translation); it receives only the summary's text, not your account details.</li>}
           <li>Anthropic provides Claude, and OpenAI provides ChatGPT, only if you connect them. We also use Claude to review reported accounts: it receives what a report shows (the reported name, username and picture, the reason, when, and the username of the person who reported it).</li>
           <li>Vercel hosts this website and the web app and counts anonymous page views with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
@@ -113,8 +113,9 @@ function Privacy() {
       </Section>
       <Section title="Data Retention and Deletion">
         <p>
-          We keep your data while your account exists, except that when Korimal Pro ends, what's over the free plan's limits
-          is deleted (see Korimal Pro in the <a href="/terms">Terms of Service</a>). You can delete your words, study
+          We keep your data while your account exists, except that when {MAX_ON_SALE ? "a subscription" : "Korimal Pro"} ends, what's over the free plan's limits
+          is deleted{ALL_LANGUAGES_OPEN && ", and that changing the language you're learning deletes some of it"} (see {MAX_ON_SALE ? "Korimal Pro and Korimal Max" : "Korimal Pro"} in
+          the <a href="/terms">Terms of Service</a>). You can delete your words, study
           guides and notes in the app at any time.
         </p>
         <p>
@@ -154,8 +155,8 @@ function Terms() {
   return (
     <>
       <p>
-        These terms are an agreement between you and RezPoint Inc. ("we", "our") for your use of Korimal, our Korean
-        study app for the web, iPhone, iPad and Android ("the app"), including the iPad app on a Mac. Please read them
+        These terms are an agreement between you and RezPoint Inc. ("we", "our") for your use of Korimal, our{" "}
+        {ALL_LANGUAGES_OPEN ? "app for learning Korean and other languages, made" : "Korean study app"} for the web, iPhone, iPad and Android ("the app"), including the iPad app on a Mac. Please read them
         together with the{" "}
         <a href="/privacy">Korimal Privacy Policy</a>.
       </p>
@@ -164,7 +165,7 @@ function Terms() {
       </Section>
       <Section title="The Service">
         <p>
-          Korimal helps you study Korean with a word of the day, quizzes, flashcards, study guides with Practice, notes,
+          Korimal helps you study {ALL_LANGUAGES_OPEN ? "Korean, English, Spanish, Italian, Japanese or Chinese" : "Korean"} with a word of the day, quizzes, flashcards, study guides with Practice, notes,
           translation, challenges with friends and home-screen widgets. It is a study aid: it does not replace a teacher, and we do not promise any particular learning result.
         </p>
       </Section>
@@ -273,14 +274,17 @@ function Terms() {
 }
 
 /** The documents. `updated` is the day each was last changed and `changed` what that version changed: it's the only notice of a
- *  change, so keep both in step with the text. */
+ *  change, so keep both in step with the text. With the other languages and Max, that's the day they opened (lib/features.ts). */
+const OPENED = ALL_LANGUAGES_OPEN && MAX_ON_SALE;
 export const DOCUMENTS = {
   privacy: {
-    Text: Privacy, title: "Korimal Privacy Policy", updated: "Last Updated: Dec 26, 2026",
-    changed: "What Changed: Friends can see which language you're learning. On Dec 25: we keep which languages you study each day, and when you last changed the language you're learning. On Dec 24: the languages you choose, where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs.",
+    Text: Privacy, title: "Korimal Privacy Policy", updated: `Last Updated: ${OPENED ? OPENED_ON : "Dec 26, 2026"}`,
+    changed: OPENED ? "What Changed: You can learn other languages than Korean, so what's translated or spoken is sent with the names of your languages, and on Korimal Max the words in My Words are translated by AI. Before that: friends can see which language you're learning, and we keep which languages you study each day."
+      : "What Changed: Friends can see which language you're learning. On Dec 25: we keep which languages you study each day, and when you last changed the language you're learning. On Dec 24: the languages you choose, where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs.",
   },
   terms: {
-    Text: Terms, title: "Korimal Terms of Service", updated: "Last Updated: Dec 23, 2026",
-    changed: "What Changed: What happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs.",
+    Text: Terms, title: "Korimal Terms of Service", updated: `Last Updated: ${OPENED ? OPENED_ON : "Dec 23, 2026"}`,
+    changed: OPENED ? "What Changed: Learning other languages than Korean, what changing the language deletes on the free plan and on Pro, and Korimal Max: its price, how it ends, and what stays."
+      : "What Changed: What happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs.",
   },
 };

@@ -8,7 +8,8 @@ import { KoreanText } from "./KoreanText";
 import { NotePreview } from "./GuideNotes";
 import { NoteEditor } from "./NoteEditor";
 import { Card, ConfirmDialog, FloatingPanel, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, copyText, useSwipe, useWide } from "./ui";
-import { romanize } from "../core/romanizer";
+import { learnedCode } from "../core/learned";
+import { languageOfReading, readAs } from "../core/readings";
 import { savedText } from "../core/noteFormat";
 import { msg, t, textLocale } from "../core/text";
 
@@ -227,14 +228,14 @@ export function NotesPanel({ guideID, dayNumber, draft, onWrite, onOpenNote, onB
         ) : (
           <div className="notes-list">
             {translations.map((pair) => {
-              const korean = pair.source_lang === "ko" ? pair.source : pair.translation;
+              const korean = pair.source_lang === "ko" ? pair.source : pair.translation, reading = readAs(korean, pair.reading);
               return (
                 <div key={pair.id} className="glass card note-item">
                   <div className="translate-line">
                     <span className="saved-pair grow">
-                      <span lang={pair.source_lang === "ko" ? "ko" : pair.language ?? "en"} className="saved-source"><KoreanText text={pair.source} /></span>
-                      <span lang={pair.source_lang === "ko" ? pair.language ?? "en" : "ko"} className="saved-translation"><KoreanText text={pair.translation} /></span>
-                      <span className="small muted">{romanize(korean)}</span>
+                      <span lang={pair.source_lang === "ko" ? learnedCode() : pair.language ?? "en"} className="saved-source"><KoreanText text={pair.source} /></span>
+                      <span lang={pair.source_lang === "ko" ? pair.language ?? "en" : learnedCode()} className="saved-translation"><KoreanText text={pair.translation} /></span>
+                      {reading && <span className="small muted" lang={languageOfReading(learnedCode())}>{reading}</span>}
                     </span>
                     <span className="item-tools">
                       <button type="button" className="icon-button bad" aria-label={t("Delete translation")} title={t("Delete Translation")}

@@ -11,6 +11,9 @@ const PRO_ADDS = [msg("Unlimited Study Guides"), msg("Unlimited Guide Timeframes
   ...(VOICE_SUMMARIES ? [msg("Voice Summaries of Each Day")] : []), msg("Offline Mode in Apps"), msg("Custom Profile Photo")];
 const MAX_ADDS = [msg("Learn Several Languages"), msg("My Words in Every Language")];
 
+/** What each plan has that the one before it hasn't (the pricing page). */
+export const ADDS: Record<PaidPlan, readonly string[]> = { pro: PRO_ADDS, max: MAX_ADDS };
+
 /** What each plan adds, in its Upgrade popup and its welcome: one line each, with a green ✓. */
 export const BENEFITS: Record<PaidPlan, readonly string[]> = { pro: PRO_ADDS, max: [...MAX_ADDS, msg("Everything in Pro")] };
 

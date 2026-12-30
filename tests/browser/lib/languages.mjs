@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { describe } from "node:test";
 import { DESIGN_RULES, contrastOK, designProblems } from "./design.mjs";
-import { RULES, layoutProblems, textsShown } from "./layout.mjs";
+import { RULES, layoutProblems, strayTexts, textsShown } from "./layout.mjs";
 import { AXE, GUIDE, LEARNING, MAX_ON_SALE, SESSION_KEY, SUPABASE, USER, browser, check, dayOf, sharedTest, session, site as SITE, stamp, today } from "./korimal.mjs";
 import { CHANCE, fixChance } from "./clock.mjs";
 import { source } from "./site.mjs";
@@ -17,7 +17,7 @@ import { source } from "./site.mjs";
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 
 /** Each language: the locale of a browser in it, and something to translate into Korean. */
-const LANGUAGES = {
+export const LANGUAGES = {
   en: { locale: "en-US", ask: "Where can I buy a ticket?" },
   it: { locale: "it-IT", ask: "Dove posso comprare un biglietto?" },
   es: { locale: "es-MX", ask: "¿Dónde puedo comprar un boleto?" },
@@ -27,7 +27,7 @@ const LANGUAGES = {
   ko: { locale: "ko-KR", ask: "Where can I buy a ticket?" },
 };
 /** `phone`: the layout without the sidebar, used with a finger. `touch`: a finger, with the sidebar. */
-const SIZES = {
+export const SIZES = {
   small: { width: 320, height: 640, phone: true }, s24: { width: 360, height: 780, phone: true }, iphone: { width: 390, height: 844, phone: true },
   tablet: { width: 820, height: 1180, phone: true }, "tablet on its side": { width: 1180, height: 820, touch: true },
   laptop: { width: 1280, height: 860 }, "small laptop": { width: 1366, height: 768 }, monitor: { width: 1920, height: 1080 }, "2K monitor": { width: 2560, height: 1440 },
@@ -36,7 +36,8 @@ const sizesOf = (code) => ["small", "s24", "laptop"].filter((size) => code !== "
 const BUILT_IN = read("../../../src/core/words.json"), HINTS = read("../../../src/core/hintWords.json");
 const GUIDES = read("../fixtures/guide-languages.json");
 /** The languages the public pages are in. */
-const { SAMPLE_LANGUAGES: SAMPLES } = await import("../../../src/site/sample/guide.ts");
+/** The languages with all of korimal.com's pages: Korean only once its speakers have something to learn. */
+const SAMPLES = (await import("../../../src/site/sample/guide.ts")).SAMPLE_LANGUAGES.filter((code) => code !== "ko" || LEARNING[1]);
 const PICTURES = process.env.KORIMAL_SHOTS ?? "screenshots/languages";
 
 // ---------------------------------------------------------------- the stand-in for Supabase
@@ -46,7 +47,7 @@ const uuid = (n) => `66666666-6666-4666-8666-${String(n).padStart(12, "0")}`;
 
 /** One account's data: a guide with notes and practice, two words, a note, a saved translation, two friends with a duel
  *  to play and one that's over, and a request. `isNew`: an account that hasn't signed up yet. */
-function account(code, { isNew = false } = {}) {
+export function account(code, { isNew = false } = {}) {
   const guide = GUIDES[code];
   const row = { user_id: USER, created_at: stamp, updated_at: stamp };
   const day = (n) => ({ ...row, id: uuid(n), guide_id: GUIDE, day_number: n, title: guide.days[n - 1], goals: n === 1 ? guide.goals : [],
@@ -80,7 +81,7 @@ function account(code, { isNew = false } = {}) {
     user_notes: [{ ...row, id: uuid(40), guide_id: GUIDE, day_number: 1, section: "notes", body: guide.note }],
     saved_translations: [{ ...row, id: uuid(50), guide_id: GUIDE, day_number: 1, source: "버스 정류장이 어디에 있어요?", source_lang: "ko",
       translation: guide.saved, language: code }],
-    connector_tokens: [], daily_quiz: [], practice_attempts: [],
+    connector_tokens: [], daily_quiz: [], daily_quiz_languages: [], practice_attempts: [],
     friends: [friend(1, MINJI, "Minji", "Rocket", "accepted", "outgoing"), friend(2, JIN, "Jin", "Chess", "accepted", "incoming"),
       friend(3, SORA, "Sora", "Coffee", "pending", "incoming")],
     challenges: [duel("d1", null, null), duel("d2", 2, 1)],
@@ -125,7 +126,7 @@ const KEYS = { practice_attempts: ["session_id", "item_key"], public_profiles: [
   study_days: ["day"], daily_quiz: ["day"] };
 
 /** Answers the site's requests from `db` (a small part of what server.mjs has). What Translate asked for is in `asked`. */
-function standIn(db) {
+export function standIn(db) {
   const asked = [];
   const answer = async (route) => {
     const request = route.request(), url = new URL(request.url()), method = request.method();
@@ -137,7 +138,7 @@ function standIn(db) {
       asked.push(body);
       // Today's AI translations are used up: `usedUp` is the hours until there are more.
       if (db.usedUp) return json({ error: "limit", hoursLeft: db.usedUp }, 429);
-      return json({ translation: "표를 어디에서 살 수 있어요?", korean: "표를 어디에서 살 수 있어요?" });
+      return json(db.translated?.(body) ?? { translation: "표를 어디에서 살 수 있어요?", korean: "표를 어디에서 살 수 있어요?" });
     }
     // Max: My Words into another language. It takes forever, or can't be done now.
     if (url.pathname === "/functions/v1/carry-words") return db.carry === "slow" ? new Promise(() => {}) : json({ error: "unavailable" }, 503);
@@ -217,8 +218,9 @@ function englishFinder(texts, { words, hints }) {
 
 // ---------------------------------------------------------------- going through the site
 
-/** What a visit works with: the language's texts and words, and a window of this size to look over, screen by screen. */
-function visiting(code, size, part = "", design = false) {
+/** What a visit works with: the language's texts and words, and a window of this size to look over, screen by screen. `learned`: the
+ *  language they learn, when it isn't Korean. */
+export function visiting(code, size, part = "", design = false, learned = null) {
   const { locale } = LANGUAGES[code], { width, height, phone = false, touch = phone } = SIZES[size];
   const [texts, theirs] = filesOf(code), { words } = theirs;
   const t = textsIn(texts), englishIn = code === "en" ? () => [] : englishFinder(texts, theirs);
@@ -245,13 +247,13 @@ function visiting(code, size, part = "", design = false) {
       await page.evaluate(() => document.fonts.ready);
       await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
       if (!await page.evaluate(() => "axe" in window)) await page.addScriptTag({ content: AXE });
-      const [shown, layout, found, looks] = await Promise.all([page.evaluate(textsShown), page.evaluate(layoutProblems, GUIDES[code].title),
+      const [shown, stray, layout, found, looks] = await Promise.all([page.evaluate(textsShown, learned), page.evaluate(strayTexts, [learned ?? "ko", code]), page.evaluate(layoutProblems, GUIDES[code].title),
         page.evaluate(async (options) => (await window.axe.run(document.querySelector(".duel-screen") ?? document, options)).violations.flatMap((v) => v.nodes.map((n) => ({ id: v.id, where: n.target.join(" "), floats: !!document.querySelector(n.target[0])?.closest(".tabs, .tour-card"),
           why: v.id === "color-contrast" ? ` ${n.any[0]?.message.replace("Element has insufficient color ", "").replace(/, font size.*/, ")")}` : "" }))),
         design ? DESIGN_RULES : { runOnly: RULES }), design ? page.evaluate(designProblems, touch) : []]);
       const access = [...found.filter((v) => !contrastOK(v)).map((v) => `${v.id}: ${v.where}${v.why}`), ...looks];
       const max = MAX_ON_SALE || server.db.plan?.max ? [] : shown.filter((text) => /\bMax\b/.test(text));
-      const problems = [...englishIn(shown).map((text) => `English: “${text}”`), ...max.map((text) => `Max isn't on sale: “${text}”`), ...layout, ...access];
+      const problems = [...englishIn(shown).map((text) => `English: “${text}”`), ...stray, ...max.map((text) => `Max isn't on sale: “${text}”`), ...layout, ...access];
       check(problems.length === 0, `${code} · ${size} · ${name}${problems.length ? `\n    ${problems.slice(0, 12).join("\n    ")}` : ""}`);
       if (process.env.SHOTS) {
         const path = `${PICTURES}/${code}-${size}-${part}${String(++shots).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png`;
@@ -356,7 +358,7 @@ async function visit(code, size, design) {
       `${code}: sign-up starts with Your Language filled in${LEARNING[1] ? "" : ", and Language to Learn locked"}`);
     await look("Sign-Up 1 Languages");
   }
-  // While Korean is the only one to learn, sign-up doesn't go on in Korean. (The on-sale version, with a second one, does.)
+  // While Korean is the only one to learn, sign-up doesn't go on in Korean. (The closed version of the site.)
   const waits = phone && code === "ko" && !LEARNING[1];
   if (waits) {
     await page.getByText(t("Pick two different languages."), { exact: true }).waitFor();
@@ -383,7 +385,7 @@ async function visit(code, size, design) {
       await card.getByRole("button", { name: t(stop === "Stats" ? "Done" : "Next"), exact: true }).click();
     }
     // Someone who speaks Korean gets another one to learn, once there is one.
-    const learns = LEARNING.find(([other]) => other !== code)?.[0] ?? "ko";
+    const learns = code === "ko" && LEARNING[1] ? "en" : "ko";
     check(db.profiles[0].language === code && db.profiles[0].learning === learns, `${code}: sign-up saves both languages`);
     Object.assign(db.profiles[0], { learning: "ko", deck_size: 5, flashcard_types: ["verb"], flashcard_forms: ["dictionary", "past", "present"] });
     await page.reload();
@@ -510,12 +512,15 @@ async function visit(code, size, design) {
   check(asked.length === 1 && asked[0].from === "en" && asked[0].language === code && asked[0].text === ask,
     `${code} · ${size}: Translate says which language it's from (${JSON.stringify(asked)})`);
   await look("Translate");
-  await box.fill("갔어요");
-  await go.click();
-  const known = page.locator(".translate-known .translate-text");
-  await known.waitFor();
-  check(asked.length === 1 && (await known.innerText()).includes(words["가다"].meanings[0]), `${code} · ${size}: 갔어요 is from “${words["가다"].meanings[0]}” without asking`);
-  await look("Translate, from your words");
+  // Not for a Korean speaker, who doesn't learn Korean (what they learn is in learning-*.mjs).
+  if (code !== "ko") {
+    await box.fill("갔어요");
+    await go.click();
+    const known = page.locator(".translate-known .translate-text");
+    await known.waitFor();
+    check(asked.length === 1 && (await known.innerText()).includes(words["가다"].meanings[0]), `${code} · ${size}: 갔어요 is from “${words["가다"].meanings[0]}” without asking`);
+    await look("Translate, from your words");
+  }
   db.usedUp = 5;
   await box.fill("참외 주스");
   await go.click();
@@ -798,7 +803,7 @@ async function picking(code) {
 /** Changing the language to learn, once there's a second one: the question on Free and Pro, the lock after a change, and My
  *  Words on Max while they carry over, when they can't, and once they have. */
 async function visitChange(code, size) {
-  const { t, open } = visiting(code, size, "c"), [other] = LEARNING[1];
+  const { t, open } = visiting(code, size, "c"), other = otherOf(code);
   const server = standIn(account(code)), { db } = server, free = db.custom_words[0];
   db.custom_words.push({ ...free, id: uuid(12), hangul: "도서관", romanization: "doseogwan", pos: "noun", tenses: null, source: "manual", guide_id: null, day_number: null });
   db.custom_words.forEach((w, i) => Object.assign(w, { shared_id: uuid(70 + i), learning: "ko" }));
@@ -867,23 +872,22 @@ async function visitChange(code, size) {
   await look("Delete translated words");
   await site.context.close();
 }
-/** The other language to learn, as it's said in the middle of a sentence. */
-const learningName = (code, t) => (code === "en" ? LEARNING[1][1] : t(LEARNING[1][1]).toLowerCase());
+/** Another language to learn than Korean: Spanish, or Italian for someone who speaks it. */
+const otherOf = (code) => (code === "es" ? "it" : "es");
+/** What it's called in the middle of a sentence. */
+const learningName = (code, t) => { const [, name] = LEARNING.find(([language]) => language === otherOf(code)); return code === "en" ? name : t(name).toLowerCase(); };
 
 /** Each goes through dozens of screens, beside several others: on a busy computer that takes a while. */
-const LONG = { timeout: 300_000 };
+export const LONG = { timeout: 300_000 };
 
 /** The tests of a language, all at the same time: each has an account and a server of its own. */
 export function everyScreen(code) {
   if (process.env.SHOTS) mkdirSync(PICTURES, { recursive: true });
   describe(`Every screen, ${code}`, { concurrency: true }, () => {
     for (const size of sizesOf(code)) {
-      // The on-sale version's own screens at every size; the ones it shares with the site as it is, on one phone.
-      if (!MAX_ON_SALE || size === "s24") {
-        sharedTest(`${code} · ${size}: from signing in to every screen`, LONG, () => visit(code, size));
-        sharedTest(`${code} · ${size}: Pro, friends and challenges from every side`, LONG, () => visitMore(code, size));
-      }
-      sharedTest(`${code} · ${size}: changing the language to learn`, { ...LONG, on: "onsale" }, () => visitChange(code, size));
+      sharedTest(`${code} · ${size}: from signing in to every screen`, LONG, () => visit(code, size));
+      sharedTest(`${code} · ${size}: Pro, friends and challenges from every side`, LONG, () => visitMore(code, size));
+      sharedTest(`${code} · ${size}: changing the language to learn`, LONG, () => visitChange(code, size));
     }
     // English is what the browser starts in.
     if (code !== "en") sharedTest(`${code}: picking it on the sign-in page`, () => picking(code));
@@ -894,7 +898,7 @@ export function everyScreen(code) {
 export function everyDesign(sizes) {
   if (process.env.SHOTS) mkdirSync(PICTURES, { recursive: true });
   describe("The look of every screen", { concurrency: true }, () => {
-    for (const [size, code = "en"] of MAX_ON_SALE ? sizes.slice(0, 1) : sizes) {
+    for (const [size, code = "en"] of sizes) {
       sharedTest(`${size}: from signing in to every screen`, LONG, () => visit(code, size, true));
       sharedTest(`${size}: Pro, friends and challenges from every side`, LONG, () => visitMore(code, size, true));
     }

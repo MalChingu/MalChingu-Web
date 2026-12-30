@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { flashcardHint } from "../flashcardHint";
 import { hintHasEnglish, hintWords, shortMeaning } from "../hints";
+import type { Word } from "../models";
 import type { Level } from "../progress";
 import { BUILT_IN } from "../wordBank";
 import hintCases from "./hints.cases.json";
@@ -15,7 +16,7 @@ describe("flashcard hints", () => {
     expect(flashcardHint(go, "가다")).toEqual({ kind: "example", example: go.examples[0] });
   });
   it("gives the first syllable in the Past Form drill", () => {
-    expect(flashcardHint(go, "가다", true)).toEqual({ kind: "start", text: "갔" });
+    expect(flashcardHint(go, "가다", "past")).toEqual({ kind: "start", text: "갔" });
   });
   it("falls back to the meaning's first letter", () => {
     expect(flashcardHint({ ...go, examples: [] }, "가다")).toEqual({ kind: "start", text: "g" });
@@ -34,14 +35,18 @@ describe("English in hints by level (shared cases)", () => {
   });
 });
 
+describe("what a word means in its sentence (shared cases)", () => {
+  const shown = (c: { sentence: string; target: string; english: string; words?: string[][] }, id?: string) =>
+    hintWords(c.sentence, { ...(BUILT_IN.find((w) => w.hangul === c.target) ?? { hangul: c.target }), ...(id ? { id } : {}) }, BUILT_IN, { english: c.english, words: c.words as [string, string][] }).map((w) => [w.text, w.target ? "*" : w.english]);
+  it.each(hintCases.written)("in a guide: $sentence", (c) => { expect(shown(c, "c-1")).toEqual(c.expect); });
+  it.each(hintCases.given)("word by word: $words", (c) => { expect(shown(c, "c-1")).toEqual(c.expect); });
+  it.each(hintCases.chosen)("built in: $sentence", (c) => { expect(shown(c)).toEqual(c.expect); });
+});
+
 describe("hints for a beginner: every word has English except the one being asked about", () => {
-  it("covers every built-in example sentence", () => {
-    const missing: string[] = [];
-    for (const w of BUILT_IN) for (const ex of w.examples ?? []) {
-      for (const hw of hintWords(ex.korean, w, BUILT_IN)) {
-        if (!hw.target && hw.english === null && /[가-힣]/.test(hw.text)) missing.push(`${hw.text} in ${ex.korean}`);
-      }
-    }
-    expect(missing).toEqual([]);
-  });
+  const missing = (as: (w: Word) => Word) => BUILT_IN.flatMap((w) => w.examples.flatMap((ex) => hintWords(ex.korean, as(w), BUILT_IN, ex)
+    .filter((hw) => !hw.target && !hw.english && /[가-힣]/.test(hw.text)).map((hw) => `${hw.text} in ${ex.korean}`)));
+  it("covers every built-in example sentence", () => { expect(missing((w) => w)).toEqual([]); }, 60_000);
+  // Without the forms that were written down for them: by the rules alone, as for a sentence of a guide.
+  it("covers them all by the rules too", () => { expect(missing((w) => ({ ...w, id: "c-1" }))).toEqual([]); }, 60_000);
 });

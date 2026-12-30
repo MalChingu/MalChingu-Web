@@ -1,5 +1,4 @@
 // Suites: dates, today, guides
-// Only: real
 // Midnight passing while the site is open, and the same moment in Seoul and Honolulu. (The other tests also run on New Year's Eve,
 // on February 29 and in the night the clocks change: the suite moves their clock, see "Days:" in today.mjs.)
 import { readFileSync } from "node:fs";

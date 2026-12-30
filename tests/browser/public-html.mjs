@@ -1,5 +1,5 @@
 // Suites: public, release
-// Only: real
+// Also: closed
 // The public pages as search engines and chats get them: before any script runs. Every page, in every language: a title and a
 // description of its own, its addresses in the other languages, facts that can be read, links and pictures that are there; the
 // sitemap; and what the site answers at other addresses.
@@ -12,8 +12,12 @@ const HOME = "https://www.korimal.com", folder = await built(), read = (path) =>
 const { SAMPLE_LANGUAGES } = await import("../../src/site/sample/guide.ts"), PREFIX = JSON.parse(read("src/site/addresses.json"));
 /** Pages in each language, and the two documents, which are in English for everyone. */
 const PAGES = ["", "sample-guide", "pricing", "faq", "contact", "login", "delete-account"], DOCUMENTS = ["privacy", "terms"];
+/** The languages with all the pages: Korean only once its speakers have something to learn. */
+const SPOKEN = SAMPLE_LANGUAGES.filter((l) => l !== "ko" || LEARNING[1]);
+/** How much room a text takes: a Chinese, Japanese or Korean letter that of two. */
+const room = (text) => [...text].reduce((sum, letter) => sum + (/[\u3000-\u30ff\u4e00-\u9fff\uac00-\ud7a3\uff00-\uffef]/.test(letter) ? 2 : 1), 0);
 const at = (page, language) => `/${[PREFIX[language], page].filter(Boolean).join("/")}`;
-const all = SAMPLE_LANGUAGES.flatMap((language) => [...PAGES, ...DOCUMENTS].map((page) => ({ page, language, path: at(page, language) })));
+const all = SPOKEN.flatMap((language) => [...PAGES, ...DOCUMENTS].map((page) => ({ page, language, path: at(page, language) })));
 
 test("Every page is there before any script runs", async () => {
   const context = await signedOut({ javaScriptEnabled: false }), page = await context.newPage(), titles = new Map(), about = new Map();
@@ -29,11 +33,11 @@ test("Every page is there before any script runs", async () => {
         sources: [...document.querySelectorAll("source")].map((s) => s.getAttribute("srcset")) };
     });
     const problems = [], wrong = (is, what) => { if (!is) problems.push(what); };
-    const wide = /[\u3040-\u30ff\u4e00-\u9fff]/.test(seen.title);   // a Chinese or Japanese letter takes the room of two
+    const wide = room(seen.title) > seen.title.length;
     wrong(answer.status() === 200, `answers ${answer.status()}`);
     wrong(seen.lang === language, `says it's in ${seen.lang}`);
-    wrong(seen.title.length >= 8 && seen.title.length <= (wide ? 36 : 65), `a title of ${seen.title.length} letters: ${seen.title}`);
-    wrong(seen.description?.length >= (wide ? 20 : 50) && seen.description.length <= (wide ? 100 : 175), `a description of ${seen.description?.length} letters`);
+    wrong(seen.title.length >= 8 && room(seen.title) <= 65, `a title with room for ${room(seen.title)} letters: ${seen.title}`);
+    wrong(room(seen.description ?? "") >= 50 && room(seen.description) <= (wide ? 200 : 175), `a description with room for ${room(seen.description ?? "")} letters`);
     wrong(!titles.has(seen.title) , `the same title as ${titles.get(seen.title)}`);
     wrong(!about.has(seen.description), `the same description as ${about.get(seen.description)}`);
     titles.set(seen.title, path); about.set(seen.description, path);
@@ -42,7 +46,7 @@ test("Every page is there before any script runs", async () => {
     wrong(seen.canonical === HOME + at(name, english ? "en" : language), `its address is given as ${seen.canonical}`);
     wrong(JSON.stringify(seen.said) === JSON.stringify([seen.title, seen.description, seen.canonical]), "a link's preview says something else");
     wrong(seen.card?.startsWith(`${HOME}/pictures/${language}/`) && existsSync(join(folder, new URL(seen.card).pathname)), `the preview's picture is ${seen.card}`);
-    const others = english ? {} : { ...Object.fromEntries(SAMPLE_LANGUAGES.map((l) => [l, HOME + at(name, l)])), "x-default": HOME + at(name, "en") };
+    const others = english ? {} : { ...Object.fromEntries(SPOKEN.map((l) => [l, HOME + at(name, l)])), "x-default": HOME + at(name, "en") };
     wrong(JSON.stringify(Object.entries(seen.others).map(([l, a]) => [l, a.replace(/\/$/, "")]).sort()) === JSON.stringify(Object.entries(others).map(([l, a]) => [l, a.replace(/\/$/, "")]).sort()), `other languages: ${JSON.stringify(seen.others)}`);
     // Nothing's left to fill in, and nobody hears of Max before it's on sale.
     const left = /\{\w+\}|undefined|\[object|NaN/.exec(`${seen.title} ${seen.description} ${seen.text}`);
@@ -68,7 +72,8 @@ test("Every page is there before any script runs", async () => {
 
 test("What a search engine is told about Korimal", async () => {
   const facts = async (path) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(await (await fetch(site.slice(0, -1) + path)).text())[1])["@graph"];
-  const app = (await facts("/")).find((f) => f["@type"] === "WebApplication"), prices = [...read("src/lib/subscription.ts").matchAll(/pro: \{ month: \{ amount: "\$([\d.]+)".*?year: \{ amount: "\$([\d.]+)"/g)][0].slice(1);
+  const app = (await facts("/")).find((f) => f["@type"] === "WebApplication"), code = read("src/lib/subscription.ts");
+  const prices = (MAX_ON_SALE ? ["pro", "max"] : ["pro"]).flatMap((plan) => new RegExp(`${plan}: \\{ month: \\{ amount: "\\$([\\d.]+)".*?year: \\{ amount: "\\$([\\d.]+)"`).exec(code).slice(1));
   check(app.name === "Korimal" && app.offers.map((o) => o.price).join() === ["0", ...prices].join(), `what it is, and what it costs (${app.offers.map((o) => o.price).join(", ")})`);
   const page = await (await signedOut()).newPage();
   await page.goto(`${site}faq`);
@@ -79,9 +84,9 @@ test("What a search engine is told about Korimal", async () => {
 test("The sitemap, robots.txt, and other addresses", async () => {
   const sitemap = await (await fetch(`${site}sitemap.xml`)).text(), robots = await (await fetch(`${site}robots.txt`)).text();
   const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/\/$/, "")).sort();
-  const wanted = [...SAMPLE_LANGUAGES.flatMap((l) => PAGES.map((p) => HOME + at(p, l))), ...DOCUMENTS.map((p) => `${HOME}/${p}`)].map((a) => a.replace(/\/$/, "")).sort();
+  const wanted = [...SPOKEN.flatMap((l) => PAGES.map((p) => HOME + at(p, l))), ...DOCUMENTS.map((p) => `${HOME}/${p}`)].map((a) => a.replace(/\/$/, "")).sort();
   check(JSON.stringify(listed) === JSON.stringify(wanted), `the sitemap has every page in every language, and nothing else (${listed.length})`);
-  check((sitemap.match(/hreflang=/g) ?? []).length === SAMPLE_LANGUAGES.length ** 2 * PAGES.length, "each with its addresses in the other languages");
+  check((sitemap.match(/hreflang=/g) ?? []).length === SPOKEN.length ** 2 * PAGES.length, "each with its addresses in the other languages");
   check(robots.includes("Sitemap: https://www.korimal.com/sitemap.xml") && /Disallow: \/mcp/.test(robots) && !/Disallow: \/\s/.test(robots), "robots.txt points to it, and keeps only the connector to itself");
   check(![sitemap, robots, readFileSync(join(folder, "index.html"), "utf8")].some((t) => t.includes("vercel.app")), "nothing names the address the site is built at");
   const missing = await fetch(`${site}no-such-page`), text = await missing.text();

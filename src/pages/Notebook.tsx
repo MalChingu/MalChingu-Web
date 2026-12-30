@@ -4,7 +4,8 @@ import { KoreanText } from "../components/KoreanText";
 import { noteTags, type NoteDraft } from "../components/NoteMenu";
 import { NoteText } from "../components/GuideNotes";
 import { Card, ConfirmDialog, Page, Segmented, SpeakButton, copyText, useSwipe } from "../components/ui";
-import { romanize } from "../core/romanizer";
+import { learnedCode } from "../core/learned";
+import { languageOfReading, readAs } from "../core/readings";
 import { useStore } from "../lib/store";
 import { t, textLocale } from "../core/text";
 
@@ -103,13 +104,13 @@ export function Notebook({ startTab = "notes", onBack, addNote }: {
       {tab === "translations" && (saved.length === 0 ? (
         <Card><p className="muted center">{when === "today" ? t("No translations today") : when === "week" ? t("No translations this week") : t("No translations yet")}</p></Card>
       ) : saved.map((pair) => {
-        const korean = pair.source_lang === "ko" ? pair.source : pair.translation;
+        const korean = pair.source_lang === "ko" ? pair.source : pair.translation, reading = readAs(korean, pair.reading);
         return (
           <Card key={pair.id} className="notebook-item">
             <div className="saved-pair">
-              <span lang={pair.source_lang === "ko" ? "ko" : pair.language ?? "en"} className="saved-source"><KoreanText text={pair.source} /></span>
-              <span lang={pair.source_lang === "ko" ? pair.language ?? "en" : "ko"} className="saved-translation"><KoreanText text={pair.translation} /></span>
-              <span className="small muted">{romanize(korean)}</span>
+              <span lang={pair.source_lang === "ko" ? learnedCode() : pair.language ?? "en"} className="saved-source"><KoreanText text={pair.source} /></span>
+              <span lang={pair.source_lang === "ko" ? pair.language ?? "en" : learnedCode()} className="saved-translation"><KoreanText text={pair.translation} /></span>
+              {reading && <span className="small muted" lang={languageOfReading(learnedCode())}>{reading}</span>}
             </div>
             <div className="row notebook-foot">
               <span className="small muted grow">

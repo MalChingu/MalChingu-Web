@@ -1,0 +1,53 @@
+{
+  "_about": "What's shown under a word or sentence, for each language someone learns and speaks (core/readings.ts). The website, the iPhone and Android share this file. given: how it's kept. shown: what they see; empty for nothing.",
+  "styles": [
+    { "learning": "ko", "as given": ["en", "es", "it", "zh-Hans"], "katakana": ["ja"], "kana": [], "none": [] },
+    { "learning": "ja", "as given": ["en", "es", "it"], "katakana": [], "kana": ["ko", "zh-Hans"], "none": [] },
+    { "learning": "zh-Hans", "as given": ["en", "es", "it", "ja", "ko"], "katakana": [], "kana": [], "none": [] },
+    { "learning": "en", "as given": ["ja", "zh-Hans"], "katakana": [], "kana": [], "none": ["es", "it", "ko"] },
+    { "learning": "es", "as given": ["en", "it", "ja", "ko", "zh-Hans"], "katakana": [], "kana": [], "none": [] },
+    { "learning": "it", "as given": ["en", "es", "ja", "ko", "zh-Hans"], "katakana": [], "kana": [], "none": [] }
+  ],
+  "shown": [
+    { "learning": "ko", "own": "en", "text": "학교에 가요.", "given": "hakgyoe gayo.", "shown": "hakgyoe gayo." },
+    { "learning": "ko", "own": "ja", "text": "학교에 가요.", "given": "hakgyoe gayo.", "shown": "ハッキョエ カヨ." },
+    { "learning": "ko", "own": "ja", "text": "3시에 만나요!", "given": "3sie mannayo!", "shown": "3シエ マンナヨ!" },
+    { "learning": "en", "own": "ko", "text": "library", "given": "/ˈlaɪbreri/", "shown": "" },
+    { "learning": "en", "own": "ja", "text": "library", "given": "/ˈlaɪbreri/", "shown": "/ˈlaɪbreri/" },
+    { "learning": "es", "own": "ko", "text": "biblioteca", "given": "la biblioteca", "shown": "la biblioteca" },
+    { "learning": "zh-Hans", "own": "ko", "text": "图书馆", "given": "túshūguǎn", "shown": "túshūguǎn" },
+    { "learning": "ja", "own": "en", "text": "図書館", "given": "としょかん · toshokan", "shown": "としょかん · toshokan" },
+    { "learning": "ja", "own": "ko", "text": "図書館", "given": "としょかん · toshokan", "shown": "としょかん" },
+    { "learning": "ja", "own": "zh-Hans", "text": "ありがとう", "given": "arigatou", "shown": "" },
+    { "learning": "ja", "own": "en", "text": "ありがとう", "given": "arigatou", "shown": "arigatou" },
+    { "learning": "ja", "own": "ko", "text": "明日、東京駅で待ちます。", "given": "ashita, toukyou eki de machimasu.", "shown": "あした、とうきょうえきでまちます。" },
+    { "learning": "ja", "own": "ko", "text": "母は花が好きです。", "given": "haha wa hana ga suki desu.", "shown": "ははははながすきです。" },
+    { "learning": "ja", "own": "ko", "text": "三つ", "given": "mittsu", "shown": "みっつ" },
+    { "learning": "ja", "own": "ko", "text": "先週引っ越しました。", "given": "senshuu hikkoshimashita.", "shown": "せんしゅうひっこしました。" },
+    { "learning": "ja", "own": "ko", "text": "電話番号を変えた。", "given": "denwa bangou o kaeta.", "shown": "でんわばんごうをかえた。" },
+    { "learning": "ja", "own": "ko", "text": "新聞を読む。", "given": "shinbun wo yomu.", "shown": "しんぶんをよむ。" },
+    { "learning": "ja", "own": "ko", "text": "禁煙です。", "given": "kin'en desu.", "shown": "きんえんです。" },
+    { "learning": "ja", "own": "ko", "text": "今日は。", "given": "konnichiwa.", "shown": "こんにちは。" },
+    { "learning": "ja", "own": "ko", "text": "学校へ行く。", "given": "gakkō e iku.", "shown": "がっこうへいく。" },
+    { "learning": "ja", "own": "ko", "text": "5時半に起きる。", "given": "gojihan ni okiru.", "shown": "ごじはんにおきる。" },
+    { "learning": "ja", "own": "ko", "text": "読書", "given": "どくしょ", "shown": "どくしょ" }
+  ],
+  "katakana": [
+    ["안녕하세요", "アンニョンハセヨ"], ["감사합니다", "カムサハムニダ"], ["사랑해요", "サランヘヨ"], ["괜찮아요", "クェンチャナヨ"], ["맛있어요", "マシッソヨ"], ["여보세요", "ヨボセヨ"],
+    ["가다", "カダ"], ["먹다", "モクタ"], ["읽다", "イクタ"], ["갔어요", "カッソヨ"], ["한국", "ハングク"], ["친구", "チング"], ["김치", "キムチ"], ["선생님", "ソンセンニム"], ["도서관", "トソグァン"],
+    ["영화", "ヨンファ"], ["화장실", "ファジャンシル"], ["학교", "ハッキョ"], ["식당", "シクタン"], ["숙제", "スクチェ"], ["옷장", "オッチャン"], ["진짜", "チンチャ"], ["오빠", "オッパ"], ["아저씨", "アジョッシ"],
+    ["떡볶이", "トクポッキ"], ["비빔밥", "ピビムバプ"], ["국밥", "ククパプ"], ["같이", "カチ"], ["축하", "チュカ"], ["독립", "トンニプ"], ["신라", "シルラ"], ["예쁘다", "イェップダ"], ["계란", "ケラン"], ["월요일", "ウォリョイル"],
+    ["외국", "ウェグク"], ["귀", "クィ"], ["돼지", "トェジ"], ["쉬다", "シュィダ"], ["최고", "チェゴ"], ["취미", "チュィミ"], ["의사", "ウィサ"], ["희망", "ヒマン"], ["뭐", "ムォ"], ["책", "チェク"], ["물", "ムル"], ["밥", "パプ"]
+  ],
+  "texts": [
+    { "learning": "ko", "own": "ja", "text": "가다 (gada) → past", "shown": "가다 (カダ) → past" },
+    { "learning": "ko", "own": "en", "text": "가다 (gada) → past", "shown": "가다 (gada) → past" },
+    { "learning": "ko", "own": "ja", "text": "마시다 (to drink)", "shown": "마시다 (to drink)" },
+    { "learning": "ja", "own": "ko", "text": "図書館 (toshokan) に __。", "shown": "図書館 (としょかん) に __。" },
+    { "learning": "ja", "own": "ko", "text": "도서관: 図書館 (toshokan)", "shown": "도서관: 図書館 (としょかん)" },
+    { "learning": "ja", "own": "zh-Hans", "text": "は (wa) と が (ga)", "shown": "は と が" },
+    { "learning": "ja", "own": "en", "text": "図書館 (toshokan) に __。", "shown": "図書館 (toshokan) に __。" },
+    { "learning": "en", "own": "ko", "text": "library (/ˈlaɪbreri/)", "shown": "library" },
+    { "learning": "zh-Hans", "own": "ko", "text": "图书馆 (túshūguǎn)", "shown": "图书馆 (túshūguǎn)" }
+  ]
+}

@@ -11,7 +11,8 @@ npm run suite changed list        says what that is, without running it
 npm run suite flashcards          one topic, on every platform
 npm run suite free android        one kind of account, on one platform
 npm run suite ui iphone           the look of one platform
-npm run suite languages it        one language
+npm run suite languages it        the site and the apps in one language
+npm run suite learning es         learning one language: its words, rules and screens
 npm run suite billing,connector   several at once
 npm run suite all                 everything
 npm run suite ui compare          which screens look different from the merged version, side by side
@@ -33,7 +34,7 @@ take about an hour on a Mac for all of them, one device after another, and a few
 | | |
 |---|---|
 | **Accounts and money** | `free` `pro` `max` `billing` |
-| **Features** | `today` `flashcards` `words` `guides` `notes` `translate` `friends` `stats` `account` `public` |
+| **Features** | `today` `flashcards` `words` `guides` `notes` `learning` `translate` `friends` `stats` `account` `public` |
 | **Apps only** | `offline` `widget` (with notifications) |
 | **Claude and safety** | `connector` `security` |
 | **Across everything** | `sync` `dates` `voice` `speed` `release` |
@@ -59,7 +60,7 @@ Everything runs on made-up accounts and a private copy of the server. Nobody rea
 - **Website:** units next to the code (`src/**/*.test.ts`, Vitest) and `tests/browser/*.mjs`, which open the built site in a
   browser with an account from `tests/browser/lib/account.mjs` and a stand-in server. Each test starts afresh:
   `test("What it checks", async () => { const page = await visit("#today"); check(…, "what's true"); })`.
-  - `// Only: onsale` runs on a copy with a second language and Max on sale (what's hidden today), `// Only: real` never does.
+  - `// Also: closed` runs a test on a copy too that has only Korean to learn and no Max (the switches in `src/lib/features.ts` off).
   - `// Days: 2028-02-29T10:00, Europe/Rome 2027-03-28T01:50` also runs a test on those days, in `dates` and `all`.
   - `// Alone` measures time, so nothing runs beside it.
   - `lib/real.mjs` opens the site on the real rules: the private copy of the server.

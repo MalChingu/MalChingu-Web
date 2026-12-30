@@ -3,7 +3,7 @@
 // are told and lose, and My Words carrying over on Max. On an S24, with a guide, its two words and one they added.
 import { LEARNING, MAX_ON_SALE, check, db, server, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
 
-const [code, name] = LEARNING[1] ?? [];
+const [code, name] = LEARNING.find(([language]) => language === "es") ?? [];
 const words = () => db.custom_words.map((w) => `${w.hangul} ${w.learning}`).join();
 const inThirtyDays = new Date(Date.now() + 30 * 86400000).toLocaleDateString("en", { month: "short", day: "numeric" });
 const active = { source: "stripe", status: "active", interval: "month", renews_at: new Date(Date.now() + 33 * 86400000).toISOString(), trial_available: false };
@@ -72,7 +72,7 @@ test("Signing up waits for two different languages", async () => {
   check(await on.isEnabled() && await page.getByRole("status").count() === 0, "with two different ones it goes on");
 });
 
-test("Free: what changing deletes, and the 30 days", { on: "onsale" }, async () => {
+test("Free: what changing deletes, and the 30 days", async () => {
   const { page, ask, learning, learn, own, save, said } = await settings("free");
   await learn(code);
   await ask.waitFor();
@@ -89,7 +89,8 @@ test("Free: what changing deletes, and the 30 days", { on: "onsale" }, async () 
   await shot(page, "free");
   if (MAX_ON_SALE) {
     await offer.click();
-    const modal = page.getByRole("dialog", { name: "Upgrade to Max" });
+    // Not the list that shows while the button is pointed at, which has the same name and is back once this is closed.
+    const modal = page.getByRole("dialog", { name: "Upgrade to Max" }).and(page.locator(":not(.hovering)"));
     await modal.waitFor();
     check(await modal.getByRole("button", { name: "Start Free Trial" }).evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }),
       "free: Upgrade to Max opens on top of the question");
@@ -115,7 +116,7 @@ test("Free: what changing deletes, and the 30 days", { on: "onsale" }, async () 
   check(server.carryCalls === 0, "free: My Words starts empty, and nothing is translated");
 });
 
-test("Changed on another device a moment ago: the server refuses", { on: "onsale" }, async () => {
+test("Changed on another device a moment ago: the server refuses", async () => {
   const { page, ask, learning, learn } = await settings("free");
   db.profiles[0].learning_changed_at = stamp;
   await learn(code);
@@ -124,7 +125,7 @@ test("Changed on another device a moment ago: the server refuses", { on: "onsale
   check(await learning.inputValue() === "ko" && db.profiles[0].learning === "ko" && db.study_guides.length === 1, "too soon: it says so, and stays on Korean");
 });
 
-test("Pro: only the word they added goes", { on: "onsale" }, async () => {
+test("Pro: only the word they added goes", async () => {
   const { page, ask, learn, said } = await settings("pro", active);
   await learn(code);
   await ask.waitFor();
@@ -138,7 +139,7 @@ test("Pro: only the word they added goes", { on: "onsale" }, async () => {
 });
 
 // Someone who learns Korean from English can become someone who speaks Korean and learns another language, in one go.
-test("Both languages at once", { on: "onsale" }, async () => {
+test("Both languages at once", async () => {
   const { page, own, learning, save } = await settings("free"), asked = page.getByRole("alertdialog", { name: "Change Your Languages?" }), said = asked.locator("#confirm-message");
   const now = () => [db.profiles[0].language, db.profiles[0].learning].join();
   await own.selectOption("ko");
@@ -157,7 +158,7 @@ test("Both languages at once", { on: "onsale" }, async () => {
   check(!!db.profiles[0].learning_changed_at, "it's the month's change");
 });
 
-test("Max: the two swap places as often as they like", { on: "onsale" }, async () => {
+test("Max: the two swap places as often as they like", async () => {
   const { page, until } = await settings("pro", { ...active, max: true }), now = () => [db.profiles[0].language, db.profiles[0].learning].join();
   const [own, learning] = [0, 1].map((n) => page.locator(".language-row select").nth(n)), save = page.locator(".language-switch button");
   for (const [mine, other] of [[code, "ko"], ["ko", code], [code, "ko"]]) {
@@ -172,7 +173,7 @@ test("Max: the two swap places as often as they like", { on: "onsale" }, async (
 });
 
 // No question. The words come over a few at a time, and each says what it was.
-test("Max: My Words carries over, translated", { on: "onsale" }, async () => {
+test("Max: My Words carries over, translated", async () => {
   const { page, ask, learning, learn, until } = await settings("pro", { ...active, max: true });
   await learn(code);
   await until(() => db.profiles[0].learning === code);
@@ -217,7 +218,7 @@ test("Max: My Words carries over, translated", { on: "onsale" }, async () => {
   check(db.study_guides.length === 1, "max: changing back brings the guides back");
 });
 
-test("Max: the translator is busy, or can't be used now", { on: "onsale" }, async () => {
+test("Max: the translator is busy, or can't be used now", async () => {
   const first = await settings("pro", { max: true });
   server.carry = (call) => (call === 1 ? { saved: 0, left: 3, wait: 1 } : null);
   await first.learn(code);
@@ -234,4 +235,21 @@ test("Max: the translator is busy, or can't be used now", { on: "onsale" }, asyn
   await page.getByRole("button", { name: /My Words/ }).click();
   await page.getByText(`3 words are still to be translated to ${name}. Korimal tries again later.`).waitFor();
   check(await page.getByText("No Words Yet").count() === 0, "max: when it can't be done now, My Words says how many are still to come");
+});
+
+test("When the words of the language they learn can't be loaded", async () => {
+  Object.assign(server, { plan: "pro", subscription: { ...active, plan: "max" }, others: {} });
+  db.profiles[0].learning = "es";
+  const context = await signedIn({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+  let broken = true;
+  await context.route(/assets\/es\.en-/, (route) => (broken ? route.abort() : route.continue()));
+  const page = await context.newPage();
+  await page.goto(site);
+  await page.getByText("Couldn't load this language. Check you're online, then reload the page.").waitFor();
+  check(await page.locator(".tabs").count() === 0, "it says so, and shows no Korean words in place of the Spanish ones");
+  await shot(page, "language-not-loaded");
+  broken = false;
+  await page.getByRole("button", { name: "Try Again" }).click();
+  await page.getByRole("heading", { name: "Welcome Back, Test" }).waitFor();
+  check(/^[a-z¿¡áéíóúüñ ]+$/i.test(await page.locator(".headline-hangul").first().innerText()), "Try Again loads it, and the word of the day is a Spanish one");
 });

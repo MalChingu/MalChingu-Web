@@ -3,6 +3,8 @@
 // and their tenses. Free and offline; anything else goes to the browser's translator, if it has one.
 // The same rules as Shared/Gloss.swift and Android's core/Gloss.kt; the three share gloss-cases.json.
 
+import { formReading, learnedCode, learnedUnspaced, pieceMeaning, piecesOf, sameWord } from "./learned";
+import { endingSays, koreanForm } from "./koreanForms";
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
 import { msg, t } from "./text";
@@ -46,9 +48,9 @@ const TABLE: Record<string, string> = {
 /** Longest first, so 에서는 is tried before 에서 and 는, and 이랑 before 랑. */
 const PARTICLES: [string, string][] = [
   ["에서는", msg("at / from (as the topic)|particle")], ["에게는", msg("to (as the topic)|particle")], ["한테는", msg("to (as the topic)|particle")],
-  ["께서는", msg("topic (polite)|particle")], ["에서도", msg("at / from, too|particle")], ["에게서", msg("from|particle")],
+  ["께서는", msg("topic (polite)|particle")], ["에서도", msg("at / from, too|particle")], ["에게서", msg("from|particle")], ["한테서", msg("from|particle")],
   ["에서", msg("at / from|particle")], ["에는", msg("at / in (as the topic)|particle")], ["에도", msg("at / to, too|particle")], ["에게", msg("to|particle")], ["한테", msg("to|particle")],
-  ["께서", msg("subject (polite)|particle")], ["까지", msg("until / to|particle")], ["부터", msg("from|particle")], ["보다", msg("than|particle")], ["처럼", msg("like|particle")],
+  ["께서", msg("subject (polite)|particle")], ["까지", msg("until / to|particle")], ["부터", msg("from|particle")], ["보다", msg("than|particle")], ["처럼", msg("like|particle")], ["만큼", msg("as much as|particle")], ["마다", msg("every|particle")], ["밖에", msg("only|particle")], ["까지는", msg("until / to|particle")], ["부터는", msg("from|particle")], ["으로는", msg("by / to|particle")], ["로는", msg("by / to|particle")],
   ["으로", msg("by / to|particle")], ["이나", msg("or|particle")], ["하고", msg("and / with|particle")], ["이랑", msg("and / with|particle")], ["랑", msg("and / with|particle")],
   ["은", msg("topic|particle")], ["는", msg("topic|particle")], ["이", msg("subject|particle")], ["가", msg("subject|particle")], ["을", msg("object|particle")], ["를", msg("object|particle")],
   ["와", msg("and / with|particle")], ["과", msg("and / with|particle")], ["로", msg("by / to|particle")], ["도", msg("also|particle")], ["만", msg("only|particle")], ["께", msg("to|particle")],
@@ -78,6 +80,8 @@ export const GLOSS = {
   and: msg("{word} · {meaning} + -고 (and)"),
   notAnd: msg("Not · {word} · {meaning} + -고 (and)"),
   particle: msg("{word} ({meaning}) + {particle} · {name}"),
+  ending: msg("{word} · {meaning} + {ending}"),
+  endingSays: msg("{word} · {meaning} + {ending} ({note})"),
 };
 
 type Hit = { word: Word; tense: "past" | "present" | "future" | null };
@@ -152,10 +156,65 @@ function explain(s: string, words: Word[]): Explained | null {
   return null;
 }
 
+const PAST = msg("Past ending"), NOW = msg("Doing it now"), PERSON = msg("With he, she or it, or more than one"), DICTIONARY = msg("Ending of a verb in the dictionary"),
+  DONE = msg("Done (after a helping verb)"), HOW = msg("How something is done");
+/** Small words and endings, which are on their own in the notes: Japanese's and Chinese's, and the others' after a hyphen ("-ed"). */
+const LEARNED_TABLE: Partial<Record<string, Record<string, string>>> = {
+  en: { ed: PAST, ied: PAST, ing: NOW, s: PERSON, es: PERSON, ies: PERSON, er: msg("More (comparing two)"), est: msg("The most"), ly: HOW, "n't": msg("Not (short form)") },
+  es: { ar: DICTIONARY, er: DICTIONARY, ir: DICTIONARY, ando: NOW, iendo: NOW, ado: DONE, ido: DONE, mente: HOW },
+  it: { are: DICTIONARY, ere: DICTIONARY, ire: DICTIONARY, ando: NOW, endo: NOW, ato: DONE, uto: DONE, ito: DONE, mente: HOW },
+  ja: {
+    は: msg("Topic marker"), が: msg("Subject marker"), を: msg("Object marker"), に: msg("at / to|particle"), で: msg("at / by|particle"), へ: msg("to|particle"),
+    と: msg("and / with|particle"), も: msg("also|particle"), の: msg("'s|particle"), から: msg("from|particle"), まで: msg("until / to|particle"), より: msg("than|particle"),
+    だけ: msg("only|particle"), や: msg("and (among others)|particle"), か: msg("Question ending"), ね: msg("right?|at the end of a sentence"), よ: msg("you know|at the end of a sentence"),
+    です: msg("Polite ending"), ます: msg("Polite ending"), でした: msg("Polite past ending"), ました: msg("Polite past ending"), ません: msg("Not (polite ending)"),
+    ませんでした: msg("Did not (polite ending)"), て: msg("And (links two verbs)"), た: msg("Past marker"), ない: msg("Not (after a verb stem)"), たい: msg("Want to (after a verb)"),
+    ましょう: msg("Let's (after a verb)"), てください: msg("Please (after a verb)"), い: msg("Ending of い adjectives"), かった: msg("Past ending of い adjectives"),
+  },
+  "zh-Hans": {
+    了: msg("Done, or a change"), 过: msg("Has been done before"), 着: msg("Still going on"), 的: msg("'s|particle"), 吗: msg("Question ending"), 呢: msg("And …? (at the end of a question)"),
+    吧: msg("Suggestion ending"), 把: msg("Object marker"), 被: msg("By (someone did it)"), 个: msg("Counting word"), 本: msg("Counting word"),
+  },
+};
+const JAPANESE_PARTICLES = ["から", "まで", "より", "だけ", "は", "が", "を", "に", "で", "へ", "と", "も", "の", "や"];
+
+/** A form of another language someone learns: one of their words or its past, present or future, else what the sentences' small
+ *  meanings say of it ("comprarlo" → comprar). Several words at once are for the translator. */
+function learnedGloss(s: string, words: Word[]): Gloss | null {
+  if (!s) return null;
+  const word = words.find((w) => sameWord(s, w.hangul));
+  if (word) return { form: s, romanization: word.romanization, meaning: first(word), word };
+  for (const w of words) {
+    const tense = (["past", "present", "future"] as const).find((t) => w.tenses?.[t] && sameWord(s, w.tenses[t]));
+    if (tense) return { form: s, romanization: formReading(w.tenses![tense], w), ...say(GLOSS[tense], w) };
+  }
+  const table = LEARNED_TABLE[learnedCode()] ?? {}, bare = s.replace(/^[-〜]/, ""), fixed = learnedUnspaced() || bare !== s ? table[bare] : undefined;
+  if (fixed) return { form: s, romanization: "", meaning: t(fixed), word: null };
+  const particle = learnedCode() === "ja" ? JAPANESE_PARTICLES.find((p) => s.length > p.length && s.endsWith(p)) : undefined, noun = particle && words.find((w) => sameWord(s.slice(0, -particle.length), w.hangul));
+  if (particle && noun) return { form: s, romanization: "", word: noun, meaning: t(GLOSS.particle, { word: noun.hangul, meaning: first(noun), particle, name: t(table[particle]) }) };
+  const pieces = piecesOf(s), [piece] = pieces;
+  if (pieces.length !== 1 || !piece) return null;
+  const meaning = pieceMeaning(piece);
+  if (!meaning) return null;
+  const from = words.find((w) => w.learning && w.id.startsWith("b-") && piecesOf(w.hangul).length === 1 && piecesOf(w.hangul)[0].gloss === piece.gloss) ?? null;
+  return { form: s, romanization: "", meaning, word: from };
+}
+
 /** Null when the form isn't Korean or the app doesn't know it. */
 export function gloss(form: string, words: Word[]): Gloss | null {
   const s = cleanForm(form);
+  if (learnedCode() !== "ko") return learnedGloss(s, words);
   if (!containsHangul(s)) return null;
   const found = explain(s, words);
   return found ? { form: s, romanization: romanize(s.replace(/^-/, "")), ...found } : null;
+}
+
+/** The same for a word in a sentence, where any form can come up: 매워서 is "맵다 · to be spicy + -서 (so)". */
+export function glossInSentence(form: string, words: Word[]): Gloss | null {
+  const known = gloss(form, words);
+  if (known || learnedCode() !== "ko") return known;
+  const s = cleanForm(form), f = containsHangul(s) ? koreanForm(s, words) : null;
+  if (!f) return null;
+  const note = endingSays(f, /[?？]/.test(form)), ending = "-" + f.ending, { word } = f, meaning = first(word);
+  return { form: s, romanization: romanize(s), word, meaning: f.ending ? t(note ? GLOSS.endingSays : GLOSS.ending, { word: word.hangul, meaning, ending, note }) : `${word.hangul} · ${meaning}` };
 }

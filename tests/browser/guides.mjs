@@ -197,3 +197,44 @@ test("The Overview folds after the first day", async () => {
   delete day.practice;
   db.practice_attempts = [];
 });
+
+// One rule for examples, wherever they are: the Korean, its romanization under it without brackets, then what it means, each on a line of its own.
+test("Every example in the notes looks the same: in a list, a tip and a table", async () => {
+  Object.assign(db.guide_sessions[0], { notes_format: 2, grammar_notes: [
+    "## Past tense", "| Stem | Past | Examples |", "|---|---|---|",
+    "| last vowel ㅏ or ㅗ | -았어요 | 가다 → 갔어요 (gasseoyo) · 좋다 → 좋았어요 (joasseoyo) |", "| other vowels | -었어요 | 읽다 → 읽었어요 (ilgeosseoyo) · 만들다 → 만들었어요 (mandeureosseoyo) |",
+    "| 하다 | 했어요 | 공부하다 → 공부했어요 (gongbuhaesseoyo) |", "| noun + 이다 | 이었어요 / 였어요 | 학생이었어요 (haksaengieosseoyo) · 친구였어요 (chinguyeosseoyo) |",
+    "> [!tip]", "> Example: 토요일에 친구하고 식당에 갔어요. (toyoire chinguhago sikdange gasseoyo.) 식당에서 볶음밥을 먹었어요. (sikdangeseo bokkeumbabeul meogeosseoyo.) 정말 맛있었어요! (jeongmal masisseosseoyo!)",
+    "- 오다 → 오아서 → **와서** (waseo) · 보다 → **봐서** (bwaseo)", "- 예쁘다 → **예뻐서** (yeppeoseo): ㅡ drops", "- 학교에 가요. (hakgyoe gayo.) — I go to school.",
+    "People often say 니 instead of 네, because 네 (your) and 내 (my) sound almost the same.",
+  ].join("\n") });
+  const context = await signedIn({ viewport: { width: 1280, height: 1100 } }), page = await context.newPage();
+  await page.goto(`${site}#guides`);
+  await page.locator(".guide-card, .guide-row").first().click();
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  await page.locator(".note-table").waitFor();
+  await page.waitForTimeout(400);   // it slides open
+  for (const width of [1280, 390, 360]) {
+    await page.setViewportSize({ width, height: 1100 });
+    const seen = await page.evaluate(() => {
+      const top = (el) => Math.round(el.getBoundingClientRect().top), text = (el) => el?.innerText.replace(/\s+/g, " ").trim() ?? "";
+      const examples = [...document.querySelectorAll(".note-example, .note-table td .note-cell:not(:has(.note-example)):has(.note-roman)")].map((e) => {
+        const korean = e.querySelector(".note-korean") ?? e, roman = e.querySelector(".note-roman"), english = e.querySelector(".note-english");
+        return { korean: text(korean).replace(text(roman), "").trim(), roman: text(roman), english: text(english), under: !!roman && top(roman) > top(e),
+          size: `${e.closest("table") ? "table" : "line"} ${roman && getComputedStyle(roman).fontSize}` };
+      });
+      const box = document.querySelector(".note-table-wrap");
+      return { examples, wide: document.documentElement.scrollWidth > innerWidth, scrolls: box.scrollWidth - box.clientWidth };
+    });
+    const said = seen.examples.map((e) => [e.korean, e.roman, e.english].filter(Boolean).join(" | "));
+    check(JSON.stringify(said) === JSON.stringify(["가다 → 갔어요 | gasseoyo", "좋다 → 좋았어요 | joasseoyo", "읽다 → 읽었어요 | ilgeosseoyo", "만들다 → 만들었어요 | mandeureosseoyo", "공부하다 → 공부했어요 | gongbuhaesseoyo",
+      "학생이었어요 | haksaengieosseoyo", "친구였어요 | chinguyeosseoyo", "토요일에 친구하고 식당에 갔어요. | toyoire chinguhago sikdange gasseoyo.", "식당에서 볶음밥을 먹었어요. | sikdangeseo bokkeumbabeul meogeosseoyo.", "정말 맛있었어요! | jeongmal masisseosseoyo!",
+      "오다 → 오아서 → 와서 | waseo", "보다 → 봐서 | bwaseo", "예쁘다 → 예뻐서 | yeppeoseo | ㅡ drops", "학교에 가요. | hakgyoe gayo. | I go to school."]), `${width} px: 14 examples, each with its romanization under it, no dots and no brackets (${said.join(" / ")})`);
+    const sizes = new Set(seen.examples.map((e) => e.size));
+    check(seen.examples.every((e) => e.under) && sizes.size === 2 && !seen.wide, `${width} px: always under the Korean, in one size, and the page isn't too wide (${[...sizes].join(", ")})`);
+    // (haksaengieosseoyo alone is wider than a third of the narrowest phone.)
+    check(seen.scrolls <= (width === 360 ? 8 : 0), `${width} px: the three columns fit (${seen.scrolls} px more)`);
+    await shot(page, `examples-${width}`, { fullPage: true });
+  }
+  check((await page.locator(".notes-panel").first().innerText()).includes("because 네 (your) and 내 (my) sound almost the same."), "in the middle of a sentence the brackets stay");
+});

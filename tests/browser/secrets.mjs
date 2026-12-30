@@ -1,5 +1,4 @@
 // Suites: security, release
-// Only: real
 // No secret is in the code, nor in what the site sends to a browser. The website's repository is public, so it also says nothing
 // about anyone or about Stripe's own numbers for things.
 import { readFileSync, readdirSync, statSync } from "node:fs";

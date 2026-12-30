@@ -19,12 +19,18 @@ export const posPlural: Record<PartOfSpeech, string> = {
 };
 
 export type DisplayMode = "korean" | "romanization" | "both";
-export const displayLabel: Record<DisplayMode, string> = {
-  korean: msg("Korean"), romanization: msg("Romanization"), both: msg("Both"),
-};
 
 /** `english` is the sentence in the learner's own language, whichever it is (the phone apps know it by this name). */
-export interface Example { korean: string; romanization: string; english: string }
+export interface Example {
+  korean: string; romanization: string; english: string;
+  /** Which of the sentence's words are the one it's an example of, by number, for the built-in words of a language other than Korean
+   *  (core/learned.ts). */
+  asked?: number[];
+  /** The sentence word by word, each with what it means there in the learner's language: the small meanings under a hint. Claude gives
+   *  them with a guide's words. */
+  words?: [string, string][];
+}
+/** `future` is empty in Japanese, which has no future form. */
 export interface Tenses { past: string; present: string; future: string }
 
 /** What counts as a word's answer in a language other than English, by the card's form (core/learner.ts; English works its
@@ -33,7 +39,7 @@ export interface Tenses { past: string; present: string; future: string }
 export interface MeaningForms { dictionary?: string[]; past?: string[]; present?: string[] }
 
 export interface Word {
-  /** Built-in words use "b-" + hangul; custom words use their row id (lowercase uuid). */
+  /** Built-in words use "b-" + hangul, or "b-es:" + the word in another language; custom words use their row id (lowercase uuid). */
   id: string;
   hangul: string;
   romanization: string;
@@ -154,6 +160,8 @@ export interface SavedTranslationRow {
   /** "en" is the learner's own language, whichever it was then: `language` says which. */
   source_lang: "ko" | "en";
   translation: string;
+  /** How the Japanese or Chinese in it is read. */
+  reading?: string | null;
   language?: string;
   /** The language being learned when it was saved (core/learning.ts). */
   learning?: string;

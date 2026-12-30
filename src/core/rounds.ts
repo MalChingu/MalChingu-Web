@@ -1,3 +1,4 @@
+import type { PracticeMode } from "./drills";
 import type { CardForm } from "./englishForms";
 import type { Word } from "./models";
 
@@ -6,7 +7,7 @@ import type { Word } from "./models";
 
 /** The last round, as the device keeps it: what it asked for, and each card's word and the form it showed. */
 export interface LastRound {
-  mode: "meaning" | "past";
+  mode: PracticeMode;
   /** Seconds per card; 0 is no timer. */
   seconds: number;
   cards: { word: string; form: CardForm }[];

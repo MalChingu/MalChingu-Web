@@ -1,7 +1,8 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { isAvatarPreset, pickAvatarPreset } from "../core/avatars";
 import { normalizeUsername } from "../core/friends";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
+import { learnedHasForms } from "../core/learned";
 import { currentLanguage, firstToLearn, LEARNING, useLanguage } from "../lib/language";
 import { useStore } from "../lib/store";
 import { AvatarImage, AvatarPicker } from "./Avatar";
@@ -24,6 +25,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const typed = useRef(false);
   const suggestion = useUsernameSuggestion(name, typed.current || step !== 2);
   const shown = typed.current ? handle : handle || suggestion;
+  // The suggestion can come while they're about to type: selected, what they type replaces it instead of landing behind it.
+  const field = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (suggestion && !typed.current && document.activeElement === field.current) field.current?.select();
+  }, [suggestion]);
   const check = useUsernameCheck(shown);
   const nameOK = name.trim().length > 0 && nameAllowed(name);
   // A preset to start: a first sign-in has no photo of its own yet (uploading one is for Pro accounts).
@@ -88,7 +94,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             <p className="muted center">{t("Friends find you by it.")}</p>
             <label className="username-field">
               <span className="muted" aria-hidden="true">@</span>
-              <input value={shown} aria-label={t("Username")} autoFocus maxLength={21} autoCapitalize="off" autoCorrect="off" spellCheck={false}
+              <input ref={field} value={shown} aria-label={t("Username")} autoFocus maxLength={21} autoCapitalize="off" autoCorrect="off" spellCheck={false}
                 placeholder={t("username")} onChange={(e) => { typed.current = true; setHandle(normalizeUsername(e.target.value)); setError(null); }} />
             </label>
             <UsernameStatus state={check} />
@@ -121,6 +127,9 @@ const TOUR: { tab: TourTab; title: string; text: string }[] = [
   { tab: "stats", title: msg("Stats"), text: msg("Your streak, accuracy, right, wrong and didn't-know answers, and your best streaks.") },
 ];
 
+/** Flashcards for someone who learns Chinese, whose verbs don't change. */
+const NO_FORMS = msg("Quick rounds of built-in words and My Words: what each one means. Swipe right to answer.");
+
 /** A short first-time tour: each of the four pages in turn, with a sentence about it. */
 export function Tour({ go, onDone }: { go: (tab: TourTab) => void; onDone: () => void }) {
   const [index, setIndex] = useState(0);
@@ -135,7 +144,7 @@ export function Tour({ go, onDone }: { go: (tab: TourTab) => void; onDone: () =>
           <button type="button" className="link small" onClick={onDone}>{t("Skip Tour")}</button>
         </div>
         <h2 className="tour-title">{t(step.title)}</h2>
-        <p>{t(step.text)}</p>
+        <p>{t(step.tab === "flashcards" && !learnedHasForms() ? NO_FORMS : step.text)}</p>
         <div className="button-pair">
           <Button full disabled={index === 0} onClick={() => move(index - 1)}>{t("Back")}</Button>
           <Button kind="prominent" full onClick={() => (last ? onDone() : move(index + 1))}>{last ? t("Done") : t("Next")}</Button>

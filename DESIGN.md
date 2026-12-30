@@ -143,7 +143,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     and the label is small and Text 2 (Languages, Show Word In). An iPhone's are the list's own rows: the label on the left,
     the choice ending at the card's right edge, and a long one (a guide's title) is cut there, never the label.
   - Two buttons that belong together are equally wide and fill the row (Vocabulary's Meaning and Past Form, under their
-    label; Decline and Accept). A dialog's two go under each other when they don't fit.
+    label; Decline and Accept). More than two (Vocabulary's, once the guide has taught more forms) are under their label on every
+    screen, in equal columns: two on a phone, three elsewhere. A dialog's two go under each other when they don't fit.
   - A short label, a tab or a segment never wraps because of what's beside it.
 - **Big enough to tap:** on a touch screen everything that can be tapped takes a finger at least 40 px around it (web), 48 dp (Android) or
   44 points (Apple), also when it looks smaller: a small link or icon has room around it that counts. Android's note toolbar and rows of
@@ -204,9 +205,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
     Offline Mode ("Offline Mode in Apps" on the web, which hasn't got it), Custom Profile Photo. (Voice
     Summaries of Each Day goes before Offline Mode once voice summaries are on.)
-- **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. **Nothing says Max
-  until there's a second language to change to** (`MAX_ON_SALE` in the web's `src/lib/features.ts`, which lists what else
-  that takes). Then, on the web:
+- **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. It's sold on the
+  web (`MAX_ON_SALE` in `src/lib/features.ts` takes it off again); the phone apps say nothing of it to anyone who hasn't got it. On the web:
   - **Upgrade to Max** is at the bottom of Settings → Languages for Free and Pro: a divider, "Learn several languages",
     and the button beside it (on phones under it, across the card). It's also in the question before they change the
     language they learn (section 5), and nowhere else;
@@ -223,7 +223,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - on hover (a tap on phones) the badge lists all the account has: Learn Several Languages, My Words in Every Language, then
     each of Pro's lines, not Everything in Pro.
   The phone apps have the badge with its sparks and list, and Max's name and price in the subscription's texts. They don't
-  sell Max yet: that comes with the second language.
+  sell Max yet: that comes with the other languages.
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
@@ -317,12 +317,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Korimal's own words, meanings, example sentences, hints, the answers they type, Translate, dates, and what Claude
   writes. Guides, notes and words saved before stay as they are. The Privacy Policy and the Terms are in English, with
   one line on top that says so in the reader's language.
-- **Language to Learn** is Korean, the only one for now. Its select is locked: grey text and no arrow, as there's
-  nothing to pick.
+- **Language to Learn** has all six: Korean, English, Italian, Spanish, Chinese and Japanese. Sign-up starts on Korean, and on English for
+  Korean speakers. In the phone apps it's still Korean alone and its select is locked: grey text and no arrow, as there's nothing to pick.
 - **Never the same one twice.** Both lists offer every language, none faded. While the two are the same, "Pick two different
-  languages." shows, small and muted, and Switch (Continue in sign-up) is faded. So 한국어 can be picked everywhere, but nobody can go on
-  with it until there's a second language to learn. Korimal doesn't open in it by itself either: with only Korean to learn, a Korean
-  phone or browser gets its next language, or English.
+  languages." shows, small and muted, and Switch (Continue in sign-up) is faded.
 - **Where they're chosen.** Each language goes by its own name (Italiano, 简体中文), so everyone finds theirs, and the page
   changes in place:
   - **the sign-in page:** a globe and a select at the top right, Your Language only. It opens in the browser's or the
@@ -337,8 +335,38 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   app follows a language picked for Korimal in Apple's Settings, and what Apple shows itself (the widget's options, the
   question before the first use of the microphone) follows the app's from its next launch. Notifications from the server
   are in the language of the person who gets them.
-- **Learning several languages.** The database, the plans and the website are ready for it; there's nothing to change to
-  yet. The phone apps show their Korean only, and get the rest with the second language.
+- **What each language shows** (on the website; the phone apps get it with the other languages):
+
+    | Learning | Under a word | A word's forms | Under a sentence |
+    |---|---|---|---|
+    | Korean | how it's read | 갔어요, 가요, 갈 거예요 | how it's read |
+    | English | how it's said, for some (below) | went, goes, will go | nothing |
+    | Spanish, Italian | a noun with its article: la biblioteca | with "I": fui, voy, voy a ir | nothing |
+    | Japanese | how it's read | 行きました, 行きます (it has no future) | how it's read |
+    | Chinese | túshūguǎn | none, so there are no Past Form cards | its pinyin |
+
+  - **How it's read is what beginner's books in the reader's own language show** (`core/readings.ts`, shared):
+
+    | Learning | Speakers of | |
+    |---|---|---|
+    | Korean | English, Italian, Spanish, Chinese | our letters: gada |
+    | Korean | Japanese | katakana: カダ |
+    | Japanese | English, Italian, Spanish | kana and our letters: としょかん · toshokan (a sentence only our letters) |
+    | Japanese | Korean, Chinese | kana: としょかん (a sentence with a space between its words) |
+    | Chinese | everyone | pinyin |
+    | English | Chinese, Japanese | phonetic symbols: /ˈlaɪbreri/ |
+    | English | Italian, Spanish, Korean | nothing |
+
+    It's the same everywhere a reading shows: words, sentences, hints, notes, exercises, Translate. What's kept is the same for all of them,
+    and the app works out the rest. "Romanization" further down in this guide means this line.
+  - **Nothing says "Korean" for another language:** a text names the language ("Past form in Spanish"), or shows a sample of it.
+  - Words of the language are marked as its own everywhere, titles included, so they get its font: Japanese and Chinese have their system
+    fonts on every page, as Montserrat has none of their characters. They wrap anywhere; Listen never stands alone on a line.
+  - **Show Word In** (Hangul, romanization or both) and a guide's **Show Romanization** are only there for a language with another writing:
+    Show Readings in Japanese, Show Pinyin in Chinese.
+  - In a guide's notes everything in the language is bold, so it's what can be tapped. Particles and endings are explained like Korean's.
+  - The word of the day skips words that are written the same in the learner's own language.
+- **Learning several languages.** The website has it. The phone apps show their Korean only, until they have the other languages.
   - **One language on screen at a time.** Every guide, word, note and saved translation belongs to a language, and only the
     ones in the language they're learning show.
   - **Separate for each language:** level, accuracy, answers, words practiced and mastered, best streaks, and the free
@@ -393,6 +421,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **The keyboard:** on phones and tablets (Android, iPhone, iPad, the web on a touch screen) nothing focuses an answer
   box on its own, so the on-screen keyboard only comes up when the box is tapped. With a mouse and keyboard (the web on
   a computer) a flashcard's box is ready to type in.
+- **Small meanings in hints:** at the levels that get them, every word of a hint has its meaning under it in the learner's language, but the
+  one being asked about.
+  - It's the meaning the word has in that sentence: 차 is "tea" in "차를 마실 거예요", and 써요 "to wear" with 안경. The sentence's
+    translation tells which (`meaningIn`), and a verb's can come from the noun before it (`hintWords.json`).
+  - An ending is in brackets behind it, as "(past)" always was: 매워서 "spicy (so)", 자리예요 "seat (is)" (`koreanForms`).
+  - Claude gives them for the sentences it writes, word by word. Without them the app works them out; a word it doesn't know has none.
 - **Word levels:** every word has one of the learner levels: Beginner, Upper Beginner, Intermediate, Advanced.
   Built-in words take theirs from the National Institute of Korean Language's Basic Korean Dictionary grades (초급
   split into Beginner and Upper Beginner, 중급 Intermediate, 고급 Advanced; phrases the dictionary doesn't grade are
@@ -400,7 +434,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Levels aren't shown on words; they choose the word of the day and filter flashcards.
 - **Built-in words:** 1,000 (421 Beginner, 279 Upper Beginner, 167 Intermediate, 133 Advanced), built from
   `Tools/words/*.txt` in the iPhone repo by `wordgen`, one line per word ending in its level, and copied unchanged to
-  the web and Android. Every word in their example sentences has hint English (`hintWords.json`). The database's table
+  the web and Android. The database's table
   has a language, a word and a level per row: the Korean words, and everyday words of English, Italian, Spanish, Chinese
   and Japanese with levels on their own language's scale, kept for when Korimal teaches those. No app shows them.
 - **Profile's About the App:** the logo, Korimal, then the version and "© <current year> RezPoint Inc." (RezPoint Inc.
@@ -524,7 +558,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Duel or Decline / Accept in a card. A duel you've played shows its review, below.
 - **Friends who learn different languages** duel with the same words, each in the language they learn: one sees 가다, the other "ir",
   and each types what it means in their own language. The most right answers win. (Only the website shows cards in another language
-  so far, and nobody can learn one until there's a second.)
+  so far.)
   - The words are then built-in ones that say one clear thing in every language and aren't written the same in two (524 of the 1,000,
     in `duel-words.json`, made by `Tools/languages/duel-words.mjs`). What's right is any meaning of the word shown: "hacer" is to do and to
     make.
@@ -626,7 +660,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   line already gives, with a small muted "From the notes" under it, and no Translate (`noteMeaning`, shared). Any
   other purple form not in your words shows Not in your words and Translate.
   Translate asks the AI with the form's line as context (only the Korean of a bullet), then shows its translation with
-  the same dictionary form, note and "AI translation" label; the device's translator is used when the AI can't answer.
+  the same dictionary form, note and "AI translation" label; the device's translator is used when the AI can't answer. A
+  translated word keeps its translation until the app is closed: opened again, the pop-up shows it at once.
 - **A guide's overview folds (all apps):** its points sit under an **Overview** row in the guide's card, with a list icon
   (web `listBullet`, Apple `list.bullet`, Android `FormatListBulleted`) and the same arrow as a day's Notes and Practice.
   It's open before the guide starts and on its first day, closed from Day 2 on, and that isn't remembered. The progress
@@ -639,8 +674,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   it; with the button beside the content, it keeps none and only scrolls when its days don't fit.
 - **Tables in guide notes (all apps):** a pipe table (a header row, then a `|---|` row) is drawn as a table of at
   most 5 columns: the header row tinted with the accent at 16% and bold, the other cells white, thin divider lines,
-  12pt corners. A cell is at most about 13em (190pt) wide and wraps; a cell's "(romanization)" or meaning ("마시다 (to
-  drink)") after its Korean shows as a muted second line (`cellParts`, shared). A table too wide for the card scrolls
+  12pt corners. A cell is at most about 13em (190pt) wide and wraps (one with an example 16em on the web); a cell's "(romanization)" or meaning ("마시다 (to
+  drink)") after its Korean shows as a muted second line (`cellParts`, shared). Whole examples in a cell, and several forms
+  ("가다 → 갔어요 (gasseoyo) · 좋다 → 좋았어요 (joasseoyo)"), show like any other example (Examples, below), each under the one
+  before it (`cellExamples`, shared); a form that has no romanization in the table gets none. A table too wide for the card scrolls
   sideways inside its own box; the page never scrolls sideways. On small phones the web's cells and text are a little
   tighter, so three short columns fit without scrolling. A pipe line with no `|---|` row under it stays an
   ordinary line.
@@ -668,13 +705,17 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     - A pick is saved and locks the item: it turns green (✓) or red (✗), and the others fade to about half. A wrong pick
       also marks the right one: a chip is outlined green (2 px), a row turns green (✓). Try Again under it opens the item
       for another pick, which replaces the saved one; a right pick stays.
+    - **Why it's wrong** is between the options and Try Again, small and muted with the hint's bulb: the guide's own reason (`why`), else
+      the rule that decides it ("파티 ends in a vowel, so it's -였어요. After a consonant it's -이었어요."), else what both words mean, each on
+      a line, the picked one in red and the right one in green. Nothing shows when neither the guide nor the app is sure (`whyWrong`, shared).
     - The wrong options are near misses (the wrong particle, tense, verb form or a similar word, or one such slip in a
       whole sentence). The connector refuses two options that read the same out loud (아니에요 and 안이에요).
   - **Tiles items:** an answer line (a white field, dashed and empty at first) with the round accent ✓ (Check, faded
     until a tile is placed) at its right, and the tiles as pills under it. A tapped tile moves into the line
     (accent-tinted) and leaves the row below; tapping it in the line puts it back. ✓ checks the order exactly (trap
     tiles left over don't matter): the line turns green (✓, with Listen) or red (✗) with "Answer: …" and Listen
-    under it, then Try Again.
+    under it, why it's wrong as under a wrong pick, then Try Again. Who did it can be left out where people do that (우리 in "우리 술 많이 마시고 이야기했어요"): the line is
+    green, and the whole sentence shows under it as "Answer: …" with Listen. Not when the item is about that word (저는 or 제가).
   - **Say It items:** a round accent microphone (36 px; red while listening on iPhone and Android, pulsing on the web)
     and "Say It"; once heard, "You said: …" in green with ✓ and Listen, or in red with ✗ and "Answer: …" under it.
     Saying it again tries again. What was heard is compared by `normalizeAnswer` (shared): one Unicode form,
@@ -684,14 +725,19 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - **Reveal items:** "Tap to Show Answer", then the answer in the accent colour with Listen, and two round buttons
     at its right, ✓ (Got It, green) and ✗ (Missed, red), 34 px, faded to 35% until chosen; either can be changed.
   - **Free items:** a white text box ("Write or say your answer") with a microphone under it that fills the box, and
-    Check in Translate (a glass button), which opens Translate with what was written and translates it; the item then
-    shows a muted "✓ Checked". Sample Answer shows the guide's answers. Free items aren't scored.
+    Check in Translate (a glass button at the right, where it stays), which opens Translate with what was written and translates it; a muted
+    "✓ Checked" then comes under the button, at the right edge too. Sample Answer shows the guide's answers. Free items aren't scored.
   - Every attempt is saved and synced (`practice_attempts`), so the day shows each item's latest answer and mark on
     every device. A section's score counts every item but free ones whose latest attempt was right.
-- **Newer guide days (`notes_format` 2, saved by connector 1.15 or later; older days look as they did):**
-  - **Examples:** a line teaching sentences shows each sentence as its own example, one under another 6 px apart:
-    the Korean with Listen (accent, 16 px) at the end of its line, the romanization muted under it, then the English.
-    A line with two sentences gives two examples (`noteExamples`, shared).
+- **Examples in the notes (all apps):** every example looks the same, in a list, a tip, a table or a plain line: the Korean, its
+  romanization muted under it, then the translation, each on a line of its own, and the next example 6 px below.
+  - Two sentences on a line are two examples, and so is what's listed with " · " between, which then isn't shown. Two forms of one
+    word stay together: "오다 → 와서", with one romanization. What a line says before an example ("Example:") is on a line above it, and
+    what it says about one ("ㅡ drops") is where a translation would be.
+  - No brackets and no dots are left in an example. A sentence that mentions words ("because 네 (your) and 내 (my) sound almost the
+    same") isn't one, and stays as it's written: a line is all examples or all text (`noteExamples`, shared).
+- **Newer guide days (`notes_format` 2, saved by connector 1.15 or later):**
+  - **Listen:** an example has Listen (accent, 16 px) at the end of its Korean; in a table, when it has a translation.
   - **Long notes fold:** notes over 400 words (`noteWordCount`, shared, the connector's own count) fold into their
     `## ` sections. Each heading is a full-width row with a chevron at the right and a thin divider above it; a tap
     opens or closes what's under it. Sections start closed; whatever comes before the first heading stays open.
@@ -715,14 +761,18 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Lesson days:** a card at the top of the day, tinted with the accent at 12% with 12 px corners: a people icon in
   the accent, then "Lesson with Jihoo" (the guide's tutor) in semibold, or "Lesson" when the guide names no tutor,
   then " · 60 min" muted.
-- **Answering a Past Form card by voice or by typing:** answers are checked by how they sound, so a spelling the
-  microphone writes differently counts (가써요 for 갔어요), and an answer can be typed in Korean or in English letters
+- **What a day's Vocabulary can be practised for:** Meaning, and Past Form when it has verbs or adjectives. Future Form, -서 (so) and -고 (and)
+  join them on the day the guide teaches that form, and on every day after it (`taughtDrills`, shared); the last two are for Korean only. A
+  card shows the word and says what it asks for ("Future form (polite)", "With -서 (so)"). Its hint is how the form starts; -고 has none, as
+  that's the word itself. Back to Guide comes back to the day the round was started from.
+- **Answering a card that asks for a form, by voice or by typing:** answers are checked by how they sound, so a spelling the
+  microphone writes differently counts (가써요 for 갔어요), and so do the full form (보아서 for 봐서) and one in English letters
   (gasseoyo). The microphone is told which answer to expect and to hear Korean only. The box says "In Korean or
   English letters" (a little smaller on a small phone, as the microphone takes some of its room).
-- **Spoken answers through Whisper (Past Form):** the answer is also recorded and sent to Whisper
+- **Spoken answers through Whisper (cards that ask for a form):** the answer is also recorded and sent to Whisper
   (the `transcribe` function, on Groq), whose text is checked first, then the device's own guesses. Recording ends
   1.2 s after speech stops (10 s at most; 5 s with no speech, and then nothing is sent). Web and iPhone/iPad record
-  alongside the browser's or Apple's recogniser; a browser without one (Firefox) still shows 🎤 on Past Form cards. Android
+  alongside the browser's or Apple's recogniser; a browser without one (Firefox) still shows 🎤 on those cards. Android
   records in the app (asking for the microphone the first time): the mic turns red while recording ("Listening… tap
   to stop") and shows a small spinner while Whisper checks. If Whisper can't be used (signed out, offline, no key,
   the free limit), the device's own recogniser is used: on Android the speech prompt opens ("Say it once more"), and
@@ -874,8 +924,9 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 `/` is the app itself for someone who is, and the home page never shows first.
 
 - **What they're for:** saying what someone gets, first of all "Turn Your Tutor's Notes Into a Study Plan". Plain, short sentences.
-  Prices and limits come from the app's own code. No made-up reviews, numbers of users or logos of others, and nothing about Max
-  until it's on sale.
+  Prices and limits come from the app's own code. No made-up reviews, numbers of users or logos of others.
+- **They're about learning Korean,** in every language but Korean: there they're about learning English, with its own sample guide (a tutor
+  called Emma). The other languages are one section of the home page (each a greeting on a card: Hola, Ciao) and one question.
 - **They look like the app,** with more air: the wash, glass cards, the same buttons. Titles in the middle, 2.1–3.2 rem (sections
   1.6–2.1 rem), with 76 px between sections. A page is up to 1,160 px wide, plans and the last card 880, questions and documents 820.
 - **Header:** the logo and Korimal (home), Sample Guide, Pricing, FAQ, Contact, the language with a globe, and Sign In (glass,
@@ -883,9 +934,11 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
   round glass button), with the rest in its menu; the sign-in page has the language there instead of Sign In.
 - **Signed in,** Open Korimal takes the place of Sign In and Start Free.
 - **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
-  Days, which opens Upgrade to Pro once they're in.
+  Days, which opens Upgrade to Pro once they're in. Max's card has the same button in glass, as Pro's is the prominent one.
+- **Three plans** are side by side on a computer, over the page's whole width. In the table on a phone each row is
+  what it's about on a line of its own, with the three values under it, and the plans' names stay at the top while it scrolls.
 - **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps; a day of a guide;
-  Today, a flashcard and Stats in a phone's frame; four more things; the two plans; four questions; Start Free.
+  Today, a flashcard and Stats in a phone's frame; four more things; the other languages; the plans; four questions; Start Free.
 - **Pictures of the app are the app,** in the page's language, taken with a made-up account (`node tests/pictures.mjs`). Take them
   again when what's in them looks different. Each has a text that says what's in it.
 - **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept or
@@ -893,8 +946,6 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
 - **A link in the middle of a text** is semibold and in the accent colour, so it's not only the colour that says so.
 - **Languages:** each page has an address in each language (`/pricing`, `/it/pricing`). One without a language opens in the reader's,
-  and the select and the languages at the bottom go to the same page in another. In Korean there are only the ones everybody needs
-  (Sign In, the Privacy Policy, Terms and Delete Account): on the others, 한국어 goes to Sign In. Search engines aren't told of them
-  until there's a second language to learn.
+  and the select and the languages at the bottom go to the same page in another.
 - **The Privacy Policy, Terms and Delete Account** have the other two at the top.
 - **An address there's nothing at** says "There's Nothing Here", with the way home.

@@ -30,7 +30,7 @@ describe("Korimal Max", () => {
   it("goes by its name", () => {
     expect([checkoutLabel(false, "max"), checkoutLabel(true, "max"), checkoutLabel(false)]).toEqual(["Upgrade to Max", "Start Free Trial", "Upgrade to Pro"]);
     expect(subscriptionLine(MAX, subscriptionPrice(MAX))).toBe("$9.99/month, renews Dec 27.");
-    expect(cancelMessage(MAX)).toBe("You keep Max until Dec 27, then your account goes back to free. You won't be charged again.");
+    expect(cancelMessage(MAX)).toBe("You keep Max until Dec 27, then your account goes back to free. You won't be charged again. Your other languages are put away then, not deleted, and come back with Max.");
     expect(deleteNotice(MAX)).toBe("Your Korimal Max subscription is cancelled straight away, and you won't be charged again.");
     expect(welcomeMessage(MAX, "$9.99/month")).toBe("You're on Korimal Max. Thank you!");
     expect(welcomeMessage({ ...MAX, status: "trialing", trialEnd: "2026-12-04T12:00:00Z" }, "$9.99/month"))

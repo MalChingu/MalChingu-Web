@@ -1,5 +1,4 @@
 // Suites: speed
-// Only: real
 // Alone
 // How fast the site is where it's slowest: on a cheap phone (four times slower than this computer) with a slow connection, and with
 // an account that has years of studying in it. The limits are about twice what it takes today, so it's a change that fails here, not
@@ -18,8 +17,9 @@ test("What a visitor has to download", async () => {
   // What / gets for someone who's signed in (src/site/early.ts).
   const app = [...new Set([...first, ...JSON.parse(/\["assets\/[^\]]+\]/.exec(page)?.[0] ?? "[]")])];
   check(app.length >= 5 && kb(app) <= 480, `the app's code and styles stay under 480 KB (${kb(app)} KB, in ${app.length} files)`);
-  // A language is loaded when it's needed: its texts, and the meanings of 1,000 words.
-  for (const file of files.filter((f) => /assets\/(it|es|ja|ko|zh-Hans)[.-].*\.js$/.test(f))) check(kb([file]) <= 150, `${file.replace(/^assets\/|-[\w-]{8}\.js$/g, "")} stays under 150 KB (${kb([file])} KB)`);
+  // A language is loaded when it's needed: its texts, the meanings of 1,000 words, or all it takes to learn it (Japanese is the biggest,
+  // as each of its words in 3,000 sentences has its reading).
+  for (const file of files.filter((f) => /assets\/(it|es|ja|ko|zh-Hans)[.-].*\.js$/.test(f))) check(kb([file]) <= 170, `${file.replace(/^assets\/|-[\w-]{8}\.js$/g, "")} stays under 170 KB (${kb([file])} KB)`);
   check(!app.some((f) => /(it|es|ja|ko|zh-Hans)[.-]/.test(f.replace("assets/", "").split("-")[0] + "-")), "and none is loaded before it's needed");
   const pictures = files.filter((f) => /\.(png|jpe?g|webp|svg|ico)$/.test(f)), big = pictures.filter((f) => statSync(join(folder, f)).size > 100 * 1024);
   check(!big.length, `no picture is over 100 KB${big.length ? ` (${big.join(", ")})` : ""}`);

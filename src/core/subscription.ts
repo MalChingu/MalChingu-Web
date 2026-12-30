@@ -3,7 +3,7 @@
 // subscription.cases.json. A subscription comes from Stripe (the website) or Apple (the app's in-app purchase); prices are
 // passed in as text ("$4.99/month"), because the App Store shows each country its own.
 
-import { msg, t, textLanguage, textLocale, tn } from "./text";
+import { msg, sentences, t, textLanguage, textLocale, tn } from "./text";
 
 export type Interval = "month" | "year";
 
@@ -113,8 +113,11 @@ export const hasSubscription = (sub: Subscription | null): sub is Subscription =
 export const subscriptionEnded = (sub: Subscription | null): boolean =>
   !!sub && (sub.source === "stripe" || sub.source === "apple") && ENDED.has(sub.status ?? "");
 
-/** Cancel Subscription's confirmation: when the plan ends, and that nothing more is charged. */
-export function cancelMessage(sub: Subscription): string {
+/** Cancel Subscription's confirmation: when the plan ends, that nothing more is charged, and on Max what happens to the other languages. */
+export const cancelMessage = (sub: Subscription): string =>
+  sentences(endMessage(sub), paidPlan(sub) === "max" && t("Your other languages are put away then, not deleted, and come back with Max."));
+
+function endMessage(sub: Subscription): string {
   if (sub.status === "trialing" && sub.trialEnd) return t("Your free trial ends {date} and you won't be charged.", { date: shortDate(sub.trialEnd) });
   if (sub.renewsAt) {
     return t("You keep {plan} until {date}, then your account goes back to free. You won't be charged again.",

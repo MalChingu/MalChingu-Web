@@ -2,7 +2,7 @@
 // Forms of Korean words, spoken and typed.
 import { describe, expect, it } from "vitest";
 import { acceptedForForm, englishForms, formAnswerRight, formsFor, shownForForm } from "../englishForms";
-import { expectedSpeech, formInSentence, koreanWordGaps, pastFormRight, saidRight } from "../koreanWords";
+import { expectedSpeech, formInSentence, koreanWordGaps, formRight, saidRight } from "../koreanWords";
 import type { PartOfSpeech } from "../models";
 import { BUILT_IN } from "../wordBank";
 import englishCases from "./english.cases.json";
@@ -22,7 +22,7 @@ describe("Korean word helpers (same cases as the iPhone and Android apps)", () =
     for (const c of wordCases.expected) expect(expectedSpeech(c.question, c.answer), c.answer).toEqual(c.phrases);
   });
   it("checks past forms", () => {
-    for (const c of wordCases.past) expect(pastFormRight(c.given, c.past), c.given).toBe(c.right);
+    for (const c of wordCases.past) expect(formRight(c.given, c.past), c.given).toBe(c.right);
   });
   it("finds the word's form in an example", () => {
     for (const c of wordCases.highlight) expect(formInSentence(c.sentence, c.word), c.sentence).toEqual(c.range);

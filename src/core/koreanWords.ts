@@ -4,7 +4,8 @@
 //  - checking a spoken or typed Korean answer,
 //  - finding a word's form in an example sentence to highlight it.
 
-import type { Tenses } from "./models";
+import { askedSpans, formReading, learnedCode, learnedRight, learnedSaid } from "./learned";
+import type { Tenses, Word } from "./models";
 import { romanize } from "./romanizer";
 
 const HANGUL = /[ᄀ-ᇿ㄰-㆏ꥠ-꥿가-힯ힰ-퟿]/;
@@ -145,6 +146,7 @@ const slipsAllowed = (candidate: string) => (candidate.length >= LONG_ANSWER ? M
  *  they sound (가써요 for 갔어요), so an answer can also be typed in English letters (gasseoyo); a long answer without a
  *  blank may have a small slip. */
 export function saidRight(spoken: string, answer: string, question = ""): boolean {
+  if (learnedCode() !== "ko") return learnedSaid(spoken, answer);
   const said = koreanLetters(spoken);
   const typedLatin = said.length === 0 ? soundKey(spoken) : "";
   if (said.length === 0 && typedLatin.length === 0) return false;
@@ -178,11 +180,31 @@ export function expectedSpeech(question: string, answer: string): string[] {
   return Array.from(new Set([...answerParts(answer), ...filled]));
 }
 
-/** The past form typed or said for a Past Form card, ignoring spaces and punctuation. One that sounds the same
- *  (가써요 for 갔어요) is right, and so is its romanization typed in English letters (gasseoyo). */
-export function pastFormRight(given: string, past: string): boolean {
+/** 보아서, 주어서 and 되어서 as they're usually written: 봐서, 줘서, 돼서. The full forms are right too. (오다 has only 와서.) And 거예요 for the
+ *  거에요 that many write, as both sound the same. */
+const asUsual = (text: string) => text.normalize("NFC").replace(/거\s*에요/g, "거예요").replace(/([가-힣])([아어았었])/g, (all, stem: string, ending: string) => {
+  const code = stem.charCodeAt(0) - 0xac00, vowel = Math.floor((code % 588) / 28), a = "아았".includes(ending);
+  // ㅗ, ㅜ and ㅚ without a final consonant, after a consonant: ㅘ, ㅝ and ㅙ.
+  const one = code % 28 || Math.floor(code / 588) === 11 ? undefined : a ? { 8: 9 }[vowel] : { 13: 14, 11: 10 }[vowel];
+  return one ? String.fromCharCode(0xac00 + Math.floor(code / 588) * 588 + one * 28 + ("았었".includes(ending) ? 20 : 0)) : all;
+});
+
+/** The form typed or said for a card that asks for one (core/drills.ts), ignoring spaces and punctuation. One that sounds the same
+ *  (가써요 for 갔어요) is right, and so are its full form (보았어요 for 봤어요) and its romanization typed in English letters (gasseoyo). `word`
+ *  is the card's, for how a form in another language is read (core/learned.ts). */
+export function formRight(given: string, form: string, word?: Pick<Word, "hangul" | "romanization" | "learning">): boolean {
+  if (learnedCode() !== "ko") return learnedRight(given, form, word ? formReading(form, word) : "");
   const g = soundKey(given);
-  return g.length > 0 && koreanLetters(past).length > 0 && (koreanLetters(given) === koreanLetters(past) || g === soundKey(past));
+  return g.length > 0 && koreanLetters(form).length > 0
+    && (koreanLetters(given) === koreanLetters(form) || g === soundKey(form) || koreanLetters(asUsual(given)) === koreanLetters(asUsual(form)));
+}
+
+/** Where a card's word is in an example sentence, to highlight it: one stretch in Korean, in other languages maybe more ("take" and "off").
+ *  `asked` says which words it is in a built-in sentence of those (Example.asked). */
+export function wordInSentence(sentence: string, word: Pick<Word, "hangul"> & Partial<Pick<Word, "tenses">>, asked?: number[]): [number, number][] {
+  if (learnedCode() !== "ko") return askedSpans(sentence, word, asked);
+  const range = formInSentence(sentence, word);
+  return range ? [range] : [];
 }
 
 /** Where the word appears in an example sentence, in any of its forms (갔어요 in 어제 서울에 갔어요.), so it can be

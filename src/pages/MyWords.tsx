@@ -8,7 +8,8 @@ import type { CustomWordRow } from "../core/models";
 import { useStore } from "../lib/store";
 import { wordLimit } from "../core/plan";
 import { LimitNote } from "../components/Plan";
-import { msg, sentences, t, tn } from "../core/text";
+import { commas, sentences, t, tn } from "../core/text";
+import { learnedCode } from "../core/learned";
 import { learningName } from "../lib/language";
 
 /** Words and phrases the learner added through Claude. Delete one with its trash button,
@@ -134,12 +135,17 @@ function Carrying({ left, waiting }: { left: number; waiting: boolean }) {
   );
 }
 
-const REQUEST = msg("Add these words to Korimal: 도서관, 운동하다, 맛있다");
+/** Three words of each language, for the example request: a noun, a verb and an adjective. */
+const SAMPLE_WORDS: Record<string, string[]> = {
+  ko: ["도서관", "운동하다", "맛있다"], en: ["library", "exercise", "delicious"], es: ["biblioteca", "hacer ejercicio", "delicioso"], it: ["biblioteca", "allenarsi", "delizioso"],
+  ja: ["図書館", "運動する", "おいしい"], "zh-Hans": ["图书馆", "锻炼", "好吃"],
+};
 
 function AddWordsHelp({ onClose }: { onClose: () => void }) {
   const store = useStore();
   const [copied, setCopied] = useState(false);
   const connected = store.data.hasConnectorToken;
+  const request = t("Add these words to Korimal: {words}", { words: commas(...SAMPLE_WORDS[learnedCode()]) });
   return (
     <Sheet title={t("How to Add Words")} onClose={onClose}>
       <Card>
@@ -153,8 +159,8 @@ function AddWordsHelp({ onClose }: { onClose: () => void }) {
       </Card>
       <Card>
         <div className="section-title">{t("Example Request")}</div>
-        <p><KoreanText text={t(REQUEST)} /></p>
-        <ContinueIn request={t(REQUEST)} copied={copied} onCopied={() => setCopied(true)} />
+        <p><KoreanText text={request} /></p>
+        <ContinueIn request={request} copied={copied} onCopied={() => setCopied(true)} />
         <p className="small muted">{t("Swap in your own words. The list can be in any form: separated by commas, in brackets, one per line, or a photo of your notes.")}</p>
       </Card>
     </Sheet>

@@ -1,6 +1,6 @@
 // Suites: languages
 import { afterEach, describe, expect, it } from "vitest";
-import { browserLanguage, firstToLearn, LANGUAGES, LEARNING } from "../../lib/language";
+import { browserLanguage, firstToLearn, LANGUAGES, LEARNING, TAUGHT } from "../../lib/language";
 import { formatDay } from "../../pages/guideDates";
 import { PAGES } from "../../site/pages";
 import { SAMPLE_LANGUAGES } from "../../site/sample/guide";
@@ -54,8 +54,9 @@ const versions = (text: Translation) => (typeof text === "string" ? [text] : [te
 
 describe("the site's own code", () => {
   it("shows no text that isn't in t(), tn() or msg()", () => {
-    // The Privacy Policy and the Terms of Service are only in English, and say so.
-    expect([...code.loose, ...site.loose].filter((place) => !place.startsWith("src/pages/Legal.tsx"))).toEqual([]);
+    // The Privacy Policy and the Terms of Service are only in English, and say so. What Play Sample says is in the language it's a sample
+    // of, and the sample guide's answers in the one it teaches.
+    expect([...code.loose, ...site.loose].filter((place) => !/^src\/(pages\/Legal\.tsx|site\/sample\/guide\.ts):/.test(place) && !TAUGHT.some((l) => place.endsWith(` ${l.hello}`)))).toEqual([]);
   });
   it("takes the built-in words from builtInWords(), which has them in the learner's language", () => {
     expect(Object.keys(sources).filter((file) => file !== "src/core/wordBank.ts" && /\bBUILT_IN\b|\/words\.json/.test(sources[file]))).toEqual([]);
@@ -180,13 +181,13 @@ it("opens in the browser's language when Korimal is in it, else in English", () 
     // Traditional Chinese isn't Simplified, though its browsers also list "zh"; the next one they list counts.
     [["zh-TW", "zh", "en"], "en"], [["zh-HK", "zh", "ja"], "ja"],
     [["fr-FR", "it"], "it"], [["fr-FR"], "en"], [["not a locale"], "en"], [[], "en"],
-    // Korean is the one they'd learn, so it isn't their own.
-    [["ko-KR", "ja"], "ja"], [["ko-KR", "ko"], "en"],
+    // Korean speakers have the other languages to learn. While Korean is the only one (lib/features.ts), it can't be their own.
+    ...(LEARNING.length > 1 ? [[["ko-KR", "ja"], "ko"], [["ko"], "ko"]] : [[["ko-KR", "ja"], "ja"], [["ko-KR", "ko"], "en"]]) as [string[], string][],
   ];
   for (const [locales, expected] of cases) expect(browserLanguage(locales), locales.join(", ")).toBe(expected);
 });
 
-it("never makes someone's own language the one to learn", () => {
-  for (const { code } of LANGUAGES) expect(firstToLearn(code), code).toBe(LEARNING.find((l) => l.code !== code)?.code);
+it("starts with Korean to learn, and with English for Korean speakers", () => {
+  for (const { code } of LANGUAGES) expect(firstToLearn(code), code).toBe(code !== "ko" ? "ko" : LEARNING.length > 1 ? "en" : undefined);
   expect(LANGUAGES.filter((l) => firstToLearn(l.code) !== undefined).map((l) => l.code)).toEqual(LEARNING.length > 1 ? LANGUAGES.map((l) => l.code) : ["en", "it", "es", "zh-Hans", "ja"]);
 });

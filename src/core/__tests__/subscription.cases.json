@@ -58,7 +58,9 @@
     { "sub": { "source": "stripe", "status": "active", "interval": "month", "renewsAt": "2026-12-27T12:00:00Z" },
       "expect": "You keep Pro until Dec 27, then your account goes back to free. You won't be charged again." },
     { "sub": { "source": "stripe", "status": "active" },
-      "expect": "Your subscription ends and you won't be charged again." }
+      "expect": "Your subscription ends and you won't be charged again." },
+    { "sub": { "source": "stripe", "status": "active", "interval": "year", "renewsAt": "2026-12-27T12:00:00Z", "max": true },
+      "expect": "You keep Max until Dec 27, then your account goes back to free. You won't be charged again. Your other languages are put away then, not deleted, and come back with Max." }
   ],
   "delete": [
     { "sub": { "source": "stripe", "status": "active", "renewsAt": "2026-12-27T12:00:00Z" },

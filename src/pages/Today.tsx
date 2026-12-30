@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { QuizPanel, QuizResult } from "../components/QuizPanel";
-import { KoreanText } from "../components/KoreanText";
+import { KoreanText, NamedText } from "../components/KoreanText";
 import { Icon } from "../components/Icon";
-import { Button, Card, ConfirmDialog, KoreanHeadline, Page, PosTag, SectionTitle, SpeakButton, StreakStar } from "../components/ui";
+import { Button, Card, ConfirmDialog, KoreanHeadline, Page, PosTag, SectionTitle, SpeakButton, StreakStar, usageTitle } from "../components/ui";
 import { isFinished } from "../core/quiz";
 import type { GuideSessionRow, GuideTaskRow, StudyGuideRow } from "../core/models";
 import { useStore } from "../lib/store";
@@ -43,7 +43,7 @@ export function Today({ openGuide }: { openGuide: (id: string) => void }) {
               {isFinished(quiz) ? (
                 <div className="stack">
                   <QuizResult session={quiz} />
-                  <Button icon="textBook" full large onClick={() => store.openWord(quiz.word)}>{t("Usage and Tenses")}</Button>
+                  <Button icon="textBook" full large onClick={() => store.openWord(quiz.word)}>{usageTitle()}</Button>
                 </div>
               ) : (
                 <QuizPanel session={quiz} onSubmit={store.submitDaily} onGiveUp={store.giveUpDaily} onRevealHint={store.revealDailyHint} />
@@ -56,7 +56,7 @@ export function Today({ openGuide }: { openGuide: (id: string) => void }) {
             {todays.map(({ guide, session }) => (
               <Card key={session.id}>
                 <SectionTitle>{t("{title} · Day {day} of {total}", { title: guide.title, day: session.day_number, total: guide.total_days })}</SectionTitle>
-                <h2 className="card-title">{session.title}</h2>
+                <h2 className="card-title"><NamedText text={session.title} /></h2>
                 <TaskList tasks={store.data.tasks.filter((task) => task.session_id === session.id)} />
                 <div className="row center-row"><Button icon="book" onClick={() => openGuide(guide.id)}>{t("Open Guide")}</Button></div>
               </Card>

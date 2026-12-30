@@ -5,7 +5,7 @@ import type { LanguageCode } from "../lib/languages";
 import { pathFor, type PageName } from "./pages";
 
 const TOPICS: { icon: IconName; title: string; text: string; link: string; to: PageName; at?: string }[] = [
-  { icon: "repeat", title: msg("Your Subscription"), text: msg("You can cancel Pro yourself at any time, in Settings."), link: msg("How to Cancel"), to: "faq", at: "#cancel" },
+  { icon: "repeat", title: msg("Your Subscription"), text: msg("You can cancel it yourself at any time, in Settings."), link: msg("How to Cancel"), to: "faq", at: "#cancel" },
   { icon: "trash", title: msg("Deleting Your Account"), text: msg("You can do it in the app or here on the web, without writing to us."), link: msg("Delete Your Account"), to: "delete-account" },
   { icon: "question", title: msg("How Something Works"), text: msg("Guides, plans, languages and your data."), link: msg("Questions and Answers"), to: "faq" },
 ];

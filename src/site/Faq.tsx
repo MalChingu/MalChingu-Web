@@ -2,8 +2,10 @@ import { Icon } from "../components/Icon";
 import { Rich } from "../components/Rich";
 import { FREE_GUIDE_DAYS, FREE_GUIDES, FREE_WORDS } from "../core/plan";
 import { TRIAL_DAYS } from "../core/subscription";
-import { msg, sentences, t } from "../core/text";
-import type { LanguageCode } from "../lib/languages";
+import { listText, msg, sentences, t } from "../core/text";
+import { ALL_LANGUAGES_OPEN, MAX_ON_SALE } from "../lib/features";
+import { learningName } from "../lib/language";
+import { LEARNING, taughtTo, type LanguageCode } from "../lib/languages";
 import { pathFor, type PageName } from "./pages";
 
 // /faq: what people ask before they start, and once they pay. What's said about plans, payments and data is what the Terms and the
@@ -39,16 +41,23 @@ export const QUESTIONS: QuestionInfo[] = [
   { id: "hangul", group: "study", question: msg("Do I have to know Hangul?"),
     answer: [msg("It helps, but you can start without it. Korean is shown with how it's read, in our alphabet, and you can turn that off when you don't need it any more.")] },
   { id: "languages", group: "study", question: msg("Which languages is Korimal in?"),
-    answer: [msg("English, Italian, Spanish, Simplified Chinese and Japanese. The meanings, the hints and the guides you make are in your language too.")] },
+    answer: [ALL_LANGUAGES_OPEN ? msg("English, Italian, Spanish, Simplified Chinese, Japanese and Korean. The meanings, the hints and the guides you make are in your language too.")
+      : msg("English, Italian, Spanish, Simplified Chinese and Japanese. The meanings, the hints and the guides you make are in your language too.")] },
+  ...(ALL_LANGUAGES_OPEN ? [{ id: "others", group: "study", question: msg("Can I learn another language?"),
+    answer: [msg("Yes: {others}. Each has 1,000 built-in words, and guides, flashcards and Translate work the same way."),
+      msg("You learn one language at a time and can change it once a month. Korimal tells you first what that deletes. With Korimal Max you can learn several, and everything stays.")] } satisfies QuestionInfo] : []),
   { id: "free", group: "plans", question: msg("Is Korimal free?"),
     answer: [msg("Yes. A free account holds {guides} study guides at a time, up to {days} days each, and {words} words of your own. Flashcards, the word of the day, Practice and challenges with friends have no limit."),
-      msg("{pricing} compares it with Pro.")], links: { pricing: ["pricing", msg("The pricing page")] } },
+      msg("{pricing} compares the plans.")], links: { pricing: ["pricing", msg("The pricing page")] } },
   { id: "trial", group: "plans", question: msg("How does the free trial work?"),
-    answer: [msg("Pro is free for the first {trial} days, once for each account. You add a way to pay when you start, and you pay when the trial ends unless you cancel before then.")] },
-  { id: "cancel", group: "plans", question: msg("How do I cancel Pro?"),
-    answer: [msg("In Korimal, open Profile, then Settings, and press Cancel beside Subscription. You keep Pro until the end of the period you've paid for, and a free trial ends without a charge.")] },
-  { id: "ends", group: "plans", question: msg("What happens to my guides when Pro ends?"),
-    answer: [msg("Your account goes back to the free plan. Your {guides} newest study guides and your {words} newest words stay. The rest are deleted for good.")] },
+    answer: [msg("A subscription is free for the first {trial} days, once for each account. You add a way to pay when you start, and you pay when the trial ends unless you cancel before then.")] },
+  ...(MAX_ON_SALE ? [{ id: "max", group: "plans", question: msg("What does Max add to Pro?"),
+    answer: [msg("You can learn as many languages as you like and change between them at any time. Your guides and words in each one stay, and the words in My Words carry over to the others, translated by AI.")] } satisfies QuestionInfo] : []),
+  { id: "cancel", group: "plans", question: msg("How do I cancel my subscription?"),
+    answer: [msg("In Korimal, open Profile, then Settings, and press Cancel beside Subscription. You keep your plan until the end of the period you've paid for, and a free trial ends without a charge.")] },
+  { id: "ends", group: "plans", question: msg("What happens to my guides when my subscription ends?"),
+    answer: [msg("Your account goes back to the free plan. Your {guides} newest study guides and your {words} newest words stay. The rest are deleted for good."),
+      ...(MAX_ON_SALE ? [msg("When Max ends, your other languages are put away, not deleted. They come back with Max.")] : [])] },
   { id: "refund", group: "plans", question: msg("Can I get a refund?"),
     answer: [msg("Payments aren't refundable except where the law says so. If you think something went wrong, {contact} and we'll look into it.")], links: { contact: ["contact", msg("write to us")] } },
   { id: "privacy", group: "data", question: msg("Who can see my notes?"),
@@ -58,18 +67,20 @@ export const QUESTIONS: QuestionInfo[] = [
     answer: [msg("In Korimal, open Profile, then Settings, then Delete Account, or do it on {page}. Your account and everything in it are deleted straight away.")], links: { page: ["delete-account", msg("the Delete Account page")] } },
 ];
 
-const numbers = { guides: FREE_GUIDES, days: FREE_GUIDE_DAYS, words: FREE_WORDS, trial: TRIAL_DAYS };
+/** What's filled in: the app's own numbers, and the languages to learn besides the one these pages are about. */
+const blanks = (language: LanguageCode) => ({ guides: FREE_GUIDES, days: FREE_GUIDE_DAYS, words: FREE_WORDS, trial: TRIAL_DAYS,
+  others: listText(LEARNING.filter((l) => l.code !== language && l.code !== taughtTo(language)).map((l) => learningName(l.code))) });
 
 /** An answer as plain text, for search engines. */
-export const plainAnswer = ({ answer, links = {} }: QuestionInfo) =>
-  sentences(...answer.map((text) => t(text, { ...numbers, ...Object.fromEntries(Object.entries(links).map(([name, [, label]]) => [name, t(label)])) })));
+export const plainAnswer = ({ answer, links = {} }: QuestionInfo, language: LanguageCode) =>
+  sentences(...answer.map((text) => t(text, { ...blanks(language), ...Object.fromEntries(Object.entries(links).map(([name, [, label]]) => [name, t(label)])) })));
 
 export function Question({ question: { id, question, answer, links = {} }, language }: { question: QuestionInfo; language: LanguageCode }) {
   const parts = Object.fromEntries(Object.entries(links).map(([name, [page, label]]) => [name, <a href={pathFor(page, language)}>{t(label)}</a>]));
   return (
     <details id={id} className="question">
       <summary><span className="grow">{t(question)}</span><Icon name="chevron" size={18} className="chev" /></summary>
-      <div className="question-answer">{answer.map((text) => <p key={text}><Rich text={t(text, numbers)} parts={parts} /></p>)}</div>
+      <div className="question-answer">{answer.map((text) => <p key={text}><Rich text={t(text, blanks(language))} parts={parts} /></p>)}</div>
     </details>
   );
 }

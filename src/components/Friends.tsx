@@ -5,20 +5,19 @@ import { challengeDays, challengeIncludes, challengeNeedsMe, challengePlayers, d
   weekStatus, REPORT_REASONS, type ChallengePlayer, type ChallengeRow, type FriendRow, type ReportReason,
   type UserSearchRow } from "../core/friends";
 import { CHALLENGE_OPTIONS, challengePlayable, challengeTitle, readChallengeSettings } from "../core/challengeSettings";
-import { builtInWord, builtInWords, type WordText } from "../core/wordBank";
-import { wordIn } from "../core/duelWords";
+import { builtInWord } from "../core/wordBank";
+import { saidIn, wordIn } from "../core/duelWords";
 import type { Word } from "../core/models";
-import { displayRomanization } from "../core/romanizer";
+import { displayRomanization } from "../core/readings";
 import { levelLabel, type Level } from "../core/progress";
 import { dayString } from "../core/wordOfDay";
 import { USERNAME_REFUSED, nameAllowed } from "../core/names";
 import { AvatarImage } from "./Avatar";
 import { isEnter } from "../lib/keys";
-import { wordsIn } from "../lib/language";
 import { initials } from "../lib/settings";
 import { USERNAME_RULE, useStore } from "../lib/store";
 import { Icon, type IconName } from "./Icon";
-import { ActionMenu, Button, Card, ConfirmDialog, Page, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, Toggle,
+import { ActionMenu, Button, Card, ConfirmDialog, Page, RoundButton, SectionTitle, Segmented, Sheet, SpeakButton, Toggle, languageOfWord,
   type MenuAction } from "./ui";
 import { commas, sentences, t, textLanguage } from "../core/text";
 
@@ -419,16 +418,6 @@ export function standingsLine(c: ChallengeRow, finished = true): string {
   return [...parts, ...(finished ? [outcomeLine(c)] : [])].join(" · ");
 }
 
-/** The built-in words in the languages a duel was played in, as they load; Korean needs none. */
-function useWordsIn(languages: string[]): Record<string, Record<string, WordText>> {
-  const [texts, setTexts] = useState<Record<string, Record<string, WordText>>>({});
-  const needed = [...new Set(languages)].filter((code) => code !== "ko").sort().join();
-  useEffect(() => {
-    for (const code of needed ? needed.split(",") : []) void wordsIn(code).then((words) => { if (words) setTexts((all) => ({ ...all, [code]: words })); });
-  }, [needed]);
-  return texts;
-}
-
 /** A duel gone over word by word: each word with what everyone answered, right or wrong. Others' answers show once
  *  everyone has played. */
 function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; first: string; onBack: () => void }) {
@@ -440,18 +429,16 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
   const words = (c.words ?? []).map((id) => builtInWord(id)).filter((w): w is NonNullable<typeof w> => !!w);
   // Each player had the words in the language they were learning.
   const learned = (p?: ChallengePlayer) => p?.learning ?? "ko";
-  const texts = useWordsIn(players.map(learned));
-  const shownTo = (p: ChallengePlayer | undefined, w: Word) => (texts[learned(p)] ? wordIn(w, learned(p), textLanguage(), texts[learned(p)], builtInWords()) : w);
   const waitingFor = namesLine(others.filter((p) => !p.done).map(playerName));
   const answerLine = (p: ChallengePlayer, w: Word) => {
     const a = answers.get(p)?.get(w.id);
-    const theirs = learned(p) !== learned(me) && (learned(p) === "ko" || !!texts[learned(p)]);
+    const theirs = learned(p) !== learned(me);
     const text = !p.done ? t("Not played yet") : a ? (a.answer || t("I don't know")) : p.me || done ? "—" : t("Shown once everyone has played");
     return (
       <span key={p.user_id || "me"} className={`duel-answer ${a ? (a.correct ? "right" : "wrong") : "unplayed"}`}>
         {a ? <Icon name={a.correct ? "check" : "x"} size={14} strokeWidth={3} /> : null}
         <span className="duel-answer-who">{playerName(p)}</span>
-        {theirs && <span className="duel-answer-word" lang={learned(p)}>{shownTo(p, w).hangul}</span>}
+        {theirs && <span className="duel-answer-word" lang={learned(p)}>{saidIn(w, learned(p))}</span>}
         <span className="duel-answer-text">{text}</span>
       </span>
     );
@@ -473,15 +460,15 @@ function DuelReview({ challenge: c, first, onBack }: { challenge: ChallengeRow; 
       <Card>
         <div className="divided">
           {words.map((w) => {
-            const mine = shownTo(me, w);
+            const mine = wordIn(w, learned(me), textLanguage());
             return (
               <div key={w.id} className="duel-review-row">
                 <div className="row">
                   <span className="grow stack tiny-gap">
-                    <span className="word-row-hangul" lang={mine.learning ?? "ko"}>{mine.hangul}</span>
-                    <span className="small muted">{mine.learning ? mine.meanings[0] : `${displayRomanization(mine)} · ${mine.meanings[0]}`}</span>
+                    <span className="word-row-hangul" lang={languageOfWord(mine)}>{mine.hangul}</span>
+                    <span className="small muted">{[displayRomanization(mine), mine.meanings[0]].filter((x) => x && x !== mine.hangul).join(" · ")}</span>
                   </span>
-                  <SpeakButton text={mine.hangul} size={18} lang={mine.learning} />
+                  <SpeakButton text={mine.hangul} size={18} lang={languageOfWord(mine)} />
                 </div>
                 <div className="duel-answers">
                   {[...(me ? [me] : []), ...others].map((p) => answerLine(p, w))}
@@ -975,10 +962,14 @@ export function useUsernameCheck(text: string): UsernameState {
     if (!nameAllowed(name)) { setState("refused"); return; }
     setState("checking");
     let live = true;
-    const timer = window.setTimeout(async () => {
+    const ask = async (again: number) => {
       const free = await store.usernameAvailable(name);
-      if (live) setState(free === null ? "unknown" : free ? "free" : "taken");
-    }, 250);
+      if (!live) return;
+      setState(free === null ? "unknown" : free ? "free" : "taken");
+      // The connection was gone for a moment: it asks again by itself.
+      if (free === null && again) timer = window.setTimeout(() => void ask(again - 1), 1500);
+    };
+    let timer = window.setTimeout(() => void ask(4), 250);
     return () => { live = false; window.clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name]);

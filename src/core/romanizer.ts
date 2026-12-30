@@ -36,26 +36,27 @@ export function containsHangul(text: string): boolean {
   return false;
 }
 
-export function romanize(original: string): string {
-  let text = original;
-  for (const [written, spoken] of RESPELLINGS) text = text.split(written).join(spoken);
-  let output = "";
+export const romanize = (original: string): string =>
+  soundsOf(original).map((part) => (typeof part === "string" ? part : part.map((s) => s.onset + s.vowel + s.coda).join(""))).join("");
+
+/** How a syllable sounds in its word: what it starts with, its vowel and its end, as Revised Romanization writes them. */
+export interface Sound { onset: string; vowel: string; coda: string }
+
+/** The sounds of each run of Hangul in a text, and what's between them as it is. */
+export function soundsOf(original: string): (Sound[] | string)[] {
+  const out: (Sound[] | string)[] = [];
   let run: Syllable[] = [];
-  for (const ch of text) {
-    const code = ch.codePointAt(0)!;
-    if (isHangulCode(code)) {
-      const index = code - 0xac00;
-      run.push({ initial: INITIALS[Math.floor(index / 588)], vowel: Math.floor((index % 588) / 28), final: FINALS[index % 28] });
-    } else {
-      if (run.length) { output += romanizeRun(run); run = []; }
-      output += ch;
-    }
+  const end = () => { if (run.length) out.push(soundsOfRun(run)); run = []; };
+  for (const ch of RESPELLINGS.reduce((text, [written, spoken]) => text.split(written).join(spoken), original)) {
+    const index = ch.codePointAt(0)! - 0xac00;
+    if (isHangulCode(index + 0xac00)) run.push({ initial: INITIALS[Math.floor(index / 588)], vowel: Math.floor((index % 588) / 28), final: FINALS[index % 28] });
+    else { end(); out.push(ch); }
   }
-  if (run.length) output += romanizeRun(run);
-  return output;
+  end();
+  return out;
 }
 
-function romanizeRun(input: Syllable[]): string {
+function soundsOfRun(input: Syllable[]): Sound[] {
   const syllables = input.map((s) => ({ ...s }));
   const codas: string[] = syllables.map(() => "");
   const onsets: (string | null)[] = syllables.map(() => null);
@@ -129,14 +130,5 @@ function romanizeRun(input: Syllable[]): string {
     codas[i] = coda;
   }
 
-  let result = "";
-  syllables.forEach((s, i) => {
-    result += onsets[i] ?? ONSET_ROMAN[s.initial] ?? "";
-    result += VOWELS[s.vowel];
-    result += codas[i];
-  });
-  return result;
+  return syllables.map((s, i) => ({ onset: onsets[i] ?? ONSET_ROMAN[s.initial] ?? "", vowel: VOWELS[s.vowel], coda: codas[i] }));
 }
-
-export const displayRomanization = (w: { romanization: string; hangul: string }) =>
-  w.romanization || romanize(w.hangul);

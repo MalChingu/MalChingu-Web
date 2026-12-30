@@ -1,4 +1,5 @@
 // Suites: account
+// Also: closed
 // Profile → Settings: the languages and the word of the day.
 import { LEARNING, SIZES, check, db, visit, shot, test } from "./lib/korimal.mjs";
 

@@ -23,11 +23,11 @@ import nodeTest, { after } from "node:test";
 import { CHANCE, MOVED, fixChance, moveClock } from "./clock.mjs";
 import { SPANISH } from "./account.mjs";
 import { SESSION_KEY, SUPABASE, answer, reset, server, session, spanish } from "./server.mjs";
-import { LEARNING, MAX_ON_SALE, VERSION, serve } from "./site.mjs";
+import { ALL_OPEN, LEARNING, MAX_ON_SALE, VERSION, serve } from "./site.mjs";
 
 export * from "./account.mjs";
 export { SESSION_KEY, STRIPE, SUPABASE, answer, db, server, session, silentWav, spanish, stripePages } from "./server.mjs";
-export { LEARNING, MAX_ON_SALE };
+export { ALL_OPEN, LEARNING, MAX_ON_SALE };
 
 const require = createRequire(import.meta.url);
 const { chromium, firefox, webkit } = require("playwright");
@@ -60,8 +60,8 @@ export function check(ok, name) {
 }
 
 function define(name, options, run, { begin = () => {}, end = () => {} } = {}) {
-  const { on, timeout = 120_000, skip = false } = options;
-  nodeTest(name, { timeout, skip: skip || (on && on !== VERSION && `only on the ${on} version`) }, () => {
+  const { timeout = 120_000, skip = false } = options;
+  nodeTest(name, { timeout, skip }, () => {
     const test = { name, checks: 0, failures: [], windows: [], errors: [] };
     return running.run(test, async () => {
       let stopped = null;
@@ -90,8 +90,7 @@ function define(name, options, run, { begin = () => {}, end = () => {} } = {}) {
   });
 }
 
-/** A test, with an account of its own. `account`: "learner" (set up, the default) or "new" (about to sign up). `on`: only on
- *  this version of the site ("onsale": with a second language and Max on sale). */
+/** A test, with an account of its own. `account`: "learner" (set up, the default) or "new" (about to sign up). */
 export function test(name, options, run) {
   if (typeof options === "function") [options, run] = [{}, options];
   define(name, options, run, {
@@ -152,7 +151,7 @@ export async function visit(at, options) {
 export async function shot(target, name, { always = false, ...options } = {}) {
   if (!always && !process.env.SHOTS) return;
   mkdirSync("screenshots", { recursive: true });
-  await target.screenshot({ path: `screenshots/${FILE}-${name}${VERSION === "onsale" ? "-onsale" : ""}.png`, ...options });
+  await target.screenshot({ path: `screenshots/${FILE}-${name}${VERSION === "closed" ? "-closed" : ""}.png`, ...options });
 }
 
 // ---------------------------------------------------------------- finding things

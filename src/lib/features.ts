@@ -8,26 +8,17 @@
  *    (MalChingu-Swift#40 and MalChingu-Android#36 added them). */
 export const VOICE_SUMMARIES = false;
 
-/** Korimal Max (Pro, and learning several languages): Upgrade to Max in Settings → Languages, and Max in the Terms and the
- *  Privacy Policy. Off, and nowhere to be seen, until there's a second language to change to. To put it on sale:
- *  - first teach the iPhone and Android apps the language (`Learning` in each): for now they show only what's in Korean, with
- *    nothing to change to. And the connector (mcp/index.ts: word lookups and counts), to count only the one someone is in;
- *  - put the Groq account on a paid plan: Translate shares the free one's daily limit;
- *  - read a batch of carry-words' translations into the language, and their readings: Japanese ones are sometimes wrong;
- *  - add the language to LEARNING (lib/languages.ts) with its words, and let the database take it (profiles_learning_check).
- *    Settings → Languages and sign-up then let people choose it (`npm run suite max` already checks changing to it, on a copy). Show its words as
- *    what they are: past forms, and a reading for Japanese and Chinese (their language and voice are there: Word.learning);
- *  - duels between friends who learn different languages work on the website (core/duelWords.ts). The phone apps know the rule, but
- *    show only cards in Korean;
- *  - korimal.com's public pages (src/site) speak of learning Korean: say both. The pages that Korean gets then, by itself, are signing
- *    in and the documents; the others need their texts (site/texts/ko.json), a sample guide of the other language, and pictures;
- *  - Korean can then be picked as Your Language, and its texts are there already. Still to do: let the database take it, but never
- *    as both (profiles_language_check); notifications (private.push_say), Translate and the connector in Korean; the words'
- *    meanings in it, and what a typed answer can do without (core/learner.ts); the language's own name where a text says
- *    "Korean" (Korean Voice, Say Korean); and a ko.lproj in the iPhone app;
- *  - say in Cancel Max that the other languages are put away when it ends, not deleted;
- *  - in Stripe's live customer portal, add Max's product and its two prices, and have a change of plan invoiced right away;
- *  - add the Supabase secret KORIMAL_MAX=on (billing function);
- *  - set this to true, and give the Terms and the Privacy Policy the day's date and what changed (pages/Legal.tsx).
- *    The tests then check the button and its popup, instead of that nothing says Max. */
-export const MAX_ON_SALE = false;
+// Open since Dec 30, 2026. Either can be closed again in a hurry: false here, and for Max also the Supabase secret KORIMAL_MAX=off (billing
+// function). Nobody loses anything: accounts keep their language, their words and their plan. The tests know both ways (tests/browser/lib/site.mjs).
+
+/** Korimal Max (Pro, and learning several languages) on sale: Upgrade to Max in Settings → Languages, three plans on korimal.com, and Max in the
+ *  Terms and the Privacy Policy. Translate, spoken answers and Max's carried words share the Groq account's daily limit: a paid plan there
+ *  comes with the first paying customer. */
+export const MAX_ON_SALE = true;
+
+/** Learning English, Spanish, Italian, Chinese and Japanese too, and Korean speakers learning them (lib/languages.ts). Their words
+ *  (Tools/languages/learn in malchingu-swift) are still to be read by native speakers. The phone apps show only Korean until they have the
+ *  same words, rules and screens. */
+export const ALL_LANGUAGES_OPEN = true;
+/** The day both opened, as the Privacy Policy and the Terms say it. */
+export const OPENED_ON = "Dec 30, 2026";

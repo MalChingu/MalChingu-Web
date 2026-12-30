@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { gloss, type Gloss } from "../core/gloss";
+import { learnedCode, learnedHasReading, learnedUnspaced, sameWord, writtenIn } from "../core/learned";
 import { meaningKey } from "../core/learner";
 import type { Word } from "../core/models";
 import { deromanize, koreanLexicon } from "../core/deromanize";
 import { readRomanized, soundsOut, spellsKorean } from "../core/romanized";
-import { containsHangul, romanize } from "../core/romanizer";
+import { languageOfReading, readAs } from "../core/readings";
 import { isEnter } from "../lib/keys";
-import { currentLanguage } from "../lib/language";
+import { currentLanguage, learnedLanguage, learnedName } from "../lib/language";
 import { useStore } from "../lib/store";
 import { canTranslate, translate, translateAI, usedUp, type AITranslation } from "../lib/translator";
 import { AIExtras, useKnownWords } from "./GuideNotes";
 import { Icon } from "./Icon";
 import { KoreanText, MicButton, heardNothing } from "./KoreanText";
 import { TRANSLATE_EVENT } from "./NoteMenu";
-import { Button, SpeakButton, WordRow } from "./ui";
-import { msg, t } from "../core/text";
+import { Button, SpeakButton, usageTitle, WordRow } from "./ui";
+import { t } from "../core/text";
 
 /** The learner's words whose meaning matches, exact matches first ("go" finds 가다 "to go"). Chinese and Japanese have no
  *  spaces to tell where a word ends, so there only exact ones count. */
@@ -33,9 +34,10 @@ export function wordsMeaning(query: string, words: Word[], limit = 5): Word[] {
   return [...exact, ...starts].slice(0, limit);
 }
 
+/** The two languages of the card, as saved_translations has them: "ko" is the one they learn and "en" their own, whichever those are. */
 type Language = "ko" | "en";
 type Result = {
-  /** What's translated: what was typed, or the Korean that romanized text spelled. */
+  /** What's translated: what was typed, or the Korean that romanized text spelled (in Japanese and Chinese, what a reading spelled). */
   query: string;
   /** Romanized Korean as typed ("gayo"), when the card read it as Korean. */
   typed: string | null;
@@ -47,16 +49,30 @@ type Result = {
   hoursLeft?: number | null;
 };
 
-/** The card's words for each direction. "en" is the learner's own language, whichever it is. */
-const NAME: Record<Language, string> = { ko: msg("Korean"), en: msg("English|own") };
-const SWAP: Record<Language, string> = { ko: msg("Swap: translate English to Korean|own"), en: msg("Swap: translate Korean to English|own") };
-const TYPE: Record<Language, string> = { ko: msg("Type or say Korean"), en: msg("Type or say English|own") };
-const SAY: Record<Language, string> = { ko: msg("Say Korean"), en: msg("Say English|own") };
-const BOX: Record<Language, string> = { ko: msg("Korean to translate"), en: msg("English to translate|own") };
+/** The card's words for each direction. */
+const nameOf = (side: Language) => (side === "ko" ? t(learnedLanguage().name) : t("English|own"));
+const TYPE: Record<Language, () => string> = { ko: () => t("Type or say {language}", { language: learnedName() }), en: () => t("Type or say English|own") };
+const SAY: Record<Language, () => string> = { ko: () => t("Say {language}", { language: learnedName() }), en: () => t("Say English|own") };
+const BOX: Record<Language, () => string> = { ko: () => t("Text in {language} to translate", { language: learnedName() }), en: () => t("English to translate|own") };
 
-/** Korean → English or English → Korean: what the app knows, else the AI translation (the translate function, with
- *  the dictionary form and a note), else the browser's own translation (Chrome and Edge). Romanized Korean ("gayo", "yeohaeng") is read as the Korean it spells, with its English. 🎤 to say it, 🔊 to
- *  hear the Korean, Save to keep it (tagged with this guide and day). */
+/** Which side a text is on: by its letters, or its words when both have the same. Our letters on a page in Korean, Chinese or Japanese can
+ *  be how a word is read ("toshokan"), as they can on one in our letters. Null when it could be either. */
+function sideOf(text: string): Language | null {
+  const is = writtenIn(text);
+  if (is) return is === "learned" ? "ko" : "en";
+  return learnedHasReading() && /\p{Script=Latin}/u.test(text) ? "en" : null;
+}
+
+/** Whether the AI took text on their own side for the language they learn ("haetgo", "ir"): it then gives it as that, with what it means. */
+function wasLearned(typed: string, ai: AITranslation): boolean {
+  if (!ai.korean) return false;
+  return learnedHasReading() ? writtenIn(ai.translation) !== "learned" && !sameWord(ai.translation, ai.korean) : sameWord(typed, ai.korean) && !sameWord(ai.translation, ai.korean);
+}
+
+/** The language they learn → their own, or back: what the app knows, else the AI translation (the translate function, with the dictionary
+ *  form and a note), else the browser's own translation (Chrome and Edge). Romanized Korean ("gayo", "yeohaeng") is read as the Korean it
+ *  spells, with its English, and so are readings in Japanese and Chinese. 🎤 to say it, 🔊 to hear it, Save to keep it (tagged with this
+ *  guide and day). */
 export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel }: {
   guideID: string | null; dayNumber: number | null; openSaved: () => void;
   /** Text to translate as soon as it opens (a right-click → Translate that opened the panel). */
@@ -68,14 +84,14 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
   const words = useKnownWords();
   const [text, setText] = useState("");
   const [from, setFrom] = useState<Language>("ko");
-  /** The swap button picked the direction: Latin letters then stay English (not romanized Korean) until cleared. */
+  /** The swap button picked the direction, which then stays until the text is cleared, and nothing is read as romanized Korean. */
   const [picked, setPicked] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const card = useRef<HTMLFormElement>(null);
   const to: Language = from === "ko" ? "en" : "ko";
-  const own = currentLanguage();
+  const own = currentLanguage(), learned = learnedCode();
 
   const run = async (raw: string, chosen: Language, readRoman = !picked) => {
     const typedText = raw.trim();
@@ -97,18 +113,19 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
     if (korean ? gloss(query, words) : wordsMeaning(query, words).length) return;
     const { ai, hoursLeft } = await translateAI(query, source);
     if (ai) {
-      // Romanized Korean ("haetgo"): the AI gives its Hangul and its English. Shown as that Korean, like "gayo".
-      if (!korean && readRoman && ai.korean && !containsHangul(ai.translation)) {
+      // Romanized Korean ("haetgo"): the AI gives its Hangul and its English. Shown as that Korean, like "gayo". The same for a Spanish
+      // word in the English box.
+      if (!korean && readRoman && ai.korean && wasLearned(query, ai)) {
         const hangul = ai.korean;
         setFrom("ko");
         const known = gloss(hangul, words);
         setResult((r) => (r?.query === query ? {
-          ...r, query: hangul, typed: query, from: "ko", known, matches: [],
+          ...r, query: hangul, typed: sameWord(query, hangul) ? null : query, from: "ko", known, matches: [],
           translation: known ? null : ai.translation, state: known ? "pending" : "done", ai: known ? null : ai,
         } : r));
         return;
       }
-      const translation = korean ? ai.translation : (ai.korean ?? (containsHangul(ai.translation) ? ai.translation : null));
+      const translation = korean ? ai.translation : (ai.korean ?? (writtenIn(ai.translation) !== "own" ? ai.translation : null));
       if (translation) {
         setResult((r) => (r?.query === query ? { ...r, translation, state: "done", ai } : r));
         return;
@@ -144,48 +161,48 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
     void run(text, from);
   };
 
-  // Typing follows the language typed: Hangul means Korean → English, any other letters English (or romanized Korean, read
-  // on Translate). Once the swap button has picked the direction, it decides until the text is cleared.
+  // Typing follows the language typed. Once the swap button has picked the direction, it decides until the text is cleared.
   const type = (value: string) => {
     setText(value);
     if (!value.trim()) { setPicked(false); return; }
-    if (picked) return;
-    if (containsHangul(value)) setFrom("ko");
-    else if (/\p{L}/u.test(value)) setFrom("en");
+    if (!picked) setFrom((now) => sideOf(value) ?? now);
+  };
+  /** Text from elsewhere (a right-click → Translate) is translated straight away. */
+  const take = (sent: string) => {
+    const source = sideOf(sent) ?? "ko";
+    setText(sent);
+    setFrom(source);
+    void run(sent, source);
   };
 
-  // Opened by a right-click "Translate": translate that text straight away.
-  useEffect(() => {
-    if (!initial) return;
-    const source: Language = containsHangul(initial) ? "ko" : "en";
-    setText(initial);
-    setFrom(source);
-    void run(initial, source);
-  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Opened by a right-click "Translate".
+  useEffect(() => { if (initial) take(initial); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // Text sent here by a right-click "Translate" on a guide.
   useEffect(() => {
     const receive = (e: Event) => {
-      const sent = (e as CustomEvent<string>).detail;
-      const source: Language = containsHangul(sent) ? "ko" : "en";
-      setText(sent);
-      setFrom(source);
-      void run(sent, source);
+      take((e as CustomEvent<string>).detail);
       card.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     };
     window.addEventListener(TRANSLATE_EVENT, receive);
     return () => window.removeEventListener(TRANSLATE_EVENT, receive);
   });
 
+  /** How the text in the language they learn is read, for the line under it: the AI says it for Japanese and Chinese. */
+  // How it's read, as it's kept, and as they're shown it.
+  const given = result?.from === "ko" && result.known?.form === result.query ? result.known.romanization : result?.ai?.reading;
+  const reading = !result ? "" : result.from === "ko" ? readAs(result.query, given) : result.translation ? readAs(result.translation, given) : "";
   // What Save keeps: the translation, else what the app knows (for English, the best matching word).
   const keep = result && (result.translation ?? result.known?.meaning ?? result.matches[0]?.hangul ?? null);
   const save = () => {
     if (!result || !keep) return;
-    void store.saveTranslation({ source: result.query, source_lang: result.from, translation: keep, guide_id: guideID, day_number: dayNumber });
+    void store.saveTranslation({ source: result.query, source_lang: result.from, translation: keep, guide_id: guideID, day_number: dayNumber,
+      // Korean's is worked out whenever it's shown.
+      ...(learnedUnspaced() && given && { reading: given }) });
     setSaved(result.query);
   };
 
-  const koreanOut = result && result.from === "en" ? result.translation : null;
+  const learnedOut = result && result.from === "en" ? result.translation : null;
   return (
     <form className={inPanel ? "stack translate-card in-panel" : "glass card translate-card"} onSubmit={submit} ref={card}>
       <div className="row">
@@ -193,19 +210,19 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
         <button type="button" className="link small" onClick={openSaved}>{t("Saved Translations")}</button>
       </div>
       <div className="translate-direction">
-        <span>{t(NAME[from])}</span>
-        <button type="button" className="icon-button" aria-label={t(SWAP[from])}
+        <span>{nameOf(from)}</span>
+        <button type="button" className="icon-button" aria-label={t("Swap: {from} → {to}", { from: nameOf(to), to: nameOf(from) })}
           title={t("Swap languages")} onClick={() => { setFrom(to); setPicked(true); }}>
           <Icon name="swap" size={18} />
         </button>
-        <span>{t(NAME[to])}</span>
+        <span>{nameOf(to)}</span>
       </div>
       <div className="translate-input">
-        <textarea className="text-input text-area" rows={2} value={text} lang={from === "ko" ? "ko" : own.code}
-          aria-label={t(BOX[from])} placeholder={t(TYPE[from])} onChange={(e) => type(e.target.value)}
+        <textarea className="text-input text-area" rows={2} value={text} lang={from === "ko" ? learned : own.code}
+          aria-label={BOX[from]()} placeholder={TYPE[from]()} onChange={(e) => type(e.target.value)}
           onKeyDown={(e) => { if (isEnter(e) && !e.shiftKey) { e.preventDefault(); submit(); } }} />
         <div className="translate-tools">
-          <MicButton lang={from === "ko" ? "ko-KR" : own.speech} label={t(SAY[from])} size={18} onHeard={(heard) => {
+          <MicButton lang={from === "ko" ? learnedLanguage().speech : own.speech} label={SAY[from]()} size={18} onHeard={(heard) => {
             const said = heard.said[0];
             if (said) { setText(said); void run(said, from); } else setNotice(heardNothing(heard));
           }} />
@@ -217,12 +234,12 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
       {result && (
         <div className="translate-results">
           {/* What was typed, read aloud: its romanization with Listen at the far right. Romanized Korean shows the
-              Korean it was read as, above its romanization. */}
+              Korean it was read as, above its romanization. What has none (Spanish) is written out instead. */}
           {result.from === "ko" && (
             <div className="translate-line">
               <span className="grow translate-read">
-                {result.typed && <strong lang="ko" className="translate-text">{result.query}</strong>}
-                <span className="small muted">{romanize(result.query)}</span>
+                {(result.typed || !reading) && <strong lang={learned} className="translate-text">{result.query}</strong>}
+                {reading && <span className="small muted" lang={languageOfReading(learned)}>{reading}</span>}
               </span>
               <SpeakButton text={result.query} size={18} />
             </div>
@@ -235,7 +252,7 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
               <div className="translate-line">
                 <KnownForm word={result.known.word}>
                   {/* The form only when it isn't just what was typed (e.g. a word picked out of a sentence). */}
-                  {result.known.form !== result.query && <strong lang="ko">{result.known.form}</strong>}
+                  {result.known.form !== result.query && <strong lang={learned}>{result.known.form}</strong>}
                   <MeaningLines meaning={result.known.meaning} />
                 </KnownForm>
                 {result.known.form !== result.query && <SpeakButton text={result.known.form.replace(/^-/, "")} size={18} />}
@@ -263,15 +280,15 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
               </span>
             )}
             {result.state === "done" && result.translation && (
-              // The translation, with Listen on the right (as for the text above) when it's Korean.
+              // The translation, with Listen on the right (as for the text above) when it's in the language they learn.
               <div className="translate-line">
                 <span className="translate-out grow">
-                  <span lang={koreanOut ? "ko" : own.code} className="translate-text">
-                    {koreanOut ? <KoreanText text={result.translation} /> : result.translation}
+                  <span lang={learnedOut ? learned : own.code} className="translate-text">
+                    {learnedOut ? <KoreanText text={result.translation} /> : result.translation}
                   </span>
-                  {koreanOut && <span className="small muted">{romanize(koreanOut)}</span>}
+                  {learnedOut && reading && <span className="small muted" lang={languageOfReading(learned)}>{reading}</span>}
                 </span>
-                {koreanOut && <SpeakButton text={koreanOut} size={18} />}
+                {learnedOut && <SpeakButton text={learnedOut} size={18} />}
               </div>
             )}
             {result.state === "done" && result.ai && <AIExtras ai={result.ai} />}
@@ -294,7 +311,7 @@ function KnownForm({ word, children }: { word: Word | null; children: ReactNode 
   const store = useStore();
   if (!word) return <span className="translate-known grow">{children}</span>;
   return (
-    <button type="button" className="translate-open grow" title={t("Usage and Tenses")} onClick={() => store.openWord(word)}>
+    <button type="button" className="translate-open grow" title={usageTitle()} onClick={() => store.openWord(word)}>
       <span className="translate-known grow">{children}</span>
       <Icon name="chevron" size={16} className="muted" />
     </button>
