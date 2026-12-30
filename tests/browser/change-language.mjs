@@ -123,6 +123,11 @@ test("Changed on another device a moment ago: the server refuses", async () => {
   await ask.getByRole("button", { name: "Change Language" }).click();
   await page.getByText("You can change the language you learn once a month. Upgrade to Max to change it any time.").waitFor();
   check(await learning.inputValue() === "ko" && db.profiles[0].learning === "ko" && db.study_guides.length === 1, "too soon: it says so, and stays on Korean");
+  // Picked again, and only then does the page hear of the change (back in the tab after a while).
+  await learning.selectOption(code);
+  await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 3600000; window.dispatchEvent(new Event("focus")); });
+  await page.waitForFunction(() => document.querySelectorAll(".language-row select")[1].disabled);
+  check(await learning.inputValue() === "ko" && await page.locator(".language-switch button").isDisabled(), "it's locked on Korean, with nothing to switch to");
 });
 
 test("Pro: only the word they added goes", async () => {

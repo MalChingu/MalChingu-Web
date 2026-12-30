@@ -2,7 +2,7 @@
 // Practice's six kinds of items: what counts as right.
 import { describe, expect, it } from "vitest";
 import {
-  answerTiles, checkChoice, checkSpoken, checkTiles, choiceRows, itemAnswerText, normalizeAnswer, optionParts, practiceKey,
+  answerTiles, checkChoice, checkSpoken, checkTiles, choiceRows, itemAnswerText, normalizeAnswer, optionParts, plainItem, practiceKey,
   practiceMode, practiceShuffle, promptBlank, sectionScore, type PracticeItem, type PracticeSection
 } from "../practice";
 import practiceCases from "./practice.cases.json";
@@ -25,6 +25,7 @@ describe("practice (shared cases)", () => {
   it.each(practiceCases.shuffle)("shuffle $seed", (c) => { expect(practiceShuffle(c.list, c.seed)).toEqual(c.expect); });
   it.each(practiceCases.blank)("blank $prompt", (c) => { expect(promptBlank(c.prompt)).toEqual(c.expect); });
   it.each(practiceCases.answerText)("answer text $item.prompt", (c) => { expect(itemAnswerText(c.item as PracticeItem)).toBe(c.expect); });
+  it.each(practiceCases.plain)("without marks: $item.prompt", (c) => { expect(plainItem(c.item as PracticeItem)).toEqual(c.expect); });
   it.each(practiceCases.keys)("key $section.$item", (c) => { expect(practiceKey(c.section, c.item)).toBe(c.expect); });
   it.each(practiceCases.score)("score $section.title", (c) => {
     expect(sectionScore(c.section as PracticeSection, c.index, c.attempts as unknown as Record<string, { correct: boolean | null }>)).toEqual(c.expect);

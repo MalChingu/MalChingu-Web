@@ -147,5 +147,11 @@
       "attempts": { "3.1": { "correct": true } },
       "expect": { "correct": 1, "total": 2 }
     }
+  ],
+  "plain": [
+    { "item": { "prompt": "**hablar** → past", "mode": "choice", "hint": "The accent is on the `last` letter.", "options": ["**hablé**", "habl<u>o</u>"], "answer": "**hablé**" },
+      "expect": { "prompt": "hablar → past", "mode": "choice", "hint": "The accent is on the last letter.", "options": ["hablé", "hablo"], "answer": "hablé" } },
+    { "item": { "prompt": "2 * 3 ** 4", "mode": "tiles", "answer": "가 나", "tiles": ["**가**", "나"], "distractors": ["다"] },
+      "expect": { "prompt": "2 * 3 ** 4", "mode": "tiles", "answer": "가 나", "tiles": ["가", "나"], "distractors": ["다"] } }
   ]
 }

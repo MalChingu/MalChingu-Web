@@ -11,7 +11,7 @@ import { PracticeSections } from "../components/PracticeSections";
 import { VoiceSummary } from "../components/VoiceSummary";
 import { TranslateCard } from "../components/TranslateCard";
 import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, Toggle, WordRow, useMediaQuery } from "../components/ui";
-import { overviewPoints } from "../core/guideOverview";
+import { overviewPoints, unmarked } from "../core/guideOverview";
 import { learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
 import { useShown } from "../lib/language";
 import { useStore } from "../lib/store";
@@ -497,7 +497,7 @@ function dayTag(session: GuideSessionRow): string | null {
 
 /** A day in the list of days, for screen readers. */
 function dayLabel(session: GuideSessionRow, finished: boolean, missed: boolean): string {
-  const day = { day: session.day_number, title: session.title };
+  const day = { day: session.day_number, title: unmarked(session.title) };
   return finished ? t("Day {day}: {title}, done", day) : missed ? t("Day {day}: {title}, not finished", day) : t("Day {day}: {title}", day);
 }
 
@@ -514,7 +514,7 @@ function DayCard({ guide, session, isToday, words, drills, practice, notesOpen }
       <div className="day-top" onContextMenu={menu ? (e) => menu.open(e, "tasks") : undefined}>
         <div className="row">
           <h2 className="card-title grow">
-            <NamedText text={session.title} />
+            <NamedText text={unmarked(session.title)} />
             {session.minutes ? <span className="day-minutes"> · {t("{n} min", { n: session.minutes })}</span> : null}
           </h2>
           {isToday && <span className="today-badge">{t("TODAY")}</span>}
@@ -532,7 +532,7 @@ function DayCard({ guide, session, isToday, words, drills, practice, notesOpen }
         {session.goals.length > 0 && (
           <div className="goals-block">
             <span className="section-title">{t("Goals")}</span>
-            <ul className="goals">{session.goals.map((g, i) => <li key={i}><KoreanText text={g} /></li>)}</ul>
+            <ul className="goals">{session.goals.map((g, i) => <li key={i}><KoreanText text={unmarked(g)} /></li>)}</ul>
           </div>
         )}
         <VoiceSummary session={session} guideTitle={guide.title} />

@@ -12,6 +12,7 @@
 // - "free": open writing (typed or said), checked in Translate. Not scored; `answers` are sample answers.
 // A section's score ("X / Y correct") counts every item but free ones whose latest attempt was right.
 
+import { unmarked } from "./guideOverview";
 import { OWN_LETTER } from "./koreanWords";
 import { learnedCode, learnedSaid, learnedUnspaced, piecesOf } from "./learned";
 import { cellParts, withoutRomanizationText } from "./noteMarkup";
@@ -38,6 +39,12 @@ export interface PracticeItem {
   distractors?: string[];
 }
 export interface PracticeSection { title: string; instructions?: string; items: PracticeItem[] }
+
+/** An item without the notes' marks, which Claude now and then writes here too ("**hablé**"). */
+export function plainItem(item: PracticeItem): PracticeItem {
+  const texts = (value: unknown) => (typeof value === "string" ? unmarked(value) : Array.isArray(value) ? value.map((v) => (typeof v === "string" ? unmarked(v) : v)) : value);
+  return Object.fromEntries(Object.entries(item).map(([key, value]) => [key, texts(value)])) as unknown as PracticeItem;
+}
 /** The latest attempt at an item: the pick, tiles, words heard or writing ("" for reveal), whether it was right (null
  *  for free), and how many times it was tried. */
 export interface PracticeAttempt { answer: string; correct: boolean | null; tries: number }

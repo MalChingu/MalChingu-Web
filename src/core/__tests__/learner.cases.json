@@ -144,7 +144,8 @@
   "points": [
     { "text": "Una guida breve. Giorno 1: i saluti.", "points": ["Una guida breve.", "Giorno 1: i saluti."] },
     { "text": "学习打招呼。第 1 天学习问候。第 2 天学习问路！", "points": ["学习打招呼。", "第 1 天学习问候。", "第 2 天学习问路！"] },
-    { "text": "「どこですか？」とたずねます。2日目は駅です。", "points": ["「どこですか？」とたずねます。", "2日目は駅です。"] }
+    { "text": "「どこですか？」とたずねます。2日目は駅です。", "points": ["「どこですか？」とたずねます。", "2日目は駅です。"] },
+    { "text": "- The past with **avere**: ho mangiato\n- <u>Where</u> you went, with `a` or **in**\n- 3 * 4 ** stays", "points": ["The past with avere: ho mangiato", "Where you went, with a or in", "3 * 4 ** stays"] }
   ],
   "practiceAnswers": [
     { "answer": "어제. 어제, 오늘 e 내일 non prendono 에.", "accepted": ["어제"] },
