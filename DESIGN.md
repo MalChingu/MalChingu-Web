@@ -205,14 +205,17 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
     Offline Mode ("Offline Mode in Apps" on the web, which hasn't got it), Custom Profile Photo. (Voice
     Summaries of Each Day goes before Offline Mode once voice summaries are on.)
-- **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. It's sold on the
-  web (`MAX_ON_SALE` in `src/lib/features.ts` takes it off again); the phone apps say nothing of it to anyone who hasn't got it. On the web:
+- **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. It's sold like Pro on every
+  platform (`MAX_ON_SALE` in the website's `src/lib/features.ts` takes it off again there):
   - **Upgrade to Max** is at the bottom of Settings → Languages for Free and Pro: a divider, "Learn several languages",
     and the button beside it (on phones under it, across the card). It's also in the question before they change the
     language they learn (section 5), and nowhere else;
-  - it opens the same popup as Upgrade to Pro, with Max's prices and three lines: Learn Several Languages, My Words in
-    Every Language, Everything in Pro. Someone on Pro goes on to Stripe's page, which shows the difference before they
-    pay it;
+  - it opens the same popup (a sheet in the apps) as Upgrade to Pro, with Max's prices and three lines: Learn Several Languages, My
+    Words in Every Language, Everything in Pro. Someone on Pro goes on to Stripe's page, which shows the difference before they
+    pay it. In the App Store, Apple gives back what's left of Pro, and there's no second free week;
+  - a subscription is changed where it was bought. With Pro from the website, the iPhone's sheet says "Your Pro subscription was bought
+    outside the App Store, so it can't be changed to Max here." in place of the prices; with Pro from the App Store, the website and
+    Android say to do it on the iPhone or iPad;
   - an account on Max has Max's name and price in every text about its subscription ("Welcome to Korimal Max", "Cancel
     Korimal Max?", Keep Max). Resume starts the plan they had;
   - its badge is Pro's, saying Max, with **sparks** so the two aren't taken for each other. It's like a window onto a
@@ -222,8 +225,6 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     in the sidebar, 13 on the small badge on phones. With Reduce Motion some rest where they are;
   - on hover (a tap on phones) the badge lists all the account has: Learn Several Languages, My Words in Every Language, then
     each of Pro's lines, not Everything in Pro.
-  The phone apps have the badge with its sparks and list, and Max's name and price in the subscription's texts. They don't
-  sell Max yet: that comes with the other languages.
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
@@ -318,7 +319,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   writes. Guides, notes and words saved before stay as they are. The Privacy Policy and the Terms are in English, with
   one line on top that says so in the reader's language.
 - **Language to Learn** has all six: Korean, English, Italian, Spanish, Chinese and Japanese. Sign-up starts on Korean, and on English for
-  Korean speakers. In the phone apps it's still Korean alone and its select is locked: grey text and no arrow, as there's nothing to pick.
+  Korean speakers.
 - **Never the same one twice.** Both lists offer every language, none faded. While the two are the same, "Pick two different
   languages." shows, small and muted, and Switch (Continue in sign-up) is faded.
 - **Where they're chosen.** Each language goes by its own name (Italiano, 简体中文), so everyone finds theirs, and the page
@@ -335,7 +336,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   app follows a language picked for Korimal in Apple's Settings, and what Apple shows itself (the widget's options, the
   question before the first use of the microphone) follows the app's from its next launch. Notifications from the server
   are in the language of the person who gets them.
-- **What each language shows** (on the website; the phone apps get it with the other languages):
+- **What each language shows:**
 
     | Learning | Under a word | A word's forms | Under a sentence |
     |---|---|---|---|
@@ -366,7 +367,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     Show Readings in Japanese, Show Pinyin in Chinese.
   - In a guide's notes everything in the language is bold, so it's what can be tapped. Particles and endings are explained like Korean's.
   - The word of the day skips words that are written the same in the learner's own language.
-- **Learning several languages.** The website has it. The phone apps show their Korean only, until they have the other languages.
+- **Learning several languages.**
   - **One language on screen at a time.** Every guide, word, note and saved translation belongs to a language, and only the
     ones in the language they're learning show.
   - **Separate for each language:** level, accuracy, answers, words practiced and mastered, best streaks, and the free
@@ -388,7 +389,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - **Free and Pro are asked first,** after Switch: "Change to Spanish?", what's deleted with its numbers, what comes back or stays, and
     "You can change again in 30 days." When Your Language changes too, it's "Change Your Languages?", and starts with "Korimal will
     be in 한국어, and you'll learn Spanish." Under a divider: what Max keeps, with Upgrade to Max. Then Cancel (what they picked stays,
-    but nothing changes) and Change Language, outlined in red like Delete Account. After a change the select is locked like above, with "You can
+    but nothing changes) and Change Language, outlined in red like Delete Account. After a change the select is locked (grey text and no arrow), with "You can
     change it again on Jan 24." by Switch. On Max, Switch just changes it.
   - **My Words on Max** are translated a few at a time and show up as they come, with one muted line and a globe above them:
     "Translating 34 words to Spanish…", or how many are still to come when it can't be done now. Words that are built in for
@@ -434,9 +435,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Levels aren't shown on words; they choose the word of the day and filter flashcards.
 - **Built-in words:** 1,000 (421 Beginner, 279 Upper Beginner, 167 Intermediate, 133 Advanced), built from
   `Tools/words/*.txt` in the iPhone repo by `wordgen`, one line per word ending in its level, and copied unchanged to
-  the web and Android. The database's table
-  has a language, a word and a level per row: the Korean words, and everyday words of English, Italian, Spanish, Chinese
-  and Japanese with levels on their own language's scale, kept for when Korimal teaches those. No app shows them.
+  the web and Android. English, Italian, Spanish, Chinese and Japanese have about 1,200 everyday words each, with levels on their own
+  language's scale, built from `Tools/languages/learn` there. The database's table has a language, a word and a level per row.
 - **Profile's About the App:** the logo, Korimal, then the version and "© <current year> RezPoint Inc." (RezPoint Inc.
   a link to its site in the same muted text, not highlighted; underlined on hover on the web), each on its own centred
   line, version first, on every screen. No word counts, and no Credits card.
@@ -484,6 +484,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   practice mic on the right; line 2 is the answer. Never "The answer is …".
 - **Listen** is a speaker in the accent purple in all three apps, like the microphone. In a phone's row of round buttons
   (My Notes) it matches the buttons beside it.
+- **The voice** (Profile → Settings, on phones) has the language in its title ("Spanish Voice"). An iPhone's standard Korean voice doesn't
+  pronounce Korean well enough to learn from, so Korean is only read aloud with Apple's enhanced one: until then Listen opens the steps to
+  get it. The other languages are read by the best voice there is, and Get a Better Voice stands under Play Sample while that's the
+  standard one.
 - **The practice mic** says whether you said the word right, as often as you like: each try shows a green ✓ or a red ✗
   beside it. It uses the device's own speech recognition, and nothing is saved or scored. It hides where the device can't
   listen.
@@ -557,13 +561,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   after it runs, the page goes back. A duel you haven't played or a challenge shows its players, status and ⚡ Play
   Duel or Decline / Accept in a card. A duel you've played shows its review, below.
 - **Friends who learn different languages** duel with the same words, each in the language they learn: one sees 가다, the other "ir",
-  and each types what it means in their own language. The most right answers win. (Only the website shows cards in another language
-  so far.)
-  - The words are then built-in ones that say one clear thing in every language and aren't written the same in two (524 of the 1,000,
-    in `duel-words.json`, made by `Tools/languages/duel-words.mjs`). What's right is any meaning of the word shown: "hacer" is to do and to
-    make.
-  - Such a card has no romanization. Its hint is a sentence in that language, without English under its words, and Listen has a voice
-    of it, or isn't there.
+  and each types what it means in their own language. The most right answers win.
+  - The words are then built-in ones that every language has a short word of its own for (426 of the 1,000, in `learn/duels.json`, made by
+    `Tools/languages/learn/build.mjs`). What's right is any meaning of the word shown: "hacer" is to do and to make.
+  - Such a card is like any other in that language: what's under the word, its hint and its Listen.
   - Challenge Friend says "Each of you gets them in the language you learn.", and for an Endurance Challenge "Answers in every language
     count."
 - **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or
@@ -899,15 +900,15 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
 The word of the day on the home screen. Tapping it opens the word, to guess it or to see it.
 
-- **The word:** the Korean, its romanization and, once the quiz is over, the meaning, each on its own line (two for a
-  long one). The romanization is the largest. The Korean and the meaning share a size, a sixth smaller: 24 and 20 pt on
+- **The word** is in the language they learn: the Korean, its romanization (what section 5 shows under a word; nothing in English for an
+  English word, say) and, once the quiz is over, the meaning, each on its own line (two for a long one). The romanization is the largest. The Korean and the meaning share a size, a sixth smaller: 24 and 20 pt on
   the small iPhone widget. A long one makes them all smaller, so they stay in step. No part of speech, and no "·" at the
   end of a line: only the medium iPhone widget puts the finished word and its romanization on one line, when they fit
   ("산책하다 · sanchaekada").
 - **The word's lines are at the left.** The caption (WORD OF THE DAY) is centred above them; lock-screen widgets keep it at
   the left too.
 - **Listen** is each system's own round button in the accent colour (white icon), in the middle, under the word. It says the
-  word without opening the app or, with no good Korean voice on the phone, opens the app at the steps to get one. iPhone and
+  word without opening the app or, with no good voice for it on the phone, opens the app at the steps to get one. iPhone and
   iPad: `.borderedProminent` as a circle, on the small and medium widgets. Android: Glance's `CircleIconButton`, 44–48 dp; a wide widget that's one row high has no room under the word, so there
   it's at the left edge. Lock-screen widgets and Android's smallest sizes don't have it.
 - **No microphone:** a widget can't listen without opening the app. The practice mic is on the quiz's result (section 7).

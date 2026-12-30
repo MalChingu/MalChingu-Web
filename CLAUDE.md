@@ -5,8 +5,9 @@
   (`malchingu-web`, `malchingu-android`, `malchingu-swift`); the copies stay identical.
 - **Selects:** every `<select>` uses the one global `select` style in `src/styles.css`. Its arrow sits as far in from the right edge as the text is from the left (`--select-pad`). Don't add per-select arrow, padding or `appearance` rules; change the shared rule if selects need to look different.
 - **Shared rules:** logic that also lives in the iPhone/Mac (`malchingu-swift`) and Android (`malchingu-android`) apps sits in `src/core/` with a `*.cases.json` file in `src/core/__tests__/`. The same JSON is copied into the other two apps' tests, so change all three together. Examples: names, hints, gloss, avatars, plan.
-- **Data shared with the apps:** `src/core/words.json`, `src/core/hintWords.json` (the hint lexicon) and `src/core/duelWords.json` (the words
-  of duels between people who learn different languages) are identical copies in the other two apps.
+- **Data shared with the apps:** `src/core/words.json`, `src/core/hintWords.json` (the hint lexicon) and `src/core/learn/` (the words of the
+  other languages to learn, and those of duels between people who learn different ones) are identical copies in the other two apps. On the
+  iPhone the last ones are called `Shared/learn/learn-*.json`, as Xcode puts every file of the app in one folder.
 - **Languages:** the site is in English, Italian, Spanish, Simplified Chinese, Japanese and Korean (`DESIGN.md`, section 5).
   - Every text people see goes through `t()` (or `tn()`, `msg()`, `Rich`) from `src/core/text.ts`. The English sentence is
     the key, and `|note` after it tells two uses of the same English apart.

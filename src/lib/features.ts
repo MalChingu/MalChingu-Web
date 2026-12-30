@@ -17,8 +17,7 @@ export const VOICE_SUMMARIES = false;
 export const MAX_ON_SALE = true;
 
 /** Learning English, Spanish, Italian, Chinese and Japanese too, and Korean speakers learning them (lib/languages.ts). Their words
- *  (Tools/languages/learn in malchingu-swift) are still to be read by native speakers. The phone apps show only Korean until they have the
- *  same words, rules and screens. */
+ *  (Tools/languages/learn in malchingu-swift) are still to be read by native speakers. The phone apps teach them too, without a switch. */
 export const ALL_LANGUAGES_OPEN = true;
 /** The day both opened, as the Privacy Policy and the Terms say it. */
 export const OPENED_ON = "Dec 30, 2026";

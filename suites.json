@@ -71,8 +71,8 @@
       "about": "Study guides: their days, notes, tasks, Practice, and Create Guide",
       "covers": {
         "web": ["src/pages/{Guides.tsx,guideDates.ts}", "src/components/{PracticeSections,GuideNotes,ContinueIn,KoreanText}.tsx", "src/core/{guideOverview,guideRequest,noteMarkup,learnedNotes,spans,practice,practiceWhy,drills,gloss,koreanForms,romanizer,readings}.ts", "src/pages/SampleGuide.tsx", "src/site/sample/**"],
-        "iphone": ["KTalk/Views/{GuidesView,GuideNotesView,PracticeView,KoreanText}.swift", "Shared/{GuideOverview,GuideRequest,NoteMarkup,Practice,Gloss,KoreanForms,Dates}.swift"],
-        "android": ["ui/guides/**", "ui/components/{GuideNotes,Practice,KoreanText}.kt", "core/{Guides,GuideVocabulary,NoteMarkup,Practice,Gloss,KoreanForms,Dates}.kt"]
+        "iphone": ["KTalk/Views/{GuidesView,GuideNotesView,PracticeView,KoreanText}.swift", "Shared/{GuideOverview,GuideRequest,NoteMarkup,LearnedNotes,Practice,PracticeWhy,Drills,Gloss,KoreanForms,Romanizer,Readings,Dates}.swift"],
+        "android": ["ui/guides/**", "ui/components/{GuideNotes,Practice,KoreanText}.kt", "core/{Guides,GuideVocabulary,NoteMarkup,LearnedNotes,Practice,PracticeWhy,Drills,Gloss,KoreanForms,Romanizer,Readings,Dates}.kt"]
       }
     },
     "notes": {
@@ -89,8 +89,8 @@
       "about": "The languages people learn besides Korean: their words, sentences, forms, typed answers, notes and screens. All, or one: npm run suite learning es",
       "covers": {
         "web": ["src/core/{learned,learnedNotes,spans,learning,wordBank,hints,readings}.ts", "src/core/learn/**", "src/lib/{language,languages}.ts"],
-        "iphone": ["Shared/{Learned,LearnedNotes,Language,WordBank,Hints}.swift", "Shared/learn/**"],
-        "android": ["core/{Learned,LearnedNotes,Language,Hints}.kt", "resources/learn/**"],
+        "iphone": ["Shared/{Learned,LearnedNotes,LearnedText,Readings,ChangeLearning,Language,WordBank,Hints}.swift", "Shared/learn/**", "KTalk/Views/LanguageViews.swift"],
+        "android": ["core/{Learned,LearnedNotes,Readings,ChangeLearning,Language,Hints}.kt", "resources/learn/**", "ui/components/Language.kt"],
         "server": ["supabase/functions/{mcp,translate,transcribe,carry-words,_shared}/**"]
       }
     },
@@ -108,9 +108,9 @@
       "group": "Features",
       "about": "Friends, requests, duels and challenges, reporting and blocking",
       "covers": {
-        "web": ["src/components/Friends.tsx", "src/core/{friends,challengeSettings,names}.ts", "src/core/{duelWords.ts,duelWords.json}", "src/lib/speech.ts"],
-        "iphone": ["KTalk/Views/FriendsView.swift", "Shared/{Friends,ChallengeSettings,Names}.swift", "Shared/DuelWords.swift", "Shared/duel-words.json"],
-        "android": ["ui/profile/Friends.kt", "core/{Friends,ChallengeSettings,Names,DuelWords}.kt", "resources/duel-words.json"]
+        "web": ["src/components/Friends.tsx", "src/core/{friends,challengeSettings,names}.ts", "src/core/{duelWords.ts,learn/duels.json}", "src/lib/speech.ts"],
+        "iphone": ["KTalk/Views/FriendsView.swift", "Shared/{Friends,ChallengeSettings,Names,DuelWords}.swift", "Shared/learn/learn-duels.json"],
+        "android": ["ui/profile/Friends.kt", "core/{Friends,ChallengeSettings,Names,DuelWords}.kt", "resources/learn/duels.json"]
       }
     },
     "stats": {
@@ -254,7 +254,7 @@
   "everything": {
     "_about": "A change here can break anything on that platform, so all of its tests run.",
     "web": ["src/{App,main,startApp}.tsx", "src/lib/store.tsx", "src/core/{models,text}.ts", "src/globals.d.ts", "package-lock.json", "tsconfig.json", "tests/browser/lib/**"],
-    "iphone": ["KTalk/{AppModel,KTalkApp}.swift", "KTalk/Backend/SampleServer.swift", "Shared/{Models,Text}.swift", "Tools/CommandLine.Package.swift"],
+    "iphone": ["KTalk/{AppModel,KTalkApp}.swift", "KTalk/Backend/SampleServer.swift", "Shared/{Models,Text,Pattern}.swift", "Tools/CommandLine.Package.swift"],
     "android": ["ui/MalchinguApp.kt", "MainActivity.kt", "data/{AppRepository,AppContainer}.kt", "core/{Models,Text,Json}.kt", "app/build.gradle.kts", "gradle/libs.versions.toml", "build.gradle.kts", "gradle.properties", "settings.gradle.kts"],
     "server": ["supabase/migrations/**", "supabase/tests/lib/**"]
   },
@@ -272,7 +272,6 @@
     { "web": "DESIGN.md", "iphone": "DESIGN.md", "android": "DESIGN.md" },
     { "web": "src/core/words.json", "iphone": "Shared/words.json", "android": "app/src/main/resources/words.json" },
     { "web": "src/core/hintWords.json", "iphone": "Shared/hint-words.json", "android": "app/src/main/resources/hint-words.json" },
-    { "web": "src/core/duelWords.json", "iphone": "Shared/duel-words.json", "android": "app/src/main/resources/duel-words.json" },
     { "web": "src/core/languages/it.json", "iphone": "Shared/languages/it.json", "android": "app/src/main/resources/languages/it.json" },
     { "web": "src/core/languages/it.words.json", "iphone": "Shared/languages/it.words.json", "android": "app/src/main/resources/languages/it.words.json" },
     { "web": "src/core/languages/es.json", "iphone": "Shared/languages/es.json", "android": "app/src/main/resources/languages/es.json" },
@@ -283,26 +282,10 @@
     { "web": "src/core/languages/ja.words.json", "iphone": "Shared/languages/ja.words.json", "android": "app/src/main/resources/languages/ja.words.json" },
     { "web": "src/core/languages/ko.json", "iphone": "Shared/languages/ko.json", "android": "app/src/main/resources/languages/ko.json" },
     { "web": "src/core/__tests__/*.cases.json", "iphone": "KTalkTests/*-cases.json", "android": "app/src/test/resources/*-cases.json" },
-    { "web": "src/core/learn/*", "iphone": "Shared/learn/*", "android": "app/src/main/resources/learn/*" }
+    { "web": "src/core/learn/*", "iphone": "Shared/learn/learn-*", "android": "app/src/main/resources/learn/*" },
+    { "web": "tests/browser/fixtures/learned-guides.json", "iphone": "KTalkTests/learned-guides.json", "android": "app/src/test/resources/learned-guides.json" }
   ],
-  "gaps": [
-    { "platform": "iphone", "shared": "src/core/learn/*", "missing": "the words of the other languages to learn" },
-    { "platform": "android", "shared": "src/core/learn/*", "missing": "the words of the other languages to learn" },
-    { "platform": "iphone", "shared": "src/core/__tests__/learned.cases.json", "missing": "the rules of the other languages to learn" },
-    { "platform": "android", "shared": "src/core/__tests__/learned.cases.json", "missing": "the rules of the other languages to learn" },
-    { "platform": "iphone", "shared": "src/core/__tests__/readings.cases.json", "missing": "readings as each reader knows them" },
-    { "platform": "android", "shared": "src/core/__tests__/readings.cases.json", "missing": "readings as each reader knows them" },
-    { "platform": "iphone", "shared": "src/core/__tests__/noteLines.cases.json", "missing": "every example in the notes on lines of its own" },
-    { "platform": "android", "shared": "src/core/__tests__/noteLines.cases.json", "missing": "every example in the notes on lines of its own" },
-    { "platform": "iphone", "shared": "src/core/__tests__/noteExtras.cases.json", "missing": "every example in the notes on lines of its own" },
-    { "platform": "android", "shared": "src/core/__tests__/noteExtras.cases.json", "missing": "every example in the notes on lines of its own" },
-    { "platform": "iphone", "shared": "src/core/__tests__/practiceWhy.cases.json", "missing": "why a wrong answer is wrong" },
-    { "platform": "android", "shared": "src/core/__tests__/practiceWhy.cases.json", "missing": "why a wrong answer is wrong" },
-    { "platform": "iphone", "shared": "src/core/__tests__/drills.cases.json", "missing": "practising the future, -서 and -고" },
-    { "platform": "android", "shared": "src/core/__tests__/drills.cases.json", "missing": "practising the future, -서 and -고" },
-    { "platform": "iphone", "shared": "src/core/__tests__/word.cases.json", "missing": "an answer's full form (보아서 for 봐서)" },
-    { "platform": "android", "shared": "src/core/__tests__/word.cases.json", "missing": "an answer's full form (보아서 for 봐서)" }
-  ],
+  "gaps": [],
   "prove": {
     "web": { "bring": ["node_modules"], "copies": 2 },
     "server": { "bring": [], "copies": 2 },
