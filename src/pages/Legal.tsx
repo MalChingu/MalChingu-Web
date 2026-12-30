@@ -90,7 +90,7 @@ function Privacy() {
         <ul>
           <li>Supabase stores your account and study data and runs the connector.</li>
           <li>Stripe processes {MAX_ON_SALE ? "Korimal Pro and Korimal Max" : "Korimal Pro"} payments and subscriptions on korimal.com and in the Android app (its checkout opens in your browser) under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
-          <li>Apple processes Korimal Pro bought in the iPhone and iPad app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
+          <li>Apple processes {MAX_ON_SALE ? "subscriptions" : "Korimal Pro"} bought in the iPhone and iPad app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
           <li>Apple and Google provide sign-in, and on their devices the voice, translation and speech features described above. Apple Push Notification service and Google's Firebase Cloud Messaging deliver notifications to your device; they receive the device token and the notification's text.</li>
           <li>Groq turns spoken answers into text and translates text that isn't in your words{MAX_ON_SALE && ", and on Korimal Max the words in My Words"} (see Speech, Voice and Translation); it receives only the recording and the expected answer, or the text and {ALL_LANGUAGES_OPEN ? "your languages" : "your language"}, not your account details.</li>
           {VOICE_SUMMARIES && <li>Google Cloud Text-to-Speech reads Pro voice summaries aloud (see Speech, Voice and Translation); it receives only the summary's text, not your account details.</li>}
@@ -231,8 +231,8 @@ function Terms() {
           <ul>
             <li>Korimal Max is everything in Korimal Pro, and you can learn as many languages as you like and change between them at any time. Your guides and words in each one stay, and the words in My Words carry over to the others, translated by AI.</li>
             <li>On the free plan and on Pro you learn one language, and can change it once a month. On the free plan, changing it deletes your study guides and the words in My Words for good. On Pro it deletes the words in My Words that no study guide uses, and your guides come back if you change back. Korimal asks you before it changes. Your streak and stats stay.</li>
-            <li>Korimal Max costs $9.99 a month or $99.99 a year (US dollars) on korimal.com, where Stripe handles the payment. It renews, is cancelled and is refunded like Korimal Pro bought on korimal.com. The free trial there is one for each account, for either plan.</li>
-            <li>If you change from Pro to Max, Stripe shows you what you pay for the rest of the period before you confirm. A free trial that has started carries on.</li>
+            <li>Korimal Max costs $9.99 a month or $99.99 a year (US dollars) on korimal.com and in the Android app, where Stripe handles the payment. In the iPhone and iPad app you can buy it through the App Store instead, at the price the App Store shows for your country. It renews, is cancelled and is refunded like Korimal Pro bought in the same place. The free trial is one for either plan.</li>
+            <li>You change from Pro to Max where you bought Pro. On korimal.com and in the Android app, Stripe shows you what you pay for the rest of the period before you confirm, and a free trial that has started carries on. In the App Store, Apple refunds what's left of Pro.</li>
             <li>When Max ends, your account goes back to the free plan and you keep the language you're in. The other languages are put away, not deleted, and come back with Max. When Pro ends, guides put away in another language are deleted. In each language your 2 newest study guides and the 50 newest words in My Words stay, and the rest are deleted for good, as when Pro ends.</li>
           </ul>
         </Section>
@@ -284,7 +284,7 @@ export const DOCUMENTS = {
   },
   terms: {
     Text: Terms, title: "Korimal Terms of Service", updated: `Last Updated: ${OPENED ? OPENED_ON : "Dec 23, 2026"}`,
-    changed: OPENED ? "What Changed: Learning other languages than Korean, what changing the language deletes on the free plan and on Pro, and Korimal Max: its price, how it ends, and what stays."
+    changed: OPENED ? "What Changed: Learning other languages than Korean, what changing the language deletes on the free plan and on Pro, and Korimal Max: its price, where you buy it, how it ends, and what stays."
       : "What Changed: What happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs.",
   },
 };
