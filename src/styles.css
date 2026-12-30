@@ -50,7 +50,11 @@
   --on-fill: #ffffff;
   --warning-fill: #eab308;
   --on-warning: #3b2a00;
-  --brand-gradient: linear-gradient(135deg, #5b4fe9, #22b8c7);
+  --brand-from: #5b4fe9;
+  --brand-to: #22b8c7;
+  --brand-gradient: linear-gradient(135deg, var(--brand-from), var(--brand-to));
+  /* The red of Max's sparks (Plan.tsx has their other colours). */
+  --ember: #ff3d1f;
   --knob: #ffffff;
   --apple-bg: #000000;
   --apple-fg: #ffffff;
@@ -889,8 +893,9 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
     .upgrade-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .pro-badge { padding: 6px 0; }
     .pro-badge > svg { display: none; }
-    /* With Pro or Max its border has the badge's colours. */
-    &:has(.pro-badge)::after {
+    /* With Pro or Max its border has the badge's colours. Max's flow around it (.plan-flow, over this one). */
+    .plan-flow { display: block; }
+    &:has(.pro-badge)::before {
       content: ""; position: absolute; inset: -1px; border: 2px solid transparent; border-radius: inherit; pointer-events: none;
       background: var(--brand-gradient) border-box; mask: linear-gradient(black 0 0) padding-box exclude, linear-gradient(black 0 0);
     }
@@ -1535,6 +1540,17 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
   .sparks i { opacity: 0.95; transform: translateY(calc(var(--far) * -0.5)); }
   .sparks i:nth-child(n + 17) { display: none; }
 }
+/* Max's border on the shrunk sidebar flows: the badge's colours, with two hints of the sparks' red, go around it, down on the right and up on the left.
+   Each half is a strip three times as high as the sidebar, whose colours repeat every two heights and are the same both ways up, so the halves have
+   the same colour where they meet, at the top and the bottom. The strips are only moved, which costs the page next to nothing. */
+.plan-flow { display: none; position: absolute; inset: -1px; padding: 2px; border-radius: inherit; overflow: hidden; pointer-events: none;
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0); }
+.plan-flow::before, .plan-flow::after { content: ""; position: absolute; top: 0; left: 0; width: 50%; height: 300%; animation: flow-around 10s linear infinite;
+  background: repeating-linear-gradient(var(--brand-from), var(--brand-from) 6.6%, var(--ember) 8.33%, var(--brand-from) 10.06%, var(--brand-to) 33.33%,
+    var(--brand-from) 56.6%, var(--ember) 58.33%, var(--brand-from) 60.06%, var(--brand-from) 66.66%); }
+.plan-flow::after { left: 50%; animation-direction: reverse; }
+@keyframes flow-around { to { transform: translateY(-66.66%); } }
+@media (prefers-reduced-motion: reduce) { .plan-flow { visibility: hidden; } }
 /* The note on the left, Upgrade to Pro on the right in line with it. */
 .plan-card { flex-direction: row; align-items: center; gap: 12px; padding: 18px; }
 .plan-card-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }

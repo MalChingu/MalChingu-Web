@@ -215,6 +215,7 @@ export function App() {
         {store.plan && <div className="tabs-plan">{store.plan === "pro" ? <PlanBadge /> : <UpgradeButton full={false} compact />}</div>}
         <FeedbackTab />
         <TextSize />
+        {store.max && <span className="plan-flow" aria-hidden="true" />}
       </nav>
       {/* A Flashcard Duel covers the whole app until it's finished or left, so it's played (and scored) once. */}
       {store.duel && (
