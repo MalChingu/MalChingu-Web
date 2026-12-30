@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cleanForm, glossInSentence } from "../core/gloss";
 import type { NoteSection, Word } from "../core/models";
@@ -11,6 +11,7 @@ import {
   cellExamples, cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteMeaning, noteRomanization, noteSections, noteWordCount,
   shownReadings, withoutRomanization, type CalloutTone, type NoteBlock, type NoteLineParts, type NoteSpan,
 } from "../core/noteMarkup";
+import { spansText } from "../core/spans";
 import { katakana, languageOfReading, readAs, readingStyle, shownReading } from "../core/readings";
 import { romanize as inLetters } from "../core/romanizer";
 import { activeCustomWords, builtInWords } from "../core/wordBank";
@@ -283,6 +284,9 @@ function listTree(run: NoteBlock[], romanized: boolean): ReactNode[] {
   return walk(1);
 }
 
+/** How many letters wide a text is, about: Korean, Japanese and Chinese ones take the room of nearly two. */
+const lettersWide = (text: string) => [...text].reduce((n, c) => n + (c > "\u1100" ? 1.7 : 1), 0);
+
 /** A table in the notes: the header row bold on a tint, each cell's romanization or meaning (written in brackets after
  *  its Korean) small and muted under it, and a whole example in a cell like one on a line of its own. A wide table scrolls sideways inside its own box, never the page. */
 function NoteTable({ block }: { block: NoteBlock }) {
@@ -291,9 +295,11 @@ function NoteTable({ block }: { block: NoteBlock }) {
   const cell = (spans: NoteSpan[]) => {
     const parts = cellParts(spans), examples = cellExamples(spans, romanize);
     if (examples) {
+      // Its longest line says how narrow the column may get: a word stays small, and a sentence isn't squeezed.
+      const lines = examples.flatMap((e) => [spansText(e.lead ?? []), spansText(e.korean), e.romanization, spansText(e.english ?? [])]);
       return (
         <BlockContext.Provider value={{ kind: "paragraph", spans }}>
-          <span className="note-cell">{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} listen={newer && !!e.english} />)}</span>
+          <span className="note-cell" style={{ "--letters": Math.max(...lines.map(lettersWide)) } as CSSProperties}>{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} listen={newer && !!e.english} />)}</span>
         </BlockContext.Provider>
       );
     }

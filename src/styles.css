@@ -410,7 +410,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .note-table th .note-cell { max-width: none; }
 /* Forms ("가다 → 갔어요") and whole examples get a little more room, so that they take fewer lines. */
 .note-cell:has(.note-example) { min-width: 6em; max-width: 16em; }
-.note-cell:has(.note-english) { min-width: 10em; }
+.note-cell:has(.note-english) { min-width: clamp(3.2em, calc(var(--letters) * 0.62em), 10em); }
 /* Phones: a little smaller and tighter, so three short columns fit without scrolling. */
 @media (max-width: 420px) {
   .note-table { font-size: 0.94em; }

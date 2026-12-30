@@ -676,7 +676,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   it; with the button beside the content, it keeps none and only scrolls when its days don't fit.
 - **Tables in guide notes (all apps):** a pipe table (a header row, then a `|---|` row) is drawn as a table of at
   most 5 columns: the header row tinted with the accent at 16% and bold, the other cells white, thin divider lines,
-  12pt corners. A cell is at most about 13em (190pt) wide and wraps (one with an example 16em on the web); a cell's "(romanization)" or meaning ("마시다 (to
+  12pt corners. A column is as wide as its longest line needs. A cell is at most about 13em (190pt) wide and wraps (one with an example 16em on the web); a cell's "(romanization)" or meaning ("마시다 (to
   drink)") after its Korean shows as a muted second line (`cellParts`, shared). Whole examples in a cell, and several forms
   ("가다 → 갔어요 (gasseoyo) · 좋다 → 좋았어요 (joasseoyo)"), show like any other example (Examples, below), each under the one
   before it (`cellExamples`, shared); a form that has no romanization in the table gets none. A table too wide for the card scrolls

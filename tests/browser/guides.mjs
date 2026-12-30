@@ -1,6 +1,6 @@
 // Suites: guides
 // A guide's page: its days, tasks and options, the side column on a computer, and the Overview that folds.
-import { ACCOUNTS, COMPUTER, SIZES, USER, check, db, visit, shot, signedIn, site, stamp, test, today } from "./lib/korimal.mjs";
+import { ACCOUNTS, COMPUTER, PHONE, SIZES, USER, check, db, visit, shot, signedIn, site, stamp, test, today } from "./lib/korimal.mjs";
 
 for (const [label, viewport] of SIZES) {
   test(`A guide on a ${label}`, async () => {
@@ -237,4 +237,26 @@ test("Every example in the notes looks the same: in a list, a tip and a table", 
     await shot(page, `examples-${width}`, { fullPage: true });
   }
   check((await page.locator(".notes-panel").first().innerText()).includes("because 네 (your) and 내 (my) sound almost the same."), "in the middle of a sentence the brackets stay");
+});
+
+test("A table of verbs: the word, how it's read and what it means under each other, and it fits a phone", async () => {
+  Object.assign(db.guide_sessions[0], { notes_format: 2, grammar_notes: ["## Verbs", "| Verb | Present | Past |", "|---|---|---|", "| 가다 (gada) to go | 가요 (gayo) | 갔어요 (gasseoyo) |",
+    "| 보다 (boda) to see | 봐요 (bwayo) | 봤어요 (bwasseoyo) |"].join("\n") });
+  const context = await signedIn({ viewport: PHONE }), page = await context.newPage();
+  await page.goto(`${site}#guides`);
+  await page.locator(".guide-card, .guide-row").first().click();
+  await page.getByRole("button", { name: "Notes", exact: true }).click();
+  await page.locator(".note-table").waitFor();
+  await page.waitForTimeout(400);   // it slides open
+  for (const width of [390, 360]) {
+    await page.setViewportSize({ width, height: 844 });
+    const { lines, scrolls } = await page.evaluate(() => {
+      const box = document.querySelector(".note-table-wrap");
+      return { scrolls: box.scrollWidth - box.clientWidth, lines: [...document.querySelectorAll(".note-table tbody td:first-child")].map((c) => c.innerText.trim().split(/\s*\n\s*/)) };
+    });
+    check(JSON.stringify(lines) === JSON.stringify([["가다", "gada", "to go"], ["보다", "boda", "to see"]]), `${width} px: three lines, without brackets (${JSON.stringify(lines)})`);
+    check(scrolls === 0, `${width} px: its three columns fit (${scrolls} px more)`);
+    await shot(page.locator(".note-table-wrap"), `verbs-${width}`);
+  }
+  await context.close();
 });
