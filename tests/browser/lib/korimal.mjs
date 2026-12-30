@@ -110,10 +110,10 @@ export const sharedTest = (name, options, run) => (typeof options === "function"
 
 // ---------------------------------------------------------------- windows
 
-/** A window of its own (Playwright's options), signed out. It answers with the stand-in server. `zoom` is the Text Size picked in it: 100%, or
- *  null for none, so that the page starts as it does for everyone (125% on a computer). */
+/** A window of its own (Playwright's options), signed out. It answers with the stand-in server. `zoom` is the Text Size picked in it: none, so
+ *  that the page starts as it does for everyone (125% on a computer), or 1.5 or 2. */
 export async function signedOut(options = {}) {
-  const { server: answering = answer, zoom = 1, ...rest } = options;
+  const { server: answering = answer, zoom = null, ...rest } = options;
   const context = await browser.newContext(rest);
   if (zoom) await context.addInitScript((size) => { try { localStorage.getItem("malchingu.zoom") ?? localStorage.setItem("malchingu.zoom", String(size)); } catch { /* no storage here */ } }, zoom);
   const test = running.getStore();
@@ -131,6 +131,14 @@ export async function signedOut(options = {}) {
     })).observe(document, { subtree: true, childList: true, characterData: true, attributeFilter: ["aria-label", "title", "placeholder"] });
   });
   await context.route(SUPABASE, answering);
+  // A window that becomes a phone's, or a computer's again, changes the app's zoom a moment later: a new size is there once that is.
+  context.on("page", (page) => {
+    const resize = page.setViewportSize.bind(page);
+    page.setViewportSize = async (size) => {
+      await resize(size);
+      await page.waitForFunction(() => { const root = document.documentElement; return !root.classList.contains("in-app") || (innerWidth >= 900) === !!root.style.zoom; }, null, { timeout: 3000 }).catch(() => {});
+    };
+  });
   return context;
 }
 
@@ -138,7 +146,9 @@ export async function signedOut(options = {}) {
 export const signedIn = (options = {}) => signedOut({ ...options,
   storageState: { cookies: [], origins: [{ origin: site.slice(0, -1), localStorage: [{ name: SESSION_KEY, value: JSON.stringify(session) }] }] } });
 
-export const PHONE = { width: 390, height: 844 }, COMPUTER = { width: 1280, height: 860 };
+/** A computer's page is at 125%: each of its own pixels is 1.25 of the window's, which boundingBox and the pointer count in. */
+export const ZOOM = 1.25;
+export const PHONE = { width: 390, height: 844 }, COMPUTER = { width: 1280 * ZOOM, height: 860 * ZOOM };
 /** For what has to work on both. */
 export const SIZES = [["phone", PHONE], ["desktop", COMPUTER]];
 

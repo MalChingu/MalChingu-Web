@@ -68,7 +68,7 @@ function ZoomFab() {
   );
 }
 
-/** Bottom of the sidebar on wide screens: one button that steps the page through 100%, 125%, 150% and 200%, for big, sharp monitors. */
+/** Bottom of the sidebar on wide screens: one button that steps the page through 125%, 150% and 200%, for big, sharp monitors. */
 function TextSize() {
   const [zoom, setZoom] = useZoom();
   const next = nextZoom(zoom);

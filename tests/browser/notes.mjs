@@ -1,6 +1,6 @@
 // Suites: notes
 // My Notes and the notes panel: writing, keeping what isn't saved, and the shortcut for a new note.
-import { COMPUTER, GUIDE, USER, check, db, visit, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
+import { COMPUTER, GUIDE, USER, ZOOM, check, db, visit, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
 
 test("My Notes: nothing yet, then editing a note", async () => {
   // My Notes: empty states for All, This Week and Today.
@@ -52,7 +52,7 @@ test("My Notes: nothing yet, then editing a note", async () => {
 test("A note with unsaved text is never lost", async () => {
   db.user_notes = [{ id: "99999999-9999-4999-8999-999999999992", user_id: USER, guide_id: GUIDE, day_number: 1, section: "notes",
     body: "An older note", created_at: stamp, updated_at: stamp }];
-  const context = await signedIn({ viewport: { width: 1512, height: 827 } });
+  const context = await signedIn({ viewport: { width: 1512 * ZOOM, height: 828 * ZOOM } });
   const page = await context.newPage();
   const guideCard = page.getByRole("button", { name: /Travel Basics/ });
   const fab = page.getByRole("button", { name: "Open Notes" });
@@ -79,13 +79,13 @@ test("A note with unsaved text is never lost", async () => {
   await page.keyboard.type("Ask the tutor about 에서");
 
   // Taller, by its top edge or the text box's own corner.
-  const box = () => note.locator(".note-rich").evaluate((b) => Math.round(b.getBoundingClientRect().height));
+  const box = () => note.locator(".note-rich").evaluate((b, zoom) => Math.round(b.getBoundingClientRect().height / zoom), ZOOM);
   const grip = note.getByRole("separator", { name: "Height" });
   const drag = async (by) => {
     const at = await grip.boundingBox();
     await page.mouse.move(at.x + at.width / 2, at.y + 4);
     await page.mouse.down();
-    await page.mouse.move(at.x + at.width / 2, at.y + 4 - by, { steps: 5 });
+    await page.mouse.move(at.x + at.width / 2, at.y + 4 - by * ZOOM, { steps: 5 });
     await page.mouse.up();
     return box();
   };
@@ -100,9 +100,9 @@ test("A note with unsaved text is never lost", async () => {
   const corner = await note.locator(".note-rich").boundingBox();
   await page.mouse.move(corner.x + corner.width - 5, corner.y + corner.height - 5);
   await page.mouse.down();
-  await page.mouse.move(corner.x + corner.width - 5, corner.y + corner.height + 180, { steps: 5 });
+  await page.mouse.move(corner.x + corner.width - 5, corner.y + corner.height + 180 * ZOOM, { steps: 5 });
   await page.mouse.up();
-  check(await box() > 827 / 2 + 50, `its corner takes the text box past half the window (${await box()}px of 827)`);
+  check(await box() > 828 / 2 + 50, `its corner takes the text box past half the window (${await box()}px of 828)`);
   await shot(page, "note-corner");
   const smallest = await drag(-2000);
   check(smallest === 120, `and goes back to its smallest (${smallest}px)`);

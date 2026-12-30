@@ -1,6 +1,6 @@
 // Suites: friends
 // Duels and challenges between friends.
-import { FRIEND, USER, check, db, pageTitled, server, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
+import { FRIEND, USER, ZOOM, check, db, pageTitled, server, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
 
 // Challenge Friend: ⚙ beside Cancel opens Challenge Settings (saved with the account, not the flashcard settings);
 // + Add Friends makes it a group; a group duel's standings; Cancel Duel; a duel by newer rules asks for an update.
@@ -160,8 +160,8 @@ test("Challenge Friend: settings, groups, standings and cancelling", async () =>
     && Math.abs(friendsBox.width - cardBox.width) < 2,
     "phone: ⚡, 👥 and + sit on their own centred line above the friends, which get the full width");
   await shot(page, "friends-row-phone");
-  // A 14" laptop: on a friend's page the friends become a column on the left, so the page fits without scrolling.
-  await page.setViewportSize({ width: 1512, height: 982 });
+  // On a computer: on a friend's page the friends become a column on the left, so the page fits without scrolling.
+  await page.setViewportSize({ width: 1512 * ZOOM, height: 984 * ZOOM });
   await page.locator('.friends-scroll .friend[aria-label^="Minji"]').click();
   const wideSwitcher = page.locator(".friend-switcher");
   await wideSwitcher.waitFor();
@@ -178,7 +178,7 @@ test("Challenge Friend: settings, groups, standings and cancelling", async () =>
   check(captionColour === textColour, `friends' names are in the text colour, not grey (${captionColour})`);
   await page.getByRole("button", { name: "Challenge Friend" }).click();
   const wideStart = await page.getByRole("group", { name: "Challenge Friend" }).getByRole("button", { name: "Start", exact: true }).boundingBox();
-  check(!!wideStart && wideStart.y + wideStart.height <= 982, `laptop: Challenge Friend's Start is on screen without scrolling (${Math.round(wideStart?.y ?? 0)})`);
+  check(!!wideStart && wideStart.y + wideStart.height <= 984 * ZOOM, `laptop: Challenge Friend's Start is on screen without scrolling (${Math.round(wideStart?.y ?? 0)})`);
   await shot(page, "friend-page-laptop");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${site}#profile`);

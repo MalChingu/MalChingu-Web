@@ -1,6 +1,6 @@
 // Suites: guides
 // A guide's page: its days, tasks and options, the side column on a computer, and the Overview that folds.
-import { ACCOUNTS, COMPUTER, PHONE, SIZES, USER, check, db, visit, shot, signedIn, site, stamp, test, today } from "./lib/korimal.mjs";
+import { ACCOUNTS, COMPUTER, PHONE, SIZES, USER, ZOOM, check, db, visit, shot, signedIn, site, stamp, test, today } from "./lib/korimal.mjs";
 
 for (const [label, viewport] of SIZES) {
   test(`A guide on a ${label}`, async () => {
@@ -100,11 +100,11 @@ test("The side column on a computer", async () => {
   check(await aside.evaluate((el) => getComputedStyle(el).overflowY) === "visible", "desktop: it doesn't cut off its cards' shadows");
   // Translate on top, then Days; the column always ends 32px above the window's bottom (at rest under the title,
   // and stuck at the top once scrolled), doesn't scroll itself, and Days fills it to the bottom.
-  const column = () => aside.evaluate((el) => {
-    const days = el.querySelector(".day-list").getBoundingClientRect(), box = el.getBoundingClientRect();
-    return { first: el.firstElementChild?.className ?? "", top: Math.round(box.top), bottom: Math.round(box.bottom),
-      window: window.innerHeight, scrolls: el.scrollHeight > el.clientHeight + 1, gap: Math.round(box.bottom - days.bottom) };
-  });
+  const column = () => aside.evaluate((el, zoom) => {
+    const days = el.querySelector(".day-list").getBoundingClientRect(), box = el.getBoundingClientRect(), own = (length) => Math.round(length / zoom);
+    return { first: el.firstElementChild?.className ?? "", top: own(box.top), bottom: own(box.bottom),
+      window: own(window.innerHeight), scrolls: el.scrollHeight > el.clientHeight + 1, gap: own(box.bottom - days.bottom) };
+  }, ZOOM);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(150);
   const resting = await column();
@@ -118,8 +118,8 @@ test("The side column on a computer", async () => {
   const scrolled = await page.evaluate(() => window.scrollY);
   const asideTop = (await aside.boundingBox()).y;
   // Scrolled less than the column's distance to its sticky top, it simply moves up with the page.
-  const expectedTop = Math.max(32, restingTop - scrolled);
-  check(scrolled === 0 || (asideTop >= 0 && asideTop <= 40) || Math.abs(asideTop - expectedTop) <= 2,
+  const expectedTop = Math.max(32 * ZOOM, restingTop - scrolled);
+  check(scrolled === 0 || (asideTop >= 0 && asideTop <= 40 * ZOOM) || Math.abs(asideTop - expectedTop) <= 2,
     `desktop: scrolled ${scrolled}px, the side column stays in view (top ${Math.round(asideTop)})`);
   await page.waitForTimeout(150);
   const stuck = await column();

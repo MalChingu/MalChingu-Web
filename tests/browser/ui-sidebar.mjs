@@ -14,7 +14,8 @@ test("The sidebar's buttons", async () => {
     return [{ y: r.y, h: r.height }, { y: l.y, h: l.height }, getComputedStyle(el).borderTopWidth];
   });
   const off = Math.abs((labelBox.y + labelBox.h / 2) - (tabBox.y + tabBox.h / 2));
-  check(border === "2px" && off < 1, `sidebar: 2px border and the label centred (border ${border}, ${off.toFixed(2)}px off centre)`);
+  // (A border is whole pixels of the screen: at 125% its 2.5 are 2, which is 1.6 of the page's.)
+  check(["2px", "1.6px"].includes(border) && off < 1, `sidebar: 2px border and the label centred (border ${border}, ${off.toFixed(2)}px off centre)`);
   const flashTab = page.locator(".tabs").getByRole("button", { name: "Flashcards", exact: true });
   await flashTab.hover();
   await page.waitForTimeout(250);
@@ -52,7 +53,7 @@ const openGuide = async (page) => {
 // two, and the page starts at the same height.
 test("The logo is in line with the page's header", async () => {
   const [guide] = db.study_guides, long = guide.title;
-  for (const [width, zoom] of [[1440, null], [1920, null], [1280, null], [1100, null], [2560, 1.5]]) {
+  for (const [width, zoom] of [[1440], [1920], [1280], [1125], [2560, 1.5]]) {
     const starts = new Set();
     for (const title of ["Lessons 15–16: -의, 우리 & -아서/어서", long, `${long}: ${long}`]) {
       guide.title = title;
@@ -75,7 +76,7 @@ test("The logo is in line with the page's header", async () => {
 
 // ☰ shrinks the sidebar to its icons, which stay where they were, and the page gets the room. It stays that way until it's pressed again.
 test("The sidebar shrinks to its icons", async () => {
-  const context = await signedIn({ viewport: { width: 1440, height: 900 }, zoom: null }), page = await context.newPage();
+  const context = await signedIn({ viewport: { width: 1440, height: 900 } }), page = await context.newPage();
   await openGuide(page);
   const before = await lay(page), menu = page.locator(".tabs");
   const [mine, backs] = await page.evaluate(() => [".tabs-brand .round-button", ".page-header > .round-button"].map((q) => { const e = document.querySelector(q), s = getComputedStyle(e);
@@ -122,9 +123,11 @@ test("The sidebar shrinks to its icons", async () => {
 });
 
 test("The Max and Pro badges in the shrunk sidebar", async () => {
+  /** The sidebar's border: how wide it is on each side (2 px, which are 2 of the screen's at 125%, so 1.6 of the page's) and its colours, or null without one of its own. */
+  const edge = (page) => page.locator(".tabs").evaluate((e) => { const s = getComputedStyle(e, "::after"); return s.content === "none" ? null : [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth, s.backgroundImage].join(" "); });
   for (const plan of ["pro", "max"]) {
     [server.plan, server.subscription] = ["pro", { source: "stripe", status: "active", interval: "month", renews_at: "2027-01-27T12:00:00Z", trial_available: false, max: plan === "max" }];
-    const context = await signedIn({ viewport: { width: 1440, height: 900 }, zoom: null });
+    const context = await signedIn({ viewport: { width: 1440, height: 900 } });
     await context.addInitScript(() => localStorage.setItem("korimal.menu", "closed"));
     const page = await context.newPage();
     await page.goto(`${site}#today`);
@@ -132,16 +135,26 @@ test("The Max and Pro badges in the shrunk sidebar", async () => {
     await badge.waitFor();
     const [inner, outer] = [await badge.boundingBox(), await page.locator(".tabs").boundingBox()];
     check(inner.x > outer.x && inner.x + inner.width < outer.x + outer.width && await badge.evaluate((b) => { const [name, box] = [b.querySelector("span"), b].map((e) => e.getBoundingClientRect()); return name.left > box.left && name.right < box.right; }) && (await badge.innerText()).trim().toLowerCase() === plan, `${plan}: its badge fits the shrunk sidebar`);
+    // Its border has the badge's colours, all the way around, only while it's shrunk.
+    const colours = await badge.evaluate((b) => getComputedStyle(b).backgroundImage);
+    check(await edge(page) === `1.6px 1.6px 1.6px 1.6px ${colours}`, `${plan}: the shrunk sidebar's border has the badge's colours (${await edge(page)})`);
     await shot(page, `sidebar-icons-${plan}`);
+    await page.getByRole("button", { name: "Open Sidebar" }).click();
+    check(await edge(page) === null, `${plan}: opened, it has none`);
   }
   [server.plan, server.subscription] = ["free", {}];
+  const page = await (await signedIn({ viewport: { width: 1440, height: 900 } })).newPage();
+  await page.goto(`${site}#today`);
+  await page.getByRole("button", { name: "Minimize Sidebar" }).click();
+  await page.locator(".tabs .upgrade-button").waitFor();
+  check(await edge(page) === null, "free: the shrunk sidebar has a border like any card's");
 });
 
 // Right of a guide's ⋯: its right sidebar (Translate and Days) goes and comes back. Without it, Translate has its round button above Notes, as it
 // has when the page is zoomed in, and neither is over the page. Where there's no room for the sidebar, the button isn't there.
 test("A guide's right sidebar closes", async () => {
   for (const [width, height] of [[1440, 900], [2200, 1200]]) {
-    const page = await (await signedIn({ viewport: { width, height }, zoom: null })).newPage();
+    const page = await (await signedIn({ viewport: { width, height } })).newPage();
     await openGuide(page);
     const hide = page.getByRole("button", { name: "Hide Translate and Days" }), show = page.getByRole("button", { name: "Show Translate and Days" }), side = page.locator(".guide-side");
     const [more, button] = [await page.getByRole("button", { name: "Guide Options" }).boundingBox(), await hide.boundingBox()];
