@@ -25,7 +25,7 @@ import { formRight, wordInSentence } from "../core/koreanWords";
 import { formReading, learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
 import { languageOfReading, readAs, shownReading } from "../core/readings";
 import { learnedName } from "../lib/language";
-import { KoreanText, MicButton, heardNothing } from "../components/KoreanText";
+import { KoreanText, MicButton, NamedText, heardNothing } from "../components/KoreanText";
 import type { Example } from "../core/models";
 import { commas, msg, sentences, t, textLanguage, tn } from "../core/text";
 import { Rich } from "../components/Rich";
@@ -529,7 +529,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
             <div className="flashcard-bottom">
               {phase.kind === "answering" ? (
                 <div className="answer-stack">
-                  <span className="small muted">{drill ? askedForm(drill) : learnedHasForms() ? t(FORM_MEANING[form]) : t("Meaning")}</span>
+                  <span className="small muted">{drill ? <NamedText text={askedForm(drill)} /> : learnedHasForms() ? t(FORM_MEANING[form]) : t("Meaning")}</span>
                   <div className="answer-row">
                     <input ref={inputRef} className={`flashcard-input ${drill ? "beside-mic" : ""}`} value={answer} lang={drill ? learnedCode() : textLanguage()} autoFocus={typing}
                       placeholder={!drill ? t("Meaning in English|own") : learnedHasReading() ? t("In {language} or English letters", { language: learnedName() }) : t("In {language}", { language: learnedName() })}

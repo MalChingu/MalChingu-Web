@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { FeedbackSheet } from "./components/Feedback";
-import { useSidebar } from "./lib/sidebars";
+import { useSidebar } from "./lib/useSidebar";
 import { useCompact, useZoom } from "./lib/useZoom";
 import { nextZoom } from "./lib/zoom";
 import { isNewNoteShortcut, requestNewNote, shortcutBlocked } from "./lib/newNote";

@@ -24,7 +24,7 @@ import { KoreanText, NamedText } from "../components/KoreanText";
 import { pageZoom } from "../lib/zoom";
 import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, tidyNote, unsavedNote, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
 import { keepNote, keptNote, useKeptNote } from "../lib/keptNote";
-import { useSidebar } from "../lib/sidebars";
+import { useSidebar } from "../lib/useSidebar";
 import { useCompact, useNarrow } from "../lib/useZoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
 import { Notebook } from "./Notebook";
@@ -564,7 +564,7 @@ function DayCard({ guide, session, isToday, words, drills, practice, notesOpen }
             <span className="small muted">{t("Flashcards")}</span>
             <div className="flash-buttons">
               <Button compact kind="prominent" onClick={() => practice(words, "meaning")}>{t("Meaning")}</Button>
-              {rounds.map(({ drill, asked }) => <Button key={drillName(drill)} compact kind="prominent" onClick={() => practice(asked, drill)}>{drillName(drill)}</Button>)}
+              {rounds.map(({ drill, asked }) => <Button key={drillName(drill)} compact kind="prominent" onClick={() => practice(asked, drill)}><NamedText text={drillName(drill)} /></Button>)}
             </div>
           </div>
         }>
