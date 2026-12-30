@@ -27,7 +27,8 @@ import { keepNote, keptNote, useKeptNote } from "../lib/keptNote";
 import { useCompact } from "../lib/useZoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
 import { Notebook } from "./Notebook";
-import type { Practice } from "./Flashcards";
+import { drillForm, taughtDrills, type Drill } from "../core/drills";
+import { DRILL_LABEL, type Practice } from "./Flashcards";
 import { msg, t, tn } from "../core/text";
 
 export function Guides({ openGuideID, setOpenGuideID, practice }: {
@@ -251,6 +252,9 @@ function useFloatingTranslate(compact: boolean) {
   return useMediaQuery("(max-width: 1179px)") || compact;
 }
 
+/** Where a round of flashcards was started from. */
+let roundFrom: { guide: string; day: number } | null = null;
+
 function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting, openSaved, compact, openTranslate, translatePanel, closeTranslate }: {
   guide: StudyGuideRow; onBack: () => void; practice: Practice;
   addNote: (draft: NoteDraft) => void; openNotes: (day: number | null) => void;
@@ -266,7 +270,10 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
   /** Translate is a button that opens a panel (a sheet on a phone) rather than a card in the side column. */
   const floating = useFloatingTranslate(compact);
   const days = guideSessions(store.data.sessions, guide).map((s) => s.day_number);
-  const [selected, setSelected] = useState(() => startingDay(guide, days));
+  // Back to Guide, after a round of flashcards: the day it was started from.
+  const [selected, setSelected] = useState(() => (roundFrom?.guide === guide.id && days.includes(roundFrom.day) ? roundFrom.day : startingDay(guide, days)));
+  useEffect(() => { roundFrom = null; }, []);
+  const start: Practice = (words, mode) => { roundFrom = { guide: guide.id, day: selected }; practice(words, mode); };
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   /** The day that's open; null in a guide without any. */
@@ -290,7 +297,7 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
       ]} />
     }>
       <NoteMenuProvider onAddNote={(section) => addNote({ body: "", guide_id: guide.id, day_number: day, section })}>
-        <GuideDays guide={guide} selected={selected} select={setSelected} practice={practice} compact={compact}
+        <GuideDays guide={guide} selected={selected} select={setSelected} practice={start} compact={compact}
           beside={!floating && <TranslateCard guideID={guide.id} dayNumber={day} openSaved={() => openSaved(day)} />} />
       </NoteMenuProvider>
 
@@ -335,6 +342,9 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
   const language = useShown();
   const wordsByDay = useMemo(() => new Map(sessions.map((s) => [s.day_number, guideDayWords(s.vocabulary ?? [], mine)])),
     [sessions, mine, language]);
+  // What the days up to the open one have taught, so its words can be practised in those forms too.
+  const drills = useMemo(() => taughtDrills(sessions.filter((s) => s.day_number <= selected).flatMap((s) => [s.grammar_notes ?? "", ...(s.practice ?? []).flatMap((p) =>
+    [p.title, p.instructions ?? "", ...p.items.map((item) => item.prompt)])]), wordsByDay.get(selected) ?? []), [sessions, selected, wordsByDay]);
   const vocabulary = useMemo(() => guideDayWords(sessions.flatMap((s) => s.vocabulary ?? []), mine), [sessions, mine, language]);
   const tasks = store.data.tasks.filter((task) => task.guide_id === guide.id);
   const done = tasks.filter((task) => task.done).length;
@@ -375,7 +385,7 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
                 onClick={() => select(dayNumbers[index + 1])} />
             </div>
             <DayCard key={session.id} guide={guide} session={session} isToday={session.day_number === today}
-              words={wordsByDay.get(session.day_number) ?? []} notesOpen={notesOpen}
+              words={wordsByDay.get(session.day_number) ?? []} drills={drills} notesOpen={notesOpen}
               practice={(words, mode) => practice(shuffled(words), mode)} />
           </>
         )}
@@ -491,12 +501,13 @@ function dayLabel(session: GuideSessionRow, finished: boolean, missed: boolean):
   return finished ? t("Day {day}: {title}, done", day) : missed ? t("Day {day}: {title}, not finished", day) : t("Day {day}: {title}", day);
 }
 
-function DayCard({ guide, session, isToday, words, practice, notesOpen }: {
-  guide: StudyGuideRow; session: GuideSessionRow; isToday: boolean; words: Word[]; practice: Practice; notesOpen?: boolean;
+function DayCard({ guide, session, isToday, words, drills, practice, notesOpen }: {
+  guide: StudyGuideRow; session: GuideSessionRow; isToday: boolean; words: Word[]; drills: Drill[]; practice: Practice; notesOpen?: boolean;
 }) {
   const store = useStore();
   const menu = useNoteMenu();
-  const withTenses = words.filter((w) => w.tenses);
+  // Each form that some of the day's words have, with those words.
+  const rounds = (["past", ...drills] as Drill[]).map((drill) => ({ drill, asked: words.filter((w) => drillForm(w, drill)) })).filter((r) => r.asked.length > 0);
   return (
     <Card className="day-card">
       {/* The day's title, goals and tasks share one right-click menu: Add Note to Goals & Tasks. */}
@@ -531,12 +542,12 @@ function DayCard({ guide, session, isToday, words, practice, notesOpen }: {
         romanization={guide.show_romanization ?? true} />}
       {(session.practice?.length ?? 0) > 0 && <PracticeSections session={session} romanization={guide.show_romanization ?? true} />}
       {words.length > 0 && (
-        // The flashcards work without opening the list: the meaning, or the past form of verbs and adjectives.
+        // The flashcards work without opening the list: the meaning, or a form of the verbs and adjectives.
         <GuideSection icon="cards" title={t("Vocabulary · {n}", { n: words.length })} section="vocabulary" below={
-          <div className="flash-row">
+          <div className={`flash-row ${rounds.length > 1 ? "many" : ""}`}>
             <span className="small muted grow">{t("Flashcards")}</span>
             <Button compact kind="prominent" onClick={() => practice(words, "meaning")}>{t("Meaning")}</Button>
-            {withTenses.length > 0 && <Button compact kind="prominent" onClick={() => practice(withTenses, "past")}>{t("Past Form")}</Button>}
+            {rounds.map(({ drill, asked }) => <Button key={drill} compact kind="prominent" onClick={() => practice(asked, drill)}>{t(DRILL_LABEL[drill])}</Button>)}
           </div>
         }>
           <div className="divided">

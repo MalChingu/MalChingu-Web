@@ -1037,5 +1037,13 @@
   "After ㄹ it's {ending}, as after a vowel.": "Tras ㄹ es {ending}, como tras una vocal.",
   "{first} + {rest} become one: {word}.": "{first} + {rest} se unen: {word}.",
   "The ㅂ turns into 우 before a vowel: {word}.": "La ㅂ se convierte en 우 ante una vocal: {word}.",
-  "No past before -서. The past comes at the end of the sentence.": "Sin pasado antes de -서. El pasado va al final de la frase."
+  "No past before -서. The past comes at the end of the sentence.": "Sin pasado antes de -서. El pasado va al final de la frase.",
+  "Future Form": "Forma futura",
+  "Future form (polite)": "Forma futura (cortés)",
+  "Future form": "Forma futura",
+  "Future form with “{word}”": "Forma futura con “{word}”",
+  "With {ending}": "Con {ending}",
+  "-서 (so)": "-서 (así que)",
+  "-고 (and)": "-고 (y)",
+  "Type or say it first, or swipe left if you don't know": "Primero escribe o di la respuesta, o desliza a la izquierda si no la sabes"
 }

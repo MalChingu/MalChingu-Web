@@ -983,5 +983,13 @@
   "After ㄹ it's {ending}, as after a vowel.": "ㄹ 뒤에는 모음 뒤처럼 {ending}.",
   "{first} + {rest} become one: {word}.": "{first} + {rest}: 줄여서 {word}.",
   "The ㅂ turns into 우 before a vowel: {word}.": "ㅂ은 모음 앞에서 우로 바뀌어요: {word}.",
-  "No past before -서. The past comes at the end of the sentence.": "-서 앞에는 과거형을 쓰지 않아요. 과거형은 문장 끝에 와요."
+  "No past before -서. The past comes at the end of the sentence.": "-서 앞에는 과거형을 쓰지 않아요. 과거형은 문장 끝에 와요.",
+  "Future Form": "미래형",
+  "Future form (polite)": "미래형(존댓말)",
+  "Future form": "미래형",
+  "Future form with “{word}”": "“{word}”의 미래형",
+  "With {ending}": "{ending}를 붙인 형태",
+  "-서 (so)": "-서",
+  "-고 (and)": "-고",
+  "Type or say it first, or swipe left if you don't know": "먼저 답을 입력하거나 말하세요. 모르면 왼쪽으로 미세요"
 }

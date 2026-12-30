@@ -20,7 +20,8 @@ import { duelFinished } from "../core/friends";
 import { standingsLine } from "../components/Friends";
 import { pageZoom } from "../lib/zoom";
 import { MyWords } from "./MyWords";
-import { pastFormRight, wordInSentence } from "../core/koreanWords";
+import { drillForm, type Drill, type PracticeMode } from "../core/drills";
+import { formRight, wordInSentence } from "../core/koreanWords";
 import { formReading, learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
 import { languageOfReading, readAs, shownReading } from "../core/readings";
 import { learnedName } from "../lib/language";
@@ -29,8 +30,6 @@ import type { Example } from "../core/models";
 import { commas, msg, sentences, t, textLanguage, tn } from "../core/text";
 import { Rich } from "../components/Rich";
 
-/** Meaning: what the dictionary form means, in English. Past form: the polite past (맛있다 → 맛있었어요). */
-export type PracticeMode = "meaning" | "past";
 export type Practice = (words: Word[], mode: PracticeMode) => void;
 
 type Deck = { words: Word[]; forms: CardForm[]; seconds: number; mode?: PracticeMode };
@@ -60,11 +59,17 @@ const FORM_LABEL: Record<CardForm, string> = {
   dictionary: msg("Dictionary|a verb's form"), past: msg("Past"), present: msg("Present"),
 };
 
-/** What a Past Form card asks for. Spanish and Italian verbs say who did it: the form is the one for "I". */
-function askedPast(): string {
-  const code = learnedCode(), I = { es: "yo", it: "io" }[code as string];
-  return I ? t("Past form with “{word}”", { word: I }) : learnedHasReading() ? t("Past form (polite)") : t("Past form");
+/** What a card that asks for a form says. Spanish and Italian verbs say who did it: the form is the one for "I". */
+function askedForm(drill: Drill): string {
+  const code = learnedCode(), I = { es: "yo", it: "io" }[code as string], past = drill === "past";
+  if (drill === "so" || drill === "and") return t("With {ending}", { ending: t(DRILL_LABEL[drill]) });
+  if (I) return past ? t("Past form with “{word}”", { word: I }) : t("Future form with “{word}”", { word: I });
+  return learnedHasReading() ? (past ? t("Past form (polite)") : t("Future form (polite)")) : past ? t("Past form") : t("Future form");
 }
+/** What each kind of card is called, on the buttons of a guide's Vocabulary. */
+export const DRILL_LABEL: Record<Drill, string> = {
+  past: msg("Past Form"), future: msg("Future Form"), so: msg("-서 (so)"), and: msg("-고 (and)"),
+};
 
 /** One of the chosen forms that a word has, for its card; the dictionary form when it has none of them. */
 const oneForm = (word: Word, chosen: CardForm[]): CardForm => {
@@ -289,11 +294,13 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
   const word = words[index] as Word | undefined;
   const answering = phase.kind === "answering";
   const last = index === words.length - 1;
-  // The form this card shows: 갔어요 for a Past card. (The guide's Past Form drill asks for it instead.)
-  const form: CardForm = mode === "past" ? "dictionary" : cards[index]?.form ?? "dictionary";
+  // A guide's card can ask for a form instead: `asked` is the one this card wants.
+  const drill = mode === "meaning" ? null : mode, asked = (word && drill && drillForm(word, drill)) ?? "";
+  // The form this card shows: 갔어요 for a Past card.
+  const form: CardForm = drill ? "dictionary" : cards[index]?.form ?? "dictionary";
   const shown = (form === "past" ? word?.tenses?.past : form === "present" ? word?.tenses?.present : undefined) ?? word?.hangul ?? "";
   // One hint per card, when hints are on (Flashcards → Hints).
-  const hint = word && (duel ? duel.hints : store.settings.flashcardHints) ? flashcardHint(word, shown, mode === "past") : null;
+  const hint = word && (duel ? duel.hints : store.settings.flashcardHints) ? flashcardHint(word, shown, drill) : null;
   const right = results.filter((r) => r.correct).length;
 
   const sendDuel = async () => {
@@ -342,8 +349,8 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
     setHintShown(false);
   };
 
-  const check = (given: string) => mode === "past"
-    ? pastFormRight(given, word?.tenses?.past ?? "")
+  const check = (given: string) => drill
+    ? formRight(given, asked)
     : !!word && answerRight(given, word, form);
 
   const submitAnswer = (given: string, spoken = false) => {
@@ -359,7 +366,8 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
     if (!answering) { advance(); return; }
     const typed = answer.trim();
     if (!typed) {
-      setNudge(mode === "past" ? t("Type or say the past form first, or swipe left if you don't know")
+      setNudge(drill === "past" ? t("Type or say the past form first, or swipe left if you don't know")
+        : drill ? t("Type or say it first, or swipe left if you don't know")
         : t("Type the meaning first, or swipe left if you don't know"));
       return;
     }
@@ -411,7 +419,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
       if (helpOpen || leaving || !word) return;
       if (e.ctrlKey && !e.metaKey && !e.altKey) {
         const key = e.key.toLowerCase();
-        if (key === "l") { e.preventDefault(); speak(phase.kind === "revealed" && mode === "past" ? word.tenses?.past ?? shown : shown, languageOfWord(word)); return; }
+        if (key === "l") { e.preventDefault(); speak(phase.kind === "revealed" && asked ? asked : shown, languageOfWord(word)); return; }
         if (key === "d") { e.preventDefault(); if (answering) swipeLeft(); return; }
       }
       // By the key's place, not its letter: Option+H on a Mac types "˙".
@@ -532,18 +540,18 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
             <div className="flashcard-bottom">
               {phase.kind === "answering" ? (
                 <div className="answer-stack">
-                  <span className="small muted">{mode === "past" ? askedPast() : learnedHasForms() ? t(FORM_MEANING[form]) : t("Meaning")}</span>
+                  <span className="small muted">{drill ? askedForm(drill) : learnedHasForms() ? t(FORM_MEANING[form]) : t("Meaning")}</span>
                   <div className="answer-row">
-                    <input ref={inputRef} className={`flashcard-input ${mode === "past" ? "beside-mic" : ""}`} value={answer} lang={mode === "past" ? learnedCode() : textLanguage()} autoFocus={typing}
-                      placeholder={mode !== "past" ? t("Meaning in English|own") : learnedHasReading() ? t("In {language} or English letters", { language: learnedName() }) : t("In {language}", { language: learnedName() })}
+                    <input ref={inputRef} className={`flashcard-input ${drill ? "beside-mic" : ""}`} value={answer} lang={drill ? learnedCode() : textLanguage()} autoFocus={typing}
+                      placeholder={!drill ? t("Meaning in English|own") : learnedHasReading() ? t("In {language} or English letters", { language: learnedName() }) : t("In {language}", { language: learnedName() })}
                       autoCapitalize="off" autoCorrect="off" spellCheck={false} enterKeyHint="done"
-                      aria-label={mode === "past" ? t("Past form in {language}", { language: learnedName() }) : learnedHasForms() ? t(FORM_ANSWER[form]) : t("Meaning in English|own")}
+                      aria-label={drill === "past" ? t("Past form in {language}", { language: learnedName() }) : drill ? askedForm(drill) : learnedHasForms() ? t(FORM_ANSWER[form]) : t("Meaning in English|own")}
                       onChange={(e) => setAnswer(e.target.value)}
                       // On a phone the keyboard covers the bottom of the screen: keep the box in sight once it's up.
                       onFocus={(e) => { const el = e.currentTarget; window.setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300); }}
                       onKeyDown={(e) => { if (isEnter(e)) { e.preventDefault(); swipeRight(); } }} />
-                    {mode === "past" && (
-                      <MicButton label={t("Say the Past Form")} expected={word.tenses?.past ? [word.tenses.past] : []} whisper onHeard={(heard) => {
+                    {drill && (
+                      <MicButton label={drill === "past" ? t("Say the Past Form") : t("Say It")} expected={asked ? [asked] : []} whisper onHeard={(heard) => {
                         // What was heard goes in the box to check (and fix) before submitting.
                         const said = heard.said.find((s) => check(s)) ?? heard.said[0];
                         if (said) {
@@ -565,12 +573,12 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
                 </div>
               ) : (
                 <div className="center stack small-gap">
-                  {mode === "past" && word.tenses ? (
+                  {asked ? (
                     <>
-                      <div className="meaning-line" lang={learnedCode()}>{word.tenses.past}</div>
+                      <div className="meaning-line" lang={learnedCode()}>{asked}</div>
                       <div className="row center-row">
-                        <span className="small muted">{[readAs(word.tenses.past, formReading(word.tenses.past, word)), displayMeanings(word.meanings)[0]].filter(Boolean).join(" · ")}</span>
-                        <SpeakButton text={word.tenses.past} size={18} />
+                        <span className="small muted">{[readAs(asked, formReading(asked, word)), displayMeanings(word.meanings)[0]].filter(Boolean).join(" · ")}</span>
+                        <SpeakButton text={asked} size={18} />
                       </div>
                     </>
                   ) : form !== "dictionary" ? (
@@ -591,7 +599,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
                       : phase.timedOut
                         ? <span className="bad"><Icon name="x" size={14} /> {t("Time's up.")}</span>
                         : <span className="unknown-text"><Icon name="question" size={14} /> {t("You didn't know this one.")}</span>}
-                  <ExampleLine word={word} prefer={mode === "past" ? word.tenses?.past : form !== "dictionary" ? shown : undefined} />
+                  <ExampleLine word={word} prefer={asked || (form !== "dictionary" ? shown : undefined)} />
                 </div>
               )}
             </div>

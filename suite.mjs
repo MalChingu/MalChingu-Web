@@ -144,9 +144,12 @@ function sharedFiles() {
     theirs.forEach((path, n) => {
       const platform = ["iphone", "android"][n];
       if (!REPOS[platform] || !path) return;
+      const there = existsSync(join(REPOS[platform], path));
+      if (there && content(REPOS.web, web) === content(REPOS[platform], path)) return;
       const gap = LIST.gaps.find((g) => g.platform === platform && matches(g.shared, web));
-      if (!existsSync(join(REPOS[platform], path))) (gap ? gaps : problems).push(gap ? `${PLATFORMS[platform]}: ${gap.missing}` : `${PLATFORMS[platform]} has no copy of the website's ${web} (${path}).`);
-      else if (content(REPOS.web, web) !== content(REPOS[platform], path)) problems.push(`${path} on ${PLATFORMS[platform]} isn't the same as the website's ${web}. Copy the newer one over.`);
+      if (gap) gaps.push(`${PLATFORMS[platform]}: ${gap.missing}`);
+      else problems.push(there ? `${path} on ${PLATFORMS[platform]} isn't the same as the website's ${web}. Copy the newer one over.`
+        : `${PLATFORMS[platform]} has no copy of the website's ${web} (${path}).`);
     });
   }
   return { count: rows.length, problems, gaps: [...new Set(gaps)] };

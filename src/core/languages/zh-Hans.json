@@ -983,5 +983,13 @@
   "After ㄹ it's {ending}, as after a vowel.": "ㄹ 后用 {ending}，和元音后一样。",
   "{first} + {rest} become one: {word}.": "{first} + {rest} 合写成 {word}。",
   "The ㅂ turns into 우 before a vowel: {word}.": "ㅂ 在元音前变成 우：{word}。",
-  "No past before -서. The past comes at the end of the sentence.": "-서 前面不用过去式。过去式放在句末。"
+  "No past before -서. The past comes at the end of the sentence.": "-서 前面不用过去式。过去式放在句末。",
+  "Future Form": "将来式",
+  "Future form (polite)": "将来式（敬语）",
+  "Future form": "将来式",
+  "Future form with “{word}”": "用“{word}”的将来式",
+  "With {ending}": "加上 {ending}",
+  "-서 (so)": "-서（所以）",
+  "-고 (and)": "-고（而且）",
+  "Type or say it first, or swipe left if you don't know": "请先输入或说出答案，不知道就向左滑"
 }

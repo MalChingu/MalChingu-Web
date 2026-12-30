@@ -9,7 +9,8 @@ import { currentLanguage } from "../lib/language";
 import { readSettings } from "../lib/settings";
 import { StoreContext, type Store } from "../lib/store";
 import { lessonIn, sampleGuide, type SampleText } from "../site/sample/guide";
-import { Round, type PracticeMode } from "./Flashcards";
+import { Round } from "./Flashcards";
+import type { PracticeMode } from "../core/drills";
 import { GuideDays } from "./Guides";
 import { WordSheet } from "./WordSheet";
 

@@ -16,7 +16,7 @@ describe("flashcard hints", () => {
     expect(flashcardHint(go, "가다")).toEqual({ kind: "example", example: go.examples[0] });
   });
   it("gives the first syllable in the Past Form drill", () => {
-    expect(flashcardHint(go, "가다", true)).toEqual({ kind: "start", text: "갔" });
+    expect(flashcardHint(go, "가다", "past")).toEqual({ kind: "start", text: "갔" });
   });
   it("falls back to the meaning's first letter", () => {
     expect(flashcardHint({ ...go, examples: [] }, "가다")).toEqual({ kind: "start", text: "g" });

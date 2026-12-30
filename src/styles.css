@@ -1033,6 +1033,9 @@ button.achievement { cursor: pointer; }
   .flash-row .grow { flex-basis: 100%; }
   .flash-row .button { flex: 1; min-width: max-content; }
 }
+/* More than two: under the label on a computer too, in equal columns: three there, two on a phone. */
+.flash-row.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(30%, 124px), 1fr)); }
+.flash-row.many .grow { grid-column: 1 / -1; }
 
 /* A flashcard answer: the prompt above the input, a microphone beside it for Past Form. */
 .answer-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }

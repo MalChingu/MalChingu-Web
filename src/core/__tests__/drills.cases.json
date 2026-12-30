@@ -1,0 +1,37 @@
+{
+  "_about": "The forms a guide day's Vocabulary can be practised in (core/drills.ts). forms: what a card asks for, null when the word has no such form. taught: which of future, so (-서) and and (-고) the days' notes have taught, with this one word in the guide. The same file is in the iPhone/iPad app (drills-cases.json) and Android (drills-cases.json).",
+  "forms": [
+    {"learning": "ko", "word": "가다", "tenses": {"past": "갔어요", "present": "가요", "future": "갈 거예요"}, "past": "갔어요", "future": "갈 거예요", "so": "가서", "and": "가고"},
+    {"learning": "ko", "word": "오다", "tenses": {"past": "왔어요", "present": "와요", "future": "올 거예요"}, "past": "왔어요", "future": "올 거예요", "so": "와서", "and": "오고"},
+    {"learning": "ko", "word": "보다", "tenses": {"past": "봤어요", "present": "봐요", "future": "볼 거예요"}, "past": "봤어요", "future": "볼 거예요", "so": "봐서", "and": "보고"},
+    {"learning": "ko", "word": "춥다", "tenses": {"past": "추웠어요", "present": "추워요", "future": "추울 거예요"}, "past": "추웠어요", "future": "추울 거예요", "so": "추워서", "and": "춥고"},
+    {"learning": "ko", "word": "공부하다", "tenses": {"past": "공부했어요", "present": "공부해요", "future": "공부할 거예요"}, "past": "공부했어요", "future": "공부할 거예요", "so": "공부해서", "and": "공부하고"},
+    {"learning": "ko", "word": "계시다", "tenses": {"past": "계셨어요", "present": "계세요", "future": "계실 거예요"}, "past": "계셨어요", "future": "계실 거예요", "so": "계셔서", "and": "계시고"},
+    {"learning": "ko", "word": "아니다", "tenses": {"past": "아니었어요", "present": "아니에요", "future": "아닐 거예요"}, "past": "아니었어요", "future": "아닐 거예요", "so": null, "and": "아니고"},
+    {"learning": "ko", "word": "학교", "tenses": null, "past": null, "future": null, "so": null, "and": null},
+    {"learning": "es", "word": "ir", "tenses": {"past": "fui", "present": "voy", "future": "voy a ir"}, "past": "fui", "future": "voy a ir", "so": null, "and": null},
+    {"learning": "ja", "word": "行く", "tenses": {"past": "行きました", "present": "行きます", "future": ""}, "past": "行きました", "future": null, "so": null, "and": null},
+    {"learning": "zh-Hans", "word": "去", "tenses": null, "past": null, "future": null, "so": null, "and": null}
+  ],
+  "words": {"ko": [{"hangul": "가다", "tenses": {"past": "갔어요", "present": "가요", "future": "갈 거예요"}}], "es": [{"hangul": "ir", "tenses": {"past": "fui", "present": "voy", "future": "voy a ir"}}], "ja": [{"hangul": "行く", "tenses": {"past": "行きました", "present": "行きます", "future": ""}}]},
+  "taught": [
+    {"learning": "ko", "about": "The day -서 is taught, with -고 a day before", "texts": ["## Joining with -고\nUse -고 for and.", "## -아서/어서: so\n오다 → **와서** (waseo)"], "expect": ["so", "and"]},
+    {"learning": "ko", "about": "-서 written with its vowels", "texts": ["Add **-아/어서** to the stem."], "expect": ["so"]},
+    {"learning": "ko", "about": "in brackets", "texts": ["Verb stem + -(아/어)서 (so)"], "expect": ["so"]},
+    {"learning": "ko", "about": "아서 or 어서 after the plus sign", "texts": ["stem + 아서 / 어서"], "expect": ["so"]},
+    {"learning": "ko", "about": "-고 싶어요 and -고 있어요 aren't and", "texts": ["**-고 싶어요** says what you want to do.", "**-고 있어요** says what you're doing."], "expect": []},
+    {"learning": "ko", "about": "만나서 in a sentence teaches nothing yet", "texts": ["- 만나서 반가워요. (mannaseo bangawoyo.) — Nice to meet you."], "expect": []},
+    {"learning": "ko", "about": "그래서 and 그리고 are words of their own", "texts": ["- 그래서 (geuraeseo) — so", "- 그리고 (geurigo) — and"], "expect": []},
+    {"learning": "ko", "about": "the future's ending", "texts": ["Stem + **-(으)ㄹ 거예요** (geoyeyo) says what you'll do."], "expect": ["future"]},
+    {"learning": "ko", "about": "after a consonant and a vowel", "texts": ["-을/ㄹ 거예요"], "expect": ["future"]},
+    {"learning": "ko", "about": "갈 거예요 in a sentence isn't taught yet", "texts": ["- 내일 갈 거예요. (naeil gal geoyeyo.) — I'll go tomorrow."], "expect": []},
+    {"learning": "ko", "about": "a heading about it, in the reader's language", "texts": ["## El futuro\n갈 거예요 (gal geoyeyo)"], "expect": ["future"]},
+    {"learning": "ko", "about": "将来 in a heading", "texts": ["## 将来时"], "expect": ["future"]},
+    {"learning": "ko", "about": "the future in plain text says nothing", "texts": ["You'll need this in the future."], "expect": []},
+    {"learning": "ko", "about": "all three", "texts": ["-ㄹ 거예요, -고 and -서"], "expect": ["future", "so", "and"]},
+    {"learning": "ko", "about": "nothing yet", "texts": ["## 에 marks where you're going"], "expect": []},
+    {"learning": "es", "about": "a verb in the future", "texts": ["- **Voy a ir** al mercado. — I'm going to go to the market."], "expect": ["future"]},
+    {"learning": "es", "about": "only the present and past", "texts": ["- **Fui** al mercado. — I went to the market."], "expect": []},
+    {"learning": "ja", "about": "Japanese has no future form", "texts": ["## 未来\n明日行きます"], "expect": []}
+  ]
+}

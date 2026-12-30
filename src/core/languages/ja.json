@@ -983,5 +983,13 @@
   "After ㄹ it's {ending}, as after a vowel.": "ㄹのあとは、母音のあとと同じく{ending}です。",
   "{first} + {rest} become one: {word}.": "{first} + {rest}は縮まって{word}になります。",
   "The ㅂ turns into 우 before a vowel: {word}.": "ㅂは母音の前で우になります。{word}です。",
-  "No past before -서. The past comes at the end of the sentence.": "-서の前では過去形を使いません。過去形は文の最後に来ます。"
+  "No past before -서. The past comes at the end of the sentence.": "-서の前では過去形を使いません。過去形は文の最後に来ます。",
+  "Future Form": "未来形",
+  "Future form (polite)": "未来形（丁寧な形）",
+  "Future form": "未来形",
+  "Future form with “{word}”": "「{word}」が主語の未来形",
+  "With {ending}": "{ending}を付けた形",
+  "-서 (so)": "-서（〜ので）",
+  "-고 (and)": "-고（〜て）",
+  "Type or say it first, or swipe left if you don't know": "先に答えを入力するか声に出してください。わからなければ左にスワイプ"
 }

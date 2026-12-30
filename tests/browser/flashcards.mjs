@@ -174,3 +174,47 @@ test("A guide word's hint, word by word", async () => {
     if (i < 2) await page.getByRole("button", { name: "Next card" }).click();
   }
 });
+
+// A guide's words in the forms it has taught: the past always, the future, -서 (so) and -고 (and) once its notes have had them.
+test("A guide's words in the forms it has taught", async () => {
+  const [first, second] = db.guide_sessions;
+  Object.assign(first, { grammar_notes: "## Joining with -고\nAdd **-고** (go) to the stem: 가고 (gago).", notes_format: 2, vocabulary: ["오다", "보다", "학교"] });
+  Object.assign(second, { grammar_notes: "## So: -아서/어서\n- 오다 → **와서** (waseo)\n\n## What's next\n**-(으)ㄹ 거예요** says what you'll do.", notes_format: 2, vocabulary: ["오다", "보다", "학교"] });
+  const page = await visit("#guides", { viewport: { width: 1280, height: 1000 } });
+  await page.getByRole("button", { name: /Travel Basics/ }).click();
+  const row = page.locator(".flash-row"), names = async () => (await row.getByRole("button").allInnerTexts()).join(", ");
+  await row.waitFor();
+  check(await names() === "Meaning, Past Form, -고 (and)", `day 1 has taught -고 (${await names()})`);
+  await page.getByRole("button", { name: "Next Day" }).click();
+  await page.getByText("Day 2 of 2").waitFor();
+  check(await names() === "Meaning, Past Form, Future Form, -서 (so), -고 (and)", `day 2 has -서 and the future too (${await names()})`);
+  for (const width of [1280, 768, 390, 360]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const look = await row.evaluate((el) => { const box = el.getBoundingClientRect(), all = [...el.querySelectorAll("button")].map((b) => b.getBoundingClientRect());
+      return { inside: all.every((b) => b.left >= box.left - 1 && b.right <= box.right + 1), below: all.every((b) => b.top >= el.querySelector(".grow").getBoundingClientRect().bottom), rows: new Set(all.map((b) => Math.round(b.top))).size, widths: new Set(all.map((b) => Math.round(b.width))).size }; });
+    check(look.inside && look.below && look.widths === 1 && look.rows === (width < 600 ? 3 : 2) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} px: the buttons are under their label, equally wide, in ${look.rows} rows`);
+    await shot(page.locator(".day-card").first(), `drills-${width}`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const box = page.locator(".flashcard-input"), answers = { "-서 (so)": { 오다: "waseo", 보다: "보아서" }, "Future Form": { 오다: "올 거예요", 보다: "볼거에요" }, "-고 (and)": { 오다: "오고", 보다: "봐고" } };
+  for (const [button, right] of Object.entries(answers)) {
+    await row.getByRole("button", { name: button }).click();
+    await page.getByRole("heading", { name: "1 / 2" }).waitFor();
+    const asked = await page.locator(".answer-stack .small.muted").first().innerText(), hints = await page.getByRole("button", { name: "Show Hint" }).count();
+    check(asked === { "-서 (so)": "With -서 (so)", "Future Form": "Future form (polite)", "-고 (and)": "With -고 (and)" }[button], `the card says what it asks for (${asked})`);
+    check(hints === (button === "-고 (and)" ? 0 : 1), `${button}: ${hints ? "a hint" : "no hint, as it would be the word itself"}`);
+    for (let i = 0; i < 2; i++) {
+      const word = (await page.locator(".deck > .flashcard .flashcard-top").innerText()).match(/오다|보다/)[0];
+      await box.fill(right[word]);
+      await page.getByRole("button", { name: "Submit answer" }).click();
+      const ok = await page.locator(".deck > .flashcard").getByText("Correct!").count() === 1, shown = await page.locator(".deck > .flashcard .meaning-line").innerText();
+      const form = { "-서 (so)": { 오다: "와서", 보다: "봐서" }, "Future Form": { 오다: "올 거예요", 보다: "볼 거예요" }, "-고 (and)": { 오다: "오고", 보다: "보고" } }[button][word];
+      check(shown === form && ok === (right[word] !== "봐고"), `${word}, answered ${right[word]}: ${ok ? "right" : "not right"}, it's ${shown}`);
+      if (button === "-서 (so)" && i === 0) await shot(page, "drill-so");
+      await page.locator(".round-controls .round-button").last().click();
+    }
+    await page.getByRole("button", { name: "Back to Guide" }).click();
+    await row.waitFor();
+    check(await page.getByText("Day 2 of 2").count() === 1, "Back to Guide comes back to the day it was started from");
+  }
+});

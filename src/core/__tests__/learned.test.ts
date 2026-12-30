@@ -6,7 +6,7 @@ import { duelPool, saidIn, wordIn } from "../duelWords";
 import { flashcardHint } from "../flashcardHint";
 import { gloss } from "../gloss";
 import { hintWords } from "../hints";
-import { pastFormRight, saidRight } from "../koreanWords";
+import { formRight, saidRight } from "../koreanWords";
 import {
   askedSpans, formReading, kanaLetters, learnedHasForms, learnedHasReading, learnedRight, learnedToSay, learnedUnspaced, pieceMeaning, piecesOf, readSplit, setLearned, writtenIn,
   type LearnedCode, type LearnPack, type LearnTexts,
@@ -105,9 +105,9 @@ for (const code of asked) describe(`the words of ${code}`, () => {
       if (!learnedRight(w.hangul, w.hangul, w.romanization)) wrong.push(`${w.hangul} for itself`);
       if (learnedUnspaced()) for (const r of w.romanization.split(" · ")) if (!learnedRight(r, w.hangul, w.romanization)) wrong.push(`${w.hangul} as "${r}"`);
       if (w.tenses) {
-        if (!pastFormRight(w.tenses.past, w.tenses.past, w)) wrong.push(`${w.tenses.past} for itself`);
-        if (w.tenses.past !== w.tenses.present && pastFormRight(w.tenses.present, w.tenses.past, w)) wrong.push(`${w.tenses.present} for ${w.tenses.past}`);
-        if (formReading(w.tenses.past, w) && !pastFormRight(formReading(w.tenses.past, w).split(" · ").at(-1)!, w.tenses.past, w)) wrong.push(`${w.tenses.past} as it's read`);
+        if (!formRight(w.tenses.past, w.tenses.past, w)) wrong.push(`${w.tenses.past} for itself`);
+        if (w.tenses.past !== w.tenses.present && formRight(w.tenses.present, w.tenses.past, w)) wrong.push(`${w.tenses.present} for ${w.tenses.past}`);
+        if (formReading(w.tenses.past, w) && !formRight(formReading(w.tenses.past, w).split(" · ").at(-1)!, w.tenses.past, w)) wrong.push(`${w.tenses.past} as it's read`);
       }
     }
     expect(wrong).toEqual([]);
@@ -155,7 +155,7 @@ describe("the rules of the languages someone learns", () => {
   it.each(about(cases.asked))("$learning: the word in $sentence", (c) => { setUp(c); expect(askedSpans(c.sentence, c.word as Word)).toEqual(c.spans); });
   it.each(about(cases.pastStarts))("$learning: $past starts with $start", (c) => {
     setUp(c);
-    expect(flashcardHint({ hangul: c.word, meanings: ["x"], examples: [], tenses: { past: c.past, present: "", future: "" } }, c.word, true)).toEqual({ kind: "start", text: c.start });
+    expect(flashcardHint({ hangul: c.word, meanings: ["x"], examples: [], tenses: { past: c.past, present: "", future: "" } }, c.word, "past")).toEqual({ kind: "start", text: c.start });
   });
   it.each(about(cases.glosses))("$learning for $own: what $form means", (c) => {
     const found = gloss(c.form, setUp(c));

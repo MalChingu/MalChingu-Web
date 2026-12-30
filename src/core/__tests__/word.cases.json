@@ -381,6 +381,86 @@
    "given": "  ",
    "past": "갔어요",
    "right": false
+  },
+  {
+   "given": "보았어요",
+   "past": "봤어요",
+   "right": true
+  },
+  {
+   "given": "주었어요",
+   "past": "줬어요",
+   "right": true
+  },
+  {
+   "given": "되었어요",
+   "past": "됐어요",
+   "right": true
+  },
+  {
+   "given": "오았어요",
+   "past": "왔어요",
+   "right": false
+  },
+  {
+   "given": "가았어요",
+   "past": "갔어요",
+   "right": false
+  },
+  {
+   "given": "마시었어요",
+   "past": "마셨어요",
+   "right": false
+  },
+  {
+   "given": "보아서",
+   "past": "봐서",
+   "right": true
+  },
+  {
+   "given": "바빠서",
+   "past": "바빠서",
+   "right": true
+  },
+  {
+   "given": "gal geoyeyo",
+   "past": "갈 거예요",
+   "right": true
+  },
+  {
+   "given": "갈거에요",
+   "past": "갈 거예요",
+   "right": true
+  },
+  {
+   "given": "가요",
+   "past": "갈 거예요",
+   "right": false
+  },
+  {
+   "given": "waseo",
+   "past": "와서",
+   "right": true
+  },
+  {
+   "given": "오아서",
+   "past": "와서",
+   "right": false
+  },
+  {
+   "given": "먹고",
+   "past": "먹고",
+   "right": true
+  },
+  {
+   "given": "meokgo",
+   "past": "먹고",
+   "right": true
+  },
+  {
+   "given": "먹어서",
+   "past": "먹고",
+   "right": false
   }
  ],
  "highlight": [
