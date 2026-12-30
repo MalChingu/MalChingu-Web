@@ -30,6 +30,30 @@ test("Selecting words and deleting them", async () => {
   await shot(page, "my-words-after-delete");
 });
 
+// Chinese and Japanese may break after any character, so a word beside a long meaning could end up as a column.
+test("A short Chinese or Japanese word stays in one piece beside a long meaning", async () => {
+  const own = db.custom_words[0];
+  const page = await visit("#flashcards", { viewport: { width: 360, height: 780 } });
+  for (const [learning, hangul, romanization, meaning] of [["zh-Hans", "复习", "fùxí", "to go over it once more before the exam"],
+    ["zh-Hans", "请再说一遍", "qǐng zài shuō yí biàn", "please say that again, more slowly"], ["ja", "図書館", "としょかん · toshokan", "the library in the middle of town"]]) {
+    db.profiles[0].learning = learning;
+    db.custom_words = [{ ...own, learning, hangul, romanization, meanings: [meaning], tenses: null, examples: [], pos: "phrase" }];
+    await page.goto(`${site}#flashcards`);
+    await page.reload();
+    await page.getByRole("button", { name: /My Words/ }).click();
+    const word = page.locator(".word-row-hangul", { hasText: hangul });
+    await word.waitFor();
+    const { lines, wide, fits } = await word.evaluate((el) => {
+      const range = document.createRange(), row = el.closest(".word-row"), box = row.getBoundingClientRect();
+      range.selectNodeContents(el);
+      return { lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, wide: document.documentElement.scrollWidth > innerWidth,
+        fits: [...row.querySelectorAll("span")].every((s) => s.getBoundingClientRect().right <= box.right + 1) };
+    });
+    check(lines === 1 && !wide && fits, `${hangul}: on one line, and the meaning still fits beside it (${lines} lines${wide ? ", the page is too wide" : ""}${fits ? "" : ", something sticks out"})`);
+  }
+  await shot(page, "words-one-piece");
+});
+
 test("Selecting a word counts it", async () => {
   const scheme = "light";
   const page = await visit("#flashcards", { viewport: { width: 1440, height: 900 } });

@@ -98,6 +98,11 @@ export function ExampleView({ example, showEnglish = true, glossed }: { example:
 
 /** A word in a list, with its streak badge. `change` (Round Complete) shows what the round did to the streak: a green
  *  flame when it went up, a red one when it went down; without it, the badge is grey, orange once known, or a seal. */
+/** Chinese and Japanese may break after any character. Beside a long meaning a short word (or its kana) stays in one piece, and a long phrase
+ *  gets lines of a few characters, never a column of single ones. */
+const inOnePiece = (text: string) =>
+  /^[\u3040-\u30ff\u4e00-\u9fff]/.test(text) ? { minWidth: `${Math.min([...text.split(" · ")[0]].length, 6)}em` } : undefined;
+
 export function WordRow({ word, progress, onClick, change }: {
   word: Word; progress?: WordProgress; onClick?: () => void; change?: "up" | "down";
 }) {
@@ -105,8 +110,8 @@ export function WordRow({ word, progress, onClick, change }: {
   return (
     <button type="button" className="word-row" onClick={onClick}>
       <span className="word-row-left">
-        <span className="word-row-hangul" lang={languageOfWord(word)}>{word.hangul}</span>
-        {reading !== word.hangul && <span className="muted small" lang={languageOfReading(languageOfWord(word))}>{reading}</span>}
+        <span className="word-row-hangul" lang={languageOfWord(word)} style={inOnePiece(word.hangul)}>{word.hangul}</span>
+        {reading !== word.hangul && <span className="muted small" lang={languageOfReading(languageOfWord(word))} style={inOnePiece(reading)}>{reading}</span>}
       </span>
       <span className="word-row-right">
         <span className="word-row-meaning">{word.meanings[0]}</span>
