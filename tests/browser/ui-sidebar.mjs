@@ -123,8 +123,8 @@ test("The sidebar shrinks to its icons", async () => {
 });
 
 test("The Max and Pro badges in the shrunk sidebar", async () => {
-  /** The sidebar's right border: how wide it is (3 px, which are 3 of the screen's at 125%, so 2.4 of the page's) and its colours, or null without one of its own. */
-  const edge = (page) => page.locator(".tabs").evaluate((e) => { const s = getComputedStyle(e, "::after"); return s.content === "none" ? null : [s.borderRightWidth, s.borderLeftWidth, s.backgroundImage].join(" "); });
+  /** The sidebar's border: how wide it is on each side (2 px, which are 2 of the screen's at 125%, so 1.6 of the page's) and its colours, or null without one of its own. */
+  const edge = (page) => page.locator(".tabs").evaluate((e) => { const s = getComputedStyle(e, "::after"); return s.content === "none" ? null : [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth, s.backgroundImage].join(" "); });
   for (const plan of ["pro", "max"]) {
     [server.plan, server.subscription] = ["pro", { source: "stripe", status: "active", interval: "month", renews_at: "2027-01-27T12:00:00Z", trial_available: false, max: plan === "max" }];
     const context = await signedIn({ viewport: { width: 1440, height: 900 } });
@@ -135,9 +135,9 @@ test("The Max and Pro badges in the shrunk sidebar", async () => {
     await badge.waitFor();
     const [inner, outer] = [await badge.boundingBox(), await page.locator(".tabs").boundingBox()];
     check(inner.x > outer.x && inner.x + inner.width < outer.x + outer.width && await badge.evaluate((b) => { const [name, box] = [b.querySelector("span"), b].map((e) => e.getBoundingClientRect()); return name.left > box.left && name.right < box.right; }) && (await badge.innerText()).trim().toLowerCase() === plan, `${plan}: its badge fits the shrunk sidebar`);
-    // Its right border has the badge's colours, only while it's shrunk.
+    // Its border has the badge's colours, all the way around, only while it's shrunk.
     const colours = await badge.evaluate((b) => getComputedStyle(b).backgroundImage);
-    check(await edge(page) === `2.4px 0px ${colours}`, `${plan}: the shrunk sidebar's right border has the badge's colours (${await edge(page)})`);
+    check(await edge(page) === `1.6px 1.6px 1.6px 1.6px ${colours}`, `${plan}: the shrunk sidebar's border has the badge's colours (${await edge(page)})`);
     await shot(page, `sidebar-icons-${plan}`);
     await page.getByRole("button", { name: "Open Sidebar" }).click();
     check(await edge(page) === null, `${plan}: opened, it has none`);

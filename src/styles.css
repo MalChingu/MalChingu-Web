@@ -889,9 +889,9 @@ kbd { font: inherit; font-size: 0.85rem; font-weight: 600; min-width: 28px; text
     .upgrade-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .pro-badge { padding: 6px 0; }
     .pro-badge > svg { display: none; }
-    /* With Pro or Max its right border has the badge's colours. */
+    /* With Pro or Max its border has the badge's colours. */
     &:has(.pro-badge)::after {
-      content: ""; position: absolute; inset: -1px; border: 0 solid transparent; border-right-width: 3px; border-radius: inherit; pointer-events: none;
+      content: ""; position: absolute; inset: -1px; border: 2px solid transparent; border-radius: inherit; pointer-events: none;
       background: var(--brand-gradient) border-box; mask: linear-gradient(black 0 0) padding-box exclude, linear-gradient(black 0 0);
     }
   }
