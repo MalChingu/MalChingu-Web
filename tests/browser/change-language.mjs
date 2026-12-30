@@ -89,7 +89,8 @@ test("Free: what changing deletes, and the 30 days", async () => {
   await shot(page, "free");
   if (MAX_ON_SALE) {
     await offer.click();
-    const modal = page.getByRole("dialog", { name: "Upgrade to Max" });
+    // Not the list that shows while the button is pointed at, which has the same name and is back once this is closed.
+    const modal = page.getByRole("dialog", { name: "Upgrade to Max" }).and(page.locator(":not(.hovering)"));
     await modal.waitFor();
     check(await modal.getByRole("button", { name: "Start Free Trial" }).evaluate((el) => { const b = el.getBoundingClientRect(); return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }),
       "free: Upgrade to Max opens on top of the question");
