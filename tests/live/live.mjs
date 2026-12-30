@@ -37,8 +37,10 @@ async function person(plan) {
 const TABLES = { user_notes: "id", saved_translations: "id", custom_words: "id", daily_quiz: "day", connector_tokens: "user_id" };
 /** Answers can't be deleted, by anyone, until the account is: these stay from run to run. */
 const ANSWERS = ["word_progress", "study_days"];
-/** Deletes everything this account has made: only its own rows, by its own sign-in. */
-async function clear({ db, id }) {
+/** Deletes everything this account has made: only its own rows, by its own sign-in. Its connector link goes too, so the next one is new. */
+async function clear(who) {
+  const { db, id } = who;
+  who.claude = null;
   const { data: guides } = await db.from("study_guides").select("id").eq("user_id", id);
   for (const guide of guides ?? []) await db.rpc("delete_guide", { p_id: guide.id });
   for (const [table, column] of Object.entries(TABLES)) await db.from(table).delete().eq("user_id", id).not(column, "is", null);
@@ -158,10 +160,11 @@ test("One AI translation, and what needs signing in", async () => {
 });
 
 test("Max: Spanish, and back to Korean", async () => {
-  const who = await person("max"), { db, id } = who, claude = await connect(who), learn = async (learning) => refusal(await db.from("profiles").update({ learning }).eq("user_id", id));
+  const who = await person("max"), { db, id } = who, learn = async (learning) => refusal(await db.from("profiles").update({ learning }).eq("user_id", id));
   const guides = async () => (await claude.use("list_study_guides")).guides?.map((g) => g.title) ?? [];
   await learn("ko");
   await clear(who);
+  const claude = await connect(who);
   await claude.use("save_study_guide", { title: "In Korean", overview: "- One day", total_days: 1, start_date: today(), days: [DAY] });
   check(await learn("es") === null, "the account learns Spanish now");
   const progress = await claude.use("get_progress");

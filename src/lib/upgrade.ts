@@ -6,6 +6,7 @@
 import type { PaidPlan } from "../core/subscription";
 import { msg } from "../core/text";
 import { VOICE_SUMMARIES } from "./features";
+import { placeOf } from "./zoom";
 
 const PRO_ADDS = [msg("Unlimited Study Guides"), msg("Unlimited Guide Timeframes"), msg("Unlimited “My Words”"),
   ...(VOICE_SUMMARIES ? [msg("Voice Summaries of Each Day")] : []), msg("Offline Mode in Apps"), msg("Custom Profile Photo")];
@@ -26,9 +27,9 @@ export type UpgradeMode = "upgrade" | "badge";
 export interface UpgradeRequest {
   plan: PaidPlan;
   mode: UpgradeMode;
-  /** The control's rect; without one the modal is centred. */
+  /** Where the control is (lib/zoom.ts placeOf); without one the modal is centred. */
   anchor: DOMRect | null;
-  /** The sidebar's rect when the control is in it: the modal then fits inside the sidebar. */
+  /** Where the sidebar is, when the control is in it: the modal then fits inside the sidebar. */
   sidebar: DOMRect | null;
   /** It only shows while the pointer is over the control. */
   hover: boolean;
@@ -51,7 +52,8 @@ export function upgradeToPro(from?: EventTarget | null): void {
  *  the control is only pointed at: it shows until the pointer leaves (see hidePlan), with nothing to press. */
 export function showPlan(from: EventTarget | null | undefined, plan: PaidPlan, mode: UpgradeMode, hover = false): void {
   const el = from instanceof Element ? from : null;
-  opener?.({ plan, mode, hover, anchor: el?.getBoundingClientRect() ?? null, sidebar: el?.closest(".tabs")?.getBoundingClientRect() ?? null });
+  const sidebar = el?.closest(".tabs");
+  opener?.({ plan, mode, hover, anchor: el && placeOf(el), sidebar: sidebar ? placeOf(sidebar) : null });
 }
 
 /** The pointer left the button or the badge: the list goes, if it was showing for the hover. */

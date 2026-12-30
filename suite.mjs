@@ -411,7 +411,7 @@ async function runXcode(dir, units, screens, languages) {
       message: `${built.out.split("\n").filter((l) => /error:/.test(l)).slice(0, 8).join("\n")}\n(${built.log})` }], cannot };
     // The app's own tests and each feature on a normal iPhone; every screen ("// Devices: all") on a small one and an iPad too.
     const everywhere = screens.filter((t) => /^\/\/ Devices: all$/m.test(t.code));
-    const small = everywhere.length ? own.make("small iPhone", /^iPhone SE \(3rd/, /^iPhone \d+ mini$/, /^iPhone \d+e$/) : null, pad = everywhere.length ? own.make("iPad", /^iPad (Air|Pro) 11-inch/, /^iPad/) : null;
+    const small = everywhere.length ? own.make("small iPhone", /^iPhone SE \(3rd/, /^iPhone \d+ mini$/, /^iPhone \d+e$/) : null, pad = everywhere.length ? own.make("iPad", /^iPad mini \(/, /^iPad (Air|Pro) 11-inch/, /^iPad/) : null;
     for (const [device, name] of [[small, "small iPhone"], [pad, "iPad"]]) if (everywhere.length && !device) cannot.push(`iPhone: Xcode has no simulator for a ${name}`);
     // One after another: two simulators at once are too much for a Mac with 8 cores.
     for (const [device, tests] of [[phone, [...units, ...screens]], [small, everywhere], [pad, everywhere]]) {
@@ -421,7 +421,7 @@ async function runXcode(dir, units, screens, languages) {
       rmSync(bundle, { recursive: true, force: true });
       const only = tests.flatMap((t) => suitesOf([t]).map((s) => `-only-testing:${t.path.split("/")[0]}/${s}`));
       const { code, out, log } = await run(basename(bundle, ".xcresult"), "xcodebuild", ["test-without-building", ...project, "-destination", `platform=iOS Simulator,id=${device.udid}`, "-parallel-testing-enabled", "NO", "-resultBundlePath", bundle, ...only],
-        { cwd: dir, minutes: 60, env: { TEST_RUNNER_KORIMAL_LANGUAGES: languages.join(",") } });
+        { cwd: dir, minutes: 120, env: { TEST_RUNNER_KORIMAL_LANGUAGES: languages.join(",") } });
       const report = JSON.parse(spawnSync("xcrun", ["xcresulttool", "get", "test-results", "tests", "--path", bundle], { encoding: "utf8", maxBuffer: 1e8 }).stdout || "{}"), mine = [];
       const visit = (node, suite) => {
         if (node.nodeType === "Test Case") {

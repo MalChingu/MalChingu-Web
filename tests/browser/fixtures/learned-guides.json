@@ -25,6 +25,9 @@
       {"word": "movie", "meanings": ["영화"], "part_of_speech": "noun", "level": "beginner", "reading": "/ˈmuːvi/"},
       {"word": "visit", "meanings": ["방문하다", "찾아가다"], "part_of_speech": "verb", "level": "beginner", "reading": "/ˈvɪzɪt/", "tenses": {"past": "visited", "present": "visits", "future": "will visit"}, "examples": [{"sentence": "I visited my grandmother.", "meaning": "할머니를 찾아뵀어요."}]},
       {"word": "oversleep", "meanings": ["늦잠 자다"], "part_of_speech": "verb", "level": "intermediate", "reading": "/ˌoʊvərˈsliːp/", "tenses": {"past": "overslept", "present": "oversleeps", "future": "will oversleep"}, "examples": [{"sentence": "I overslept this morning.", "meaning": "오늘 아침에 늦잠을 잤어요."}]}
+     ],
+     "word_forms": [
+      {"name": "-ing (…하는 중)", "forms": [{"word": "work", "form": "working"}, {"word": "watch", "form": "watching"}, {"word": "visit", "form": "visiting"}, {"word": "oversleep", "form": "oversleeping"}]}
      ]
     },
     {
@@ -45,6 +48,9 @@
       {"word": "see", "meanings": ["보다"], "part_of_speech": "verb", "level": "beginner", "reading": "/siː/", "tenses": {"past": "saw", "present": "sees", "future": "will see"}},
       {"word": "dinner", "meanings": ["저녁", "저녁 식사"], "part_of_speech": "noun", "level": "beginner", "reading": "/ˈdɪnər/"},
       {"word": "together", "meanings": ["같이", "함께"], "part_of_speech": "adverb", "level": "beginner", "reading": "/təˈɡeðər/"}
+     ],
+     "word_forms": [
+      {"name": "과거분사 (have + p.p.)", "forms": [{"word": "go", "form": "gone"}, {"word": "see", "form": "seen"}]}
      ]
     },
     {
@@ -115,6 +121,9 @@
       {"word": "vivir", "meanings": ["to live"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "viví", "present": "vivo", "future": "voy a vivir"}},
       {"word": "película", "meanings": ["movie", "film"], "part_of_speech": "noun", "level": "beginner", "reading": "la película"},
       {"word": "anoche", "meanings": ["last night"], "part_of_speech": "adverb", "level": "upperBeginner", "examples": [{"sentence": "Anoche dormí bien.", "meaning": "I slept well last night."}]}
+     ],
+     "word_forms": [
+      {"name": "Imperfect (yo)", "forms": [{"word": "comer", "form": "comía"}, {"word": "vivir", "form": "vivía"}]}
      ]
     },
     {
@@ -136,6 +145,10 @@
       {"word": "tener", "meanings": ["to have"], "part_of_speech": "verb", "level": "beginner", "tenses": {"past": "tuve", "present": "tengo", "future": "voy a tener"}},
       {"word": "playa", "meanings": ["beach"], "part_of_speech": "noun", "level": "beginner", "reading": "la playa"},
       {"word": "quedarse en casa", "meanings": ["to stay home"], "part_of_speech": "phrase", "level": "upperBeginner", "tenses": {"past": "me quedé en casa", "present": "me quedo en casa", "future": "me voy a quedar en casa"}, "examples": [{"sentence": "El domingo me quedé en casa.", "meaning": "I stayed home on Sunday."}]}
+     ],
+     "word_forms": [
+      {"name": "Imperfect (yo)", "forms": [{"word": "ir", "form": "iba"}, {"word": "hacer", "form": "hacía"}, {"word": "tener", "form": "tenía"}]},
+      {"name": "-ando / -iendo (doing)", "forms": [{"word": "hacer", "form": "haciendo"}, {"word": "tener", "form": "teniendo"}]}
      ]
     }
    ]
@@ -166,6 +179,9 @@
       {"word": "libro", "meanings": ["book"], "part_of_speech": "noun", "level": "beginner", "reading": "il libro"},
       {"word": "ieri", "meanings": ["yesterday"], "part_of_speech": "adverb", "level": "beginner"},
       {"word": "fare la spesa", "meanings": ["to do the shopping", "to buy groceries"], "part_of_speech": "phrase", "level": "upperBeginner", "tenses": {"past": "ho fatto la spesa", "present": "faccio la spesa", "future": "farò la spesa"}, "examples": [{"sentence": "Il sabato faccio la spesa.", "meaning": "I do the shopping on Saturdays."}]}
+     ],
+     "word_forms": [
+      {"name": "Imperfetto (io)", "forms": [{"word": "mangiare", "form": "mangiavo"}, {"word": "dormire", "form": "dormivo"}]}
      ]
     },
     {
@@ -186,6 +202,9 @@
       {"word": "casa", "meanings": ["house", "home"], "part_of_speech": "noun", "level": "beginner", "reading": "la casa"},
       {"word": "mare", "meanings": ["sea", "seaside"], "part_of_speech": "noun", "level": "beginner", "reading": "il mare"},
       {"word": "restare", "meanings": ["to stay"], "part_of_speech": "verb", "level": "upperBeginner", "tenses": {"past": "sono restato", "present": "resto", "future": "resterò"}, "examples": [{"sentence": "Oggi resto a casa.", "meaning": "I'm staying home today."}]}
+     ],
+     "word_forms": [
+      {"name": "Imperfetto (io)", "forms": [{"word": "andare", "form": "andavo"}, {"word": "restare", "form": "restavo"}]}
      ]
     },
     {
@@ -235,6 +254,9 @@
       {"word": "昨日", "meanings": ["yesterday"], "part_of_speech": "noun", "level": "beginner", "reading": "きのう"},
       {"word": "朝ごはん", "meanings": ["breakfast"], "part_of_speech": "noun", "level": "beginner", "reading": "あさごはん", "examples": [{"sentence": "朝ごはんを食べました。", "reading": "asagohan o tabemashita.", "meaning": "I ate breakfast."}]},
       {"word": "寝坊する", "meanings": ["to oversleep"], "part_of_speech": "verb", "level": "intermediate", "reading": "ねぼうする", "tenses": {"past": "寝坊しました", "present": "寝坊します"}, "examples": [{"sentence": "今朝、寝坊しました。", "reading": "kesa, neboushimashita.", "meaning": "I overslept this morning."}]}
+     ],
+     "word_forms": [
+      {"name": "〜て (and)", "forms": [{"word": "飲む", "form": "飲んで", "reading": "のんで"}, {"word": "行く", "form": "行って", "reading": "いって"}, {"word": "寝坊する", "form": "寝坊して", "reading": "ねぼうして"}]}
      ]
     },
     {
@@ -273,6 +295,9 @@
       {"word": "寒い", "meanings": ["cold"], "part_of_speech": "adjective", "level": "beginner", "reading": "さむい", "tenses": {"past": "寒かったです", "present": "寒いです"}},
       {"word": "天気", "meanings": ["weather"], "part_of_speech": "noun", "level": "beginner", "reading": "てんき"},
       {"word": "週末", "meanings": ["weekend"], "part_of_speech": "noun", "level": "upperBeginner", "reading": "しゅうまつ"}
+     ],
+     "word_forms": [
+      {"name": "〜くて (and)", "forms": [{"word": "楽しい", "form": "楽しくて", "reading": "たのしくて"}, {"word": "寒い", "form": "寒くて", "reading": "さむくて"}]}
      ]
     }
    ]
@@ -303,6 +328,9 @@
       {"word": "电影", "meanings": ["movie", "film"], "part_of_speech": "noun", "level": "beginner", "reading": "diànyǐng"},
       {"word": "昨天", "meanings": ["yesterday"], "part_of_speech": "noun", "level": "beginner", "reading": "zuótiān"},
       {"word": "奶茶", "meanings": ["milk tea", "bubble tea"], "part_of_speech": "noun", "level": "upperBeginner", "reading": "nǎichá", "examples": [{"sentence": "我想喝奶茶。", "reading": "wǒ xiǎng hē nǎichá.", "meaning": "I'd like a milk tea."}]}
+     ],
+     "word_forms": [
+      {"name": "过 (have done)", "forms": [{"word": "买", "form": "买过", "reading": "mǎiguo"}, {"word": "喝", "form": "喝过", "reading": "hēguo"}]}
      ]
     },
     {

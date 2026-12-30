@@ -131,7 +131,12 @@
     {"learning": "ja", "own": "en", "cell": "**飲みます** (nomimasu) · **行きます** (ikimasu)", "examples": [{"lead": "", "text": "飲みます", "reading": "nomimasu", "meaning": ""}, {"lead": "", "text": "行きます", "reading": "ikimasu", "meaning": ""}]},
     {"learning": "zh-Hans", "own": "en", "cell": "**我不去。** (wǒ bú qù.) — I'm not going.", "examples": [{"lead": "", "text": "我不去。", "reading": "wǒ bú qù.", "meaning": "I'm not going."}]},
     {"learning": "es", "own": "en", "cell": "**hablé**", "examples": null},
-    {"learning": "es", "own": "en", "cell": "5 days · 30 min", "examples": null}
+    {"learning": "es", "own": "en", "cell": "5 days · 30 min", "examples": null},
+    { "learning": "ja", "own": "en", "cell": "**行く** (iku) to go", "examples": [{ "lead": "", "text": "行く", "reading": "iku", "meaning": "to go" }] },
+    { "learning": "ja", "own": "en", "cell": "**飲む** (nomu) → **飲みました** (nomimashita) drank", "examples": [{ "lead": "", "text": "飲む → 飲みました", "reading": "nomu → nomimashita", "meaning": "drank" }] },
+    { "learning": "zh-Hans", "own": "it", "cell": "去 (qù) andare", "examples": [{ "lead": "", "text": "去", "reading": "qù", "meaning": "andare" }] },
+    { "learning": "en", "own": "ko", "cell": "**library** (/ˈlaɪbreri/) 도서관", "examples": [{ "lead": "", "text": "library", "reading": "/ˈlaɪbreri/", "meaning": "도서관" }] },
+    { "learning": "ja", "own": "en", "cell": "**に** (ni) + verb", "examples": null }
   ],
   "cells": [
     { "learning": "es", "own": "en", "cell": "**fui** (I went)", "text": "fui", "reading": null, "meaning": "I went" },

@@ -1,17 +1,17 @@
 // Suites: ui, notes, guides
 // Large and zoomed windows: where the floating buttons and panels go.
-import { check, shot, signedIn, site, test } from "./lib/korimal.mjs";
+import { check, db, shot, signedIn, site, test } from "./lib/korimal.mjs";
 
 // A 2K screen (2560 wide) has room beside the content: the Notes button sits just beside it (20px from its right
 // edge, level with the side column's bottom), not over the Days card, which then only scrolls when its days don't
-// fit, with no scrollbar. A narrower window (1440) puts it back under the guide's ⋯ button.
+// fit, with no scrollbar. A narrower window (1440) puts it back under the last button of the guide's header.
 test("A 2K screen", async () => {
   const context = await signedIn({ viewport: { width: 2560, height: 1440 } });
   const page = await context.newPage();
   await page.goto(`${site}#guides`);
   await page.getByRole("button", { name: /Travel Basics/ }).click();
   await page.locator(".day-card").first().waitFor({ timeout: 10000 });
-  const boxes = async () => [await page.getByRole("button", { name: "Guide Options" }).boundingBox(),
+  const boxes = async () => [await page.getByRole("button", { name: "Hide Translate and Days" }).boundingBox(),
     await page.getByRole("button", { name: "Open Notes" }).boundingBox(), await page.locator(".guide-side").boundingBox()];
   let [menu, fab, side] = await boxes();
   const days = await page.locator(".guide-side .day-list").evaluate((el) => {
@@ -20,7 +20,7 @@ test("A 2K screen", async () => {
   });
   check(Math.abs(fab.x - (menu.x + menu.width + 20)) <= 1.5 && Math.abs(fab.y + fab.height - (side.y + side.height)) <= 1.5
     && fab.x >= side.x + side.width && Math.abs(fab.width - 48) < 1,
-    `2K screen: the Notes button (48px) sits beside the content, 20px from its edge and level with the side column's bottom (⋯ right ${Math.round(menu.x + menu.width)}, Notes ${Math.round(fab.x)}–${Math.round(fab.y + fab.height)}, column bottom ${Math.round(side.y + side.height)})`);
+    `2K screen: the Notes button (48px) sits beside the content, 20px from its edge and level with the side column's bottom (header ${Math.round(menu.x + menu.width)}, Notes ${Math.round(fab.x)}–${Math.round(fab.y + fab.height)}, column bottom ${Math.round(side.y + side.height)})`);
   check(days.padding === "14px" && days.bar === "none" && !days.scrolls,
     `2K screen: the Days card keeps no room for the button, shows no scrollbar and doesn't scroll when its days fit (${JSON.stringify(days)})`);
   await shot(page, "wide-2k-fab");
@@ -29,7 +29,86 @@ test("A 2K screen", async () => {
   [menu, fab] = await boxes();
   const mid = (b) => Math.round(b.x + b.width / 2);
   check(Math.abs(mid(menu) - mid(fab)) <= 1 && await page.locator(":root[data-beside]").count() === 0,
-    `1440 window (no room beside the content): the Notes button sits right under the ⋯ button (⋯ ${mid(menu)}, Notes ${mid(fab)})`);
+    `1440 window (no room beside the content): the Notes button sits right under the header's last button (${mid(menu)}, Notes ${mid(fab)})`);
+});
+
+// Nobody has picked a Text Size yet: 125%, with the sidebar beside the page on a laptop and a guide's right column too when both fit. The two are
+// as wide as each other, and so are the gaps beside the page. A window with no room for the sidebar at 125% starts at 100%, and phones stay there.
+test("Text Size starts at 125%", async () => {
+  const context = await signedIn({ viewport: { width: 1440, height: 900 }, zoom: null }), page = await context.newPage();
+  await page.goto(`${site}#guides`);
+  await page.getByRole("button", { name: /Travel Basics/ }).click();
+  await page.locator(".day-card").first().waitFor({ timeout: 10000 });
+  const look = () => page.evaluate(() => {
+    const box = (q) => { const b = document.querySelector(q)?.getBoundingClientRect(); return b?.width ? b : null; }, menu = box(".tabs"), main = box(".guide-main"), side = box(".guide-side");
+    const beside = !!side && side.left >= main.right, inWindow = document.documentElement.scrollWidth <= innerWidth + 1;
+    return { zoom: Number(document.documentElement.style.zoom || 1), menu: !!menu && menu.right <= main.left && menu.left >= 0, beside, inWindow,
+      gaps: beside ? [main.left - menu.right, side.left - main.right].map(Math.round) : null, widths: beside ? [menu.width, side.width].map(Math.round) : null };
+  });
+  for (const [width, zoom, beside] of [[2560, 1.25, true], [1920, 1.25, true], [1512, 1.25, true], [1440, 1.25, true], [1366, 1.25, false], [1280, 1.25, false], [1125, 1.25, false], [1100, 1, false], [900, 1, false], [390, 1, false]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(120);
+    const at = await look();
+    check(at.zoom === zoom && at.beside === beside && at.inWindow && at.menu === (width >= 900), `${width} px: ${zoom * 100}%, ${beside ? "with" : "without"} a guide's right column beside it (${JSON.stringify(at)})`);
+    if (beside) check(at.gaps[0] === at.gaps[1] && at.widths[0] === at.widths[1], `${width} px: the same gap on both sides (${at.gaps.join(" and ")} px), and columns of the same width (${at.widths.join(" and ")} px)`);
+    if (width < 900) check(!(await page.locator(".tab.text-size").isVisible()), "no Text Size on a phone");
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(120);
+  await shot(page, "text-size-125");
+  // Each press is the next size, and after 200% it's 100%, which stays when the page is opened again.
+  const sizes = [], button = page.getByRole("button", { name: /^Text Size \d+%/ });
+  for (let i = 0; i < 4; i++) { sizes.push((await button.first().getAttribute("aria-label")).match(/\d+/)[0]); if (i < 3) await button.first().click(); }
+  check(sizes.join(", ") === "125, 150, 200, 100", `the button goes ${sizes.join(", ")}`);
+  await page.reload();
+  await page.locator(".tab.text-size").waitFor();
+  check(await page.evaluate(() => document.documentElement.style.zoom) === "" && (await page.locator(".text-size-value").innerText()) === "100%", "100% is remembered once it's picked");
+});
+
+// What opens beside something is beside it, at every Text Size: a guide's ⋯ menu, what a word in the notes means, what Pro adds, and the right
+// sidebar reaches the bottom. Safari measures a zoomed page in the page's own pixels, Chrome in the window's: once as each does it.
+test("Menus and pop-ups open where they belong", async () => {
+  db.guide_sessions[0].grammar_notes = "## Hello\n- **안녕하세요** is hello.\n- Say **감사합니다** for thank you.";
+  for (const browser of ["Chrome", "Safari"]) for (const zoom of [1, 1.25, 2]) {
+    const context = await signedIn({ viewport: { width: 1440 * Math.max(1, zoom - 0.25), height: 900 }, zoom }), page = await context.newPage(), at = `${browser}, ${zoom * 100}%`;
+    if (browser === "Safari") await page.addInitScript(() => {
+      const real = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function () { const b = real.call(this), z = Number(document.documentElement.style.zoom || 1); return new DOMRect(b.x / z, b.y / z, b.width / z, b.height / z); };
+    });
+    await page.goto(`${site}#guides`);
+    await page.locator(".guide-card").first().click();
+    await page.locator(".day-card").first().waitFor();
+    await page.waitForTimeout(150);
+    const height = page.viewportSize().height;
+    const side = await page.locator(".guide-side").boundingBox();
+    check(Math.abs(height - 32 * zoom - side.y - side.height) <= 2, `${at}: the right sidebar reaches down to the bottom (${Math.round(side.y + side.height)} of ${height})`);
+    const more = page.getByRole("button", { name: "Guide Options" }), button = await more.boundingBox();
+    await more.click();
+    const menu = await page.getByRole("menu").boundingBox();
+    check(menu.y >= button.y + button.height && menu.y < button.y + button.height + 12 * zoom && Math.abs(menu.x + menu.width - button.x - button.width) <= 24 * zoom,
+      `${at}: the menu opens right under ⋯ (${JSON.stringify([button, menu].map((b) => [Math.round(b.x), Math.round(b.y), Math.round(b.width)]))})`);
+    await page.keyboard.press("Escape");
+    // (On the next page, and lower down.)
+    const notes = page.locator(".section-toggle", { hasText: "Notes" });
+    if (await notes.getAttribute("aria-expanded") === "false") await notes.click();
+    const word = page.locator(".note-key").last();
+    await word.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await word.hover();
+    const tip = page.locator("#gloss-tip");
+    await tip.waitFor();
+    const [w, p] = [await word.boundingBox(), await tip.boundingBox()], middle = w.x + w.width / 2;
+    const gap = p.y >= w.y + w.height ? p.y - w.y - w.height : w.y - p.y - p.height;
+    check(gap >= 0 && gap <= 14 * zoom && p.x <= middle && p.x + p.width >= middle, `${at}: a word's meaning opens beside it (${Math.round(gap)} px away)`);
+    await page.mouse.move(5, 5);
+    const pro = page.locator(".tabs .upgrade-button"), from = await pro.boundingBox();
+    await pro.hover();
+    const list = page.getByRole("dialog", { name: "Upgrade to Pro" });
+    await list.waitFor();
+    await page.waitForTimeout(350);
+    const l = await list.boundingBox(), menuBox = await page.locator(".tabs").boundingBox();
+    check(l.x >= menuBox.x && l.x + l.width <= menuBox.x + menuBox.width && l.y + l.height <= from.y && from.y - l.y - l.height <= 20 * zoom, `${at}: what Pro adds opens above its button, inside the sidebar`);
+  }
 });
 
 // Zoomed in on a laptop (Text Size 150% on 1512×982): no sidebar, so a Text Size button (a magnifying glass with +) sits at

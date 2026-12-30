@@ -1,9 +1,10 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { GuideSessionRow, PracticeAttemptRow } from "../core/models";
 import {
-  answerTiles, checkChoice, checkSpoken, checkTiles, choiceRows, itemAnswerText, optionParts, practiceKey, practiceMode,
+  answerTiles, checkChoice, checkSpoken, checkTiles, choiceRows, itemAnswerText, optionParts, plainItem, practiceKey, practiceMode,
   practiceShuffle, practiceTiles, promptBlank, sectionScore, spokenAnswers, type PracticeItem,
 } from "../core/practice";
+import { unmarked } from "../core/guideOverview";
 import { whyWrong } from "../core/practiceWhy";
 import { learnedCode } from "../core/learned";
 import { shownReadingsText, withoutRomanizationText } from "../core/noteMarkup";
@@ -44,14 +45,14 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
         {sections.map((section, s) => (
           <div key={s} className="practice-part">
             <div className="practice-head">
-              <strong className="grow"><KoreanText text={section.title} /></strong>
+              <strong className="grow"><KoreanText text={unmarked(section.title)} /></strong>
               {scores[s].total > 0 && (
                 <span className={`practice-score ${scores[s].correct === scores[s].total ? "done" : ""}`}>
                   {t("{correct} / {total} correct", { correct: scores[s].correct, total: scores[s].total })}
                 </span>
               )}
             </div>
-            {section.instructions && <p className="practice-instructions"><KoreanText text={section.instructions} /></p>}
+            {section.instructions && <p className="practice-instructions"><KoreanText text={unmarked(section.instructions)} /></p>}
             <div className="check-list">
               {section.items.map((item, i) => {
                 const key = practiceKey(s, i);
@@ -71,7 +72,8 @@ export function PracticeSections({ session, romanization = true }: { session: Gu
  *  choice item's options have theirs changed as they're shown. */
 function promptItem(item: PracticeItem, romanization: boolean): PracticeItem {
   const shown = romanization ? shownReadingsText : withoutRomanizationText;
-  return { ...item, prompt: shown(item.prompt), ...(item.hint ? { hint: shown(item.hint) } : {}) };
+  const plain = plainItem(item);
+  return { ...plain, prompt: shown(plain.prompt), ...(plain.hint ? { hint: shown(plain.hint) } : {}) };
 }
 
 function PracticeRow({ n, item, attempt, record, seed, romanization }: AnswerProps & { n: number; romanization: boolean }) {

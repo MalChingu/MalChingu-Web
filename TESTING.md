@@ -27,7 +27,7 @@ It ends with a table: what passed, what failed and why, how long it took, what c
 platform still lacks. It exits with an error when something failed.
 
 How long it takes, on a computer with 4 cores: one topic half a minute to a minute and a half, `all` about 9 minutes. The iPhone's screens
-take about an hour on a Mac for all of them, one device after another, and a few minutes for a topic.
+take about an hour and a half on a Mac for all of them, one device after another, and a few minutes for a topic.
 
 ## The suites
 
@@ -73,7 +73,7 @@ Everything runs on made-up accounts and a private copy of the server. Nobody rea
 - **iPhone and iPad:** `KTalkTests` (the rules, two devices, offline; most of it runs on any computer) and `KTalkUITests`, which taps
   through the app on a Mac with Xcode. The app then has a made-up account and a stand-in server inside it (`SampleServer`),
   which the App Store's version doesn't. `ScreensTests` has Apple's accessibility audit look at every screen on a small iPhone, a
-  normal one and an iPad. The suite makes its own simulators, one at a time, and removes them afterwards. The first minutes go to
+  normal one and the smallest iPad. The suite makes its own simulators, one at a time, and removes them afterwards. The first minutes go to
   building the app and to a new simulator setting itself up.
 
 What a computer lacks (Postgres, PostgREST, Deno) is downloaded the first time, into `~/.cache/korimal-suite`. Android needs its SDK,

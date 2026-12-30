@@ -1,41 +1,59 @@
-// Text size for big, sharp screens: the whole page at 100%, 150% or 200%. Remembered in this browser only, and
-// only used on screens wide enough for the sidebar (where its button is); phones always show the page at 100%.
-export type Zoom = 1 | 1.5 | 2;
-export const ZOOMS: Zoom[] = [1, 1.5, 2];
+// Text size for big, sharp screens: the whole page at 100%, 125%, 150% or 200%. The app is at 125% until someone picks one, which is remembered in
+// this browser only; a window that has no room for the sidebar at 125% starts at 100%, and so do the public pages. Only on screens wide enough for
+// the sidebar (where its button is): phones always show the page at 100%.
+export type Zoom = 1 | 1.25 | 1.5 | 2;
+export const ZOOMS: Zoom[] = [1, 1.25, 1.5, 2];
 const KEY = "malchingu.zoom";
+/** The size to start with. */
+let start: Zoom = 1;
 
-/** The size this browser remembers. */
-export function readZoom(): Zoom {
+/** The room, in page pixels, for the sidebar beside the page, and for a guide's right column too (the same widths as in styles.css). */
+const WITH_SIDEBAR = 900, ROOMY = 1140;
+/** How wide the page is at a size, in its own pixels. */
+const pageWidth = (zoom: number) => window.innerWidth / zoom;
+
+/** The size picked since the page was opened: storage can be blocked. */
+let picked: Zoom | null = null;
+function remembered(): Zoom | null {
   try {
     const saved = Number(localStorage.getItem(KEY));
-    return (ZOOMS as number[]).includes(saved) ? (saved as Zoom) : 1;
+    return (ZOOMS as number[]).includes(saved) ? (saved as Zoom) : null;
   } catch {
-    return 1;
+    return null;
   }
 }
 
-/** The next size for the Text Size button: 100% → 150% → 200% → back to 100%. */
+/** The size picked in this browser, or the one the page starts with. */
+export const readZoom = (): Zoom => picked ?? remembered() ?? (pageWidth(start) >= WITH_SIDEBAR ? start : 1);
+
+/** The next size for the Text Size button: 100% → 125% → 150% → 200% → back to 100%. */
 export const nextZoom = (zoom: Zoom): Zoom => ZOOMS[(ZOOMS.indexOf(zoom) + 1) % ZOOMS.length];
 
 /** The same width as the sidebar layout in styles.css. */
-const WIDE = "(min-width: 900px)";
-const isWide = () => typeof window.matchMedia !== "function" || window.matchMedia(WIDE).matches;
+const isWide = () => window.innerWidth >= WITH_SIDEBAR;
 
-/** The size chosen, and the one in use (100% on narrow screens). */
-let chosen: Zoom = 1;
+/** The size in use (100% on narrow screens). */
 let current: Zoom = 1;
 let watching = false;
 
-/** The page's zoom, for code that turns screen positions into page positions (popups at a word). */
+/** The page's zoom, for code that turns the window's size, or where the pointer is in it, into the page's own pixels. */
 export const pageZoom = () => current;
 
-/** The room the guide's side column needs, in page pixels (the 1180 px layout in styles.css). */
-const ROOMY = 1180;
-export const COMPACT_EVENT = "korimal:compact";
+/** Where something is in the window, in the page's own pixels, for what opens beside it. Chrome and Firefox measure a zoomed page in the window's
+ *  pixels, but Safari has divided by the zoom already (WebKit bug 77998): how wide the body says it is tells which. */
+export function placeOf(el: Element): DOMRect {
+  const box = el.getBoundingClientRect(), { body } = document;
+  if (current === 1 || !body.offsetWidth || Math.abs(body.getBoundingClientRect().width / body.offsetWidth - 1) < 0.05) return box;
+  return new DOMRect(box.x / current, box.y / current, box.width / current, box.height / current);
+}
 
-/** Zoomed in (150% or 200%) on a window too small for that size, e.g. a laptop: there's no sidebar (it opens from ☰)
- *  and no side column on a guide. At 100% and on wide monitors the layout is unchanged. */
-export const isCompact = () => current > 1 && window.innerWidth / current < ROOMY;
+export const LAYOUT_EVENT = "korimal:layout";
+
+/** Zoomed in so far that there's no sidebar (it opens from ☰) and no side column on a guide. At 150% and 200% that's a window too small for
+ *  both, e.g. a laptop; at 125% the sidebar stays as long as it fits. At 100% and on wide monitors the layout is unchanged. */
+export const isCompact = () => current > 1 && pageWidth(current) < (current < 1.5 ? WITH_SIDEBAR : ROOMY);
+/** Zoomed in so far that a guide's right column doesn't fit beside it. */
+const isNarrow = () => current > 1 && pageWidth(current) < ROOMY;
 
 /** The content column's widest (1440 px, as in styles.css), zoomed: the floating buttons go beside it when the window
  *  is wider than that by enough for them (20 px from the content, 48 px wide, and at least 20 px from the window's
@@ -43,38 +61,45 @@ export const isCompact = () => current > 1 && window.innerWidth / current < ROOM
 const MAX_CONTENT = 1440;
 const roomBeside = () => !isCompact() && isWide() && window.innerWidth >= (MAX_CONTENT + 56) * current + 40;
 
-function markCompact() {
-  const root = document.documentElement;
-  const compact = isCompact();
-  if (roomBeside()) root.dataset.beside = ""; else delete root.dataset.beside;
-  if (compact === ("compact" in root.dataset)) return;
-  if (compact) root.dataset.compact = ""; else delete root.dataset.compact;
-  window.dispatchEvent(new Event(COMPACT_EVENT));
+/** What the styles need to know of it; a media query measures the window, whatever the page's size. */
+function markLayout() {
+  const { dataset } = document.documentElement;
+  let changed = false;
+  for (const [name, on] of Object.entries({ beside: roomBeside(), compact: isCompact(), narrow: isNarrow() })) {
+    if (on === (name in dataset)) continue;
+    if (on) dataset[name] = ""; else delete dataset[name];
+    changed = true;
+  }
+  if (changed) window.dispatchEvent(new Event(LAYOUT_EVENT));
 }
 
-export function applyZoom(zoom: Zoom = readZoom()) {
-  chosen = zoom;
-  current = isWide() ? zoom : 1;
+export const ZOOM_EVENT = "korimal:zoom";
+
+/** When a page opens: the app, or one of the public pages. */
+export function startZoom(inApp: boolean) {
+  start = inApp ? 1.25 : 1;
+  applyZoom();
+}
+
+function applyZoom() {
+  const before = current;
+  current = isWide() ? readZoom() : 1;
   const root = document.documentElement;
   if (current === 1) root.style.removeProperty("zoom");
   else root.style.setProperty("zoom", String(current));
   root.style.setProperty("--zoom", String(current));
-  markCompact();
-  // Narrowing the window to phone width goes back to 100%; widening it again brings the chosen size back.
-  if (!watching && typeof window.matchMedia === "function") {
+  markLayout();
+  if (current !== before) window.dispatchEvent(new Event(ZOOM_EVENT));
+  // Narrowing the window to phone width goes back to 100%; widening it again brings the size back.
+  if (!watching) {
     watching = true;
-    window.matchMedia(WIDE).addEventListener("change", () => applyZoom(chosen));
-    window.addEventListener("resize", markCompact);
+    window.addEventListener("resize", applyZoom);
   }
 }
 
 /** Shows the page at a size and remembers it in this browser. */
 export function chooseZoom(next: Zoom) {
-  try {
-    if (next === 1) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, String(next));
-  } catch {
-    // Private browsing can refuse storage; it still applies until the page closes.
-  }
-  applyZoom(next);
+  picked = next;
+  try { localStorage.setItem(KEY, String(next)); } catch { /* Private browsing can refuse storage; it still applies until the page closes. */ }
+  applyZoom();
 }

@@ -11,7 +11,7 @@ import { streakHeat } from "../core/streak";
 import { Icon, type IconName } from "./Icon";
 import { NamedText } from "./KoreanText";
 export { Logo } from "./Logo";
-import { pageZoom } from "../lib/zoom";
+import { pageZoom, placeOf } from "../lib/zoom";
 import { t, textLanguage, tn } from "../core/text";
 
 
@@ -435,7 +435,9 @@ function FitTitle({ text }: { text: string }) {
       h1.style.fontSize = "";
       h1.style.overflowWrap = "normal"; // a word that doesn't fit makes the title too wide…
       const base = parseFloat(getComputedStyle(h1).fontSize);
-      const fits = (lines: number) => h1.scrollHeight <= parseFloat(getComputedStyle(h1).lineHeight) * lines + 2 && h1.scrollWidth <= h1.clientWidth;
+      // On a computer the header's height is always the same: two lines have to fit it.
+      const most = parseFloat(getComputedStyle(h1).maxHeight) || Infinity;
+      const fits = (lines: number) => h1.scrollHeight <= Math.min(parseFloat(getComputedStyle(h1).lineHeight) * lines + 2, most) && h1.scrollWidth <= h1.clientWidth;
       for (const [lines, smallest] of [[1, 12], [2, 8]]) {
         for (let step = 20; step >= smallest; step--) {
           h1.style.fontSize = step === 20 ? "" : `${(base * step) / 20}px`;
@@ -535,9 +537,8 @@ export function ActionMenu({ label, actions, size = 40 }: { label: string; actio
   }, [at]);
   const toggle = () => {
     if (at) { setAt(null); return; }
-    const rect = button.current!.getBoundingClientRect();
-    const z = pageZoom();
-    setAt({ x: Math.max(8, rect.right / z - 200), y: rect.bottom / z + 6 });
+    const { right, bottom } = placeOf(button.current!);
+    setAt({ x: Math.max(8, right - 200), y: bottom + 6 });
   };
   return (
     <>

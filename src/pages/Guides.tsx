@@ -11,7 +11,7 @@ import { PracticeSections } from "../components/PracticeSections";
 import { VoiceSummary } from "../components/VoiceSummary";
 import { TranslateCard } from "../components/TranslateCard";
 import { ActionMenu, Button, Card, ConfirmDialog, FloatingPanel, Page, RoundButton, SectionTitle, Segmented, Sheet, Stepper, Toggle, WordRow, useMediaQuery } from "../components/ui";
-import { overviewPoints } from "../core/guideOverview";
+import { overviewPoints, unmarked } from "../core/guideOverview";
 import { learnedCode, learnedHasForms, learnedHasReading } from "../core/learned";
 import { useShown } from "../lib/language";
 import { useStore } from "../lib/store";
@@ -21,14 +21,15 @@ import { LimitNote } from "../components/Plan";
 import { formatDay, guideDate, guideDayNumber } from "./guideDates";
 import { TaskList } from "./Today";
 import { KoreanText, NamedText } from "../components/KoreanText";
-import { pageZoom } from "../lib/zoom";
+import { pageZoom, placeOf } from "../lib/zoom";
 import { NoteFab, NoteMenuProvider, NotesPanel, TRANSLATE_EVENT, tidyNote, unsavedNote, useNoteMenu, type NoteDraft } from "../components/NoteMenu";
 import { keepNote, keptNote, useKeptNote } from "../lib/keptNote";
-import { useCompact } from "../lib/useZoom";
+import { useSidebar } from "../lib/useSidebar";
+import { useCompact, useNarrow } from "../lib/useZoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
 import { Notebook } from "./Notebook";
-import { drillForm, taughtDrills, type Drill } from "../core/drills";
-import { DRILL_LABEL, type Practice } from "./Flashcards";
+import { drillForm, drillName, taughtDrills, type Drill } from "../core/drills";
+import type { Practice } from "./Flashcards";
 import { msg, t, tn } from "../core/text";
 
 export function Guides({ openGuideID, setOpenGuideID, practice }: {
@@ -45,7 +46,7 @@ export function Guides({ openGuideID, setOpenGuideID, practice }: {
   // Zoomed in on a laptop: Translate opens from its own button instead of the side column, one panel at a time. The
   // same on a phone or tablet, where the side column would be at the bottom of the page.
   const compact = useCompact();
-  const floating = useFloatingTranslate(compact);
+  const floating = useFloatingTranslate();
   const [translatePanel, setTranslatePanel] = useState<{ initial?: string } | null>(null);
   /** Translate on the Study Guides page itself, which has no guide to save to. */
   const [translating, setTranslating] = useState(false);
@@ -247,9 +248,15 @@ function TranslatePanel({ onClose, ...card }: { guideID: string | null; dayNumbe
     : <FloatingPanel title={t("Translate")} onClose={onClose} onOutside={onClose}>{inside}</FloatingPanel>;
 }
 
-/** Whether Translate opens from its own button (zoomed in, or where the side column isn't beside the page). */
-function useFloatingTranslate(compact: boolean) {
-  return useMediaQuery("(max-width: 1179px)") || compact;
+/** Whether there's room for a guide's right sidebar (Translate and Days) beside its page. */
+function useRoomBeside() {
+  const narrow = useNarrow();
+  return useMediaQuery("(min-width: 1140px)") && !narrow;
+}
+/** Whether Translate opens from its own button: where the right sidebar isn't beside the page, or is closed. */
+function useFloatingTranslate() {
+  const room = useRoomBeside(), [open] = useSidebar("guide");
+  return !room || !open;
 }
 
 /** Where a round of flashcards was started from. */
@@ -268,7 +275,8 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
 }) {
   const store = useStore();
   /** Translate is a button that opens a panel (a sheet on a phone) rather than a card in the side column. */
-  const floating = useFloatingTranslate(compact);
+  const floating = useFloatingTranslate();
+  const roomBeside = useRoomBeside(), [sideOpen, toggleSide] = useSidebar("guide");
   const days = guideSessions(store.data.sessions, guide).map((s) => s.day_number);
   // Back to Guide, after a round of flashcards: the day it was started from.
   const [selected, setSelected] = useState(() => (roundFrom?.guide === guide.id && days.includes(roundFrom.day) ? roundFrom.day : startingDay(guide, days)));
@@ -290,14 +298,17 @@ function GuideDetail({ guide, onBack, practice, addNote, openNotes, noteWaiting,
   }, [guide.id]);
 
   return (
-    <Page title={guide.title} back={{ label: t("Back to Study Guides"), onClick: onBack }} actions={
+    <Page title={guide.title} back={{ label: t("Back to Study Guides"), onClick: onBack }} actions={<>
       <ActionMenu label={t("Guide Options")} actions={[
         { label: t("Edit Guide"), icon: "pencil", onSelect: () => setEditing(true) },
         { label: t("Delete Guide"), icon: "trash", destructive: true, onSelect: () => setConfirmingDelete(true) },
       ]} />
-    }>
+      {roomBeside && (
+        <RoundButton icon={sideOpen ? "leave" : "enter"} tint="glass" label={sideOpen ? t("Hide Translate and Days") : t("Show Translate and Days")} onClick={toggleSide} size={40} />
+      )}
+    </>}>
       <NoteMenuProvider onAddNote={(section) => addNote({ body: "", guide_id: guide.id, day_number: day, section })}>
-        <GuideDays guide={guide} selected={selected} select={setSelected} practice={start} compact={compact}
+        <GuideDays guide={guide} selected={selected} select={setSelected} practice={start} alone={compact || (roomBeside && !sideOpen)}
           beside={!floating && <TranslateCard guideID={guide.id} dayNumber={day} openSaved={() => openSaved(day)} />} />
       </NoteMenuProvider>
 
@@ -327,8 +338,10 @@ const guideSessions = (all: GuideSessionRow[], guide: StudyGuideRow) => all.filt
 
 /** What's in a guide: its overview, the day that's open, and the list of days, with `beside` above it (Translate). The sample guide
  *  (SampleGuide.tsx) is just this. */
-export function GuideDays({ guide, selected, select, practice, compact, beside, notesOpen }: {
-  guide: StudyGuideRow; selected: number; select: (day: number) => void; practice: Practice; compact?: boolean; beside?: ReactNode;
+export function GuideDays({ guide, selected, select, practice, alone, beside, notesOpen }: {
+  guide: StudyGuideRow; selected: number; select: (day: number) => void; practice: Practice; beside?: ReactNode;
+  /** Without the list of days: the arrows go from one to the next. */
+  alone?: boolean;
   /** Each day opens with its notes showing. */
   notesOpen?: boolean;
 }) {
@@ -342,11 +355,14 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
   const language = useShown();
   const wordsByDay = useMemo(() => new Map(sessions.map((s) => [s.day_number, guideDayWords(s.vocabulary ?? [], mine)])),
     [sessions, mine, language]);
-  // What the days up to the open one have taught, so its words can be practised in those forms too.
-  const drills = useMemo(() => taughtDrills(sessions.filter((s) => s.day_number <= selected).flatMap((s) => [s.grammar_notes ?? "", ...(s.practice ?? []).flatMap((p) =>
-    [p.title, p.instructions ?? "", ...p.items.map((item) => item.prompt)])]), wordsByDay.get(selected) ?? []), [sessions, selected, wordsByDay]);
   const vocabulary = useMemo(() => guideDayWords(sessions.flatMap((s) => s.vocabulary ?? []), mine), [sessions, mine, language]);
   const tasks = store.data.tasks.filter((task) => task.guide_id === guide.id);
+  // What the days up to the open one have taught, so its words can be practised in those forms too.
+  const drills = useMemo(() => taughtDrills(sessions.filter((s) => s.day_number <= selected).map((s) => ({
+    words: wordsByDay.get(s.day_number) ?? [], given: s.word_forms,
+    texts: [`# ${s.title}`, s.grammar_notes ?? "", ...(s.practice ?? []).flatMap((p) => [p.title, p.instructions ?? "", ...p.items.map((item) => item.prompt)]),
+      ...store.data.tasks.filter((task) => task.session_id === s.id).map((task) => task.text)],
+  }))), [sessions, selected, wordsByDay, store.data.tasks]);
   const done = tasks.filter((task) => task.done).length;
   const shuffled = (words: Word[]) => [...words].sort(() => Math.random() - 0.5);
   const index = Math.max(0, dayNumbers.indexOf(selected));
@@ -354,7 +370,7 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
   const points = overviewPoints(guide.overview);
 
   return (
-    <div className="guide-layout">
+    <div className={`guide-layout ${alone ? "alone" : ""}`}>
       <div className="guide-main">
         <Card>
           {/* Open until the guide's first day is over; after that the day itself comes first. */}
@@ -393,7 +409,7 @@ export function GuideDays({ guide, selected, select, practice, compact, beside, 
 
       {/* The side column (Translate, then Days) stays beside the page while it scrolls, always the window's height:
           Translate at the top, and the list of days fills the rest and scrolls inside its card (see .guide-side). */}
-      {!compact && <aside ref={side} className="guide-side">
+      {!alone && <aside ref={side} className="guide-side">
       {beside}
       <nav className="glass card day-list" aria-label={t("Days")}>
         <div className="section-title">{t("Days")}</div>
@@ -438,7 +454,7 @@ function useWindowHighColumn() {
       if (!el) return;
       if (getComputedStyle(el).position !== "sticky") { el.style.height = ""; return; }
       const z = pageZoom();
-      const top = Math.max(32, el.getBoundingClientRect().top / z);
+      const top = Math.max(32, placeOf(el).top);
       el.style.height = `${Math.max(240, window.innerHeight / z - top - 32)}px`;
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(fit); };
@@ -497,7 +513,7 @@ function dayTag(session: GuideSessionRow): string | null {
 
 /** A day in the list of days, for screen readers. */
 function dayLabel(session: GuideSessionRow, finished: boolean, missed: boolean): string {
-  const day = { day: session.day_number, title: session.title };
+  const day = { day: session.day_number, title: unmarked(session.title) };
   return finished ? t("Day {day}: {title}, done", day) : missed ? t("Day {day}: {title}, not finished", day) : t("Day {day}: {title}", day);
 }
 
@@ -507,14 +523,14 @@ function DayCard({ guide, session, isToday, words, drills, practice, notesOpen }
   const store = useStore();
   const menu = useNoteMenu();
   // Each form that some of the day's words have, with those words.
-  const rounds = (["past", ...drills] as Drill[]).map((drill) => ({ drill, asked: words.filter((w) => drillForm(w, drill)) })).filter((r) => r.asked.length > 0);
+  const rounds = drills.map((drill) => ({ drill, asked: words.filter((w) => drillForm(w, drill)) }));
   return (
     <Card className="day-card">
       {/* The day's title, goals and tasks share one right-click menu: Add Note to Goals & Tasks. */}
       <div className="day-top" onContextMenu={menu ? (e) => menu.open(e, "tasks") : undefined}>
         <div className="row">
           <h2 className="card-title grow">
-            <NamedText text={session.title} />
+            <NamedText text={unmarked(session.title)} />
             {session.minutes ? <span className="day-minutes"> · {t("{n} min", { n: session.minutes })}</span> : null}
           </h2>
           {isToday && <span className="today-badge">{t("TODAY")}</span>}
@@ -532,7 +548,7 @@ function DayCard({ guide, session, isToday, words, drills, practice, notesOpen }
         {session.goals.length > 0 && (
           <div className="goals-block">
             <span className="section-title">{t("Goals")}</span>
-            <ul className="goals">{session.goals.map((g, i) => <li key={i}><KoreanText text={g} /></li>)}</ul>
+            <ul className="goals">{session.goals.map((g, i) => <li key={i}><KoreanText text={unmarked(g)} /></li>)}</ul>
           </div>
         )}
         <VoiceSummary session={session} guideTitle={guide.title} />
@@ -544,10 +560,12 @@ function DayCard({ guide, session, isToday, words, drills, practice, notesOpen }
       {words.length > 0 && (
         // The flashcards work without opening the list: the meaning, or a form of the verbs and adjectives.
         <GuideSection icon="cards" title={t("Vocabulary · {n}", { n: words.length })} section="vocabulary" below={
-          <div className={`flash-row ${rounds.length > 1 ? "many" : ""}`}>
-            <span className="small muted grow">{t("Flashcards")}</span>
-            <Button compact kind="prominent" onClick={() => practice(words, "meaning")}>{t("Meaning")}</Button>
-            {rounds.map(({ drill, asked }) => <Button key={drill} compact kind="prominent" onClick={() => practice(asked, drill)}>{t(DRILL_LABEL[drill])}</Button>)}
+          <div className="flash-row">
+            <span className="small muted">{t("Flashcards")}</span>
+            <div className="flash-buttons">
+              <Button compact kind="prominent" onClick={() => practice(words, "meaning")}>{t("Meaning")}</Button>
+              {rounds.map(({ drill, asked }) => <Button key={drillName(drill)} compact kind="prominent" onClick={() => practice(asked, drill)}><NamedText text={drillName(drill)} /></Button>)}
+            </div>
           </div>
         }>
           <div className="divided">

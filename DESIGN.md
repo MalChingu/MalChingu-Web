@@ -19,7 +19,8 @@ update it when the design changes. It's identical in all three repos (`malchingu
 - **Room on a phone.** Every screen sits comfortably at 360 px (a Galaxy S24) and 390 px (an iPhone) wide, in every
   language (Phones, in section 4).
 - **Quiet chrome.** Nothing is pinned over the content except the tab bar. On the web and Android, page titles scroll
-  away with the page.
+  away with the page. On an iPad the five tabs are at the top, all in sight in every language, with no button for a sidebar beside
+  them: it would list the same five.
 
 ## 2. Colour
 
@@ -142,9 +143,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     they still line up). Where a label may be too long for that, every select in the card goes under its label, across the card,
     and the label is small and Text 2 (Languages, Show Word In). An iPhone's are the list's own rows: the label on the left,
     the choice ending at the card's right edge, and a long one (a guide's title) is cut there, never the label.
-  - Two buttons that belong together are equally wide and fill the row (Vocabulary's Meaning and Past Form, under their
-    label; Decline and Accept). More than two (Vocabulary's, once the guide has taught more forms) are under their label on every
-    screen, in equal columns: two on a phone, three elsewhere. A dialog's two go under each other when they don't fit.
+  - Two buttons that belong together are equally wide and fill the row (Decline and Accept). A dialog's two go under each other
+    when they don't fit. Vocabulary's flashcard buttons don't: each is as wide as its text, whether there's one or six. They're under
+    their label from the left and go on to the next line, and on a wider screen beside it, at the right.
   - A short label, a tab or a segment never wraps because of what's beside it.
 - **Big enough to tap:** on a touch screen everything that can be tapped takes a finger at least 40 px around it (web), 48 dp (Android) or
   44 points (Apple), also when it looks smaller: a small link or icon has room around it that counts. Android's note toolbar and rows of
@@ -164,14 +165,24 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   written; after sending, "Thanks for your feedback!" and Done. It's saved to the feedback table. On the web's wide
   screens it opens from Feedback at the bottom of the sidebar (a tab-like row just above Text Size); on iPhone, iPad,
   Android and the web without the sidebar, from a round feedback icon at the top right of Profile.
+- **The sidebar (web, computers):** 300 px wide (280 in a small window), as wide as a guide's right sidebar, with the same 32 px
+  between each and the page. At its top the logo, Korimal and ☰, a round glass button like a page's back button, on one line with
+  the page's header (8, below). ☰ shrinks it to 76 px, only its icons, so the page has more room, and opens it again. Every icon
+  stays exactly where it was; ☰ takes the logo's line, the plan's badge keeps only its word, and Upgrade to Pro is a round button with its bolt. An
+  icon's name shows beside it (white on the text colour) when it's pointed at or reached with Tab, and what a plan adds
+  opens beside the sidebar. This browser remembers it (`lib/sidebars.ts`).
+- **Text Size (web, computers):** the sidebar's last row: 100, 125, 150 and 200%, one after the other. The app is at 125% until
+  someone picks another, or at 100% in a window that has no room for the sidebar at 125% (under 1125 px). The public pages start at 100%, and
+  phones always stay there.
 - **Text Size on a zoomed laptop (web):** at 150% or 200% on a window too small for the sidebar (☰ opens it), a
   round accent button at the bottom left shows only a magnifying glass with + in its lens (`zoomIn`), centred, and moves to the next size
   (its label says the size). The page's column leaves room on both sides for the floating buttons, which sit in the
   middle of the space between the content and the window's edge: Text Size on the left, a guide's Translate and Notes
   on the right, never over the content.
 - **Floating buttons (web):** 48 px with a 22 px icon, a little bigger than a page's back and ⋯ buttons (40 px), and
-  growing with the Text Size like them. On wide screens with the sidebar they sit under the page's ⋯ button, lined up with the
-  content's right edge. A window with room beside the content (1536 px and up at 100%) puts them just beside it
+  growing with the Text Size like them. On wide screens with the sidebar they sit under the last button of the page's header, lined
+  up with the content's right edge; a guide whose right sidebar is closed leaves 64 px for them, so they're never over it. A window
+  with room beside the content (1536 px and up at 100%, 1910 at 125%) puts them just beside it
   instead, 20 px from its right edge and level with the bottom of the sidebar and a guide's side column, never over
   the content. Notes and Translate
   open their panel and close it when pressed again; a click anywhere else on the page closes it too (a note with
@@ -205,14 +216,17 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
     Offline Mode ("Offline Mode in Apps" on the web, which hasn't got it), Custom Profile Photo. (Voice
     Summaries of Each Day goes before Offline Mode once voice summaries are on.)
-- **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. It's sold on the
-  web (`MAX_ON_SALE` in `src/lib/features.ts` takes it off again); the phone apps say nothing of it to anyone who hasn't got it. On the web:
+- **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. It's sold like Pro on every
+  platform (`MAX_ON_SALE` in the website's `src/lib/features.ts` takes it off again there):
   - **Upgrade to Max** is at the bottom of Settings → Languages for Free and Pro: a divider, "Learn several languages",
     and the button beside it (on phones under it, across the card). It's also in the question before they change the
     language they learn (section 5), and nowhere else;
-  - it opens the same popup as Upgrade to Pro, with Max's prices and three lines: Learn Several Languages, My Words in
-    Every Language, Everything in Pro. Someone on Pro goes on to Stripe's page, which shows the difference before they
-    pay it;
+  - it opens the same popup (a sheet in the apps) as Upgrade to Pro, with Max's prices and three lines: Learn Several Languages, My
+    Words in Every Language, Everything in Pro. Someone on Pro goes on to Stripe's page, which shows the difference before they
+    pay it. In the App Store, Apple gives back what's left of Pro, and there's no second free week;
+  - a subscription is changed where it was bought. With Pro from the website, the iPhone's sheet says "Your Pro subscription was bought
+    outside the App Store, so it can't be changed to Max here." in place of the prices; with Pro from the App Store, the website and
+    Android say to do it on the iPhone or iPad;
   - an account on Max has Max's name and price in every text about its subscription ("Welcome to Korimal Max", "Cancel
     Korimal Max?", Keep Max). Resume starts the plan they had;
   - its badge is Pro's, saying Max, with **sparks** so the two aren't taken for each other. It's like a window onto a
@@ -222,8 +236,6 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     in the sidebar, 13 on the small badge on phones. With Reduce Motion some rest where they are;
   - on hover (a tap on phones) the badge lists all the account has: Learn Several Languages, My Words in Every Language, then
     each of Pro's lines, not Everything in Pro.
-  The phone apps have the badge with its sparks and list, and Max's name and price in the subscription's texts. They don't
-  sell Max yet: that comes with the other languages.
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
@@ -318,7 +330,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   writes. Guides, notes and words saved before stay as they are. The Privacy Policy and the Terms are in English, with
   one line on top that says so in the reader's language.
 - **Language to Learn** has all six: Korean, English, Italian, Spanish, Chinese and Japanese. Sign-up starts on Korean, and on English for
-  Korean speakers. In the phone apps it's still Korean alone and its select is locked: grey text and no arrow, as there's nothing to pick.
+  Korean speakers.
 - **Never the same one twice.** Both lists offer every language, none faded. While the two are the same, "Pick two different
   languages." shows, small and muted, and Switch (Continue in sign-up) is faded.
 - **Where they're chosen.** Each language goes by its own name (Italiano, 简体中文), so everyone finds theirs, and the page
@@ -335,7 +347,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   app follows a language picked for Korimal in Apple's Settings, and what Apple shows itself (the widget's options, the
   question before the first use of the microphone) follows the app's from its next launch. Notifications from the server
   are in the language of the person who gets them.
-- **What each language shows** (on the website; the phone apps get it with the other languages):
+- **What each language shows:**
 
     | Learning | Under a word | A word's forms | Under a sentence |
     |---|---|---|---|
@@ -366,7 +378,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     Show Readings in Japanese, Show Pinyin in Chinese.
   - In a guide's notes everything in the language is bold, so it's what can be tapped. Particles and endings are explained like Korean's.
   - The word of the day skips words that are written the same in the learner's own language.
-- **Learning several languages.** The website has it. The phone apps show their Korean only, until they have the other languages.
+- **Learning several languages.**
   - **One language on screen at a time.** Every guide, word, note and saved translation belongs to a language, and only the
     ones in the language they're learning show.
   - **Separate for each language:** level, accuracy, answers, words practiced and mastered, best streaks, and the free
@@ -388,7 +400,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - **Free and Pro are asked first,** after Switch: "Change to Spanish?", what's deleted with its numbers, what comes back or stays, and
     "You can change again in 30 days." When Your Language changes too, it's "Change Your Languages?", and starts with "Korimal will
     be in 한국어, and you'll learn Spanish." Under a divider: what Max keeps, with Upgrade to Max. Then Cancel (what they picked stays,
-    but nothing changes) and Change Language, outlined in red like Delete Account. After a change the select is locked like above, with "You can
+    but nothing changes) and Change Language, outlined in red like Delete Account. After a change the select is locked (grey text and no arrow), with "You can
     change it again on Jan 24." by Switch. On Max, Switch just changes it.
   - **My Words on Max** are translated a few at a time and show up as they come, with one muted line and a globe above them:
     "Translating 34 words to Spanish…", or how many are still to come when it can't be done now. Words that are built in for
@@ -434,9 +446,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Levels aren't shown on words; they choose the word of the day and filter flashcards.
 - **Built-in words:** 1,000 (421 Beginner, 279 Upper Beginner, 167 Intermediate, 133 Advanced), built from
   `Tools/words/*.txt` in the iPhone repo by `wordgen`, one line per word ending in its level, and copied unchanged to
-  the web and Android. The database's table
-  has a language, a word and a level per row: the Korean words, and everyday words of English, Italian, Spanish, Chinese
-  and Japanese with levels on their own language's scale, kept for when Korimal teaches those. No app shows them.
+  the web and Android. English, Italian, Spanish, Chinese and Japanese have about 1,200 everyday words each, with levels on their own
+  language's scale, built from `Tools/languages/learn` there. The database's table has a language, a word and a level per row.
 - **Profile's About the App:** the logo, Korimal, then the version and "© <current year> RezPoint Inc." (RezPoint Inc.
   a link to its site in the same muted text, not highlighted; underlined on hover on the web), each on its own centred
   line, version first, on every screen. No word counts, and no Credits card.
@@ -462,6 +473,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Moving on (→, Next, Enter, or a swipe once the answer shows), the card swipes off to that side, tilting, and drops
   behind the deck as it fades, while the next card rises from the first back into place (about 0.4s). With reduced
   motion, the next card just appears. Submitting or "I don't know" turns the card over in place.
+  In little room the card stays under the header and never goes behind the keyboard's buttons. On the iPhone everything is lower then
+  (a small iPhone, and any with the keyboard up, where the line about swiping goes too), and where that isn't enough the page scrolls to
+  the buttons, as on Android.
 - **Round Complete ends** with New Round (prominent, Flashcards' icon; Back to Guide or Back to Friends when it came from there) and
   Repeat Round (glass, ↻), side by side where they fit. Not after a duel, which is played once.
 - **Round Complete's streak badges** show what the round did: a green flame and the new number when the round raised
@@ -484,6 +498,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   practice mic on the right; line 2 is the answer. Never "The answer is …".
 - **Listen** is a speaker in the accent purple in all three apps, like the microphone. In a phone's row of round buttons
   (My Notes) it matches the buttons beside it.
+- **The voice** (Profile → Settings, on phones) has the language in its title ("Spanish Voice"). An iPhone's standard Korean voice doesn't
+  pronounce Korean well enough to learn from, so Korean is only read aloud with Apple's enhanced one: until then Listen opens the steps to
+  get it. The other languages are read by the best voice there is, and Get a Better Voice stands under Play Sample while that's the
+  standard one.
 - **The practice mic** says whether you said the word right, as often as you like: each try shows a green ✓ or a red ✗
   beside it. It uses the device's own speech recognition, and nothing is saved or scored. It hides where the device can't
   listen.
@@ -557,13 +575,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   after it runs, the page goes back. A duel you haven't played or a challenge shows its players, status and ⚡ Play
   Duel or Decline / Accept in a card. A duel you've played shows its review, below.
 - **Friends who learn different languages** duel with the same words, each in the language they learn: one sees 가다, the other "ir",
-  and each types what it means in their own language. The most right answers win. (Only the website shows cards in another language
-  so far.)
-  - The words are then built-in ones that say one clear thing in every language and aren't written the same in two (524 of the 1,000,
-    in `duel-words.json`, made by `Tools/languages/duel-words.mjs`). What's right is any meaning of the word shown: "hacer" is to do and to
-    make.
-  - Such a card has no romanization. Its hint is a sentence in that language, without English under its words, and Listen has a voice
-    of it, or isn't there.
+  and each types what it means in their own language. The most right answers win.
+  - The words are then built-in ones that every language has a short word of its own for (426 of the 1,000, in `learn/duels.json`, made by
+    `Tools/languages/learn/build.mjs`). What's right is any meaning of the word shown: "hacer" is to do and to make.
+  - Such a card is like any other in that language: what's under the word, its hint and its Listen.
   - Challenge Friend says "Each of you gets them in the language you learn.", and for an Endurance Challenge "Answers in every language
     count."
 - **Duel Review:** tapping a duel you've played (the row ends in ›) opens a page: "You 6 – 2 Jin" and who won (or
@@ -594,7 +609,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 ## 8. Page headers
 
 - **Web:** `Page` header (`.page-header`): Back on the left, round actions on the right, a 2rem title. It scrolls with
-  the page.
+  the page. On a computer it's always 104 px high (`--head`) with everything in its middle, so Back, the title, the actions and the
+  sidebar's logo and ☰ are on one line, and every page starts at the same height. The title is 2.6rem and gets smaller to stay on one line; a
+  longer one takes two lines, small enough for the same 104 px.
 - **Android:** `Page` (`ui/Page.kt`): the same. The header is the list's first item and scrolls away; nothing is
   pinned. Behind the status bar is a strip of the page's own background (`washBackground()`, lined up with the
   window), so it can't be seen and scrolled cards disappear under the clock. Never a lighter or white band.
@@ -621,7 +638,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (usernames only).
 - **Translate (the web's card, a sheet on phones and tablets):** Korean ⇄ Your Language ("English" below stands for it).
   Both can be typed or said.
-  - **Where it is:** in the guide's side column on a wide web page (1180 px and up).
+  - **Where it is:** in the guide's right sidebar on a wide web page (1140 px and up, less when it's zoomed) while that's open.
     Anywhere narrower (a phone, a tablet, the web zoomed in), a Translate button on the guide page opens the whole
     card: on the web the round button above Notes (a sheet under 900 px, a floating panel above that; no card at the
     bottom of the page), on iPhone/iPad a Translate button (`translate`) in the toolbar that opens a sheet (Done to
@@ -666,15 +683,18 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   (web `listBullet`, Apple `list.bullet`, Android `FormatListBulleted`) and the same arrow as a day's Notes and Practice.
   It's open before the guide starts and on its first day, closed from Day 2 on, and that isn't remembered. The progress
   bar, "x of y tasks · z words" and All Vocabulary Flashcards sit below it and always show.
-- **The guide's side column (web, wide screens):** Translate on top, then Days, always beside the page while it
-  scrolls. The column always reaches down to 32 px above the window's bottom (under the title at first, the window's
+- **The guide's right sidebar (web, wide screens):** Translate on top, then Days, always beside the page while it
+  scrolls. A round button right of ⋯ closes it and opens it again: an arrow that leaves (`leave`), or one that comes in (`enter`)
+  while it's closed. Then the page has its room, the arrows beside "Day 2 of 7" go from day to day, and Translate has its round
+  button above Notes. This browser remembers it, for every guide. Where there's no room for it (under 1140 px, or zoomed in)
+  Days is under the page, Translate has its button, and there's nothing to close. The column always reaches down to 32 px above the window's bottom (under the title at first, the window's
   height less 64 px once it sticks) and never scrolls itself: Days fills the rest and its list scrolls inside the card;
   a long translation scrolls inside Translate. Neither shows a scrollbar, like every other scrolling area. When the
   Notes button sits over the Days card's corner, the list keeps room at its end so the last day can scroll clear of
   it; with the button beside the content, it keeps none and only scrolls when its days don't fit.
 - **Tables in guide notes (all apps):** a pipe table (a header row, then a `|---|` row) is drawn as a table of at
   most 5 columns: the header row tinted with the accent at 16% and bold, the other cells white, thin divider lines,
-  12pt corners. A cell is at most about 13em (190pt) wide and wraps (one with an example 16em on the web); a cell's "(romanization)" or meaning ("마시다 (to
+  12pt corners. A column is as wide as its longest line needs. A cell is at most about 13em (190pt) wide and wraps (one with an example 16em on the web); a cell's "(romanization)" or meaning ("마시다 (to
   drink)") after its Korean shows as a muted second line (`cellParts`, shared). Whole examples in a cell, and several forms
   ("가다 → 갔어요 (gasseoyo) · 좋다 → 좋았어요 (joasseoyo)"), show like any other example (Examples, below), each under the one
   before it (`cellExamples`, shared); a form that has no romanization in the table gets none. A table too wide for the card scrolls
@@ -733,7 +753,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   romanization muted under it, then the translation, each on a line of its own, and the next example 6 px below.
   - Two sentences on a line are two examples, and so is what's listed with " · " between, which then isn't shown. Two forms of one
     word stay together: "오다 → 와서", with one romanization. What a line says before an example ("Example:") is on a line above it, and
-    what it says about one ("ㅡ drops") is where a translation would be.
+    what it says about one ("ㅡ drops") is where a translation would be. In a table, or where words are listed, the translation counts
+    without a dash too: "가다 (gada) to go".
   - No brackets and no dots are left in an example. A sentence that mentions words ("because 네 (your) and 내 (my) sound almost the
     same") isn't one, and stays as it's written: a line is all examples or all text (`noteExamples`, shared).
 - **Newer guide days (`notes_format` 2, saved by connector 1.15 or later):**
@@ -761,9 +782,12 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Lesson days:** a card at the top of the day, tinted with the accent at 12% with 12 px corners: a people icon in
   the accent, then "Lesson with Jihoo" (the guide's tutor) in semibold, or "Lesson" when the guide names no tutor,
   then " · 60 min" muted.
-- **What a day's Vocabulary can be practised for:** Meaning, and Past Form when it has verbs or adjectives. Future Form, -서 (so) and -고 (and)
-  join them on the day the guide teaches that form, and on every day after it (`taughtDrills`, shared); the last two are for Korean only. A
-  card shows the word and says what it asks for ("Future form (polite)", "With -서 (so)"). Its hint is how the form starts; -고 has none, as
+- **What a day's Vocabulary can be practised for:** Meaning, and each form from the day the guide has got to it, for the words that have it
+  (`taughtDrills`, shared). Korimal makes Past Form, Future Form and, in Korean, -서 (so) and -고 (and) itself: once the guide uses, names or
+  teaches them, on that day and every one after it. Any other form comes with a day, written by Claude for its words (`word_forms`), and
+  its button has the name it was given: "-지만 (but)", "Imperfect (yo)", "〜て (and)". So a day has only the buttons it needs. A
+  card shows the word and says what it asks for ("Future form (polite)", "With -서 (so)", "Imperfect (yo)"). Its hint is how the form starts;
+  one that came with the guide shows as far as it's like the word and a letter more, and -고 has none, as
   that's the word itself. Back to Guide comes back to the day the round was started from.
 - **Answering a card that asks for a form, by voice or by typing:** answers are checked by how they sound, so a spelling the
   microphone writes differently counts (가써요 for 갔어요), and so do the full form (보아서 for 봐서) and one in English letters
@@ -899,15 +923,15 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
 The word of the day on the home screen. Tapping it opens the word, to guess it or to see it.
 
-- **The word:** the Korean, its romanization and, once the quiz is over, the meaning, each on its own line (two for a
-  long one). The romanization is the largest. The Korean and the meaning share a size, a sixth smaller: 24 and 20 pt on
+- **The word** is in the language they learn: the Korean, its romanization (what section 5 shows under a word; nothing in English for an
+  English word, say) and, once the quiz is over, the meaning, each on its own line (two for a long one). The romanization is the largest. The Korean and the meaning share a size, a sixth smaller: 24 and 20 pt on
   the small iPhone widget. A long one makes them all smaller, so they stay in step. No part of speech, and no "·" at the
   end of a line: only the medium iPhone widget puts the finished word and its romanization on one line, when they fit
   ("산책하다 · sanchaekada").
 - **The word's lines are at the left.** The caption (WORD OF THE DAY) is centred above them; lock-screen widgets keep it at
   the left too.
 - **Listen** is each system's own round button in the accent colour (white icon), in the middle, under the word. It says the
-  word without opening the app or, with no good Korean voice on the phone, opens the app at the steps to get one. iPhone and
+  word without opening the app or, with no good voice for it on the phone, opens the app at the steps to get one. iPhone and
   iPad: `.borderedProminent` as a circle, on the small and medium widgets. Android: Glance's `CircleIconButton`, 44–48 dp; a wide widget that's one row high has no room under the word, so there
   it's at the left edge. Lock-screen widgets and Android's smallest sizes don't have it.
 - **No microphone:** a widget can't listen without opening the app. The practice mic is on the quiz's result (section 7).

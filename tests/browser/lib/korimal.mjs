@@ -110,10 +110,12 @@ export const sharedTest = (name, options, run) => (typeof options === "function"
 
 // ---------------------------------------------------------------- windows
 
-/** A window of its own (Playwright's options), signed out. It answers with the stand-in server. */
+/** A window of its own (Playwright's options), signed out. It answers with the stand-in server. `zoom` is the Text Size picked in it: 100%, or
+ *  null for none, so that the page starts as it does for everyone (125% on a computer). */
 export async function signedOut(options = {}) {
-  const { server: answering = answer, ...rest } = options;
+  const { server: answering = answer, zoom = 1, ...rest } = options;
   const context = await browser.newContext(rest);
+  if (zoom) await context.addInitScript((size) => { try { localStorage.getItem("malchingu.zoom") ?? localStorage.setItem("malchingu.zoom", String(size)); } catch { /* no storage here */ } }, zoom);
   const test = running.getStore();
   test.windows.push(context);
   if (MOVED) await context.addInitScript(moveClock, MOVED);

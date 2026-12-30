@@ -144,6 +144,42 @@ async function visitPair(learned, own, size) {
   await site.context.close();
 }
 
+/** What an answer may look like when it's typed: as it's written, or how it's read. */
+const typedAs = (learned, form, reading) => (learned === "ja" ? [form, ...reading.split(" · ")] : learned === "zh-Hans" ? [reading, reading.normalize("NFD").replace(/[^a-z]/g, ""), form]
+  : [form, learned === "en" ? form.toUpperCase() : `${{ es: "yo", it: "io" }[learned]} ${form}`]);
+/** Japanese in the past, typed in our letters. */
+const PAST = { 飲む: "nomimashita", 行く: "いきました", 寝坊する: "neboushimashita" };
+
+/** A day's flashcards: a button for what the words mean, the past once the guide has got to it, and the forms that Claude gave with the day. Each
+ *  card takes its own answer, also typed the way it's read. */
+async function practiseForms(page, card, t, { who, learned, day, n }) {
+  const names = await card.locator(".flash-buttons button").allInnerTexts(), given = day.word_forms ?? [], own = names.slice(1, names.length - given.length);
+  check(names[0] === t("Meaning") && given.every((g, i) => names[1 + own.length + i] === g.name) && own.every((name) => [t("Past Form"), t("Future Form")].includes(name)),
+    `${learned}, day ${n + 1}: Vocabulary can be practised for ${names.join(", ")}`);
+  const verbs = day.vocabulary.filter((w) => w.tenses?.past);
+  check(own.includes(t("Past Form")) === verbs.length > 0, `${learned}, day ${n + 1}: ${verbs.length ? "the past" : "no past, as no word has one"}`);
+  const [{ word_forms: saved }] = await sql(`select word_forms from public.guide_sessions where user_id = '${who.id}' and day_number = ${day.day}`);
+  const rounds = saved.map((g) => [g.name, Object.fromEntries(g.forms.map((f) => [f.word, typedAs(learned, f.form, f.reading)]))]);
+  if (learned === "ja" && n === 0) rounds.push([t("Past Form"), Object.fromEntries(Object.entries(PAST).map(([word, typed]) => [word, [typed]]))]);
+  for (const [name, answers] of rounds) {
+    await card.getByRole("button", { name, exact: true }).click();
+    const deck = page.locator(".deck > .flashcard"), count = Object.keys(answers).length;
+    await page.getByRole("heading", { name: `1 / ${count}` }).waitFor();
+    const wrong = [];
+    for (let i = 0; i < count; i++) {
+      const word = (await deck.locator(".flashcard-top").innerText()).split("\n").map((line) => line.trim()).find((line) => answers[line]), typed = answers[word]?.[i % answers[word].length] ?? "?";
+      await page.locator(".flashcard-input").fill(typed);
+      await page.locator(".round-controls .round-button").last().click();
+      if (!await deck.getByText(t("Correct!"), { exact: true }).count()) wrong.push(`${word}: ${typed}`);
+      if (process.env.SHOTS && i === 0) await page.screenshot({ path: `${PICTURES}/guide-${learned}-form-${n + 1}.png` });
+      await page.locator(".round-controls .round-button").last().click();
+    }
+    check(!wrong.length, `${learned}, day ${n + 1}: ${name} takes ${Object.values(answers).map((a, i) => a[i % a.length]).join(", ")}${wrong.length ? ` (not ${wrong.join("; ")})` : ""}`);
+    await page.getByRole("button", { name: t("Back to Guide"), exact: true }).click();
+    await card.getByRole("heading", { name: day.title }).waitFor();
+  }
+}
+
 /** One guide of the language, saved through the connector and gone through on the site, day by day: read, tapped and answered. */
 async function readGuide(learned, size) {
   const { own, guide } = GUIDES[learned], { width, height, phone = false } = SIZES[size];
@@ -231,6 +267,7 @@ async function readGuide(learned, size) {
     check(!wrong.length && (await card.locator(".section-toggle", { hasText: t("Practice · {n}").split(" ·")[0] }).locator("xpath=..").locator(".practice-score").innerText()).replace(/\s/g, "") === `${scored}/${scored}`,
       `${learned}, day ${n + 1}: every exercise takes its own answer (${wrong.join(" | ")})`);
     await look(`day ${n + 1}, answered`);
+    await practiseForms(page, card, t, { who, learned, day, n });
   }
   // Its words: those that aren't built in are in My Words, with the line under them.
   const mine = await sql(`select hangul, romanization, learning from public.custom_words where user_id = '${who.id}' order by hangul`);

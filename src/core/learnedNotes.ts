@@ -8,7 +8,7 @@
 // The same rules as Shared/LearnedNotes.swift and Android's core/LearnedNotes.kt; the three share learned.cases.json.
 
 import { isLearnedWord, isOwnWord, learnedCode, learnedUnspaced, piecesOf, writtenIn } from "./learned";
-import { listedSpans, sliceSpans, spansText, type NoteSpan } from "./spans";
+import { listedSpans, MEANING_BESIDE, sliceSpans, spansText, type NoteSpan } from "./spans";
 
 /** One example of a line: a lead-in before it, the sentence, how it's read ("" when nothing says it) and what it means. */
 export interface LearnedExample { lead: NoteSpan[] | null; korean: NoteSpan[]; romanization: string; english: NoteSpan[] | null }
@@ -94,8 +94,9 @@ const BEFORE_EXAMPLE = /(?:[.!?…~]["'”’)]?\s+|[。？！]["'”’」』)�
 /** More about a form, right after how it's read: "**行く** (iku): irregular". */
 const MORE = /^[:：,，.。]\s*/;
 
-/** The examples a line is from a place to its end, one after another; null when it's anything else. */
-function examplesFrom(spans: NoteSpan[], ranges: [number, number][], from: number): LearnedExample[] | null {
+/** The examples a line is from a place to its end, one after another; null when it's anything else. `loose` is for a table's cell and where
+ *  words are listed: what they mean may come right after how they're read, "**行く** (iku) to go". */
+function examplesFrom(spans: NoteSpan[], ranges: [number, number][], from: number, loose = false): LearnedExample[] | null {
   const text = spansText(spans), korean: NoteSpan[] = [], readings: string[] = [];
   let at = from + text.slice(from).search(/\S|$/), meaning: [number, number] | null = null, bracket: RegExpMatchArray | null;
   const starts = (place: number) => ranges.find(([a]) => a >= place && OPENS.test(text.slice(place, a)));
@@ -143,17 +144,19 @@ function examplesFrom(spans: NoteSpan[], ranges: [number, number][], from: numbe
     return goesOn(text.length) ? null : and(upTo(text.length));
   }
   if (/^[.,:;!?。！？]*\s*$/.test(tail)) return and(inBracket());
+  const beside = loose && readings.length && !meaning && !ranges.some(([a]) => a >= at) && writtenIn(tail) !== "learned" ? tail.match(MEANING_BESIDE) : null;
+  if (beside) return and(sliceSpans(spans, at + beside[0].length, text.trimEnd().length));
   const next = bracket && starts(at) ? examplesFrom(spans, ranges, at) : null;
   return next && and(inBracket(), next);
 }
 
 /** The examples of a line, or of one thing it lists: all of it, or what's after a lead-in ("With places: **Voy a casa.** — …"). */
-function linesExamples(spans: NoteSpan[]): LearnedExample[] | null {
-  const ranges = marked(spans), text = spansText(spans), whole = examplesFrom(spans, ranges, 0);
+function linesExamples(spans: NoteSpan[], loose: boolean): LearnedExample[] | null {
+  const ranges = marked(spans), text = spansText(spans), whole = examplesFrom(spans, ranges, 0, loose);
   if (whole) return whole;
   for (const [a] of ranges) {
     if (!BEFORE_EXAMPLE.test(text.slice(0, a))) continue;
-    const rest = examplesFrom(spans, ranges, a);
+    const rest = examplesFrom(spans, ranges, a, loose);
     if (!rest?.every((e) => e.romanization || e.english)) continue;
     rest[0] = { ...rest[0], lead: sliceSpans(spans, 0, text.slice(0, a).trimEnd().length) };
     return rest;
@@ -165,8 +168,8 @@ function linesExamples(spans: NoteSpan[]): LearnedExample[] | null {
  *  between them. A lead-in goes on the one it's before. Null when the line isn't examples, so it shows as it's written. */
 export function learnedExamples(spans: NoteSpan[], cell = false): LearnedExample[] | null {
   const pieces = listedSpans(spans, (piece) => marked(piece).length > 0);
-  if (pieces.length > 1) return pieces.flatMap((piece) => linesExamples(piece) ?? [{ lead: null, korean: piece, romanization: "", english: null }]);
-  const examples = linesExamples(spans);
+  if (pieces.length > 1) return pieces.flatMap((piece) => linesExamples(piece, true) ?? [{ lead: null, korean: piece, romanization: "", english: null }]);
+  const examples = linesExamples(spans, cell);
   return cell && examples?.length === 1 && !examples[0].romanization && !examples[0].english ? null : examples;
 }
 

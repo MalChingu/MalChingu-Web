@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cleanForm, glossInSentence } from "../core/gloss";
 import type { NoteSection, Word } from "../core/models";
@@ -11,12 +11,13 @@ import {
   cellExamples, cellParts, NOTE_FOLD_WORDS, noteBlocks, noteExamples, noteMeaning, noteRomanization, noteSections, noteWordCount,
   shownReadings, withoutRomanization, type CalloutTone, type NoteBlock, type NoteLineParts, type NoteSpan,
 } from "../core/noteMarkup";
+import { spansText } from "../core/spans";
 import { katakana, languageOfReading, readAs, readingStyle, shownReading } from "../core/readings";
 import { romanize as inLetters } from "../core/romanizer";
 import { activeCustomWords, builtInWords } from "../core/wordBank";
 import { useStore } from "../lib/store";
 import { useShown } from "../lib/language";
-import { pageZoom } from "../lib/zoom";
+import { pageZoom, placeOf } from "../lib/zoom";
 import { keptTranslation, translateForm, usedUp, type AITranslation } from "../lib/translator";
 import { Icon, type IconName } from "./Icon";
 import { GlossedKorean, SpeakButton } from "./ui";
@@ -131,11 +132,8 @@ function GlossTip({ tip, words, keep, leave }: { tip: Tip; words: Word[]; keep: 
   const spoken = form.replace(/^-/, "");
   // Kept for the session, so a word translated once has it whenever it's opened again.
   const [found, setFound] = useState(() => keptTranslation(spoken, tip.line)), translation = found?.translation, ai = found?.ai;
-  // Above the word, or below it near the top of the window; kept inside the window sideways. With Text Size above
-  // 100% the page is zoomed: the word's screen position is divided by the zoom to place the (zoomed) popup.
-  const z = pageZoom();
-  const rect = { top: tip.rect.top / z, bottom: tip.rect.bottom / z, left: tip.rect.left / z, width: tip.rect.width / z };
-  const width = window.innerWidth / z;
+  // Above the word, or below it near the top of the window; kept inside the window sideways.
+  const { rect } = tip, width = window.innerWidth / pageZoom();
   const below = rect.top < 150;
   const half = Math.min(150, width / 2 - 16);
   const x = Math.min(Math.max(rect.left + rect.width / 2, half + 16), width - half - 16);
@@ -183,9 +181,9 @@ function GlossTips({ children }: { children: ReactNode }) {
     timer.current = window.setTimeout(() => setTip((now) => (now?.pinned ? now : null)), 180);
   };
   const controls = useMemo<TipControls>(() => ({
-    hover: (form, el, block) => { window.clearTimeout(timer.current); setTip((now) => (now?.pinned ? now : { form, rect: el.getBoundingClientRect(), pinned: false, line: lineOf(el), block })); },
+    hover: (form, el, block) => { window.clearTimeout(timer.current); setTip((now) => (now?.pinned ? now : { form, rect: placeOf(el), pinned: false, line: lineOf(el), block })); },
     leave,
-    toggle: (form, el, block) => setTip((now) => (now?.pinned && now.form === form ? null : { form, rect: el.getBoundingClientRect(), pinned: true, line: lineOf(el), block })),
+    toggle: (form, el, block) => setTip((now) => (now?.pinned && now.form === form ? null : { form, rect: placeOf(el), pinned: true, line: lineOf(el), block })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
   useEffect(() => {
@@ -283,6 +281,9 @@ function listTree(run: NoteBlock[], romanized: boolean): ReactNode[] {
   return walk(1);
 }
 
+/** How many letters wide a text is, about: Korean, Japanese and Chinese ones take the room of nearly two. */
+const lettersWide = (text: string) => [...text].reduce((n, c) => n + (c > "\u1100" ? 1.7 : 1), 0);
+
 /** A table in the notes: the header row bold on a tint, each cell's romanization or meaning (written in brackets after
  *  its Korean) small and muted under it, and a whole example in a cell like one on a line of its own. A wide table scrolls sideways inside its own box, never the page. */
 function NoteTable({ block }: { block: NoteBlock }) {
@@ -291,9 +292,11 @@ function NoteTable({ block }: { block: NoteBlock }) {
   const cell = (spans: NoteSpan[]) => {
     const parts = cellParts(spans), examples = cellExamples(spans, romanize);
     if (examples) {
+      // Its longest line says how narrow the column may get: a word stays small, and a sentence isn't squeezed.
+      const lines = examples.flatMap((e) => [spansText(e.lead ?? []), spansText(e.korean), e.romanization, spansText(e.english ?? [])]);
       return (
         <BlockContext.Provider value={{ kind: "paragraph", spans }}>
-          <span className="note-cell">{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} listen={newer && !!e.english} />)}</span>
+          <span className="note-cell" style={{ "--letters": Math.max(...lines.map(lettersWide)) } as CSSProperties}>{examples.map((e, i) => <Example key={i} parts={e} romanization={romanization} listen={newer && !!e.english} />)}</span>
         </BlockContext.Provider>
       );
     }

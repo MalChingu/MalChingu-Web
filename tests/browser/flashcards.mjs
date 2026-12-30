@@ -175,27 +175,50 @@ test("A guide word's hint, word by word", async () => {
   }
 });
 
-// A guide's words in the forms it has taught: the past always, the future, -서 (so) and -고 (and) once its notes have had them.
+// A guide's words in the forms it has got to: the past, the future, -서 (so) and -고 (and) once its days have had them, and any other that came
+// with the day.
 test("A guide's words in the forms it has taught", async () => {
   const [first, second] = db.guide_sessions;
-  Object.assign(first, { grammar_notes: "## Joining with -고\nAdd **-고** (go) to the stem: 가고 (gago).", notes_format: 2, vocabulary: ["오다", "보다", "학교"] });
-  Object.assign(second, { grammar_notes: "## So: -아서/어서\n- 오다 → **와서** (waseo)\n\n## What's next\n**-(으)ㄹ 거예요** says what you'll do.", notes_format: 2, vocabulary: ["오다", "보다", "학교"] });
+  Object.assign(first, { grammar_notes: "## Joining with -고\nAdd **-고** (go) to the stem: 가고 (gago).", notes_format: 2, vocabulary: ["오다", "보다", "학교"],
+    word_forms: [{ name: "-지만 (but)", forms: [{ word: "오다", form: "오지만" }, { word: "보다", form: "보지만" }] }] });
+  Object.assign(second, { grammar_notes: "## So: -아서/어서\n- 오다 → **와서** (waseo)\n- 어제 봤어요. (eoje bwasseoyo.) — I saw it yesterday.\n\n## What's next\n**-(으)ㄹ 거예요** says what you'll do.", notes_format: 2, vocabulary: ["오다", "보다", "학교"] });
   const page = await visit("#guides", { viewport: { width: 1280, height: 1000 } });
   await page.getByRole("button", { name: /Travel Basics/ }).click();
   const row = page.locator(".flash-row"), names = async () => (await row.getByRole("button").allInnerTexts()).join(", ");
   await row.waitFor();
-  check(await names() === "Meaning, Past Form, -고 (and)", `day 1 has taught -고 (${await names()})`);
+  check(await names() === "Meaning, -고 (and), -지만 (but)", `day 1 has taught -고 and brings -지만, and nothing is in the past yet (${await names()})`);
+  const meaning = async () => (await row.getByRole("button", { name: "Meaning" }).boundingBox()).width, wide = await meaning();
   await page.getByRole("button", { name: "Next Day" }).click();
   await page.getByText("Day 2 of 2").waitFor();
-  check(await names() === "Meaning, Past Form, Future Form, -서 (so), -고 (and)", `day 2 has -서 and the future too (${await names()})`);
+  check(await names() === "Meaning, Past Form, Future Form, -서 (so), -고 (and)", `day 2 has the past, the future and -서 too (${await names()})`);
   for (const width of [1280, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 1000 });
-    const look = await row.evaluate((el) => { const box = el.getBoundingClientRect(), all = [...el.querySelectorAll("button")].map((b) => b.getBoundingClientRect());
-      return { inside: all.every((b) => b.left >= box.left - 1 && b.right <= box.right + 1), below: all.every((b) => b.top >= el.querySelector(".grow").getBoundingClientRect().bottom), rows: new Set(all.map((b) => Math.round(b.top))).size, widths: new Set(all.map((b) => Math.round(b.width))).size }; });
-    check(look.inside && look.below && look.widths === 1 && look.rows === (width < 600 ? 3 : 2) && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} px: the buttons are under their label, equally wide, in ${look.rows} rows`);
+    const look = await row.evaluate((el) => {
+      const box = el.getBoundingClientRect(), label = el.querySelector("span").getBoundingClientRect(), all = [...el.querySelectorAll("button")].map((b) => b.getBoundingClientRect());
+      return { inside: all.every((b) => b.left >= box.left - 1 && b.right <= box.right + 1), widths: new Set(all.map((b) => Math.round(b.width))).size, page: document.documentElement.scrollWidth <= innerWidth,
+        beside: all.every((b) => b.left > label.right) && Math.abs(Math.max(...all.map((b) => b.right)) - box.right) < 2, under: all[0].top >= label.bottom && Math.abs(all[0].left - label.left) < 2 };
+    });
+    // Each as wide as its text, however many there are: Meaning is the same as with three of them.
+    check(look.inside && look.page && look.widths > 3 && Math.abs(await meaning() - wide) < 1.5 && (width < 600 ? look.under : look.beside),
+      `${width} px: the buttons are as wide as their text, ${width < 600 ? "under" : "beside"} their label (${JSON.stringify(look)})`);
     await shot(page.locator(".day-card").first(), `drills-${width}`);
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Previous Day" }).click();
+  await row.getByRole("button", { name: "-지만 (but)" }).click();
+  await page.getByRole("heading", { name: "1 / 2" }).waitFor();
+  check(await page.locator(".answer-stack .small.muted").first().innerText() === "With -지만 (but)", "a form that came with the guide: the card says which");
+  await page.getByRole("button", { name: "Show Hint" }).click();
+  const first1 = (await page.locator(".deck > .flashcard .flashcard-top").innerText()).match(/오다|보다/)[0], but = first1[0] + "지만";
+  check((await page.locator(".deck > .flashcard").innerText()).includes(`${first1[0]}지`), "its hint is as far as it's like the word, and a letter more");
+  await page.locator(".flashcard-input").fill(but);
+  await page.getByRole("button", { name: "Submit answer" }).click();
+  check(await page.locator(".deck > .flashcard").getByText("Correct!").count() === 1 && await page.locator(".deck > .flashcard .meaning-line").innerText() === but, `${but} is right`);
+  await shot(page, "drill-given");
+  await page.getByRole("button", { name: "Close" }).click();
+  await row.waitFor();
+  await page.getByRole("button", { name: "Next Day" }).click();
+  await page.getByText("Day 2 of 2").waitFor();
   const box = page.locator(".flashcard-input"), answers = { "-서 (so)": { 오다: "waseo", 보다: "보아서" }, "Future Form": { 오다: "올 거예요", 보다: "볼거에요" }, "-고 (and)": { 오다: "오고", 보다: "봐고" } };
   for (const [button, right] of Object.entries(answers)) {
     await row.getByRole("button", { name: button }).click();

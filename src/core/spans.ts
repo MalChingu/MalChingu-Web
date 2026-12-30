@@ -17,6 +17,10 @@ export function sliceSpans(spans: NoteSpan[], from: number, to: number): NoteSpa
 
 export const spansText = (spans: NoteSpan[]) => spans.map((s) => s.text).join("");
 
+/** What a word means right after how it's read, with nothing between, in a table's cell or where words are listed: "가다 (gada) to go". In a
+ *  line that's a sentence. */
+export const MEANING_BESIDE = /^\s+(?=["“‘'«(（]?\p{L})/u;
+
 /** What a line lists with " · " between them, when each has some of the learned language; else the whole line. */
 export function listedSpans(spans: NoteSpan[], learned: (piece: NoteSpan[]) => boolean): NoteSpan[][] {
   const text = spansText(spans), pieces: NoteSpan[][] = [];

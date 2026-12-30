@@ -97,6 +97,7 @@ test("Signing up", { account: "new" }, async () => {
     await tour.getByRole("button", { name: stop === "Stats" ? "Done" : "Next" }).click();
   }
   await tour.waitFor({ state: "detached" });
+  for (let i = 0; i < 60 && !db.profiles[0].tour_done; i++) await page.waitForTimeout(50);
   check(db.profiles[0].tour_done === true, "the tour is shown once");
 });
 

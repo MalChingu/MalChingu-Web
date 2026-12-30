@@ -1,8 +1,11 @@
 // A study guide's overview as short points to show as bullets. Port of Shared/GuideOverview.swift.
 // Claude is asked to write one point per line; older guides have a paragraph, which is split into sentences.
 
+/** A text of Claude's outside the notes, without the marks that are meant for them: "with **avere**" → "with avere". */
+export const unmarked = (text: string): string => text.replace(/\*\*([^*]+)\*\*/g, "$1").replace(/<\/?u>/g, "").replace(/`([^`]+)`/g, "$1");
+
 export function overviewPoints(text: string): string[] {
-  const lines = text.split(/\r?\n/).map(stripBullet).filter((l) => l.length > 0);
+  const lines = unmarked(text).split(/\r?\n/).map(stripBullet).filter((l) => l.length > 0);
   if (lines.length > 1) return lines;
   return lines.length ? sentences(lines[0]) : [];
 }

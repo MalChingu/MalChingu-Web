@@ -280,6 +280,10 @@ export function visiting(code, size, part = "", design = false, learned = null) 
       await page.mouse.move(0, 0);   // off Upgrade to Pro, which opens again under the pointer
       await page.keyboard.press("Escape");
       await page.locator(".sheet-backdrop, .upgrade-modal").waitFor({ state: "detached" });
+      // On a computer Translate is a panel over the page, which Escape closes only from inside it.
+      const panel = page.locator(".floating-panel");
+      if (await panel.count()) await panel.getByRole("button", { name: t("Close"), exact: true }).click({ timeout: 2000 }).catch(() => {});
+      await panel.waitFor({ state: "detached" });
     };
     /** Something in a ⋯ menu, which `menu` opens. A page that's still coming to rest closes it: then it's opened again. */
     const pick = async (menu, item) => {
@@ -504,7 +508,9 @@ async function visit(code, size, design) {
   db.usedUp = null;
   asked.length = 0;
   // Translate sends their language along, and knows their words.
-  if (phone) await button("Open Translate").click();
+  const floats = await button("Open Translate").isVisible();
+  check(floats || !phone, `${code} · ${size}: Translate opens from its button${phone ? "" : ", or is beside the guide"}`);
+  if (floats) await button("Open Translate").click();
   const box = page.locator(".translate-card textarea"), go = page.locator(".translate-card").getByRole("button", { name: t("Translate"), exact: true });
   await box.fill(ask);
   await go.click();
@@ -527,7 +533,7 @@ async function visit(code, size, design) {
   await page.locator(".translate-card").getByText(usedUp, { exact: true }).waitFor();
   await look("Translate, used up for today");
   db.usedUp = null;
-  if (phone) await close();
+  if (floats) await close();
   await page.locator(".fab").last().click();
   await page.locator(".notes-list").waitFor();
   await look("Notes");

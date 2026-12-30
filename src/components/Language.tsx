@@ -66,7 +66,9 @@ export function LanguageSettings() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const again = nextChange(data.profile.learning_changed_at, max);
-  const { own, learning } = picked ?? { own: settings.language, learning: settings.learning };
+  const own = picked?.own ?? settings.language;
+  // (Locked meanwhile, as they changed it on another device: what was picked here is out.)
+  const learning = again ? settings.learning : picked?.learning ?? settings.learning;
   const pick = (languages: { own: LanguageCode; learning: LearningCode }) => { setError(null); setPicked(languages); };
   const newOwn = own !== settings.language, newLearning = learning !== settings.learning;
   const save = async () => {

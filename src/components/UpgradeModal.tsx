@@ -59,8 +59,10 @@ export function UpgradeModal() {
     const z = pageZoom();
     const vw = window.innerWidth / z;
     const vh = window.innerHeight / z;
-    // From the sidebar: inside it, edge to edge less a small inset. Anywhere else: a little wider, by the control.
-    const inSide = anchor && sidebar ? { left: sidebar.left / z + INSET, width: sidebar.width / z - 2 * INSET } : null;
+    // From the sidebar: inside it, edge to edge less a small inset, or beside it when it's shrunk to its icons. Anywhere else: a little wider, by
+    // the control.
+    const shrunk = !!sidebar && sidebar.width < 200;
+    const inSide = anchor && sidebar && !shrunk ? { left: sidebar.left + INSET, width: sidebar.width - 2 * INSET } : null;
     const w = inSide ? inSide.width : Math.min(WIDTH, vw - 32);
     el.style.width = `${w}px`;
     const height = el.offsetHeight;
@@ -68,7 +70,12 @@ export function UpgradeModal() {
       setPlace({ width: w, left: (vw - w) / 2, top: Math.max(16, (vh - height) / 2), transformOrigin: "50% 100%" });
       return;
     }
-    const r = { left: anchor.left / z, right: anchor.right / z, top: anchor.top / z, bottom: anchor.bottom / z };
+    const r = anchor;
+    if (sidebar && shrunk) {
+      const top = Math.min(Math.max(16, r.bottom - height), vh - height - 16);
+      setPlace({ width: w, left: sidebar.right + GAP, top, transformOrigin: `0% ${(r.top + r.bottom) / 2 - top}px` });
+      return;
+    }
     const centre = (r.left + r.right) / 2;
     const left = inSide ? inSide.left : Math.min(Math.max(16, centre - w / 2), vw - w - 16);
     const above = r.top - GAP - height >= 16;

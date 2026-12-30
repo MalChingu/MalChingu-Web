@@ -65,7 +65,7 @@ export const SERVER_MESSAGES = [
   msg("Max isn't available yet."),
   msg("You already have Max. Manage it in Profile."),
   msg("Your account already has Max."),
-  msg("Your account has Pro through the App Store. Cancel it there, then upgrade to Max when it ends."),
+  msg("Your account has Pro through the App Store. Upgrade to Max in Korimal on your iPhone or iPad."),
   msg("Your last payment didn't go through. Update your card in Manage Subscription."),
   msg("Your Pro is set to end. Resume it in Settings, then upgrade to Max."),
   msg("There's no subscription to manage."),

@@ -1,6 +1,6 @@
 // Suites: ui
 // The sidebar on a computer.
-import { COMPUTER, check, visit, shot, test } from "./lib/korimal.mjs";
+import { COMPUTER, check, db, server, shot, signedIn, site, test, visit } from "./lib/korimal.mjs";
 
 // The sidebar: capsules, a tint on hover, the chosen page outlined (Profile in the level's colour).
 test("The sidebar's buttons", async () => {
@@ -32,4 +32,152 @@ test("The sidebar's buttons", async () => {
   const accent = await page.evaluate(() => { const p = document.createElement("span"); p.style.color = "var(--accent)"; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
   check(statsTab === accent, "the chosen page is outlined in purple");
   await shot(page, "sidebar", { clip: { x: 0, y: 0, width: 320, height: 860 } });
+});
+
+/** Where things are, in window pixels: the middle of each, and the edges of the columns. */
+const lay = (page) => page.evaluate(() => {
+  const box = (q) => { const b = document.querySelector(q)?.getBoundingClientRect(); return b?.width ? b : null; }, z = Number(document.documentElement.style.zoom || 1);
+  const middle = (q) => { const b = box(q); return b && Math.round((b.top + b.bottom) / 2 * 2) / 2; }, at = (e) => { const b = e.getBoundingClientRect(); return [Math.round((b.left + b.right) / 2), Math.round((b.top + b.bottom) / 2)]; };
+  const icons = [...document.querySelectorAll(".tabs .tab")].filter((e) => e.offsetWidth).map((e) => at(e.querySelector("svg, img"))), main = box(".guide-main"), menu = box(".tabs");
+  return { zoom: z, line: { logo: middle(".tabs-name svg, .tabs-name img"), menu: middle(".tabs-brand .round-button"), back: middle(".page-header > .round-button"), title: middle(".page-header h1"),
+    actions: middle(".page-actions .round-button") }, icons, menu: menu && Math.round(menu.width / z), page: main && Math.round(main.width / z), content: Math.round(box(".page-content").top / z) };
+});
+const openGuide = async (page) => {
+  await page.goto(`${site}#guides`);
+  await page.locator(".guide-card").first().click();
+  await page.locator(".day-card").first().waitFor();
+};
+
+// The logo and Korimal, the sidebar's ☰, a page's back button, its title and its buttons are all on one line, whether the title takes one line or
+// two, and the page starts at the same height.
+test("The logo is in line with the page's header", async () => {
+  const [guide] = db.study_guides, long = guide.title;
+  for (const [width, zoom] of [[1440, null], [1920, null], [1280, null], [1100, null], [2560, 1.5]]) {
+    const starts = new Set();
+    for (const title of ["Lessons 15–16: -의, 우리 & -아서/어서", long, `${long}: ${long}`]) {
+      guide.title = title;
+      const page = await (await signedIn({ viewport: { width, height: 900 }, zoom })).newPage();
+      await openGuide(page);
+      const { line, content } = await lay(page), all = Object.values(line).filter((y) => y !== null);
+      starts.add(content);
+      check(all.length === 5 && Math.max(...all) - Math.min(...all) <= 1, `${width} px, “${title.slice(0, 24)}…”: the logo, ☰, back, the title and ⋯ are on one line (${JSON.stringify(line)})`);
+      const fits = await page.locator(".page-header h1").evaluate((h1) => h1.scrollWidth <= h1.clientWidth && h1.getBoundingClientRect().bottom <= document.querySelector(".page-content").getBoundingClientRect().top);
+      check(fits, `${width} px: the whole title fits its header`);
+    }
+    check(starts.size === 1, `${width} px: the page starts at the same height, however long the title is (${[...starts]})`);
+  }
+  guide.title = long;
+  const page = await visit("#stats", { viewport: COMPUTER });
+  await page.getByRole("heading", { name: "Stats", exact: true }).waitFor();
+  const { line } = await lay(page);
+  check(Math.abs(line.logo - line.title) <= 1, `a page without a back button: the logo is in line with its title (${JSON.stringify(line)})`);
+});
+
+// ☰ shrinks the sidebar to its icons, which stay where they were, and the page gets the room. It stays that way until it's pressed again.
+test("The sidebar shrinks to its icons", async () => {
+  const context = await signedIn({ viewport: { width: 1440, height: 900 }, zoom: null }), page = await context.newPage();
+  await openGuide(page);
+  const before = await lay(page), menu = page.locator(".tabs");
+  const [mine, backs] = await page.evaluate(() => [".tabs-brand .round-button", ".page-header > .round-button"].map((q) => { const e = document.querySelector(q), s = getComputedStyle(e);
+    return [s.width, s.height, s.backgroundColor, s.borderRadius, s.boxShadow, s.color, e.querySelector("svg").getBoundingClientRect().width].join(" "); }));
+  check(mine === backs, `☰ looks like the back button (${mine} / ${backs})`);
+  await page.getByRole("button", { name: "Minimize Sidebar" }).click();
+  const after = await lay(page);
+  check(after.menu === 76 && after.page - before.page === before.menu - 76, `the sidebar is 76 px wide instead of ${before.menu}, and the page has the rest (${before.page} → ${after.page} px)`);
+  check(after.icons.length === 7 && after.icons.every(([x, y], i) => Math.abs(x - before.icons[i][0]) <= 1 && Math.abs(y - before.icons[i][1]) <= 1), `every icon stays where it was (${JSON.stringify([before.icons, after.icons])})`);
+  check(Math.abs(after.line.menu - after.line.back) <= 1, "☰ stays in line with the back button");
+  // Each says what it is: to a screen reader, and beside it when it's pointed at.
+  const tab = menu.getByRole("button", { name: "Flashcards", exact: true }), name = tab.locator("span").last(), shown = () => name.evaluate((e) => Number(getComputedStyle(e).opacity));
+  check(await menu.getByRole("button").evaluateAll((all) => all.filter((b) => b.offsetWidth).every((b) => (b.getAttribute("aria-label") || b.textContent).trim())), "every icon has its name");
+  check(await shown() === 0, "names are out of sight");
+  await tab.hover();
+  await page.waitForTimeout(250);
+  const [label, side] = [await name.boundingBox(), await menu.boundingBox()];
+  check(await shown() === 1 && label.x >= side.x + side.width - 1, "a name shows beside the sidebar when its icon is pointed at");
+  await shot(page, "sidebar-icons");
+  // Upgrade to Pro (or the plan's badge) opens beside it, whole.
+  await menu.getByRole("button", { name: "Upgrade to Pro" }).hover();
+  const list = page.getByRole("dialog", { name: "Upgrade to Pro" });
+  await list.waitFor();
+  await page.waitForTimeout(400);
+  const opened = await list.boundingBox();
+  check(opened.x >= side.x + side.width && opened.width > 300 && opened.y >= 0 && opened.y + opened.height <= 900, `Upgrade to Pro opens beside the sidebar (${JSON.stringify(opened)})`);
+  await page.mouse.move(720, 450);
+  // It's a sidebar still, on every page, after a reload too.
+  await tab.click();
+  await page.getByRole("heading", { name: "Flashcards", exact: true }).waitFor();
+  await page.reload();
+  await page.locator(".tabs .tab.on").waitFor();
+  check((await lay(page)).menu === 76, "it stays shrunk, on every page and after a reload");
+  await page.getByRole("button", { name: "Open Sidebar" }).click();
+  check((await lay(page)).menu === before.menu && await name.evaluate((e) => getComputedStyle(e).position) === "static", "☰ opens it again");
+  // Zoomed in so far that it opens over the page, it's whole, and ☰ in it closes it.
+  await page.evaluate(() => { localStorage.setItem("korimal.menu", "closed"); localStorage.setItem("malchingu.zoom", "2"); });
+  await page.reload();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.waitForTimeout(300);
+  check(await menu.getByText("Flashcards", { exact: true }).evaluate((e) => getComputedStyle(e).opacity) === "1" && await menu.getByText("Korimal", { exact: true }).isVisible(), "over the page it's whole");
+  await menu.getByRole("button", { name: "Close", exact: true }).click();
+  check(await menu.waitFor({ state: "hidden", timeout: 3000 }).then(() => true, () => false), "and its ☰ closes it");
+});
+
+test("The Max and Pro badges in the shrunk sidebar", async () => {
+  for (const plan of ["pro", "max"]) {
+    [server.plan, server.subscription] = ["pro", { source: "stripe", status: "active", interval: "month", renews_at: "2027-01-27T12:00:00Z", trial_available: false, max: plan === "max" }];
+    const context = await signedIn({ viewport: { width: 1440, height: 900 }, zoom: null });
+    await context.addInitScript(() => localStorage.setItem("korimal.menu", "closed"));
+    const page = await context.newPage();
+    await page.goto(`${site}#today`);
+    const badge = page.locator(".tabs .pro-badge");
+    await badge.waitFor();
+    const [inner, outer] = [await badge.boundingBox(), await page.locator(".tabs").boundingBox()];
+    check(inner.x > outer.x && inner.x + inner.width < outer.x + outer.width && await badge.evaluate((b) => { const [name, box] = [b.querySelector("span"), b].map((e) => e.getBoundingClientRect()); return name.left > box.left && name.right < box.right; }) && (await badge.innerText()).trim().toLowerCase() === plan, `${plan}: its badge fits the shrunk sidebar`);
+    await shot(page, `sidebar-icons-${plan}`);
+  }
+  [server.plan, server.subscription] = ["free", {}];
+});
+
+// Right of a guide's ⋯: its right sidebar (Translate and Days) goes and comes back. Without it, Translate has its round button above Notes, as it
+// has when the page is zoomed in, and neither is over the page. Where there's no room for the sidebar, the button isn't there.
+test("A guide's right sidebar closes", async () => {
+  for (const [width, height] of [[1440, 900], [2200, 1200]]) {
+    const page = await (await signedIn({ viewport: { width, height }, zoom: null })).newPage();
+    await openGuide(page);
+    const hide = page.getByRole("button", { name: "Hide Translate and Days" }), show = page.getByRole("button", { name: "Show Translate and Days" }), side = page.locator(".guide-side");
+    const [more, button] = [await page.getByRole("button", { name: "Guide Options" }).boundingBox(), await hide.boundingBox()];
+    check(button.x > more.x + more.width && button.y === more.y && button.width === more.width, `${width} px: the button is right of ⋯, and the same size`);
+    check(await page.locator(".fab-translate").count() === 0 && await side.locator(".translate-card").isVisible(), `${width} px: Translate is in the sidebar`);
+    const before = await lay(page);
+    await hide.click();
+    await page.locator(".fab-translate").waitFor();
+    const after = await lay(page), [main, translate, notes] = [await page.locator(".guide-main").boundingBox(), await page.locator(".fab-translate").boundingBox(), await page.getByRole("button", { name: "Open Notes" }).boundingBox()];
+    check(await side.count() === 0 && after.page > before.page + 200, `${width} px: it's gone, and the page has the room (${before.page} → ${after.page} px)`);
+    check(translate.x >= main.x + main.width && notes.x >= main.x + main.width && translate.y + translate.height < notes.y && notes.x + notes.width <= width, `${width} px: Translate's button is above Notes, and neither is over the page`);
+    check(Math.abs(after.line.actions - before.line.actions) <= 1, "the header stays as it was");
+    await shot(page, `guide-side-closed-${width}`);
+    // Both open above both buttons.
+    for (const [opener, name] of [["Open Translate", "Translate"], ["Open Notes", "Notes"]]) {
+      await page.getByRole("button", { name: opener }).click();
+      const panel = page.getByRole("dialog", { name, exact: true });
+      await panel.waitFor();
+      await page.waitForTimeout(250);
+      const box = await panel.boundingBox();
+      check(box.y + box.height <= translate.y && box.y >= 0, `${width} px: ${name} opens above both buttons`);
+      await page.getByRole("button", { name: opener }).click();
+      await panel.waitFor({ state: "detached" });
+    }
+    await page.reload();
+    await openGuide(page);
+    check(await show.isVisible() && await side.count() === 0, `${width} px: it stays closed after a reload`);
+    await show.click();
+    await side.waitFor();
+    check((await lay(page)).page === before.page && await page.locator(".fab-translate").count() === 0, `${width} px: and it's back as it was`);
+    // Less room than both sidebars need: the days are under the page, whatever was chosen, and there's nothing to close.
+    await hide.click();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await side.waitFor();
+    check(await show.count() + await hide.count() === 0 && await page.locator(".fab-translate").isVisible(), "1280 px: no button, and the days are under the page");
+    await page.setViewportSize({ width: 390, height: 844 });
+    check(await show.count() + await hide.count() === 0 && await page.getByRole("button", { name: "Minimize Sidebar" }).count() === 0, "a phone has neither button");
+  }
 });

@@ -191,9 +191,9 @@ const asUsual = (text: string) => text.normalize("NFC").replace(/거\s*에요/g,
 
 /** The form typed or said for a card that asks for one (core/drills.ts), ignoring spaces and punctuation. One that sounds the same
  *  (가써요 for 갔어요) is right, and so are its full form (보았어요 for 봤어요) and its romanization typed in English letters (gasseoyo). `word`
- *  is the card's, for how a form in another language is read (core/learned.ts). */
-export function formRight(given: string, form: string, word?: Pick<Word, "hangul" | "romanization" | "learning">): boolean {
-  if (learnedCode() !== "ko") return learnedRight(given, form, word ? formReading(form, word) : "");
+ *  is the card's, for how a form in another language is read (core/learned.ts), when the guide doesn't say (`reading`). */
+export function formRight(given: string, form: string, word?: Pick<Word, "hangul" | "romanization" | "learning">, reading?: string): boolean {
+  if (learnedCode() !== "ko") return learnedRight(given, form, reading ?? (word ? formReading(form, word) : ""));
   const g = soundKey(given);
   return g.length > 0 && koreanLetters(form).length > 0
     && (koreanLetters(given) === koreanLetters(form) || g === soundKey(form) || koreanLetters(asUsual(given)) === koreanLetters(asUsual(form)));

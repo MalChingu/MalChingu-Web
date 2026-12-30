@@ -1,4 +1,5 @@
 // Data shapes shared with the Swift app and the Supabase tables.
+import type { WordForms } from "./drills";
 import type { PracticeSection } from "./practice";
 import { msg } from "./text";
 
@@ -113,6 +114,8 @@ export interface GuideSessionRow {
   voice_summary?: string | null;
   /** The day's exercises with their answers, shown under "Practice"; may be missing or empty. */
   practice?: PracticeSection[];
+  /** Forms the day's words can be practised in besides the ones Korimal makes itself (core/drills.ts); the connector saves them from 1.21.0 on. */
+  word_forms?: WordForms[] | null;
   /** 2 on days the connector saved from version 1.15.0 on; null on older days, which keep the older note layout. */
   notes_format?: number | null;
   /** Homework, lesson and review days get a tag; a lesson day a "Lesson with {tutor}" card. */

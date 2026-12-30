@@ -23,8 +23,8 @@ test("korimal.com's public pages", async () => {
     return { title: await pr.locator("h1").innerText(), href: await pr.locator("#back").getAttribute("href") };
   };
   const success = await appReturn("success");
-  check(success.title === "Welcome to Korimal Pro" && success.href === "malchingu://checkout?status=success",
-    `app-return after checkout: the welcome, and Back to Korimal opens the app (${success.title}, ${success.href})`);
+  check(success.title === "Thank You!" && success.href === "malchingu://checkout?status=success",
+    `app-return after checkout (of Pro or Max): thanks, and Back to Korimal opens the app (${success.title}, ${success.href})`);
   await shot(pr, "app-return");
   const cancelled = await appReturn("cancel");
   check(cancelled.title === "Checkout Cancelled" && cancelled.href === "malchingu://checkout?status=cancel", "app-return after a cancelled checkout");

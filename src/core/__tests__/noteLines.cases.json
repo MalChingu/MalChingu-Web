@@ -46,6 +46,12 @@
     {"cell": "이었어요 / 였어요", "expect": null},
     {"cell": "가다 → 갔어요", "expect": null},
     {"cell": "last vowel ㅏ or ㅗ", "expect": null},
-    {"cell": "30 min · 5 days", "expect": null}
+    {"cell": "30 min · 5 days", "expect": null},
+    { "cell": "가다 (gada) to go", "expect": [{ "korean": "가다", "romanization": "gada", "english": "to go" }] },
+    { "cell": "**예쁘다** (yeppeuda) to be pretty (of things)", "expect": [{ "korean": "예쁘다", "romanization": "yeppeuda", "english": "to be pretty (of things)" }] },
+    { "cell": "가다 (gada) to go · 오다 (oda) to come", "expect": [{ "korean": "가다", "romanization": "gada", "english": "to go" }, { "korean": "오다", "romanization": "oda", "english": "to come" }] },
+    { "cell": "가다 (gada) → 갔어요 (gasseoyo) went", "expect": [{ "korean": "가다 → 갔어요", "romanization": "gada → gasseoyo", "english": "went" }] },
+    { "cell": "가다 (gada) 去", "expect": [{ "korean": "가다", "romanization": "gada", "english": "去" }] },
+    { "cell": "가 (ga) + verb", "expect": null }
   ]
 }
