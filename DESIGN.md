@@ -19,7 +19,8 @@ update it when the design changes. It's identical in all three repos (`malchingu
 - **Room on a phone.** Every screen sits comfortably at 360 px (a Galaxy S24) and 390 px (an iPhone) wide, in every
   language (Phones, in section 4).
 - **Quiet chrome.** Nothing is pinned over the content except the tab bar. On the web and Android, page titles scroll
-  away with the page.
+  away with the page. On an iPad the five tabs are at the top, all in sight in every language, with no button for a sidebar beside
+  them: it would list the same five.
 
 ## 2. Colour
 
