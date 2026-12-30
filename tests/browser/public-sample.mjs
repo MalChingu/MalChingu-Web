@@ -1,5 +1,4 @@
 // Suites: public, guides
-// Only: real
 // Days: Europe/Rome 2027-03-28T01:50, 2028-02-29T10:00, 2026-12-31T23:40
 // korimal.com/sample-guide: a guide that works like one's own, for someone without an account.
 import { readFileSync } from "node:fs";

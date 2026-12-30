@@ -1,4 +1,5 @@
 // Suites: public, release
+// Also: closed
 // The public pages as search engines and chats get them: before any script runs. Every page, in every language: a title and a
 // description of its own, its addresses in the other languages, facts that can be read, links and pictures that are there; the
 // sitemap; and what the site answers at other addresses.

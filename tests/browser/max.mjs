@@ -1,4 +1,5 @@
 // Suites: max, billing
+// Also: closed
 // Korimal Max: hidden until it's on sale; then its button, popup, checkout and badge.
 import { MAX_ON_SALE, check, server, shot, signedIn, site, stripePages, test } from "./lib/korimal.mjs";
 

@@ -1,5 +1,4 @@
 // Suites: friends, max, languages
-// Only: onsale
 // Duels between friends who learn different languages: everyone gets the same words, each in the language they learn.
 import { readFileSync } from "node:fs";
 import { COMPUTER, FRIEND, PHONE, USER, check, db, server, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";

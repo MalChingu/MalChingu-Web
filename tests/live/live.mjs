@@ -157,6 +157,29 @@ test("One AI translation, and what needs signing in", async () => {
   check([401, 403].includes((await ask("send-push", {}, session.access_token)).status), "and nobody can send notifications");
 });
 
+test("Max: Spanish, and back to Korean", async () => {
+  const who = await person("max"), { db, id } = who, claude = await connect(who), learn = async (learning) => refusal(await db.from("profiles").update({ learning }).eq("user_id", id));
+  const guides = async () => (await claude.use("list_study_guides")).guides?.map((g) => g.title) ?? [];
+  await learn("ko");
+  await clear(who);
+  await claude.use("save_study_guide", { title: "In Korean", overview: "- One day", total_days: 1, start_date: today(), days: [DAY] });
+  check(await learn("es") === null, "the account learns Spanish now");
+  const progress = await claude.use("get_progress");
+  check(progress.learning === "Spanish" && !(await guides()).includes("In Korean"), `the connector says so, and the Korean guide is put away (${progress.learning})`);
+  const day = { day: 1, title: "Voy al parque", goals: ["Say where you're going"], tasks: ["Read the notes (5 min)"], grammar_notes: "- **Voy <u>al parque</u>.** — I'm going to the park.",
+    practice: [{ title: "Choose", items: [{ prompt: "__ al parque. (I'm going to the park.)", mode: "choice", options: ["Voy", "Vamos"], answer: "Voy" }] }],
+    vocabulary: [{ word: "zarzuela", reading: "la zarzuela", meanings: ["Spanish operetta"], part_of_speech: "noun", level: "advanced", examples: [{ sentence: "Vimos una zarzuela en Madrid.", meaning: "We saw a zarzuela in Madrid.", words: ["Vimos = we saw", "una = a", "zarzuela = zarzuela", "en = in", "Madrid = Madrid"] }] }] };
+  const saved = await claude.use("save_study_guide", { title: "In Spanish", overview: "- One day", total_days: 1, start_date: today(), days: [day] });
+  check(!!saved.guide_id && (await guides()).join() === "In Spanish", `a guide in Spanish is saved (${saved.refused ?? "yes"})`);
+  const { data: words } = await db.from("custom_words").select("hangul, romanization, learning").eq("learning", "es");
+  check(words?.some((w) => w.hangul === "zarzuela" && w.romanization === "la zarzuela"), "with its word");
+  const said = await (await fetch(`${SERVER}/functions/v1/translate`, { method: "POST", headers: { apikey: KEY, "content-type": "application/json", authorization: `Bearer ${who.session.access_token}` },
+    body: JSON.stringify({ text: "Where is the library?", from: "en", language: "en", learning: "es" }) })).json();
+  check(/biblioteca/i.test(said.translation ?? ""), `Translate speaks Spanish (${said.translation ?? said.error})`);
+  check(await learn("es") === null && await learn("en") !== null, "but nobody learns the language they speak");
+  check(await learn("ko") === null && (await guides()).join() === "In Korean", "back in Korean, the Korean guide is there again, and only that one");
+});
+
 test("The published site", async () => {
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined, version = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")).version;
   const answer = await fetch(`${SITE}/`);
@@ -178,6 +201,16 @@ test("The published site", async () => {
     await page.waitForTimeout(1500);
     const { data: quiz } = await who.db.from("daily_quiz").select("mistakes").eq("day", today()).maybeSingle();
     check(quiz?.mistakes === 1, "a guess on the site is on the server a moment later");
+    // The same site for someone who learns Spanish: a word of the day in it.
+    await who.db.from("profiles").update({ learning: "es" }).eq("user_id", who.id);
+    await page.evaluate(() => localStorage.removeItem("korimal.learning"));
+    await page.goto(`${SITE}/#profile`);
+    await page.goto(`${SITE}/#today`);
+    await page.reload();
+    const word = page.locator('.headline-hangul[lang="es"]');
+    await word.waitFor({ timeout: 20_000 });
+    check(true, `and in Spanish once the account learns that (${await word.innerText()})`);
+    await who.db.from("profiles").update({ learning: "ko" }).eq("user_id", who.id);
     await page.goto(`${SITE}/#profile`);
     await page.getByText(`Version ${version}`).waitFor({ timeout: 15_000 });
     check(true, `it's version ${version}`);

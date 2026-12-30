@@ -1,5 +1,4 @@
 // Suites: public, learning, max, guides
-// Only: onsale
 // korimal.com once there's more to learn than Korean, and Max: the other languages on the home page, three plans on a phone, and the pages in
 // Korean, which are about learning English, with a sample guide of their own.
 import { readFileSync } from "node:fs";

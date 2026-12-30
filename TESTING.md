@@ -60,7 +60,7 @@ Everything runs on made-up accounts and a private copy of the server. Nobody rea
 - **Website:** units next to the code (`src/**/*.test.ts`, Vitest) and `tests/browser/*.mjs`, which open the built site in a
   browser with an account from `tests/browser/lib/account.mjs` and a stand-in server. Each test starts afresh:
   `test("What it checks", async () => { const page = await visit("#today"); check(…, "what's true"); })`.
-  - `// Only: onsale` runs on a copy with a second language and Max on sale (what's hidden today), `// Only: real` never does.
+  - `// Also: closed` runs a test on a copy too that has only Korean to learn and no Max (the switches in `src/lib/features.ts` off).
   - `// Days: 2028-02-29T10:00, Europe/Rome 2027-03-28T01:50` also runs a test on those days, in `dates` and `all`.
   - `// Alone` measures time, so nothing runs beside it.
   - `lib/real.mjs` opens the site on the real rules: the private copy of the server.

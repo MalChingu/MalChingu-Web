@@ -248,9 +248,8 @@ async function runWeb(tests, { all, suites, languages }) {
     }
   }
   if (browser.length) {
-    // The copy with a second language and Max on sale: for what's hidden until then, and in a full run for everything.
-    const versions = browser.flatMap((t) => [[t, "real"], ...(all || (suites.includes("max") && t.suites.includes("max")) ? [[t, "onsale"]] : [])])
-      .filter(([t, version]) => (/^\/\/ Only: (\w+)$/m.exec(t.code)?.[1] ?? version) === version)
+    // The copy with only Korean to learn and no Max, for the tests that know both ways ("// Also: closed").
+    const versions = browser.flatMap((t) => [[t, "real"], ...((all || suites.includes("max")) && /^\/\/ Also: closed$/m.test(t.code) ? [[t, "closed"]] : [])])
       .filter(([t]) => isAsked(t.path, languages));
     const built = await run("web-build", process.execPath, ["tests/browser/lib/site.mjs", ...new Set(versions.map(([, v]) => v))], { cwd: dir });
     if (built.code) return { results: [{ file: "build", test: "the site builds", ok: false, message: built.out.trim().split("\n").slice(-12).join("\n") }], cannot };
@@ -261,7 +260,7 @@ async function runWeb(tests, { all, suites, languages }) {
     // The site against the real rules (tests/browser/lib/real.mjs) needs what the server's tests need.
     const real = browser.some((t) => t.code.includes("./lib/real.mjs")) && REPOS.server ? { DENO: await deno(), DENO_DIR: denoCache(), KORIMAL_TOOLS: TOOLS, KORIMAL_IPHONE: REPOS.server } : {};
     for (const [test, version, day] of versions) {
-      const name = `web-${basename(test.path, ".mjs")}${version === "onsale" ? "-onsale" : ""}${day ? `-${day.replace(/\W+/g, "-")}` : ""}`;
+      const name = `web-${basename(test.path, ".mjs")}${version === "closed" ? "-closed" : ""}${day ? `-${day.replace(/\W+/g, "-")}` : ""}`;
       const [, place, moment] = /^(?:(\w+\/\w+) )?(\S+)$/.exec(day ?? "") ?? [];
       // The languages open several windows at the same time. What measures time has the computer to itself.
       jobs.push({ name, weight: /^\/\/ Alone$/m.test(test.code) ? CPUS : /\/(languages|learning|ui-screens)-/.test(test.path) ? CPUS / 3 : 1, start: async () => {
@@ -270,7 +269,7 @@ async function runWeb(tests, { all, suites, languages }) {
         const { code, out, log } = await run(name, process.execPath, [test.path], { cwd: dir, env: { KORIMAL_RESULTS: notes, KORIMAL_SITE: version, NODE_NO_WARNINGS: "1",
           ...real, ...(moment ? { KORIMAL_TODAY: moment } : {}), ...(place ? { TZ: place } : {}) } });
         const seen = existsSync(notes) ? readFileSync(notes, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
-        for (const c of seen) results.push({ file: basename(test.path, ".mjs") + (version === "onsale" ? " (Max on sale)" : day ? ` (${day})` : ""), test: `${c.test}: ${c.check}`, ok: c.ok });
+        for (const c of seen) results.push({ file: basename(test.path, ".mjs") + (version === "closed" ? " (closed)" : day ? ` (${day})` : ""), test: `${c.test}: ${c.check}`, ok: c.ok });
         if (code && !seen.some((c) => !c.ok)) results.push({ file: basename(test.path), test: "running", ok: false, message: `${out.trim().split("\n").slice(-12).join("\n")}\n(${log}, ${Math.round((Date.now() - began) / 1000)} s)` });
       } });
     }

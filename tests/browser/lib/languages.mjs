@@ -358,7 +358,7 @@ async function visit(code, size, design) {
       `${code}: sign-up starts with Your Language filled in${LEARNING[1] ? "" : ", and Language to Learn locked"}`);
     await look("Sign-Up 1 Languages");
   }
-  // While Korean is the only one to learn, sign-up doesn't go on in Korean. (The on-sale version, with a second one, does.)
+  // While Korean is the only one to learn, sign-up doesn't go on in Korean. (The closed version of the site.)
   const waits = phone && code === "ko" && !LEARNING[1];
   if (waits) {
     await page.getByText(t("Pick two different languages."), { exact: true }).waitFor();
@@ -885,12 +885,9 @@ export function everyScreen(code) {
   if (process.env.SHOTS) mkdirSync(PICTURES, { recursive: true });
   describe(`Every screen, ${code}`, { concurrency: true }, () => {
     for (const size of sizesOf(code)) {
-      // The on-sale version's own screens at every size; the ones it shares with the site as it is, on one phone.
-      if (!MAX_ON_SALE || size === "s24") {
-        sharedTest(`${code} · ${size}: from signing in to every screen`, LONG, () => visit(code, size));
-        sharedTest(`${code} · ${size}: Pro, friends and challenges from every side`, LONG, () => visitMore(code, size));
-      }
-      sharedTest(`${code} · ${size}: changing the language to learn`, { ...LONG, on: "onsale" }, () => visitChange(code, size));
+      sharedTest(`${code} · ${size}: from signing in to every screen`, LONG, () => visit(code, size));
+      sharedTest(`${code} · ${size}: Pro, friends and challenges from every side`, LONG, () => visitMore(code, size));
+      sharedTest(`${code} · ${size}: changing the language to learn`, LONG, () => visitChange(code, size));
     }
     // English is what the browser starts in.
     if (code !== "en") sharedTest(`${code}: picking it on the sign-in page`, () => picking(code));
@@ -901,7 +898,7 @@ export function everyScreen(code) {
 export function everyDesign(sizes) {
   if (process.env.SHOTS) mkdirSync(PICTURES, { recursive: true });
   describe("The look of every screen", { concurrency: true }, () => {
-    for (const [size, code = "en"] of MAX_ON_SALE ? sizes.slice(0, 1) : sizes) {
+    for (const [size, code = "en"] of sizes) {
       sharedTest(`${size}: from signing in to every screen`, LONG, () => visit(code, size, true));
       sharedTest(`${size}: Pro, friends and challenges from every side`, LONG, () => visitMore(code, size, true));
     }

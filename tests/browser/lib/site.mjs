@@ -1,8 +1,8 @@
 // The site the browser tests open: this checkout, built, and served by the rules of vercel.json as korimal.com is. In two versions:
 //
 //   real     the site as it is.
-//   onsale   the site as it will be with all six languages to learn and Korimal Max on sale, so what's hidden today is
-//            tested before anyone sees it. Only the copy is changed, never the code (see ON_SALE).
+//   closed   the site with its switches off (src/lib/features.ts): only Korean to learn, and nothing about Korimal Max. So closing them again
+//            in a hurry is known to work. Only the copy is changed, never the code (see CLOSED). For tests that say "// Also: closed".
 //
 // Each version is built again only when the code changed, into node_modules/.cache, so `dist` isn't touched.
 //
@@ -19,19 +19,19 @@ export const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const CACHE = join(ROOT, "node_modules/.cache/korimal-suite");
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 
-/** Which version this run checks (KORIMAL_SITE=onsale for the other one). */
-export const VERSION = process.env.KORIMAL_SITE === "onsale" ? "onsale" : "real";
+/** Which version this run checks (KORIMAL_SITE=closed for the other one). */
+export const VERSION = process.env.KORIMAL_SITE === "closed" ? "closed" : "real";
 
 const swap = (from, to) => (code, file) => {
-  if (code.split(from).length !== 2) throw new Error(`${file} no longer has "${from}" once: update ON_SALE in tests/browser/lib/site.mjs`);
+  if (code.split(from).length !== 2) throw new Error(`${file} no longer has "${from}" once: update CLOSED in tests/browser/lib/site.mjs`);
   return code.replace(from, to);
 };
-/** What the on-sale copy changes. */
-const ON_SALE = {
-  "src/lib/features.ts": [swap("export const MAX_ON_SALE = false;", "export const MAX_ON_SALE = true;"), swap("export const ALL_LANGUAGES_OPEN = false;", "export const ALL_LANGUAGES_OPEN = true;")],
+/** What the closed copy changes. */
+const CLOSED = {
+  "src/lib/features.ts": [swap("export const MAX_ON_SALE = true;", "export const MAX_ON_SALE = false;"), swap("export const ALL_LANGUAGES_OPEN = true;", "export const ALL_LANGUAGES_OPEN = false;")],
 };
 /** A source file as this version has it. */
-export const source = (file, version = VERSION) => ((version === "onsale" && ON_SALE[file]) || []).reduce((code, change) => change(code, file), read(file));
+export const source = (file, version = VERSION) => ((version === "closed" && CLOSED[file]) || []).reduce((code, change) => change(code, file), read(file));
 
 /** Whether Korimal Max is on sale and every language can be learned (src/lib/features.ts), and the languages to learn, [code, name] each, in
  *  the select's order (src/lib/languages.ts): the checks follow all of it. */
@@ -39,9 +39,9 @@ export const MAX_ON_SALE = /^export const MAX_ON_SALE = true;/m.test(source("src
 export const ALL_OPEN = /^export const ALL_LANGUAGES_OPEN = true;/m.test(source("src/lib/features.ts"));
 export const LEARNING = [...source("src/lib/languages.ts").matchAll(/\{ code: "([\w-]+)", name: msg\("(\w+)"\), speech/g)].map(([, code, name]) => [code, name]).filter(([code]) => ALL_OPEN || code === "ko");
 
-const plugin = { name: "korimal-on-sale", enforce: "pre", transform(code, id) {
+const plugin = { name: "korimal-closed", enforce: "pre", transform(code, id) {
   const file = relative(ROOT, id.split("?")[0]).split(sep).join("/");
-  return ON_SALE[file] ? ON_SALE[file].reduce((text, change) => change(text, file), code) : null;
+  return CLOSED[file] ? CLOSED[file].reduce((text, change) => change(text, file), code) : null;
 } };
 
 /** Everything a build is made from, as one short code: the same code, the same build. */
@@ -72,7 +72,7 @@ export async function built(version = VERSION) {
       continue;
     }
     try {
-      await build({ root: ROOT, logLevel: "error", plugins: version === "onsale" ? [plugin] : [], build: { outDir: folder, emptyOutDir: true, chunkSizeWarningLimit: 5000 } });
+      await build({ root: ROOT, logLevel: "error", plugins: version === "closed" ? [plugin] : [], build: { outDir: folder, emptyOutDir: true, chunkSizeWarningLimit: 5000 } });
       writeFileSync(note, code);
     } finally { rmSync(lock, { recursive: true, force: true }); }
   }
@@ -108,5 +108,5 @@ export async function serve(version = VERSION) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  await Promise.all(["real", "onsale"].map(async (version) => { const began = Date.now(); await built(version); console.log(`${version}: ready (${((Date.now() - began) / 1000).toFixed(1)} s)`); }));
+  await Promise.all((process.argv.length > 2 ? process.argv.slice(2) : ["real", "closed"]).map(async (version) => { const began = Date.now(); await built(version); console.log(`${version}: ready (${((Date.now() - began) / 1000).toFixed(1)} s)`); }));
 }

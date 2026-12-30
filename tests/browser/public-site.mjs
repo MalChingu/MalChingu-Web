@@ -1,4 +1,5 @@
 // Suites: public, account, billing, max
+// Also: closed
 // How korimal.com's pages for everyone work: the home page, the language a page opens in, someone who's signed in already, back from
 // signing in, Try Pro, and the header, menu and buttons they all have. (What's in each page's HTML: public-html.mjs.)
 import { readFileSync } from "node:fs";

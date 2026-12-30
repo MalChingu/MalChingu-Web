@@ -7,7 +7,6 @@
 // On the home page they're beside texts that say what they show (src/site/Home.tsx). card.jpg is what a chat shows for a link.
 process.env.KORIMAL_TODAY ??= "2027-01-13T10:00";   // the same day, and the same words, every time
 process.env.KORIMAL_CHANCE ??= "6";
-process.env.KORIMAL_SITE ??= "onsale";   // with every language to learn, as Korean speakers learn English
 const { mkdirSync, readFileSync, writeFileSync } = await import("node:fs");
 const { db, dayOf, server, signedIn, signedOut, site, stamp, test, USER } = await import("./browser/lib/korimal.mjs");
 const { lessonIn, SAMPLE_LANGUAGES, sampleGuide } = await import("../src/site/sample/guide.ts");

@@ -1,5 +1,4 @@
 // Suites: sync, today, guides, free, friends, notes, account
-// Only: real
 // The site against the real database rules and functions: signing up, two devices on one account, the free plan's limits, a duel
 // between two people, a lost connection, and deleting the account.
 import { readFileSync } from "node:fs";

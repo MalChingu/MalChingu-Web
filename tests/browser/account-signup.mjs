@@ -1,4 +1,5 @@
 // Suites: account, free
+// Also: closed
 // The sign-in page, signing up, and the tour.
 import { LEARNING, PHONE, check, db, visit, shot, signedIn, signedOut, site, test } from "./lib/korimal.mjs";
 

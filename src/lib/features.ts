@@ -8,19 +8,17 @@
  *    (MalChingu-Swift#40 and MalChingu-Android#36 added them). */
 export const VOICE_SUMMARIES = false;
 
-/** Korimal Max (Pro, and learning several languages): Upgrade to Max in Settings → Languages, three plans on korimal.com, and Max in the
- *  Terms and the Privacy Policy. Off, and nowhere to be seen, until there's more than one language to learn. Before it's on:
- *  - put the Groq account on a paid plan: Translate shares the free one's daily limit;
- *  - in Stripe's live customer portal, add Max's product and its two prices, and have a change of plan invoiced right away;
- *  - add the Supabase secret KORIMAL_MAX=on (billing function).
- *  Then set this and ALL_LANGUAGES_OPEN to true, with the day in OPENED_ON. The tests then check the button and its popup, instead of that
- *  nothing says Max. */
-export const MAX_ON_SALE = false;
+// Open since Dec 30, 2026. Either can be closed again in a hurry: false here, and for Max also the Supabase secret KORIMAL_MAX=off (billing
+// function). Nobody loses anything: accounts keep their language, their words and their plan. The tests know both ways (tests/browser/lib/site.mjs).
 
-/** Learning English, Spanish, Italian, Chinese and Japanese too, and Korean speakers learning them (lib/languages.ts). Off until native speakers
- *  have read their words (Tools/languages/learn in malchingu-swift) and the server takes them (its two migrations of Dec 26 and the functions
- *  mcp, translate, transcribe and carry-words); then all five open at the same time, together with Max. The phone apps show only Korean until
- *  they have the same words, rules and screens. */
-export const ALL_LANGUAGES_OPEN = false;
-/** The day both went live, as the Privacy Policy and the Terms say it. Set it with the two above. */
-export const OPENED_ON = "Dec 31, 2026";
+/** Korimal Max (Pro, and learning several languages) on sale: Upgrade to Max in Settings → Languages, three plans on korimal.com, and Max in the
+ *  Terms and the Privacy Policy. Translate, spoken answers and Max's carried words share the Groq account's daily limit: a paid plan there
+ *  comes with the first paying customer. */
+export const MAX_ON_SALE = true;
+
+/** Learning English, Spanish, Italian, Chinese and Japanese too, and Korean speakers learning them (lib/languages.ts). Their words
+ *  (Tools/languages/learn in malchingu-swift) are still to be read by native speakers. The phone apps show only Korean until they have the
+ *  same words, rules and screens. */
+export const ALL_LANGUAGES_OPEN = true;
+/** The day both opened, as the Privacy Policy and the Terms say it. */
+export const OPENED_ON = "Dec 30, 2026";

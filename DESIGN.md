@@ -204,9 +204,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
     Offline Mode ("Offline Mode in Apps" on the web, which hasn't got it), Custom Profile Photo. (Voice
     Summaries of Each Day goes before Offline Mode once voice summaries are on.)
-- **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. **Nothing says Max
-  until there's a second language to change to** (`MAX_ON_SALE` in the web's `src/lib/features.ts`, which lists what else
-  that takes). Then, on the web:
+- **Korimal Max** ($9.99 a month, $99.99 a year) is everything in Pro, and learning several languages. It's sold on the
+  web (`MAX_ON_SALE` in `src/lib/features.ts` takes it off again); the phone apps say nothing of it to anyone who hasn't got it. On the web:
   - **Upgrade to Max** is at the bottom of Settings → Languages for Free and Pro: a divider, "Learn several languages",
     and the button beside it (on phones under it, across the card). It's also in the question before they change the
     language they learn (section 5), and nowhere else;
@@ -223,7 +222,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - on hover (a tap on phones) the badge lists all the account has: Learn Several Languages, My Words in Every Language, then
     each of Pro's lines, not Everything in Pro.
   The phone apps have the badge with its sparks and list, and Max's name and price in the subscription's texts. They don't
-  sell Max yet: that comes with the second language.
+  sell Max yet: that comes with the other languages.
 - **Upgrade sheet (iPhone, iPad):** the same as the clicked popup, in a sheet as tall as what it shows (not the whole
   screen; it scrolls on a screen too short for it): features, then checkout. The price part (the terms, the price and
   the pill) swipes between Monthly and Yearly, like Profile's About and Settings; the tabs at the bottom follow, and
@@ -317,12 +316,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Korimal's own words, meanings, example sentences, hints, the answers they type, Translate, dates, and what Claude
   writes. Guides, notes and words saved before stay as they are. The Privacy Policy and the Terms are in English, with
   one line on top that says so in the reader's language.
-- **Language to Learn** is Korean, the only one for now. Its select is locked: grey text and no arrow, as there's
-  nothing to pick.
+- **Language to Learn** has all six: Korean, English, Italian, Spanish, Chinese and Japanese. Sign-up starts on Korean, and on English for
+  Korean speakers. In the phone apps it's still Korean alone and its select is locked: grey text and no arrow, as there's nothing to pick.
 - **Never the same one twice.** Both lists offer every language, none faded. While the two are the same, "Pick two different
-  languages." shows, small and muted, and Switch (Continue in sign-up) is faded. So 한국어 can be picked everywhere, but nobody can go on
-  with it until there's a second language to learn. Korimal doesn't open in it by itself either: with only Korean to learn, a Korean
-  phone or browser gets its next language, or English.
+  languages." shows, small and muted, and Switch (Continue in sign-up) is faded.
 - **Where they're chosen.** Each language goes by its own name (Italiano, 简体中文), so everyone finds theirs, and the page
   changes in place:
   - **the sign-in page:** a globe and a select at the top right, Your Language only. It opens in the browser's or the
@@ -337,7 +334,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   app follows a language picked for Korimal in Apple's Settings, and what Apple shows itself (the widget's options, the
   question before the first use of the microphone) follows the app's from its next launch. Notifications from the server
   are in the language of the person who gets them.
-- **What each language shows** (on the website; the phone apps get it with the second language):
+- **What each language shows** (on the website; the phone apps get it with the other languages):
 
     | Learning | Under a word | A word's forms | Under a sentence |
     |---|---|---|---|
@@ -368,8 +365,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     Show Readings in Japanese, Show Pinyin in Chinese.
   - In a guide's notes everything in the language is bold, so it's what can be tapped. Particles and endings are explained like Korean's.
   - The word of the day skips words that are written the same in the learner's own language.
-- **Learning several languages.** The database, the plans and the website are ready for it; there's nothing to change to
-  yet. The phone apps show their Korean only, and get the rest with the second language.
+- **Learning several languages.** The website has it. The phone apps show their Korean only, until they have the other languages.
   - **One language on screen at a time.** Every guide, word, note and saved translation belongs to a language, and only the
     ones in the language they're learning show.
   - **Separate for each language:** level, accuracy, answers, words practiced and mastered, best streaks, and the free
@@ -561,7 +557,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Duel or Decline / Accept in a card. A duel you've played shows its review, below.
 - **Friends who learn different languages** duel with the same words, each in the language they learn: one sees 가다, the other "ir",
   and each types what it means in their own language. The most right answers win. (Only the website shows cards in another language
-  so far, and nobody can learn one until there's a second.)
+  so far.)
   - The words are then built-in ones that say one clear thing in every language and aren't written the same in two (524 of the 1,000,
     in `duel-words.json`, made by `Tools/languages/duel-words.mjs`). What's right is any meaning of the word shown: "hacer" is to do and to
     make.
@@ -914,8 +910,7 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 `/` is the app itself for someone who is, and the home page never shows first.
 
 - **What they're for:** saying what someone gets, first of all "Turn Your Tutor's Notes Into a Study Plan". Plain, short sentences.
-  Prices and limits come from the app's own code. No made-up reviews, numbers of users or logos of others, and nothing about Max
-  until it's on sale.
+  Prices and limits come from the app's own code. No made-up reviews, numbers of users or logos of others.
 - **They're about learning Korean,** in every language but Korean: there they're about learning English, with its own sample guide (a tutor
   called Emma). The other languages are one section of the home page (each a greeting on a card: Hola, Ciao) and one question.
 - **They look like the app,** with more air: the wash, glass cards, the same buttons. Titles in the middle, 2.1–3.2 rem (sections
@@ -926,7 +921,7 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **Signed in,** Open Korimal takes the place of Sign In and Start Free.
 - **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
   Days, which opens Upgrade to Pro once they're in. Max's card has the same button in glass, as Pro's is the prominent one.
-- **Three plans** (once Max is on sale) are side by side on a computer, over the page's whole width. In the table on a phone each row is
+- **Three plans** are side by side on a computer, over the page's whole width. In the table on a phone each row is
   what it's about on a line of its own, with the three values under it, and the plans' names stay at the top while it scrolls.
 - **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps; a day of a guide;
   Today, a flashcard and Stats in a phone's frame; four more things; the other languages; the plans; four questions; Start Free.
@@ -937,8 +932,6 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
 - **A link in the middle of a text** is semibold and in the accent colour, so it's not only the colour that says so.
 - **Languages:** each page has an address in each language (`/pricing`, `/it/pricing`). One without a language opens in the reader's,
-  and the select and the languages at the bottom go to the same page in another. While Korean is the only one to learn, in Korean there are only the
-  ones everybody needs (Sign In, the Privacy Policy, Terms and Delete Account): on the others, 한국어 goes to Sign In, and search engines
-  aren't told of them.
+  and the select and the languages at the bottom go to the same page in another.
 - **The Privacy Policy, Terms and Delete Account** have the other two at the top.
 - **An address there's nothing at** says "There's Nothing Here", with the way home.

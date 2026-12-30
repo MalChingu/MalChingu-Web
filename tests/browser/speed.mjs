@@ -1,5 +1,4 @@
 // Suites: speed
-// Only: real
 // Alone
 // How fast the site is where it's slowest: on a cheap phone (four times slower than this computer) with a slow connection, and with
 // an account that has years of studying in it. The limits are about twice what it takes today, so it's a change that fails here, not
