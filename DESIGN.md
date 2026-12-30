@@ -473,8 +473,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   Moving on (→, Next, Enter, or a swipe once the answer shows), the card swipes off to that side, tilting, and drops
   behind the deck as it fades, while the next card rises from the first back into place (about 0.4s). With reduced
   motion, the next card just appears. Submitting or "I don't know" turns the card over in place.
-  With the keyboard up, or very large text, a small phone may not have room for the card and its buttons: the card stays under the
-  header, and the page scrolls to the buttons.
+  In little room the card stays under the header and never goes behind the keyboard's buttons. On the iPhone everything is lower then
+  (a small iPhone, and any with the keyboard up, where the line about swiping goes too), and where that isn't enough the page scrolls to
+  the buttons, as on Android.
 - **Round Complete ends** with New Round (prominent, Flashcards' icon; Back to Guide or Back to Friends when it came from there) and
   Repeat Round (glass, ↻), side by side where they fit. Not after a duel, which is played once.
 - **Round Complete's streak badges** show what the round did: a green flame and the new number when the round raised
