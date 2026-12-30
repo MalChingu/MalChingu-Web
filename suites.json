@@ -15,8 +15,8 @@
       "about": "Pro: no limits, a photo of your own, offline in the apps, and what happens when it ends",
       "covers": {
         "web": ["src/components/{Plan,UpgradeModal}.tsx", "src/core/plan.ts", "src/lib/{upgrade,avatar}.ts"],
-        "iphone": ["KTalk/Views/PlanViews.swift", "Shared/Plan.swift"],
-        "android": ["ui/components/Plan.kt", "core/Plan.kt"]
+        "iphone": ["KTalk/Views/{PlanViews,AppIconSheet}.swift", "Shared/{Plan,AppIcon}.swift", "Shared/app-icons.json"],
+        "android": ["ui/components/Plan.kt", "ui/profile/AppIconSheet.kt", "core/{Plan,AppIcon}.kt", "data/AppIcons.kt", "resources/app-icons.json"]
       }
     },
     "max": {
@@ -24,8 +24,8 @@
       "about": "Max: words that carry over, changing language any time, 100 AI translations, the badge. Also on a copy with a second language and Max on sale",
       "covers": {
         "web": ["src/lib/{features,language,languages}.ts", "src/core/learning.ts", "src/components/{Plan,Language}.tsx"],
-        "iphone": ["KTalk/Views/{PlanViews,Sparks,LanguageViews}.swift", "Shared/Language.swift"],
-        "android": ["ui/components/{Plan,Sparks,Language}.kt", "core/Language.kt"],
+        "iphone": ["KTalk/Views/{PlanViews,Sparks,LanguageViews,AppIconSheet}.swift", "Shared/{Language,AppIcon}.swift", "Shared/app-icons.json"],
+        "android": ["ui/components/{Plan,Sparks,Language}.kt", "ui/profile/AppIconSheet.kt", "core/{Language,AppIcon}.kt", "data/AppIcons.kt", "resources/app-icons.json"],
         "server": ["supabase/functions/{carry-words,_shared}/**"]
       }
     },
@@ -283,7 +283,9 @@
     { "web": "src/core/languages/ko.json", "iphone": "Shared/languages/ko.json", "android": "app/src/main/resources/languages/ko.json" },
     { "web": "src/core/__tests__/*.cases.json", "iphone": "KTalkTests/*-cases.json", "android": "app/src/test/resources/*-cases.json" },
     { "web": "src/core/learn/*", "iphone": "Shared/learn/learn-*", "android": "app/src/main/resources/learn/*" },
-    { "web": "tests/browser/fixtures/learned-guides.json", "iphone": "KTalkTests/learned-guides.json", "android": "app/src/test/resources/learned-guides.json" }
+    { "web": "tests/browser/fixtures/learned-guides.json", "iphone": "KTalkTests/learned-guides.json", "android": "app/src/test/resources/learned-guides.json" },
+    { "iphone": "Shared/app-icons.json", "android": "app/src/main/resources/app-icons.json" },
+    { "iphone": "KTalkTests/app-icon-cases.json", "android": "app/src/test/resources/app-icon-cases.json" }
   ],
   "gaps": [],
   "prove": {

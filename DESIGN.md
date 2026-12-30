@@ -453,6 +453,17 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Profile's About the App:** the logo, Korimal, then the version and "© <current year> RezPoint Inc." (RezPoint Inc.
   a link to its site in the same muted text, not highlighted; underlined on hover on the web), each on its own centred
   line, version first, on every screen. No word counts, and no Credits card.
+- **App icon (iPhone and Android):** four, each phone its own. Pro and Max choose; the website has none.
+  - **Default** (everyone): the logo. **Dark Mode** (Pro): a black background, the bubble in the logo's gradient, black rings. **Rainbow** (Pro):
+    the logo on `#FF3B30` → `#FF9500` → `#FFCC00` → `#34C759` → `#22B8C7` → `#5B4FE9` → `#C04BE0`, corner to corner. **Max** (Max): the logo with
+    the Max badge's sparks on its background. All in `app-icons.json`; `Design/make-icons.js` in the iPhone repo draws the home screen's icons
+    from it, and the apps draw the logo from it.
+  - A double tap on the logo in About the App opens **App Icon**, a bottom sheet: the icons at 72 (84 on Android) with their names under them, two
+    by two (four across where there's room), the chosen one ringed in the accent like a profile picture. One that isn't included has the plan's
+    pill on its corner ("Pro", "Max") and opens Upgrade. A single tap still only blinks. A screen reader has the logo as a button, App Icon.
+  - The logo in About the App and on the splash is the chosen icon. The sign-in and sign-up pages keep the default.
+  - Without the plan it came with, the icon is the default again. iOS says itself that the icon changed; on Android the new one is on the home
+    screen once the app is left, as changing it closes the app.
 - **Word of the Day by level:** everyone at a level gets the same built-in word each day, from that level's words.
   A level with fewer than 365 words also uses the level directly below it, never further (shared rule `levelPool`):
   Beginner 421, Upper Beginner 700, Intermediate 446, Advanced 300.
