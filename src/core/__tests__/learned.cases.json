@@ -175,8 +175,8 @@
   "glosses": [
     { "learning": "ja", "own": "en", "form": "は", "meaning": "Topic marker", "word": null },
     { "learning": "ja", "own": "en", "form": "〜ました", "meaning": "Polite past ending", "word": null },
-    { "learning": "ja", "own": "en", "form": "図書館に", "meaning": "図書館 (library) + に · at / to", "word": "図書館" },
-    { "learning": "ja", "own": "it", "form": "学校から", "meaning": "学校 (scuola) + から · da", "word": "学校" },
+    { "learning": "ja", "own": "en", "form": "図書館に", "meaning": "図書館 + に (at / to) · library", "word": "図書館" },
+    { "learning": "ja", "own": "it", "form": "学校から", "meaning": "学校 + から (da) · scuola", "word": "学校" },
     { "learning": "zh-Hans", "own": "en", "form": "了", "meaning": "Done, or a change", "word": null },
     { "learning": "es", "own": "en", "form": "fui", "meaning": "Past of ir · to go", "word": "ir" },
     { "learning": "es", "own": "en", "form": "comprarlo", "meaning": "buy", "word": "comprar" },

@@ -218,7 +218,7 @@ export function App() {
           : <UpgradeButton full={false} compact />}</div>}
         <FeedbackTab />
         <TextSize />
-        {store.max && <span className={`plan-flow ${flowing ? "" : "paused"}`} aria-hidden="true" />}
+        {store.max && <span className={`plan-flow ${flowing ? "" : "paused"}`} aria-hidden="true"><i /><i /></span>}
       </nav>
       {/* A Flashcard Duel covers the whole app until it's finished or left, so it's played (and scored) once. */}
       {store.duel && (

@@ -7,7 +7,7 @@ import { formReading, learnedCode, learnedUnspaced, pieceMeaning, piecesOf, same
 import { endingSays, koreanForm } from "./koreanForms";
 import type { Word } from "./models";
 import { containsHangul, romanize } from "./romanizer";
-import { msg, t } from "./text";
+import { commas, msg, t } from "./text";
 
 /** `word` is the word the form comes from (마셨어요 → 마시다), so its page can be opened; null for a bare ending or particle. */
 export interface Gloss { form: string; romanization: string; meaning: string; word: Word | null }
@@ -70,18 +70,18 @@ export function cleanForm(form: string): string {
   return s.startsWith("~") || s.startsWith("～") ? "-" + s.slice(1) : s;
 }
 
-/** The sentences around a word's meaning. `shortMeaning` (hints.ts) reads the meaning back out of them. */
+/** The sentences around a word's meaning, which always comes last: Translate has it in bold under the rest. `shortMeaning` (hints.ts) reads
+ *  it back out of them. */
 export const GLOSS = {
   past: msg("Past of {word} · {meaning}"),
   present: msg("Present of {word} · {meaning}"),
   future: msg("Future of {word} · {meaning}"),
   not: msg("Not · {word} · {meaning}"),
   notPast: msg("Not (past) · {word} · {meaning}"),
-  and: msg("{word} · {meaning} + -고 (and)"),
-  notAnd: msg("Not · {word} · {meaning} + -고 (and)"),
-  particle: msg("{word} ({meaning}) + {particle} · {name}"),
-  ending: msg("{word} · {meaning} + {ending}"),
-  endingSays: msg("{word} · {meaning} + {ending} ({note})"),
+  and: msg("{word} + -고 (and) · {meaning}"),
+  notAnd: msg("Not · {word} + -고 (and) · {meaning}"),
+  ending: msg("{word} + {ending} · {meaning}"),
+  endingSays: msg("{word} + {ending} ({note}) · {meaning}"),
 };
 
 type Hit = { word: Word; tense: "past" | "present" | "future" | null };
@@ -108,6 +108,18 @@ const describe = (h: Hit): Explained => h.tense ? say(GLOSS[h.tense], h.word) : 
 
 const negative = (h: Hit, past = h.tense === "past"): Explained => say(past ? GLOSS.notPast : GLOSS.not, h.word);
 
+/** Topic, subject and object: what a word does in its sentence, nothing about what it means. */
+const MARKERS = new Set(["은", "는", "이", "가", "을", "를", "께서", "께서는", "は", "が", "を"]);
+
+/** A noun with its particle: 기분이 is "기분 + 이 · mood", and 학교에서 "학교 + 에서 (at / from) · school". `named`: also what a topic, subject or
+ *  object marker is, for why an answer is wrong. */
+function withParticle(noun: Word, particle: string, name: string, named: boolean): Explained {
+  // "subject (polite)" and "at / from (as the topic)" say two things.
+  const said = t(name), two = /^(.+?)\s*[(（]([^)）]+)[)）]$/.exec(said), what = two?.[1] ?? said, more = two?.[2] ?? "";
+  const note = MARKERS.has(particle) && !named ? more : commas(what, more);
+  return { word: noun, meaning: t(note ? GLOSS.endingSays : GLOSS.ending, { word: noun.hangul, ending: particle, note, meaning: first(noun) }) };
+}
+
 /** 덥고 → 덥다 + -고; `not` after 안. */
 function connective(s: string, words: Word[], not = false): Explained | null {
   if (s.length < 2 || !s.endsWith("고")) return null;
@@ -115,7 +127,7 @@ function connective(s: string, words: Word[], not = false): Explained | null {
   return h ? say(not ? GLOSS.notAnd : GLOSS.and, h.word) : null;
 }
 
-function explain(s: string, words: Word[]): Explained | null {
+function explain(s: string, words: Word[], named: boolean): Explained | null {
   // The table's own entry ("는", "-했어요" with its dash; 제가 is a word too), then the word itself (했어요 is 하다's past:
   // "to do"), then a bare ending ("았어요" → "-았어요").
   if (TABLE[s]) return { meaning: t(TABLE[s]), word: find(s, words, false)?.word ?? null };
@@ -150,7 +162,7 @@ function explain(s: string, words: Word[]): Explained | null {
   for (const [particle, name] of PARTICLES) {
     if (s.length > particle.length && s.endsWith(particle)) {
       const h = find(s.slice(0, -particle.length), words, false);
-      if (h) return { word: h.word, meaning: t(GLOSS.particle, { word: h.word.hangul, meaning: first(h.word), particle, name: t(name) }) };
+      if (h) return withParticle(h.word, particle, name, named);
     }
   }
   return null;
@@ -180,7 +192,7 @@ const JAPANESE_PARTICLES = ["から", "まで", "より", "だけ", "は", "が"
 
 /** A form of another language someone learns: one of their words or its past, present or future, else what the sentences' small
  *  meanings say of it ("comprarlo" → comprar). Several words at once are for the translator. */
-function learnedGloss(s: string, words: Word[]): Gloss | null {
+function learnedGloss(s: string, words: Word[], named: boolean): Gloss | null {
   if (!s) return null;
   const word = words.find((w) => sameWord(s, w.hangul));
   if (word) return { form: s, romanization: word.romanization, meaning: first(word), word };
@@ -191,7 +203,7 @@ function learnedGloss(s: string, words: Word[]): Gloss | null {
   const table = LEARNED_TABLE[learnedCode()] ?? {}, bare = s.replace(/^[-〜]/, ""), fixed = learnedUnspaced() || bare !== s ? table[bare] : undefined;
   if (fixed) return { form: s, romanization: "", meaning: t(fixed), word: null };
   const particle = learnedCode() === "ja" ? JAPANESE_PARTICLES.find((p) => s.length > p.length && s.endsWith(p)) : undefined, noun = particle && words.find((w) => sameWord(s.slice(0, -particle.length), w.hangul));
-  if (particle && noun) return { form: s, romanization: "", word: noun, meaning: t(GLOSS.particle, { word: noun.hangul, meaning: first(noun), particle, name: t(table[particle]) }) };
+  if (particle && noun) return { form: s, romanization: "", ...withParticle(noun, particle, table[particle], named) };
   const pieces = piecesOf(s), [piece] = pieces;
   if (pieces.length !== 1 || !piece) return null;
   const meaning = pieceMeaning(piece);
@@ -200,18 +212,18 @@ function learnedGloss(s: string, words: Word[]): Gloss | null {
   return { form: s, romanization: "", meaning, word: from };
 }
 
-/** Null when the form isn't Korean or the app doesn't know it. */
-export function gloss(form: string, words: Word[]): Gloss | null {
+/** Null when the form isn't Korean or the app doesn't know it. `named`: see withParticle. */
+export function gloss(form: string, words: Word[], named = false): Gloss | null {
   const s = cleanForm(form);
-  if (learnedCode() !== "ko") return learnedGloss(s, words);
+  if (learnedCode() !== "ko") return learnedGloss(s, words, named);
   if (!containsHangul(s)) return null;
-  const found = explain(s, words);
+  const found = explain(s, words, named);
   return found ? { form: s, romanization: romanize(s.replace(/^-/, "")), ...found } : null;
 }
 
-/** The same for a word in a sentence, where any form can come up: 매워서 is "맵다 · to be spicy + -서 (so)". */
-export function glossInSentence(form: string, words: Word[]): Gloss | null {
-  const known = gloss(form, words);
+/** The same for a word in a sentence, where any form can come up: 매워서 is "맵다 + -서 (so) · to be spicy". */
+export function glossInSentence(form: string, words: Word[], named = false): Gloss | null {
+  const known = gloss(form, words, named);
   if (known || learnedCode() !== "ko") return known;
   const s = cleanForm(form), f = containsHangul(s) ? koreanForm(s, words) : null;
   if (!f) return null;

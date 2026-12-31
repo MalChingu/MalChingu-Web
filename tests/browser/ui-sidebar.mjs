@@ -138,18 +138,14 @@ test("The Max and Pro badges in the shrunk sidebar", async () => {
     // Its border has the badge's colours, all the way around, only while it's shrunk.
     const colours = await badge.evaluate((b) => getComputedStyle(b).backgroundImage);
     check(await edge(page) === `1.6px 1.6px 1.6px 1.6px ${colours}`, `${plan}: the shrunk sidebar's border has the badge's colours (${await edge(page)})`);
-    // Max's flows around it, all the time: one half goes up, the other down, over the still one.
+    // Max's flows around it, all the time, over the still one: one half goes down and the other up.
     const flow = page.locator(".tabs .plan-flow"), moving = () => page.locator(".tabs").evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.animationName === "flow-around" && a.playState === "running")
-      .map((a) => { const { direction, iterations } = a.effect.getTiming(); return `${a.effect.pseudoElement} ${direction} ${iterations}`; }).sort().join(", "));
+      .map((a) => { const { direction, iterations } = a.effect.getTiming(); return `${direction} ${iterations}`; }).sort().join(", "));
     if (plan === "pro") check(await flow.count() === 0 && await moving() === "", "pro: it's still");
     else {
-      check(await flow.isVisible() && await moving() === "::after reverse Infinity, ::before normal Infinity", `max: the border flows (${await moving()})`);
-      const stops = await flow.evaluate((e) => [...getComputedStyle(e, "::before").backgroundImage.matchAll(/(rgb\([^)]*\))(?: ([\d.]+)%)?/g)].map(([, colour, at]) => [colour, Number(at ?? 0)]));
-      const both = (list) => list.map(([colour, at]) => `${colour} ${at.toFixed(1)}`).sort().join(), end = Math.max(...stops.map(([, at]) => at));
-      check(stops.length === 9 && both(stops) === both(stops.map(([colour, at]) => [colour, end - at])), "max: its colours are the same both ways up, so the halves meet in the same one");
-      check(stops.filter(([colour]) => colour === "rgb(255, 61, 31)").length === 2, "max: with two hints of the sparks' red");
+      check(await flow.isVisible() && await moving() === "normal Infinity, reverse Infinity", `max: the border flows (${await moving()})`);
       // The easter egg: a double click on the badge stops the flow where it is, and the next one lets it go on. The sparks don't mind.
-      const at = () => flow.evaluate((e) => getComputedStyle(e, "::before").transform), sparks = () => badge.evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.animationName === "spark-rise" && a.playState === "running").length);
+      const at = () => flow.locator("i").first().evaluate((e) => getComputedStyle(e, "::before").transform), sparks = () => badge.evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.animationName === "spark-rise" && a.playState === "running").length);
       await badge.click();
       check(await moving() !== "", "max: one click doesn't stop it");
       await page.waitForTimeout(600);   // (not the first half of a double click)
@@ -161,6 +157,23 @@ test("The Max and Pro badges in the shrunk sidebar", async () => {
       await badge.dblclick();
       await page.waitForTimeout(250);
       check(await moving() !== "" && await at() !== stopped, "max: and another lets it go on");
+      // Two hints of the sparks' red, always opposite each other: where one is on the left, turned around the sidebar's middle, is where the other is
+      // on the right. (Seen in a picture, at three moments when they're on its sides.)
+      const reddest = async (part) => {
+        await page.locator(".tabs").evaluate((e, part) => e.getAnimations({ subtree: true }).filter((a) => a.animationName === "flow-around").forEach((a) => { a.pause(); a.currentTime = part * a.effect.getTiming().duration; }), part);
+        const { x, y, width, height } = await page.locator(".tabs").boundingBox(), clip = { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) };
+        const picture = (await page.screenshot({ clip })).toString("base64");
+        return page.evaluate(async (picture) => {
+          const image = new Image(); image.src = `data:image/png;base64,${picture}`; await image.decode();
+          const canvas = Object.assign(document.createElement("canvas"), { width: image.width, height: image.height }), pen = canvas.getContext("2d"); pen.drawImage(image, 0, 0);
+          const side = (x) => { const { data } = pen.getImageData(x, 0, 1, image.height), red = (y) => data[y * 4] - data[y * 4 + 2]; let best = 0; for (let y = 1; y < image.height; y++) if (red(y) > red(best)) best = y; return { y: best, red: red(best) }; };
+          return { left: side(0), right: side(image.width - 1), height: image.height };
+        }, picture);
+      };
+      const seen = [];
+      for (const part of [0.3, 0.55, 0.8]) seen.push(await reddest(part));
+      check(seen.every(({ left, right, height }) => left.red > 100 && right.red > 100 && Math.abs(left.y + right.y - height) <= 8), `max: with two hints of the sparks' red, always opposite each other (${seen.map(({ left, right, height }) => `${left.y} and ${right.y} of ${height}`).join("; ")})`);
+      check(seen[0].right.y < seen[1].right.y && seen[1].right.y < seen[2].right.y, "max: down on the right, up on the left");
       await page.emulateMedia({ reducedMotion: "reduce" });
       check(!(await flow.isVisible()) && !!(await edge(page)), "max, reduced motion: the still border, as on Pro");
       await page.emulateMedia({ reducedMotion: null });

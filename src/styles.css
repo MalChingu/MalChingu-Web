@@ -1066,14 +1066,10 @@ button.achievement { cursor: pointer; }
 /* Goals: plain lines under a small label. */
 .goals-block { display: flex; flex-direction: column; gap: 6px; }
 
-/* Flashcards for a guide day's vocabulary: each button as wide as its text, however many there are. */
-.flash-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
-.flash-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-/* Phones: the label above, the buttons under it from the left. */
-@media (max-width: 599px) {
-  .flash-row { flex-direction: column; align-items: flex-start; }
-  .flash-buttons { justify-content: flex-start; }
-}
+/* Flashcards for a guide day's vocabulary: each button as wide as its text, however many there are. All of them are beside "Flashcards", at the
+   right, if they fit on its line, else all under it, from the left. */
+.flash-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+.flash-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* A flashcard answer: the prompt above the input, a microphone beside it for Past Form. */
 .answer-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
@@ -1540,17 +1536,25 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
   .sparks i { opacity: 0.95; transform: translateY(calc(var(--far) * -0.5)); }
   .sparks i:nth-child(n + 17) { display: none; }
 }
-/* Max's border on the shrunk sidebar flows: the badge's colours, with two hints of the sparks' red, go around it, down on the right and up on the left.
-   Each half is a strip three times as high as the sidebar, whose colours repeat every two heights and are the same both ways up, so the halves have
-   the same colour where they meet, at the top and the bottom. The strips are only moved, which costs the page next to nothing. */
-.plan-flow { display: none; position: absolute; inset: -1px; padding: 2px; border-radius: inherit; overflow: hidden; pointer-events: none;
+/* Max's border on the shrunk sidebar flows: the badge's colours go around it, with two hints of the sparks' red that are always opposite each other,
+   half of the way around (--half) apart. The top and the right side are one <i>, the bottom and the left the other, parted in the middle of the two
+   corners between them. Behind each a sheet of slanted stripes moves: along a side, and around the corner to the next, their colours are as far on
+   as the way there is long. The sheets are only moved, which costs the page next to nothing. */
+.plan-flow { display: none; position: absolute; inset: -1px; padding: 2px; border-radius: inherit; overflow: hidden; pointer-events: none; container-type: size;
   mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0); }
-.plan-flow::before, .plan-flow::after { content: ""; position: absolute; top: 0; left: 0; width: 50%; height: 300%; animation: flow-around 10s linear infinite;
-  background: repeating-linear-gradient(var(--brand-from), var(--brand-from) 6.6%, var(--ember) 8.33%, var(--brand-from) 10.06%, var(--brand-to) 33.33%,
-    var(--brand-from) 56.6%, var(--ember) 58.33%, var(--brand-from) 60.06%, var(--brand-from) 66.66%); }
-.plan-flow::after { left: 50%; animation-direction: reverse; }
-.plan-flow.paused::before, .plan-flow.paused::after { animation-play-state: paused; }
-@keyframes flow-around { to { transform: translateY(-66.66%); } }
+.plan-flow i { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 38px) calc(100% - 38px), 38px 38px); }
+.plan-flow i + i { clip-path: polygon(0 0, 38px 38px, calc(100% - 38px) calc(100% - 38px), 100% 100%, 0 100%); }
+.plan-flow i::before {
+  /* A width and a height (100cq is without the 2px of the border on each side), less what the two round corners cut off: 16.4px each. */
+  --half: calc(100cqw + 100cqh + 8px - 32.8px); --stripe: calc(var(--half) * 0.7071);
+  content: ""; position: absolute; left: 0; top: calc(var(--half) * -1); width: 100%; height: calc(100% + var(--half) * 2);
+  background: repeating-linear-gradient(135deg, var(--ember), var(--brand-from) calc(var(--stripe) * 0.06), var(--brand-to) calc(var(--stripe) * 0.5),
+    var(--brand-from) calc(var(--stripe) * 0.94), var(--ember) var(--stripe));
+  animation: flow-around 5s linear infinite reverse;
+}
+.plan-flow i + i::before { animation-direction: normal; }
+.plan-flow.paused i::before { animation-play-state: paused; }
+@keyframes flow-around { from { transform: translateY(16.4px); } to { transform: translateY(calc(16.4px - var(--half))); } }
 @media (prefers-reduced-motion: reduce) { .plan-flow { visibility: hidden; } }
 /* The note on the left, Upgrade to Pro on the right in line with it. */
 .plan-card { flex-direction: row; align-items: center; gap: 12px; padding: 18px; }

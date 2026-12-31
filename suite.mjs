@@ -123,7 +123,7 @@ const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 function sharedFiles() {
   const rows = [];
   for (const { web, iphone, android } of LIST.shared) {
-    if (!web.includes("*")) { rows.push([web, iphone, android]); continue; }
+    if (!web?.includes("*")) { rows.push([web, iphone, android]); continue; }
     const [folder, end] = [dirname(web), basename(web).slice(1)];
     for (const name of readdirSync(join(REPOS.web, folder)).filter((n) => n.endsWith(end))) {
       // A whole folder: its files have the same names everywhere.
@@ -140,17 +140,18 @@ function sharedFiles() {
     const { _about, ...rest } = JSON.parse(text);
     return JSON.stringify(Array.isArray(JSON.parse(text)) ? JSON.parse(text) : rest);
   };
-  for (const [web, ...theirs] of rows) {
-    theirs.forEach((path, n) => {
-      const platform = ["iphone", "android"][n];
-      if (!REPOS[platform] || !path) return;
+  for (const [web, iphone, android] of rows) {
+    // What only the two apps have (the app icons): Android's is compared with the iPhone's.
+    const [from, first, whose] = web ? [REPOS.web, web, "the website's"] : [REPOS.iphone, iphone, "the iPhone app's"];
+    for (const [platform, path] of web ? [["iphone", iphone], ["android", android]] : [["android", android]]) {
+      if (!from || !REPOS[platform] || !path) continue;
       const there = existsSync(join(REPOS[platform], path));
-      if (there && content(REPOS.web, web) === content(REPOS[platform], path)) return;
-      const gap = LIST.gaps.find((g) => g.platform === platform && matches(g.shared, web));
+      if (there && content(from, first) === content(REPOS[platform], path)) continue;
+      const gap = web && LIST.gaps.find((g) => g.platform === platform && matches(g.shared, web));
       if (gap) gaps.push(`${PLATFORMS[platform]}: ${gap.missing}`);
-      else problems.push(there ? `${path} on ${PLATFORMS[platform]} isn't the same as the website's ${web}. Copy the newer one over.`
-        : `${PLATFORMS[platform]} has no copy of the website's ${web} (${path}).`);
-    });
+      else problems.push(there ? `${path} on ${PLATFORMS[platform]} isn't the same as ${whose} ${first}. Copy the newer one over.`
+        : `${PLATFORMS[platform]} has no copy of ${whose} ${first} (${path}).`);
+    }
   }
   return { count: rows.length, problems, gaps: [...new Set(gaps)] };
 }

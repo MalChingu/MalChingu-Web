@@ -25,6 +25,13 @@ test("Your words, their forms, and Korean typed in English letters", async () =>
   const { page, card, field, translate, direction, known } = await translateBesideAGuide();
   await translate("했어요");
   check((await known()).includes("Past of 하다") && (await known()).includes("to do"), `Translate 했어요: Past of 하다 and to do (${await known()})`);
+  // Any other form too, without asking the AI: 많아서 is 많다 and "so".
+  const asked = server.translateCalls.length;
+  await translate("많아서");
+  /** What a form is, and under it in bold what the word means. */
+  const lines = async () => (await card.locator(".translate-open > span span").allInnerTexts()).join(" / ");
+  check(await lines() === "많다 + -서 (so) / to be many", `Translate 많아서: 많다 + -서 (so), and in bold "to be many" (${await lines()})`);
+  check(server.translateCalls.length === asked, "Translate 많아서: the app knows it itself, without the AI");
   // From Your Words opens the word it comes from, in both directions; a particle on its own has no word to open.
   const opens = async (row, hangul) => {
     await row.click();
@@ -44,6 +51,13 @@ test("Your words, their forms, and Korean typed in English letters", async () =>
   await translate("은/는");
   check((await known()).includes("Topic marker") && await card.locator(".translate-open").count() === 0,
     "Translate 은/는: a particle's note has no word to open");
+  // A noun with a particle: the noun's meaning is the bold line, and a subject marker isn't even named.
+  await field.fill("");
+  await translate("기분이");
+  check(await lines() === "기분 + 이 / mood" && await card.locator(".translate-open .translate-text").last().innerText() === "mood", `Translate 기분이: 기분 + 이, and in bold "mood" (${await lines()})`);
+  await field.fill("");
+  await translate("학교에서");
+  check(await lines() === "학교 + 에서 (at / from) / school", `Translate 학교에서: what a particle means is above the word's meaning (${await lines()})`);
   await field.fill("");
   await translate("gayo");
   check(await direction() === "Korean" && await card.locator(".translate-read strong").innerText() === "가요"

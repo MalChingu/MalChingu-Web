@@ -40,7 +40,7 @@
   ],
   "meanings": [
     {
-      "meaning": "커피 (coffee) + 는 · topic",
+      "meaning": "커피 + 는 · coffee",
       "expect": "coffee"
     },
     {
@@ -60,15 +60,15 @@
       "expect": "not go (past)"
     },
     {
-      "meaning": "Not · 덥다 · to be hot + -고 (and)",
+      "meaning": "Not · 덥다 + -고 (and) · to be hot",
       "expect": "not hot"
     },
     {
-      "meaning": "먹다 · to eat + -고 (and)",
+      "meaning": "먹다 + -고 (and) · to eat",
       "expect": "to eat"
     },
     {
-      "meaning": "빠르다 · to be fast + -고 (and)",
+      "meaning": "빠르다 + -고 (and) · to be fast",
       "expect": "to be fast"
     },
     {

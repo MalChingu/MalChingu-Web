@@ -144,8 +144,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     and the label is small and Text 2 (Languages, Show Word In). An iPhone's are the list's own rows: the label on the left,
     the choice ending at the card's right edge, and a long one (a guide's title) is cut there, never the label.
   - Two buttons that belong together are equally wide and fill the row (Decline and Accept). A dialog's two go under each other
-    when they don't fit. Vocabulary's flashcard buttons don't: each is as wide as its text, whether there's one or six. They're under
-    their label from the left and go on to the next line, and on a wider screen beside it, at the right.
+    when they don't fit. Vocabulary's flashcard buttons don't: each is as wide as its text, whether there's one or six. If they
+    all fit on their label's line they're beside it, at the right, else all of them are under it, from the left.
   - A short label, a tab or a segment never wraps because of what's beside it.
 - **Big enough to tap:** on a touch screen everything that can be tapped takes a finger at least 40 px around it (web), 48 dp (Android) or
   44 points (Apple), also when it looks smaller: a small link or icon has room around it that counts. Android's note toolbar and rows of
@@ -172,7 +172,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   icon's name shows beside it (white on the text colour) when it's pointed at or reached with Tab, and what a plan adds
   opens beside the sidebar. With Pro or Max its border is 2 px in the badge's colours (the Pro gradient) while it's shrunk. Max's
   flows: the colours go around it, down on the right and up on the left, once in 10 s, with two short hints of the sparks' red (`#FF3D1F`,
-  `--ember`) in the purple. With Reduce Motion it's still, like Pro's. An easter egg: a double click on Max's badge stops the flow, and the next
+  `--ember`) in the purple, always opposite each other. With Reduce Motion it's still, like Pro's. An easter egg: a double click on Max's badge stops the flow, and the next
   one lets it go on. This browser remembers whether the sidebar is shrunk (`lib/sidebars.ts`).
 - **Text Size (web, computers):** the sidebar's last row: 125, 150 and 200%, one after the other. The app is at 125% until
   someone picks another. The public pages are at 100% until then, and phones always are.
@@ -453,6 +453,17 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Profile's About the App:** the logo, Korimal, then the version and "© <current year> RezPoint Inc." (RezPoint Inc.
   a link to its site in the same muted text, not highlighted; underlined on hover on the web), each on its own centred
   line, version first, on every screen. No word counts, and no Credits card.
+- **App icon (iPhone and Android):** four, each phone its own. Pro and Max choose; the website has none.
+  - **Default** (everyone): the logo. **Dark Mode** (Pro): a black background, the bubble in the logo's gradient, black rings. **Rainbow** (Pro):
+    the logo on `#FF3B30` → `#FF9500` → `#FFCC00` → `#34C759` → `#22B8C7` → `#5B4FE9` → `#C04BE0`, corner to corner. **Max** (Max): the logo with
+    the Max badge's sparks on its background. All in `app-icons.json`; `Design/make-icons.js` in the iPhone repo draws the home screen's icons
+    from it, and the apps draw the logo from it.
+  - A double tap on the logo in About the App opens **App Icon**, a bottom sheet: the icons at 72 (84 on Android) with their names under them, two
+    by two (four across where there's room), the chosen one ringed in the accent like a profile picture. One that isn't included has the plan's
+    pill on its corner ("Pro", "Max") and opens Upgrade. A single tap still only blinks. A screen reader has the logo as a button, App Icon.
+  - The logo in About the App and on the splash is the chosen icon. The sign-in and sign-up pages keep the default.
+  - Without the plan it came with, the icon is the default again. iOS says itself that the icon changed; on Android the new one is on the home
+    screen once the app is left, as changing it closes the app.
 - **Word of the Day by level:** everyone at a level gets the same built-in word each day, from that level's words.
   A level with fewer than 365 words also uses the level directly below it, never further (shared rule `levelPool`):
   Beginner 421, Upper Beginner 700, Intermediate 446, Advanced 300.
@@ -649,6 +660,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - **On Study Guides, with Pro and Max:** a round Translate button (the same sign, 文 and A) left of +, which opens the same
     card in a sheet (a floating panel on a wide web page). What's saved from there has no guide.
   - A form's own meaning comes before its grammar note: 했어요 shows "Past of 하다" then **to do**.
+    Any other form of a word the app has is explained from it too, as in the notes: 많아서 is "많다 + -서 (so)" then **to be many**.
+    The bold line is always what the word means. A noun's particle is above it, with what it means (학교에서 is "학교 + 에서 (at / from)"
+    then **school**); a topic, subject or object marker isn't named (기분이 is "기분 + 이" then **mood**), only where it's the reason an
+    answer is wrong.
   - **From Your Words opens the word**, in both directions: the explanation is a row at least 44 px (48 dp) high with a
     muted chevron at its right, and a tap opens Usage and Tenses for the word it comes from (마셨어요 opens 마시다). On
     the phones that page is a sheet over Translate. An ending or particle on its own (은/는) has no word, so it's plain

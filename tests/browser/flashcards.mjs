@@ -192,18 +192,29 @@ test("A guide's words in the forms it has taught", async () => {
   await page.getByRole("button", { name: "Next Day" }).click();
   await page.getByText("Day 2 of 2").waitFor();
   check(await names() === "Meaning, Past Form, Future Form, -서 (so), -고 (and)", `day 2 has the past, the future and -서 too (${await names()})`);
-  for (const width of [1280, 768, 390, 360]) {
+  const sides = new Set();
+  /** All of them beside "Flashcards" if they fit there, else all of them under it: whichever it has to be, by their widths. */
+  for (const [width, day] of [[1280, 2], [900, 2], [768, 2], [390, 2], [360, 2], [390, 1], [768, 1]]) {
+    await page.getByRole("button", { name: day === 1 ? "Previous Day" : "Next Day" }).click({ timeout: 300 }).catch(() => {});
+    await page.getByText(`Day ${day} of 2`).waitFor();
     await page.setViewportSize({ width, height: 1000 });
     const look = await row.evaluate((el) => {
       const box = el.getBoundingClientRect(), label = el.querySelector("span").getBoundingClientRect(), all = [...el.querySelectorAll("button")].map((b) => b.getBoundingClientRect());
       return { inside: all.every((b) => b.left >= box.left - 1 && b.right <= box.right + 1), widths: new Set(all.map((b) => Math.round(b.width))).size, page: document.documentElement.scrollWidth <= innerWidth,
-        beside: all.every((b) => b.left > label.right) && Math.abs(Math.max(...all.map((b) => b.right)) - box.right) < 2, under: all[0].top >= label.bottom && Math.abs(all[0].left - label.left) < 2 };
+        fits: label.width + 24 + all.reduce((sum, b) => sum + b.width + 8, -8) <= box.width,
+        beside: all.every((b) => b.left > label.right && b.top < label.bottom && b.bottom > label.top) && Math.abs(Math.max(...all.map((b) => b.right)) - box.right) < 2,
+        under: all.every((b) => b.top >= label.bottom) && Math.abs(all[0].left - label.left) < 2 };
     });
     // Each as wide as its text, however many there are: Meaning is the same as with three of them.
-    check(look.inside && look.page && look.widths > 3 && Math.abs(await meaning() - wide) < 1.5 && (width < 600 ? look.under : look.beside),
-      `${width} px: the buttons are as wide as their text, ${width < 600 ? "under" : "beside"} their label (${JSON.stringify(look)})`);
-    await shot(page.locator(".day-card").first(), `drills-${width}`);
+    check(look.inside && look.page && look.widths > 2 && Math.abs(await meaning() - wide) < 1.5 && (look.fits ? look.beside && !look.under : look.under && !look.beside),
+      `day ${day}, ${width} px: the buttons are as wide as their text, all ${look.fits ? "beside" : "under"} their label (${JSON.stringify(look)})`);
+    sides.add(look.fits);
+    await shot(page.locator(".day-card").first(), `drills-${day}-${width}`);
   }
+  check(sides.size === 2, "some fit beside their label, and some don't");
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.getByRole("button", { name: "Next Day" }).click();
+  await page.getByText("Day 2 of 2").waitFor();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Previous Day" }).click();
   await row.getByRole("button", { name: "-지만 (but)" }).click();

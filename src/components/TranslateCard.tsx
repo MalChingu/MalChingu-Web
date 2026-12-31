@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { gloss, type Gloss } from "../core/gloss";
+import { gloss, glossInSentence, type Gloss } from "../core/gloss";
 import { learnedCode, learnedHasReading, learnedUnspaced, sameWord, writtenIn } from "../core/learned";
 import { meaningKey } from "../core/learner";
 import type { Word } from "../core/models";
@@ -102,15 +102,17 @@ export function TranslateCard({ guideID, dayNumber, openSaved, initial, inPanel 
     const source: Language = spelled ? "ko" : chosen;
     if (spelled) setFrom("ko");
     const korean = source === "ko";
+    // In any of its forms: 많아서 is 많다 + -서 (so), as in the notes.
+    const known = korean ? glossInSentence(query, words) : null;
     setNotice(null);
     setSaved(null);
     setResult({
-      query, typed: spelled ? typedText : null, from: source, known: korean ? gloss(query, words) : null,
+      query, typed: spelled ? typedText : null, from: source, known,
       matches: korean ? [] : wordsMeaning(query, words), translation: null, state: "pending",
     });
     const target: Language = korean ? "en" : "ko";
     // What your words say is the answer when they know it; the translator is only asked otherwise.
-    if (korean ? gloss(query, words) : wordsMeaning(query, words).length) return;
+    if (korean ? known : wordsMeaning(query, words).length) return;
     const { ai, hoursLeft } = await translateAI(query, source);
     if (ai) {
       // Romanized Korean ("haetgo"): the AI gives its Hangul and its English. Shown as that Korean, like "gayo". The same for a Spanish
@@ -318,7 +320,7 @@ function KnownForm({ word, children }: { word: Word | null; children: ReactNode 
   );
 }
 
-/** A form's explanation over two lines: what it is ("Past of 바쁘다"), then the English in bold ("to be busy"). */
+/** A form's explanation over two lines: what it is ("Past of 바쁘다", "기분 + 이"), then the word's meaning in bold ("to be busy", "mood"). */
 function MeaningLines({ meaning }: { meaning: string }) {
   const cut = meaning.lastIndexOf(" · ");
   if (cut < 0) return <span className="translate-text">{meaning}</span>;
