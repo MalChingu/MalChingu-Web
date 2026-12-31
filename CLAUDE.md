@@ -28,7 +28,10 @@
   in. `src/core/learning.ts` picks out the current one's, so pages read `store.data` and never look at it. A new table whose
   rows belong to a language gets the column and goes in there too.
 - **Phones:** look at every UI change at 360 px and 390 px wide, in Italian or Spanish too, as their texts are the longest.
-- **Tests:** every change comes with its test, in the suite of what changed: `TESTING.md` says how (one suite for the website, the
+- **Small changes run no tests:** a text, a translation, a colour, a size, spacing, an icon, a picture or a document needs no new test and no
+  suite. Look at it once, and push. The two rules below are for changes to how something works: logic, data, sign-in, payments, the server.
+  For those, run the suite once, when all of the work is done, not after each round. Ask before setting up tools only to run tests.
+- **Tests:** a change to how something works comes with its test, in the suite of what changed: `TESTING.md` says how (one suite for the website, the
   server, Android and the iPhone, run by topic). A new file goes into `suites.json`, a new test file says its suites at the top, and a
   bug gets a test that fails without the fix.
 - **Checks before pushing:** `npm run suite changed` runs only what the change touches; it has to be all right. `npm run build` also has to work.
