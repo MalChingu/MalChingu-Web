@@ -426,7 +426,10 @@ export function withoutRomanizationText(text: string): string {
   return out + text.slice(at);
 }
 
-/** What a reading is of: the Korean, Japanese or Chinese right before its bracket. */
+/** What a reading is of. Of Korean, only the Korean right before its bracket, with the marks it ends in: a note in Japanese has Japanese around
+ *  it, as in "「へ」にあたり、가다 (gada)". */
+const READ_KOREAN = /\p{Script=Hangul}[\p{Script=Hangul}\d\s.,!?…~"'“”‘’]*[.?!,~…。？！]{0,3}["'”’]?$/u;
+/** Of the other languages, the Korean, Japanese or Chinese right before it. */
 const READ_TEXT = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々](?:[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々\d\s.,!?…~。、，！？"'“”‘’]*[^\s])?$/u;
 /** The same for Korean, in a line that may be Japanese itself: "「へ」にあたり、가다 (gada)" is only about 가다. */
 const READ_KOREAN = /\p{Script=Hangul}(?:[\p{Script=Hangul}\d\s.,!?…~"'“”‘’]*[^\s])?$/u;
