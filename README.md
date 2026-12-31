@@ -17,7 +17,7 @@ Not on the web: widgets, the lock screen and notifications. Those stay in the ap
 
 ## Run it
 
-Requires Node 20 or later.
+Requires Node 22.12 or later.
 
 ```bash
 npm install
