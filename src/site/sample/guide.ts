@@ -31,9 +31,22 @@ const build = (answer: string, ...distractors: string[]): Item => ({ mode: "tile
 const show = (answer: string): Item => ({ mode: "reveal", answer });
 
 /** What of a guide is in the language it teaches: the exercises' answers and the words. Day 3 is a rest day. */
-export interface Lesson { learning: LearningCode; tutor: string; days: readonly Day[] }
+export interface Lesson {
+  learning: LearningCode; tutor: string; days: readonly Day[];
+  /** Which day a line of the tutor's notes became (SampleText.lesson, from 0), in the order the home page shows it (site/notesToPlan.ts). */
+  became: readonly { line: number; day: number }[];
+  /** Verbs from those notes, for the home page to put in the past, and the day that teaches it (site/PastForm.tsx). */
+  past: { day: number; verbs: readonly PastVerb[] };
+}
+/** A verb's past in pieces: `keep` stays, `drop` falls off the end, and `add` joins. In Korean `slide` also goes under the last letter of what
+ *  stays, which turns `from` into `to`: 가요 loses 요, ㅆ makes 가 into 갔, and 어요 follows. */
+export interface PastVerb { keep: string; from?: string; to?: string; slide?: string; drop: string; add: string }
 
-const KOREAN: Lesson = { learning: "ko", tutor: "Jisoo", days: [
+const KOREAN: Lesson = { learning: "ko", tutor: "Jisoo",
+  became: [{ line: 1, day: 1 }, { line: 3, day: 2 }, { line: 2, day: 4 }, { line: 5, day: 5 }],
+  past: { day: 2, verbs: [{ keep: "", from: "가", slide: "ㅆ", to: "갔", drop: "요", add: "어요" }, { keep: "먹", from: "어", slide: "ㅆ", to: "었", drop: "요", add: "어요" },
+    { keep: "", from: "해", slide: "ㅆ", to: "했", drop: "요", add: "어요" }] },
+  days: [
   { day: 1, minutes: 25, words: ["주말", "토요일", "학교", "집", "시장", "바다", "친구", "가다", "오다"], practice: [
     [pick("에", "를", "이"),
       pick("오늘 시장에 가요. (oneul sijange gayo.)", "오늘에 시장에 가요. (oneure sijange gayo.)", "오늘 시장이 가요. (oneul sijangi gayo.)"),
@@ -64,7 +77,10 @@ const KOREAN: Lesson = { learning: "ko", tutor: "Jisoo", days: [
   { day: 7, minutes: 60, type: "lesson", words: ["누구", "어디", "뭐"], practice: [] },
 ] };
 
-const ENGLISH: Lesson = { learning: "en", tutor: "Emma", days: [
+const ENGLISH: Lesson = { learning: "en", tutor: "Emma",
+  became: [{ line: 1, day: 1 }, { line: 2, day: 2 }, { line: 3, day: 4 }, { line: 6, day: 5 }],
+  past: { day: 1, verbs: [{ keep: "work", drop: "", add: "ed" }, { keep: "stud", drop: "y", add: "ied" }] },
+  days: [
   { day: 1, minutes: 25, words: ["yesterday", "weekend", "friend", "room", "work", "study", "clean", "cook", "visit"], practice: [
     [pick("worked", "work", "working"),
       pick("We cooked dinner yesterday.", "We cook dinner yesterday.", "We did cooked dinner yesterday."),

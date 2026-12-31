@@ -991,13 +991,22 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
   Days, which opens Upgrade to Pro once they're in. Max's card has the same button in glass, as Pro's is the prominent one.
 - **Three plans** are side by side on a computer, over the page's whole width. In the table on a phone each row is
   what it's about on a line of its own, with the three values under it, and the plans' names stay at the top while it scrolls.
-- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps; a day of a guide;
+- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps; a verb going into the past and a day of a guide;
   Today, a flashcard and Stats in a phone's frame; four more things; the other languages; the plans; four questions; Start Free.
 - **Pictures of the app are the app,** in the page's language, taken with a made-up account (`node tests/pictures.mjs`). Take them
   again when what's in them looks different. Each has a text that says what's in it.
 - **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept or
   sent. Its lesson and tutor (Jisoo) are made up, and its words are built-in ones.
 - **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
+- **What moves** says something, and moves once. Never a section that fades in as someone scrolls to it, and nothing goes round and round.
+  - The tutor's notes turn into the plan, once a visit, when it's in sight: a marker goes over a line, and a copy of it flies to the day it
+    became, which fills in. About 2.5 s in all. The title and the buttons never move.
+  - A verb from those notes goes into the past, above the picture of a guide's day: 가요 loses 요, ㅆ goes under 가, and 어요 joins, in the
+    accent colour. Another Verb (glass, compact) goes on to the next. On the pages in Korean it's work → worked.
+  - From one page to another the header stays, and the tutor's paper goes to its place on the sample guide's page. Not to or from the app.
+  - A button shrinks to 97% while it's pressed, an answer unfolds, and the menu grows out of ☰.
+  - Two curves and three lengths for all of it (`--ease-out` for what comes or goes, `--ease-in-out` for what travels; `--quick` 150 ms,
+    `--open` 220, `--travel` 380). With Reduce Motion everything is simply there, as it is without scripts.
 - **A link in the middle of a text** is semibold and in the accent colour, so it's not only the colour that says so.
 - **Languages:** each page has an address in each language (`/pricing`, `/it/pricing`). One without a language opens in the reader's,
   and the select and the languages at the bottom go to the same page in another.

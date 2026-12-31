@@ -88,6 +88,29 @@ describe.each(SAMPLE_LANGUAGES)("in %s", (language) => {
     const { sessions, tasks } = sampleGuide(text, lesson, "2026-12-26");
     expect([sessions.length, tasks.length]).toEqual([days.length, sample("en").days.flatMap((d) => d.tasks).length]);
   });
+  // The home page shows both (site/notesToPlan.ts, site/PastForm.tsx).
+  it("has a line in its notes for each day that came from one, on the same thing", () => {
+    const { became } = lesson, at = (day: number) => days.findIndex((d) => d.day === day), WORDS = /[가-힣]+|[a-z]+/gi;
+    expect(new Set(became.map((b) => b.line)).size).toBe(became.length);
+    expect(became.map((b) => b.day)).toEqual([...new Set(became.map((b) => b.day))].sort());
+    for (const { line, day } of became) {
+      expect(text.lesson[line], `line ${line}`).toBeTruthy();
+      expect(at(day)).toBeGreaterThanOrEqual(0);
+      // What a line has in the language they learn is in that day too; the homework's is the day of homework.
+      const taught = (text.lesson[line].match(WORDS) ?? []).filter((w) => /[가-힣]/.test(w) === korean && w !== "I" && w.length > (korean ? 0 : 1));
+      if (days[at(day)].type === "homework") expect(line).toBe(text.lesson.length - 1);
+      else expect(taught.some((w) => `${text.days[at(day)].title} ${text.days[at(day)].notes}`.includes(w)), `line ${line}, day ${day}`).toBe(true);
+    }
+  });
+  it("has verbs in its notes that go into the past piece by piece, as their day teaches", () => {
+    const { day, verbs } = lesson.past, notes = text.days[days.findIndex((d) => d.day === day)].notes.replace(/<\/?u>/g, "");
+    for (const { keep, from = "", to = "", slide, drop, add } of verbs) {
+      expect(text.lesson.join("\n")).toContain(`${keep}${from}${drop} → ${keep}${to}${add}`);
+      expect(notes).toContain(`${keep}${to}${add}`);
+      // ㅆ under the letter makes the other one: 가 + ㅆ is 갔.
+      if (slide) expect(`${from.normalize("NFD")}\u11bb`.normalize("NFC")).toBe(to);
+    }
+  });
   it("has notes no longer than a free account's, and the minutes its tasks take", () => {
     text.days.forEach((day) => expect(noteWordCount(day.notes), day.title).toBeLessThanOrEqual(400));
     // A lesson takes as long as it does; the other days, what their tasks say.

@@ -6,6 +6,7 @@ import { MAX_ON_SALE } from "../lib/features";
 import { LEARNING, taughtTo, type LanguageCode } from "../lib/languages";
 import { Question, QUESTIONS } from "./Faq";
 import { pathFor } from "./pages";
+import { PastForm } from "./PastForm";
 import { FOR_MAX, Plans } from "./Pricing";
 import { lessonIn, type SampleText } from "./sample/guide";
 import { StartButton } from "./StartButton";
@@ -50,20 +51,21 @@ function Section({ title, lead, children, className = "" }: { title: string; lea
   );
 }
 
-/** The tutor's notes on the left, and the days they became on the right: the sample guide's own. */
+/** The tutor's notes on the left, and the days they became on the right: the sample guide's own. Someone new sees the one turn into the
+ *  other (notesToPlan.ts). */
 function FromNotes({ sample, language }: { sample: SampleText; language: LanguageCode }) {
-  const { days, tutor } = lessonIn(language);
+  const { days, tutor, became } = lessonIn(language);
   return (
     <div className="from-notes">
       <div className="paper" aria-label={t("The tutor's notes")} role="group">
         <span className="section-title">{t("The tutor's notes")}</span>
-        {sample.lesson.map((line) => <p key={line}><KoreanText text={line} /></p>)}
+        {sample.lesson.map((line, n) => <p key={line} data-became={became.find((b) => b.line === n)?.day}><span><KoreanText text={line} /></span></p>)}
       </div>
       <span className="from-notes-arrow" aria-hidden="true"><Icon name="arrowRight" size={22} strokeWidth={2.6} /></span>
       <div className="glass card day-list" aria-label={t("The study plan")} role="group">
         <span className="section-title">{t("The study plan")}</span>
         {days.map((day, n) => (
-          <div key={day.day} className="day-item">
+          <div key={day.day} className="day-item" data-day={day.day}>
             <span className="day-number">{day.day}</span>
             <span className="day-item-text">
               <span className="day-item-title"><KoreanText text={sample.days[n].title} /></span>
@@ -128,6 +130,7 @@ export function Home({ language, sample }: { language: LanguageCode; sample: Sam
 
       <Section title={t("Each Day Is Ready to Study")} className="wide-shot"
         lead={t("A day has its goals, notes that explain the grammar with examples you can listen to, and practice that checks your answers.")}>
+        <PastForm sample={sample} language={language} />
         <a className="shot-frame" href={example}>
           <picture>
             <source media="(max-width: 699px)" srcSet={`/pictures/${language}/guide-phone.webp`} width={390} height={760} />

@@ -38,6 +38,12 @@
   --column-gap: 32px;
   /* On a computer a page's header is always this high, with its buttons and title in the middle; the sidebar's logo is on the same line. */
   --head: 104px;
+  /* How things move: the curve for what comes, goes or answers, the one for what goes from one place to another, and how long. */
+  --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --quick: 150ms;
+  --open: 220ms;
+  --travel: 380ms;
   --text-body: 16px;
   --text-small: 0.85rem;
   --text-h1: 2rem;
@@ -1718,6 +1724,26 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 }
 @media (min-width: 1060px) { .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr); gap: 36px; } }
 
+/* While the notes turn into the plan (site/notesToPlan.ts): the days wait, and a copy of each line flies to its own. */
+.from-notes { position: relative; }
+.plan-waiting .hero .day-item-text { opacity: 0.14; }
+.paper [data-became] > span { border-radius: 6px; box-decoration-break: clone; -webkit-box-decoration-break: clone; background: linear-gradient(var(--accent-soft), var(--accent-soft)) no-repeat 0 0 / 0 100%; }
+.flying-line { position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; }
+.flying-line > span { display: block; padding: 2px 10px; border-radius: 8px; background: var(--field); line-height: 26px; box-shadow: 0 14px 28px rgba(40, 30, 120, 0.2); }
+
+/* A verb goes into the past, piece by piece (site/pastPieces.ts). */
+.past-form { align-items: center; gap: 6px; max-width: 420px; padding: 20px 22px 18px; text-align: center; }
+.past-form .section-title { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: var(--text-small); }
+.past-word { display: inline-flex; position: relative; font-family: var(--font-display); font-size: 3.6rem; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+.past-word > span { position: relative; display: inline-block; }
+.past-word .was { position: absolute; inset: 0; opacity: 0; }
+.past-word .slides { position: absolute; left: 50%; bottom: 0; font-size: 0.5em; line-height: 1; color: var(--accent); opacity: 0; translate: -50% 0; }
+.past-word .drops { position: absolute; left: 0; top: 0; color: var(--text); opacity: 0; }
+.past-word .joins { color: var(--accent); white-space: pre; }
+.past-word .joins > span { display: inline-block; }
+.past-form .button { margin-top: 8px; }
+.past-form:not([data-live]) .button { visibility: hidden; }
+
 .site-steps, .site-screens, .site-more, .site-languages, .site-plans { display: grid; gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; }
 .site-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
 .site-more { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
@@ -1779,6 +1805,27 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .question .chev { flex: none; color: var(--text-2); transition: transform 0.2s; }
 .question[open] .chev { transform: rotate(90deg); }
 .question-answer { display: flex; flex-direction: column; gap: 10px; padding: 0 0 20px; line-height: 1.6; }
+
+/* What moves on every public page, for those who didn't ask for less motion: a button gives while it's pressed, an answer unfolds (where the
+   browser can), and the menu grows out of its button. */
+@media (prefers-reduced-motion: no-preference) {
+  .site :is(.button, .round-button) { transition: scale var(--quick) var(--ease-out); }
+  .site :is(.button, .round-button):active:not(:disabled) { scale: 0.97; }
+  .site-menu[open] nav { transform-origin: top right; animation: site-menu var(--open) var(--ease-out); }
+  @supports (interpolate-size: allow-keywords) {
+    .question { interpolate-size: allow-keywords; }
+    .question::details-content { block-size: 0; overflow: clip; opacity: 0;
+      transition: block-size var(--open) var(--ease-in-out), opacity var(--open) ease, content-visibility var(--open) allow-discrete; }
+    .question[open]::details-content { block-size: auto; opacity: 1; }
+  }
+  /* From one page to another: the header stays, the tutor's paper goes to its place on the sample guide's page, and the rest changes under them. */
+  @view-transition { navigation: auto; }
+  .site-bar { view-transition-name: site-bar; }
+  .site .paper { view-transition-name: paper; }
+  ::view-transition-group(paper) { animation-duration: var(--travel); animation-timing-function: var(--ease-in-out); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--open); }
+}
+@keyframes site-menu { from { opacity: 0; transform: scale(0.95); } }
 
 .site-end { align-items: center; gap: 16px; max-width: 880px; margin: 0 auto; padding: 40px 24px; text-align: center; }
 .contact-card { align-items: center; gap: 16px; max-width: 640px; margin: 0 auto; padding: 32px 24px; text-align: center; }

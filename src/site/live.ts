@@ -1,5 +1,8 @@
 import { copyText } from "../lib/clipboard";
 import { isLanguage, rememberPicked } from "../lib/languages";
+import { onlyInSight } from "./moving";
+import { startPlan } from "./notesToPlan";
+import { startPastForm } from "./pastPieces";
 
 /** What works on a public page: the language select, the menu, copying the address, and the part that's the app's own code. */
 export function startPage() {
@@ -38,6 +41,11 @@ export function startPage() {
   // The page may have been built last year.
   const year = document.querySelector("[data-year]");
   if (year) year.textContent = String(new Date().getFullYear());
+
+  // What moves (DESIGN.md, section 13).
+  window.addEventListener("pageswap", (e) => { if ((e as PageSwapEvent).viewTransition) onlyInSight(); });
+  startPlan();
+  startPastForm();
 
   // What's pressed there before its code is here is pressed again once it is.
   const island = document.querySelector<HTMLElement>("[data-island]");
