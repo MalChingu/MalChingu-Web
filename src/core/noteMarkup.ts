@@ -426,7 +426,10 @@ export function withoutRomanizationText(text: string): string {
   return out + text.slice(at);
 }
 
-/** What a reading is of: the Korean, Japanese or Chinese right before its bracket. */
+/** What a reading is of. Of Korean, only the Korean right before its bracket, with the marks it ends in: a note in Japanese has Japanese around
+ *  it, as in "「へ」にあたり、가다 (gada)". */
+const READ_KOREAN = /\p{Script=Hangul}[\p{Script=Hangul}\d\s.,!?…~"'“”‘’]*[.?!,~…。？！]{0,3}["'”’]?$/u;
+/** Of the other languages, the Korean, Japanese or Chinese right before it. */
 const READ_TEXT = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々](?:[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー々\d\s.,!?…~。、，！？"'“”‘’]*[^\s])?$/u;
 /** Where a text's readings aren't what its reader is shown (core/readings.ts), and what they are instead: "図書館 (toshokan)" is
  *  "図書館 (としょかん)" to a Korean speaker. */
@@ -434,7 +437,7 @@ function readingChanges(text: string): [number, number, string][] {
   if (readingStyle() === "as given") return [];
   return romanizationCuts(text).map(([from, to]) => {
     const [, open, given, close] = text.slice(from, to).match(/^(\s*[(（])([\s\S]*)([)）])$/)!;
-    const shown = shownReading(text.slice(0, from).match(READ_TEXT)?.[0] ?? "", given.trim());
+    const shown = shownReading(text.slice(0, from).match(learnedCode() === "ko" ? READ_KOREAN : READ_TEXT)?.[0] ?? "", given.trim());
     return [from, to, shown && open + shown + close];
   });
 }
