@@ -974,7 +974,7 @@ The word of the day on the home screen. Tapping it opens the word, to guess it o
 
 ## 13. korimal.com's public pages (web)
 
-For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign In, and the Privacy Policy, Terms and Delete Account.
+For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign In, the Privacy Policy, Terms and Delete Account, and a page for campaigns.
 `/` is the app itself for someone who is, and the home page never shows first.
 
 - **What they're for:** saying what someone gets, first of all "Turn Your Tutor's Notes Into a Study Plan". Plain, short sentences.
@@ -1002,6 +1002,12 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
   what it's about on a line of its own, with the three values under it, and the plans' names stay at the top while it scrolls.
 - **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps, each with its number on its top edge; a verb going into the past;
   a flashcard on an iPad between Today and Stats on iPhones; four more things; the other languages; the plans; four questions; Start Free.
+- **The campaign page** (`/start`), where links in posts, ads and emails lead, is the home page in short: its first picture beside a title of its own,
+  three benefits, and the last card. Each benefit has a small picture on a tint of the Pro gradient (18 px corners): the week ticked up to the
+  lesson (a rest day is only a dot), an exercise with its right answer, and a flashcard on its deck. The page leads to an account: Start Free
+  (prominent), and beside it ⚡ Try Pro Free, white with the Pro gradient as a 2 px edge. So its header is only the logo, Korimal and the language,
+  and its footer a line with the Privacy Policy, the Terms and Contact. Search engines leave it out. Amplitude counts that it's opened and each button pressed, and which link it was
+  (`?utm_source=instagram&utm_campaign=new-year`).
 - **Pictures of the app are the iPhone and iPad app,** in the page's language, taken in Xcode's simulators with a made-up account
   (`tests/pictures.mjs` says how). Never Android or the website on a phone. Take them again when what's in them looks different. Each has a text that says what's in it.
 - **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept.
@@ -1017,6 +1023,9 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
     on to the next. On the pages in Korean it's work → worked.
   - The two iPhones come out from behind the iPad, and Free and Max from behind Pro, like cards that are dealt. Then the prices come, the ticks are
     drawn, and Pro's gradient goes around it twice. On a phone each one rises a little.
+  - The campaign page's benefits act themselves out: a line runs through the week and ticks each day, up to the lesson, which lights up; a finger
+    presses the right answer, which turns green and goes into its blank; and the flashcard turns over. Side by side it's one after the other, about
+    2.5 s in all; on a phone each starts when it's in sight. The gradient goes around Try Pro once, on a computer after the plan is there.
   - The arrows of the questions nudge once, to say that they open, and a light crosses the last button.
   - From one page to another the header stays, and the tutor's paper goes to its place on the sample guide's page. Not to or from the app.
   - The header's logo blinks once when it or its name is pointed at, as in the app's sidebar.

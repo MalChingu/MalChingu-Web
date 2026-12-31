@@ -16,9 +16,9 @@ inject();
 if (inApp) void import("./startApp").then((app) => app.startApp());
 else startPage();
 
-// Amplitude counts the exercises answered on the sample guide (pages/SampleGuide.tsx), for the project whose key is VITE_AMPLITUDE_API_KEY
-// (.env.local on a computer, an environment variable on Vercel). Nothing else: no cookies, nothing kept in the browser, no pages or clicks, and
-// no IP address. The Privacy Policy says so (pages/Legal.tsx): change them together. The page loads its own code first, and works without this.
+// Amplitude counts a few things on the public pages (site/count.ts), for the project whose key is VITE_AMPLITUDE_API_KEY (.env.local on a computer,
+// an environment variable on Vercel). Nothing else: no cookies, nothing kept in the browser, no pages or clicks by itself, and no IP address. The
+// Privacy Policy says so (pages/Legal.tsx): change them together. The page loads its own code first, and works without this.
 const amplitudeKey = import.meta.env.VITE_AMPLITUDE_API_KEY;
 if (!amplitudeKey) console.error("[amplitude] VITE_AMPLITUDE_API_KEY is not set — no events will be sent");
 else void (async () => {

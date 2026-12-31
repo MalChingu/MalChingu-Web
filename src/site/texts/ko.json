@@ -183,5 +183,20 @@
  "Give Claude or ChatGPT the notes from your Korean lesson, and in Korimal you get a guide for each day.": "영어 수업 노트를 Claude나 ChatGPT에 주면 Korimal에서 날마다 공부할 가이드를 받아요.",
  "Most Popular": "가장 인기 있는 플랜",
  "Play Again": "다시 보기",
- "Prices are in US dollars.": "가격은 미국 달러 기준이에요."
+ "Prices are in US dollars.": "가격은 미국 달러 기준이에요.",
+ "Korimal: Your Korean Lesson, Turned Into a Week of Study": "Korimal: 영어 수업 한 번이 일주일 공부로",
+ "Give Claude or ChatGPT the notes from your Korean lesson and get a plan for each day, with practice that checks you and flashcards. Free to start.": "영어 수업 노트를 Claude나 ChatGPT에 주면 하루하루의 계획이 만들어져요. 바로 확인되는 연습 문제와 단어 카드도 있어요. 무료로 시작하세요.",
+ "Your Korean Lesson, Turned Into a Week of Study": "영어 수업 한 번이 일주일 공부로",
+ "Give Claude or ChatGPT your notes, and Korimal has a plan for the days until your next lesson.": "노트를 Claude나 ChatGPT에 주면 다음 수업까지의 공부 계획이 Korimal에 생겨요.",
+ "Ready for Your Next Lesson": "다음 수업 준비 끝",
+ "A Plan for Each Day": "하루하루의 계획",
+ "The day's notes, exercises and words, made from what your tutor taught you.": "그날의 노트와 연습 문제, 단어까지. 선생님께 배운 내용으로 만들어요.",
+ "Practice That Checks You": "바로 확인되는 연습 문제",
+ "Pick, build or say the answer, and see right away if it's right.": "고르고, 맞추고, 말해 보세요. 맞았는지 바로 알 수 있어요.",
+ "Words That Stick": "머리에 남는 단어",
+ "The ones you don't know yet come up more often. 1,000 are built in, from beginner to advanced.": "아직 모르는 단어가 더 자주 나와요. 입문부터 고급까지 기본 단어 1,000개가 있어요.",
+ "Free for as long as you like, with {guides} study guides and {words} words of your own.": "원하는 만큼 무료로 쓰세요. 학습 가이드 {guides}개와 내 단어 {words}개를 담을 수 있어요.",
+ "Try {plan} Free": "{plan} 무료 체험",
+ "sea": "바다",
+ "beach": "해변"
 }

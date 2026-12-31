@@ -268,7 +268,7 @@ function setToEnd(route, body) {
 export const STRIPE = /^https:\/\/(checkout|billing)\.stripe\.com\//;
 export const stripePages = (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Stripe</title><h1>Stripe</h1>" });
 
-/** Amplitude (src/main.tsx), which counts the exercises answered on the sample guide. A stand-in takes its events, for a test to look at in
+/** Amplitude (src/site/count.ts), which counts a few things on the public pages. A stand-in takes its events, for a test to look at in
  *  `server.amplitude`. Nothing else of it should be asked for, and nothing else answers. */
 export const AMPLITUDE = /^https:\/\/([\w-]+\.)+amplitude\.com\//, AMPLITUDE_EVENTS = "https://api2.amplitude.com/2/httpapi";
 export function amplitude(route) {

@@ -65,7 +65,7 @@ if (moving) {
 
 // The days of the plan wait for the tutor's notes to turn into them, once a visit (site/notesToPlan.ts). If its code isn't here soon, they're
 // simply there.
-if (page === "home" && moving) {
+if ((page === "home" || page === "start") && moving) {
   let seen = true;
   try { seen = sessionStorage.getItem(PLAN_SEEN) !== null; } catch { /* no storage: it would play every time */ }
   if (!seen) {

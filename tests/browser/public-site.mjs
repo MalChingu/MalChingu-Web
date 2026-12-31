@@ -80,6 +80,18 @@ test("A page that one of the apps opened", async () => {
   check(await plain(), "and so is the next page's");
 });
 
+test("The page that links in posts, ads and emails lead to", async () => {
+  const page = await (await signedOut({ viewport: PHONE })).newPage(), bar = page.locator(".site-bar");
+  const told = async (n) => { for (let waited = 0; waited < 10_000 && server.amplitude.length < n; waited += 200) await page.waitForTimeout(200); return server.amplitude.map((e) => [e.event_type, e.event_properties.source, e.event_properties.campaign].join(" ")).join(", "); };
+  await page.goto(`${site}start?utm_source=instagram&utm_campaign=new-year`);
+  check(await bar.locator(".language-globe").isVisible() && await bar.locator(".site-nav, .site-menu, .button:not(.language-globe)").count() === 0, "its header is only the logo and the language");
+  await told(1);
+  await page.locator(".hero").getByRole("link", { name: "Start Free" }).click();
+  await page.waitForURL(`${site}login`);
+  const all = await told(2);
+  check(all === "Landing Page Opened instagram new-year, Start Free Pressed instagram new-year", `opening it and pressing Start Free are counted once each, with the link they came from (${all || "nothing"})`);
+});
+
 test("Pictures keep their place while they load", async () => {
   for (const [name, viewport] of [["computer", COMPUTER], ["tablet", { width: 768, height: 1024 }], ["phone", PHONE]]) {
     const page = await (await signedOut({ viewport })).newPage();

@@ -44,7 +44,7 @@ test("Three plans on a phone", async () => {
 
 test("The pages in Korean are about learning English", async () => {
   const page = await (await signedOut({ locale: "ko-KR" })).newPage();
-  for (const name of ["", "sample-guide", "pricing", "faq", "contact", "login"]) {
+  for (const name of ["", "sample-guide", "pricing", "faq", "contact", "start", "login"]) {
     await page.goto(site + name).catch(() => {});
     await page.waitForURL(at(name, "ko"));
     if (name === "faq") await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; }));

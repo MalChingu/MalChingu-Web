@@ -1,4 +1,5 @@
 import { isLanguage, rememberPicked } from "../lib/languages";
+import { countStart } from "./count";
 import { startMoves } from "./inSight";
 import { startPlan } from "./notesToPlan";
 import { startPastForm } from "./pastPieces";
@@ -52,6 +53,8 @@ export function startPage() {
   startMoves();
   startPlan();
   startPastForm();
+
+  countStart();
 
   // What's pressed there before its code is here is pressed again once it is.
   const island = document.querySelector<HTMLElement>("[data-island]");

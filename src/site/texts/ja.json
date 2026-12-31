@@ -183,5 +183,20 @@
  "Give Claude or ChatGPT the notes from your Korean lesson, and in Korimal you get a guide for each day.": "韓国語レッスンのノートをClaudeかChatGPTに渡すと、Korimalに1日ごとのガイドが届きます。",
  "Most Popular": "一番人気",
  "Play Again": "もう一度見る",
- "Prices are in US dollars.": "価格は米ドルです。"
+ "Prices are in US dollars.": "価格は米ドルです。",
+ "Korimal: Your Korean Lesson, Turned Into a Week of Study": "Korimal：韓国語レッスン1回が、1週間の学習に",
+ "Give Claude or ChatGPT the notes from your Korean lesson and get a plan for each day, with practice that checks you and flashcards. Free to start.": "韓国語レッスンのノートをClaudeかChatGPTに渡すと、1日ごとのプランができます。すぐに答え合わせできる練習と単語カード付き。無料で始められます。",
+ "Your Korean Lesson, Turned Into a Week of Study": "韓国語レッスン1回が、1週間の学習に",
+ "Give Claude or ChatGPT your notes, and Korimal has a plan for the days until your next lesson.": "ノートをClaudeかChatGPTに渡すと、次のレッスンまでの学習プランがKorimalに届きます。",
+ "Ready for Your Next Lesson": "準備万端で次のレッスンへ",
+ "A Plan for Each Day": "1日ごとのプラン",
+ "The day's notes, exercises and words, made from what your tutor taught you.": "その日のノート、練習、単語。どれも先生に教わった内容から作られます。",
+ "Practice That Checks You": "すぐに答え合わせできる練習",
+ "Pick, build or say the answer, and see right away if it's right.": "選ぶ、並べる、声に出す。正しいかどうかがすぐにわかります。",
+ "Words That Stick": "身につく単語",
+ "The ones you don't know yet come up more often. 1,000 are built in, from beginner to advanced.": "まだ覚えていない単語ほどよく出ます。入門から上級まで1,000語を収録しています。",
+ "Free for as long as you like, with {guides} study guides and {words} words of your own.": "ずっと無料で使えます。学習ガイドは{guides}つ、自分の単語は{words}語まで。",
+ "Try {plan} Free": "{plan}を無料で試す",
+ "sea": "海",
+ "beach": "ビーチ"
 }

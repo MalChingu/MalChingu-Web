@@ -8,6 +8,7 @@ import { account } from "../lib/account";
 import { currentLanguage } from "../lib/language";
 import { readSettings } from "../lib/settings";
 import { StoreContext, type Store } from "../lib/store";
+import { track } from "../site/count";
 import { lessonIn, sampleGuide, type SampleText } from "../site/sample/guide";
 import { Round } from "./Flashcards";
 import type { PracticeMode } from "../core/drills";
@@ -48,8 +49,7 @@ export function SampleGuide({ text }: { text: SampleText }) {
     removeTask: async (task) => setTasks((list) => list.filter((t) => t.id !== task.id)),
     recordPractice: async (session_id, item_key, answer, correct) => {
       // Amplitude (main.tsx) is told that an exercise was answered: which one, and whether it was right. What was answered isn't in it.
-      if (import.meta.env.VITE_AMPLITUDE_API_KEY) void import("@amplitude/analytics-browser/lite").then(({ track }) => track("Practice Question Answered",
-        { day: sessions.find((s) => s.id === session_id)?.day_number, exercise: item_key, correct, language: currentLanguage().code })).catch(() => { /* main.tsx says so */ });
+      track("Practice Question Answered", { day: sessions.find((s) => s.id === session_id)?.day_number, exercise: item_key, correct, language: currentLanguage().code });
       setAttempts((list) => {
         const last = list.find((a) => a.session_id === session_id && a.item_key === item_key);
         return [...list.filter((a) => a !== last), { session_id, item_key, answer, correct, tries: (last?.tries ?? 0) + 1, updated_at: now() }];

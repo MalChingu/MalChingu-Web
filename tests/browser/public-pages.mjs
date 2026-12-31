@@ -65,8 +65,8 @@ test("korimal.com's public pages", async () => {
   // What the app does: the link is kept with the account, and Practice saves the words it heard.
   check(!/one-way hash|or what you said/.test(policy) && policy.includes("kept with your account") && policy.includes("in Practice they are saved as your answer"),
     "the privacy policy says how the connector link and spoken answers are kept");
-  // public-sample.mjs checks that it's true.
-  check(policy.includes("Amplitude counts the answers in korimal.com's sample guide") && policy.includes("It uses no cookies and stores nothing in your browser"),
+  // public-sample.mjs and public-site.mjs check that it's true.
+  check(policy.includes("Amplitude counts the answers in korimal.com's sample guide, and how often korimal.com/start is opened") && policy.includes("It uses no cookies and stores nothing in your browser"),
     "and what Amplitude counts, without cookies");
   await p1.goto(`${site}terms`);
   const terms = await p1.locator(".legal-card").innerText();

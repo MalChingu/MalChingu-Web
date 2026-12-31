@@ -29,6 +29,7 @@ function Privacy() {
           <li>Feedback: if you send feedback about the app, what you wrote, when, and which app (web, iPhone or Android) and version you sent it from.</li>
           <li>Notification tokens: if you allow notifications in the iPhone, iPad or Android app, a token for that device, so we can tell you about friend requests, challenges and duel results.</li>
           <li>How the sample guide on korimal.com is used: which exercise was answered, when, and whether the answer was right, with the page's language and your browser's type and language. Not what was answered, or by whom.</li>
+          <li>How korimal.com/start is used, the page that links in our posts, ads and emails lead to: when it's opened, when Start Free or Try Pro is pressed, and the name of the post, ad or email in the link, with the page's language and your browser's type and language. Not who opened it.</li>
         </ul>
         <p>Korimal does not request your contacts, location or phone number, and does not use advertising trackers.</p>
       </Section>
@@ -98,7 +99,7 @@ function Privacy() {
           {VOICE_SUMMARIES && <li>Google Cloud Text-to-Speech reads Pro voice summaries aloud (see Speech, Voice and Translation); it receives only the summary's text, not your account details.</li>}
           <li>Anthropic provides Claude, and OpenAI provides ChatGPT, only if you connect them. We also use Claude to review reported accounts: it receives what a report shows (the reported name, username and picture, the reason, when, and the username of the person who reported it).</li>
           <li>Vercel hosts this website and the web app and counts anonymous page views with Vercel Web Analytics, which uses no cookies and does not identify you.</li>
-          <li>Amplitude counts the answers in korimal.com's sample guide for us, in the United States, under <External href="https://amplitude.com/privacy">Amplitude's Privacy Policy</External>. It uses no cookies and stores nothing in your browser, and we've turned off saving your IP address.</li>
+          <li>Amplitude counts the answers in korimal.com's sample guide, and how often korimal.com/start is opened and its buttons are pressed, for us, in the United States, under <External href="https://amplitude.com/privacy">Amplitude's Privacy Policy</External>. It uses no cookies and stores nothing in your browser, and we've turned off saving your IP address.</li>
           <li>Google Fonts provides the website's font, so your browser contacts Google when the web app loads, which shares your IP address with Google.</li>
         </ul>
       </Section>
@@ -282,7 +283,7 @@ const OPENED = ALL_LANGUAGES_OPEN && MAX_ON_SALE;
 export const DOCUMENTS = {
   privacy: {
     Text: Privacy, title: "Korimal Privacy Policy", updated: "Last Updated: Dec 31, 2026",
-    changed: `What Changed: Amplitude counts which exercises are answered in the sample guide, without cookies. ${OPENED ? `On ${OPENED_ON}: you can learn other languages than Korean, so what's translated or spoken is sent with the names of your languages, and on Korimal Max the words in My Words are translated by AI. Before that: friends can see which language you're learning, and we keep which languages you study each day.`
+    changed: `What Changed: Amplitude counts which exercises are answered in the sample guide, and how korimal.com/start is used, without cookies. ${OPENED ? `On ${OPENED_ON}: you can learn other languages than Korean, so what's translated or spoken is sent with the names of your languages, and on Korimal Max the words in My Words are translated by AI. Before that: friends can see which language you're learning, and we keep which languages you study each day.`
       : "On Dec 26: friends can see which language you're learning. On Dec 25: we keep which languages you study each day, and when you last changed the language you're learning. On Dec 24: the languages you choose, where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs."}`,
   },
   terms: {

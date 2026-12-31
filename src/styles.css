@@ -1695,7 +1695,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-menu nav .language-list ul { right: auto; left: 0; }
 @media (max-width: 939px) {
   .site-nav, .site-bar > .language-list { display: none; }
-  .site-bar.at-login > .language-list { display: block; }
+  .site-bar.with-language > .language-list { display: block; }
   .site-menu { display: block; }
 }
 @media (max-width: 379px) {
@@ -1727,6 +1727,9 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
   .hero-text { align-items: center; text-align: center; }
   .hero-buttons, .hero-buttons .button { width: 100%; }
 }
+/* Try Pro beside Start Free (/start): white, with the Pro gradient as its edge, which can go around it. */
+.site .button.try-pro { border: 2px solid transparent; background: linear-gradient(var(--field), var(--field)) padding-box, linear-gradient(var(--around), var(--brand-from), var(--brand-to)) border-box; }
+.site .button.try-pro svg { color: var(--accent); }
 /* The tutor's notes as they came, on lined paper, and the days they became. */
 .from-notes { display: grid; justify-items: center; }
 .paper { width: 100%; max-width: 420px; padding: 18px 20px 26px 42px; border-radius: 8px; box-shadow: var(--shadow); transform: rotate(-1.5deg); line-height: 30px; text-align: left;
@@ -1775,6 +1778,43 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-languages .card { align-items: center; padding: 30px 12px; gap: 8px; }
 .site-languages .hello { font-size: clamp(1.35rem, 5vw, 1.6rem); line-height: 1.4; font-weight: 800; letter-spacing: 0; white-space: nowrap; }
 @media (min-width: 700px) { .site-languages { grid-template-columns: repeat(4, 1fr); } }
+
+/* The campaign page's pictures (site/Benefits.tsx), as they end: the week is ticked up to the lesson, the answer is in its blank, and the card
+   shows what the word means. How they get there is under "What moves". */
+.benefits { container-type: inline-size; }
+.benefit-picture { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; height: 172px; margin: -14px -10px 6px; padding: 0 16px; border-radius: 18px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand-from) 12%, transparent), color-mix(in srgb, var(--brand-to) 14%, transparent)); line-height: 1.5; }
+.week { --size: clamp(28px, 9vw, 34px); display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 296px; }
+.week-days { position: relative; display: flex; justify-content: space-between; }
+.week-days::before, .week-days::after { content: ""; position: absolute; inset: calc(50% - 2px) calc(var(--size) / 2) auto; height: 4px; background: var(--field); }
+.week-days::after { background: var(--green-fill); transform-origin: 0 50%; }
+.week-days > span { position: relative; z-index: 1; width: var(--size); height: var(--size); }
+.week .day-number { font-size: 0.92rem; }
+.rest-day::before { content: ""; position: absolute; inset: calc(50% - 5px); border-radius: 50%; background: var(--green-fill); }
+.week .ticked { background: var(--green-fill); color: var(--on-fill); }
+.week .ticked > span { opacity: 0; }
+.week .ticked svg { position: absolute; }
+.week .lesson { background: var(--accent-fill); color: var(--on-fill); }
+.week-lesson { color: var(--accent); font-size: var(--text-small); font-weight: 700; text-align: right; }
+.asked { display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 600; text-align: center; }
+.asked .small { font-weight: 400; }
+.asked .practice-blank > span { display: inline-block; }
+.asked-options { display: flex; gap: 10px; }
+.asked-options .practice-chip { position: relative; justify-content: center; min-width: 96px; cursor: default; }
+/* A little below the word it presses, so that it can still be read. */
+.finger { position: absolute; top: 78%; left: 76%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent-fill); opacity: 0; }
+.word-card { position: relative; width: 184px; height: 108px; margin-bottom: 14px; perspective: 800px; isolation: isolate; }
+.word-card::before, .word-card::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 18px; background: var(--field); transform-origin: 50% 100%; }
+.word-card::before { transform: translateY(8px) scale(0.93); opacity: 0.75; }
+.word-card::after { transform: translateY(16px) scale(0.86); opacity: 0.45; }
+.word-card-turns { position: relative; height: 100%; transform-style: preserve-3d; }
+.face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 18px; background: var(--field); box-shadow: var(--shadow);
+  font-family: var(--font-display); font-size: 1.75rem; line-height: 1.3; font-weight: 800; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.face:not(.front) { color: var(--accent); }
+.face.front { transform: rotateY(180deg); }
+.face small { color: var(--text-2); font-size: 0.95rem; font-weight: 600; }
+/* The side that turns away gets a little darker. */
+.face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--text); opacity: 0; }
 
 /* Three steps, each with its number on its top edge: under each other on a phone. */
 .site-steps { position: relative; gap: 52px; margin-top: 18px; }
@@ -1892,6 +1932,53 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .may-move :is(.site-more, .site-languages) .card:not(.moves) { transform: translateY(24px); }
 .may-move :is(.site-more, .site-languages) .card.moves { animation: lift 560ms var(--ease-out) calc(var(--n) * 90ms) backwards; }
 @keyframes lift { from { transform: translateY(24px); } }
+/* The campaign page's three pictures. They're under each other on a phone, and each starts when it's in sight; side by side, one starts as the
+   one before ends, as the eye follows one thing at a time. Until then they're held at their first frame (--play). ms after --turn:
+     the week     0  a line sets off from the first day, and ticks each one as it gets there, 125 apart
+                750  it's at the lesson, which lights up; done at 1210
+     the answer   0  a finger comes down on it, and at 200 it gives
+                300  it turns green with its tick, the other one fades, and the word goes into the blank; done at 720
+     the card     0  it lifts and turns over; done at 640
+   Pro's edge goes around its button once: on a computer after the plan beside it is there (site/notesToPlan.ts). */
+.may-move .benefit { --turn: 350ms; --play: paused; --day: 125ms; }
+.may-move .benefit.moves { --play: running; }
+@container (min-width: 888px) { .may-move .benefit:nth-child(2) { --turn: 1450ms; } .may-move .benefit:nth-child(3) { --turn: 2150ms; } }
+.may-move .week-days::after { animation: line-runs calc(var(--gaps) * var(--day)) linear var(--turn) backwards var(--play); }
+.may-move .week .ticked { animation: day-ticks 380ms var(--ease-out) calc(var(--turn) + var(--n) * var(--day)) backwards var(--play); }
+.may-move .week .ticked > span { animation: number-goes 160ms ease calc(var(--turn) + var(--n) * var(--day)) backwards var(--play); }
+.may-move .benefit.moves .ticked .drawn path { animation-duration: 260ms; animation-delay: calc(var(--turn) + var(--n) * var(--day) + 60ms); }
+.may-move .rest-day::before { animation: day-rests 200ms ease calc(var(--turn) + var(--n) * var(--day)) backwards var(--play); }
+.may-move .week .lesson { animation: lesson-lights 460ms var(--ease-out) calc(var(--turn) + var(--n) * var(--day)) backwards var(--play); }
+.may-move .week-lesson { animation: lesson-named 260ms ease calc(var(--turn) + var(--gaps) * var(--day)) backwards var(--play); }
+@keyframes line-runs { from { transform: scaleX(0); } }
+@keyframes day-ticks { from { background: var(--field); color: var(--text); } 40% { scale: 1.14; } }
+@keyframes day-rests { from { background: var(--field); } }
+@keyframes number-goes { from { opacity: 1; } }
+@keyframes lesson-lights { from { background: var(--field); color: var(--text); } 40% { scale: 1.2; box-shadow: 0 0 0 9px var(--accent-soft); } }
+@keyframes lesson-named { from { color: var(--text-2); } }
+.may-move .finger { animation: finger 560ms var(--ease-out) var(--turn) backwards var(--play); }
+.may-move .asked-options .right { animation: answer-gives 300ms ease calc(var(--turn) + 160ms) backwards var(--play), answer-right 200ms ease calc(var(--turn) + 300ms) backwards var(--play); }
+.may-move .asked-options .right > span { animation: word-makes-room 260ms var(--ease-out) calc(var(--turn) + 300ms) backwards var(--play); }
+.may-move .benefit.moves .asked-options .drawn path { animation-duration: 380ms; animation-delay: calc(var(--turn) + 320ms); }
+.may-move .asked-options .faded { animation: other-fades 200ms ease calc(var(--turn) + 300ms) backwards var(--play); }
+.may-move .asked .practice-blank { animation: blank-right 200ms ease calc(var(--turn) + 340ms) backwards var(--play); }
+.may-move .asked .practice-blank > span { animation: word-fills 380ms var(--ease-out) calc(var(--turn) + 340ms) backwards var(--play); }
+@keyframes finger { from { opacity: 0; scale: 1.7; } 40%, 60% { opacity: 1; scale: 1; } to { opacity: 0; scale: 1.3; } }
+@keyframes answer-gives { 45% { scale: 0.93; } }
+@keyframes answer-right { from { border-color: var(--divider); background: var(--field); color: var(--text); } }
+/* Until there's a tick beside it, it's in the middle: half the tick and the gap to the left. */
+@keyframes word-makes-room { from { transform: translateX(-11px); } }
+@keyframes other-fades { from { opacity: 1; } }
+@keyframes blank-right { from { border-color: var(--accent); } }
+@keyframes word-fills { from { opacity: 0; transform: translateY(12px); filter: blur(2px); } }
+.may-move .word-card { animation: card-lifts 640ms var(--ease-in-out) var(--turn) backwards var(--play); }
+.may-move .word-card-turns { animation: card-turns 640ms var(--ease-in-out) var(--turn) backwards var(--play); }
+.may-move .face::after { animation: face-darkens 640ms var(--ease-in-out) var(--turn) backwards var(--play); }
+@keyframes card-lifts { 50% { scale: 1.08; } }
+@keyframes card-turns { from { transform: rotateY(-180deg); } }
+@keyframes face-darkens { 50% { opacity: 0.1; } }
+.may-move .try-pro.moves { animation: around 2s var(--ease-in-out) 900ms; }
+@media (min-width: 1060px) { .may-move .try-pro.moves { animation-delay: 2700ms; } }
 .may-move .questions.moves .chev { animation: nudge 620ms var(--ease-in-out) 200ms backwards; }
 .questions .question:nth-child(2) .chev { animation-delay: 310ms; } .questions .question:nth-child(3) .chev { animation-delay: 420ms; }
 .questions .question:nth-child(n + 4) .chev { animation-delay: 530ms; }
@@ -1941,6 +2028,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 @keyframes site-menu { from { opacity: 0; transform: scale(0.95); } }
 
 .site-end { align-items: center; gap: 28px; max-width: 940px; margin: 0 auto; padding: 64px 28px; text-align: center; }
+.site-end .lead { max-width: none; text-wrap: balance; }
 .contact-card { align-items: center; gap: 24px; max-width: 680px; margin: 0 auto; padding: 48px 28px; text-align: center; }
 .contact-address { font-size: clamp(1rem, 4.6vw, 1.35rem); font-weight: 700; letter-spacing: 0; overflow-wrap: anywhere; }
 @media (max-width: 379px) { .contact-card { padding-inline: 14px; } .plan { padding-inline: 20px; } }
@@ -1965,6 +2053,8 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-footer { display: flex; flex-direction: column; gap: 28px; margin-top: 24px; padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .site-footer-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 24px 16px; padding-top: 32px; border-top: 1px solid var(--divider); }
 .site-footer nav { display: flex; flex-direction: column; align-items: flex-start; }
+/* Under /start: a line of links, and no groups. */
+.site-footer .site-footer-line { flex-flow: row wrap; justify-content: center; gap: 0 28px; padding-top: 24px; border-top: 1px solid var(--divider); }
 .site-footer h2 { margin-bottom: 4px; }
 .site-footer nav a { padding: 8px 0; color: var(--text); }
 @media (pointer: coarse) { .site-footer nav a, .legal-links a { min-width: 44px; padding-block: 11px; } }
