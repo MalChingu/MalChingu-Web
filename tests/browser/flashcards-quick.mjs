@@ -83,7 +83,9 @@ test("Recently added words", async () => {
   await button(page, "Delete 바다").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await button(page, "Delete 바다").waitFor({ state: "detached" });
+  // To another page first, and only then back: two addresses at once are one to the app, which would stay on My Words.
   await page.goto(`${site}#today`);
+  await page.locator(".wotd").first().waitFor();
   await page.goto(`${site}#flashcards`);
   await card(page).waitFor();
   check(/1 card$/.test((await button(page, "Repeat Last Round").innerText()).trim()) && /^1 from/m.test(await button(page, "Recently Added Words").innerText()), "a word that's deleted is gone from both");
