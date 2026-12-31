@@ -46,9 +46,16 @@ if (page === "home" && (signedIn || returning)) {
   if (path) goOn(path);
 }
 
+// What moves once it's in sight waits for that (site/inSight.ts). If its code isn't here soon, it's all simply there.
+const moving = !root.classList.contains("in-app") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (moving) {
+  root.classList.add("may-move");
+  setTimeout(() => { if (!root.classList.contains("moves-ready")) root.classList.remove("may-move"); }, 3000);
+}
+
 // The days of the plan wait for the tutor's notes to turn into them, once a visit (site/notesToPlan.ts). If its code isn't here soon, they're
 // simply there.
-if (page === "home" && !root.classList.contains("in-app") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (page === "home" && moving) {
   let seen = true;
   try { seen = sessionStorage.getItem(PLAN_SEEN) !== null; } catch { /* no storage: it would play every time */ }
   if (!seen) {

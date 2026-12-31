@@ -11,7 +11,6 @@ export function Login({ language, buttons }: { language: LanguageCode; buttons: 
     <section className="login">
       <Logo size={96} blink="loop" />
       <h1>{t("Sign In to Korimal")}</h1>
-      <p className="lead">{t("New here? Signing in makes your account, and it's free.")}</p>
       {buttons}
       <p className="muted small measure legal-consent">
         <Rich text={t("By signing up, you agree to our {terms} and {privacy}.")}

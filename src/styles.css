@@ -44,6 +44,7 @@
   --quick: 150ms;
   --open: 220ms;
   --travel: 380ms;
+  --settle: 700ms;
   --text-body: 16px;
   --text-small: 0.85rem;
   --text-h1: 2rem;
@@ -1657,7 +1658,8 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 /* site/early.ts says on the page itself who's looking: someone signed in gets the app at /, and Open Korimal elsewhere. */
 .in-app #site, .signed-in .when-out, :root:not(.signed-in) .when-in { display: none; }
 
-.site { display: flex; flex-direction: column; align-items: center; gap: 56px; }
+/* More air than the app: lines, letters and words further apart, and room around everything. */
+.site { display: flex; flex-direction: column; align-items: center; gap: 72px; line-height: 1.7; letter-spacing: 0.012em; word-spacing: 0.06em; }
 .site-bar, .site-main, .site-footer { width: 100%; max-width: 1160px; padding: 0 20px; }
 .skip-link { position: absolute; top: 12px; left: 16px; z-index: 40; padding: 12px 18px; border-radius: 999px; background: var(--popover); box-shadow: var(--shadow); font-weight: 600; }
 .skip-link:not(:focus) { clip-path: inset(50%); }
@@ -1668,61 +1670,66 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-nav { display: flex; }
 .site-nav a, .site-menu nav a { padding: 12px; font-weight: 600; color: var(--text); }
 .site-nav a:hover, .site-menu nav a:hover, .site-footer a:hover, .site [aria-current] { color: var(--accent); }
-.site-language { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+/* The globe is a round button like Sign In. Its select lies over it and can't be seen, so a press opens the list. */
+.site .site-language { position: relative; width: 44px; min-height: 44px; padding: 0; overflow: clip; cursor: pointer; }
+.site-language select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.site-language:has(select:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.site-bar > .button.compact { min-height: 44px; }
 .site-menu { display: none; }
 .site-menu summary { width: 44px; height: 44px; list-style: none; cursor: pointer; }
 .site-menu summary::-webkit-details-marker { display: none; }
 .site-menu nav { position: absolute; top: calc(100% + 8px); right: 20px; display: flex; flex-direction: column; min-width: 240px; padding: 12px; border-radius: var(--radius); background: var(--popover); }
-.site-menu nav .site-language { margin-top: 6px; padding: 14px 12px 4px; border-top: 1px solid var(--divider); }
-.site-menu nav select { flex: 1; }
+.site-menu nav .site-language { align-self: flex-start; margin: 8px 6px 4px; }
 @media (max-width: 939px) {
   .site-nav, .site-bar > .site-language { display: none; }
-  .site-bar.at-login > .site-language { display: flex; }
+  .site-bar.at-login > .site-language { display: inline-flex; }
   .site-menu { display: block; }
 }
 @media (max-width: 379px) {
   .site-bar { gap: 10px; padding-inline: 14px; }
   .site-brand { font-size: 1.1rem; }
-  .site-bar > .site-language svg { display: none; }
 }
 
-.site-main { flex: 1; display: flex; flex-direction: column; gap: 76px; }
-:is(.hero-text, .site-head, .login) h1 { font-size: clamp(2.1rem, 8vw, 3.2rem); line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
-:is(.site-section, .site-end) > h2, .sample-title { font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.2; font-weight: 800; text-wrap: balance; }
-:is(.site-steps, .site-screens, .site-more) h3, .site-plans :is(h2, h3) { font-size: 1.15rem; font-weight: 700; }
-.site-main .lead { max-width: 640px; text-wrap: pretty; }
+.site-main { flex: 1; display: flex; flex-direction: column; gap: clamp(96px, 11vw, 136px); }
+:is(.hero-text, .site-head, .login) h1 { font-size: clamp(2.1rem, 8vw, 3.2rem); line-height: 1.2; font-weight: 800; letter-spacing: -0.005em; text-wrap: balance; }
+:is(.site-section, .site-end) > h2, .sample-title { font-size: clamp(1.65rem, 6vw, 2.25rem); line-height: 1.3; font-weight: 800; letter-spacing: 0; text-wrap: balance; }
+:is(.site-steps, .site-devices, .site-more) h3, .site-plans :is(h2, h3) { font-size: 1.2rem; line-height: 1.4; font-weight: 700; letter-spacing: 0; }
+.site-main .lead { max-width: 660px; font-size: clamp(1.08rem, 2.6vw, 1.2rem); line-height: 1.75; text-wrap: pretty; }
 /* A link in the middle of a text doesn't only differ by its colour. */
 .site-main p > a:not(.button) { font-weight: 600; }
-.site-section { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
-.site-section .lead { margin-top: -8px; }
+.site-section { display: flex; flex-direction: column; align-items: center; gap: 40px; text-align: center; }
+.site-section .lead { margin-top: -20px; }
 .site-section > .link { padding: 10px; }
-.site-head { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; margin-bottom: -28px; }
+.site-head { display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; margin-bottom: -36px; }
 .site a.button:not(.prominent) { color: var(--text); }
 
 /* Home: what Korimal does, in words and beside them as a picture of it. */
-.hero { display: grid; gap: 44px; align-items: center; }
-.hero-text { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.hero { display: grid; gap: 56px; align-items: center; }
+.hero-text { display: flex; flex-direction: column; align-items: flex-start; gap: 26px; }
 .hero-name { font-weight: 700; color: var(--accent); }
-.hero-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.hero-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 @media (max-width: 599px) {
   .hero-text { align-items: center; text-align: center; }
   .hero-buttons, .hero-buttons .button { width: 100%; }
 }
 /* The tutor's notes as they came, on lined paper, and the days they became. */
 .from-notes { display: grid; justify-items: center; }
-.paper { width: 100%; max-width: 420px; padding: 18px 18px 22px 40px; border-radius: 8px; box-shadow: var(--shadow); transform: rotate(-1.5deg); line-height: 30px; text-align: left;
+.paper { width: 100%; max-width: 420px; padding: 18px 20px 26px 42px; border-radius: 8px; box-shadow: var(--shadow); transform: rotate(-1.5deg); line-height: 30px; text-align: left;
   background: linear-gradient(90deg, transparent 27px, var(--accent-soft) 27px 29px, transparent 29px), repeating-linear-gradient(transparent 0 29px, var(--divider) 29px 30px), var(--field); background-position: 0 0, 0 18px, 0 0; }
 .paper .section-title { display: block; line-height: 30px; }
-.from-notes-arrow { display: grid; place-items: center; width: 44px; height: 44px; margin: -14px 0; border-radius: 50%; background: var(--accent-fill); color: var(--on-fill); z-index: 1; transform: rotate(90deg); }
+/* Pressed, it plays the notes turning into the plan again. */
+.from-notes-arrow { display: grid; place-items: center; width: 48px; height: 48px; margin: -14px 0; padding: 0; border: 0; border-radius: 50%; box-shadow: var(--shadow); background: var(--accent-fill); color: var(--on-fill); z-index: 1; transform: rotate(90deg); }
 .from-notes .day-list { max-width: 420px; }
-.from-notes .day-item { padding: 6px 8px; }
+.from-notes .day-item { padding: 8px; }
+.from-notes .day-item-text { gap: 2px; line-height: 1.5; }
 .from-notes .day-item:hover { background: none; }
 .from-notes .day-item-title, .from-notes .section-title { white-space: normal; }
 @media (min-width: 640px) {
   .from-notes { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; }
   .from-notes-arrow { margin: 0 -14px; transform: none; }
 }
-@media (min-width: 1060px) { .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr); gap: 36px; } }
+.from-notes-arrow:disabled { opacity: 1; }
+@media (min-width: 1060px) { .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr); gap: 48px; } }
 
 /* While the notes turn into the plan (site/notesToPlan.ts): the days wait, and a copy of each line flies to its own. */
 .from-notes { position: relative; }
@@ -1732,61 +1739,87 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .flying-line > span { display: block; padding: 2px 10px; border-radius: 8px; background: var(--field); line-height: 26px; box-shadow: 0 14px 28px rgba(40, 30, 120, 0.2); }
 
 /* A verb goes into the past, piece by piece (site/pastPieces.ts). */
-.past-form { align-items: center; gap: 6px; max-width: 420px; padding: 20px 22px 18px; text-align: center; }
-.past-form .section-title { display: flex; align-items: center; gap: 8px; text-transform: none; letter-spacing: 0; font-size: var(--text-small); }
-.past-word { display: inline-flex; position: relative; font-family: var(--font-display); font-size: 3.6rem; font-weight: 800; line-height: 1.3; white-space: nowrap; }
+.past-form { align-items: center; gap: 10px; max-width: 600px; padding: 36px 28px 32px; text-align: center; }
+.past-form .section-title { display: flex; align-items: center; justify-content: center; gap: 10px; text-transform: none; letter-spacing: 0; font-size: var(--text-small); }
+.past-form p { margin-top: 6px; }
+.past-word { display: inline-flex; position: relative; font-family: var(--font-display); font-size: clamp(3.4rem, 13vw, 5rem); font-weight: 800; line-height: 1.35; letter-spacing: 0; white-space: nowrap; }
 .past-word > span { position: relative; display: inline-block; }
 .past-word .was { position: absolute; inset: 0; opacity: 0; }
 .past-word .slides { position: absolute; left: 50%; bottom: 0; font-size: 0.5em; line-height: 1; color: var(--accent); opacity: 0; translate: -50% 0; }
 .past-word .drops { position: absolute; left: 0; top: 0; color: var(--text); opacity: 0; }
 .past-word .joins { color: var(--accent); white-space: pre; }
 .past-word .joins > span { display: inline-block; }
-.past-form .button { margin-top: 8px; }
+.past-form .button { margin-top: 18px; }
 .past-form:not([data-live]) .button { visibility: hidden; }
 
-.site-steps, .site-screens, .site-more, .site-languages, .site-plans { display: grid; gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; }
-.site-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.site-steps, .site-more, .site-languages, .site-plans { display: grid; gap: 24px; width: 100%; margin: 0; padding: 0; list-style: none; }
 .site-more { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 .site-more.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
-.site-steps .card, .site-more .card { padding: 22px; gap: 10px; }
-.site-more .link { margin-top: auto; padding: 8px 0; }
-.site-languages { grid-template-columns: repeat(2, 1fr); max-width: 880px; }
-.site-languages .card { align-items: center; padding: 20px 10px; gap: 4px; }
-.site-languages .hello { font-size: 1.5rem; font-weight: 800; }
+.site-more .card { padding: 30px 26px; gap: 16px; }
+.site-more .topic { align-items: center; color: var(--text); text-align: center; }
+.site-languages { grid-template-columns: repeat(2, 1fr); max-width: 960px; }
+.site-languages .card { align-items: center; padding: 30px 12px; gap: 8px; }
+.site-languages .hello { font-size: clamp(1.35rem, 5vw, 1.6rem); line-height: 1.4; font-weight: 800; letter-spacing: 0; white-space: nowrap; }
 @media (min-width: 700px) { .site-languages { grid-template-columns: repeat(4, 1fr); } }
 
-/* Pictures of the app: a computer's window, and three phones. */
-.shot-frame { display: block; overflow: hidden; border: 1px solid var(--glass-border); border-radius: 22px; background: var(--base); box-shadow: 0 24px 60px rgba(40, 30, 120, 0.18); }
-.shot-frame img { display: block; width: 100%; height: auto; }
-.shot-frame.phone { border: 7px solid var(--text); border-radius: 38px; }
-.site-screens { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 40px 28px; justify-items: center; margin-bottom: 12px; }
-.site-screens figure { display: flex; flex-direction: column; gap: 20px; max-width: 300px; margin: 0; }
-.site-screens figcaption { display: flex; flex-direction: column; gap: 8px; }
-/* As wide as its place before the picture is there, so the page doesn't move when it comes. */
-.wide-shot .shot-frame { width: 100%; }
-@media (max-width: 699px) { .wide-shot .shot-frame { max-width: 340px; border: 7px solid var(--text); border-radius: 38px; } }
+/* Three steps on one line, which goes from number to number: under each other on a phone. */
+.site-steps { position: relative; gap: 52px; margin-top: 18px; }
+.site-steps .card { position: relative; align-items: center; padding: 48px 28px 34px; gap: 14px; text-align: center; }
+.site-steps .step-number { position: absolute; top: 0; left: 50%; width: 40px; height: 40px; translate: -50% -50%; font-size: 1.05rem; z-index: 1; }
+.site-steps::before { content: ""; position: absolute; top: 0; bottom: 60px; left: calc(50% - 1.5px); width: 3px; border-radius: 3px; background: linear-gradient(var(--brand-from), var(--brand-to)); }
+@media (min-width: 860px) {
+  .site-steps { grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .site-steps::before { top: -1.5px; bottom: auto; left: 16.6%; right: 16.6%; width: auto; height: 3px; background: linear-gradient(90deg, var(--brand-from), var(--brand-to)); }
+}
+
+/* Pictures of the app on an iPad between two iPhones, all three as high; under each other on a phone. */
+.site-devices { display: grid; gap: 72px; justify-items: center; width: 100%; margin-bottom: 40px; }
+.site-devices figure { display: flex; flex-direction: column; align-items: center; gap: 30px; margin: 0; }
+.site-devices figcaption { display: flex; flex-direction: column; gap: 12px; max-width: 320px; }
+.device { position: relative; overflow: hidden; box-sizing: content-box; border: 8px solid var(--text); background: var(--base); box-shadow: 0 28px 64px rgba(40, 30, 120, 0.24); }
+.device img { display: block; width: 100%; height: auto; }
+.device.iphone { width: 248px; border-radius: 48px; }
+.device.ipad { width: min(310px, 100vw - 72px); border-width: 12px; border-radius: 30px; }
+/* The camera at the top, which a picture of the screen doesn't have. */
+.device.iphone::after { content: ""; position: absolute; top: 9px; left: 50%; width: 74px; height: 22px; translate: -50% 0; border-radius: 999px; background: var(--text); }
+@media (min-width: 1000px) {
+  .site-devices { grid-template-columns: 1fr auto 1fr; gap: 40px; align-items: start; }
+  .site-devices figure:nth-child(2) { z-index: 1; }
+  .device.ipad { width: 370px; }
+}
 
 /* The plans, and their table. */
-.site-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); max-width: 880px; margin: 0 auto; }
+.site-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 24px; align-items: stretch; max-width: 880px; margin: 0 auto; }
 .site-plans[data-plans="3"] { max-width: none; }
-.site-plans .card { padding: 26px 24px; }
-.site-plans .button { margin-top: auto; }
+.plan { position: relative; gap: 18px; padding: 36px 30px; transition: box-shadow var(--open) ease; }
+.plan .button { margin-top: auto; }
+@media (hover: hover) and (pointer: fine) { .plan:hover { box-shadow: 0 22px 52px rgba(40, 30, 120, 0.2); } }
 .plan-price { font-size: 1.1rem; }
-.plan-price strong { font-family: var(--font-display); font-size: 2.4rem; font-weight: 800; }
+.plan-price strong { font-family: var(--font-display); font-size: 3rem; line-height: 1.2; font-weight: 800; letter-spacing: 0; }
 .plan-all { font-weight: 600; }
-.plan-lines { display: flex; flex-direction: column; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
-.plan-lines li { display: flex; gap: 10px; }
-.plan-lines svg { flex: none; margin-top: 1px; }
-.plan-table { max-width: 880px; padding: 8px 20px; }
+.plan-lines { display: flex; flex-direction: column; gap: 15px; margin: 4px 0 20px; padding: 0; list-style: none; text-align: left; }
+.plan-lines li { display: flex; gap: 12px; line-height: 1.55; }
+.plan-lines svg { flex: none; margin-top: 2px; }
+/* The one that stands out: the badge's colours around it, a name for it on the edge, and on a computer it's higher than the others. */
+.popular { z-index: 2; background: var(--glass-strong); box-shadow: 0 24px 60px rgba(80, 60, 220, 0.24); }
+.popular::before { content: ""; position: absolute; inset: -2px; padding: 3px; border-radius: calc(var(--radius) + 2px); pointer-events: none;
+  background: conic-gradient(from var(--around), var(--brand-from), var(--brand-to) 25%, var(--brand-from) 50%, var(--brand-to) 75%, var(--brand-from));
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0); }
+@property --around { syntax: "<angle>"; inherits: false; initial-value: 135deg; }
+.popular-badge { position: absolute; top: 0; left: 50%; display: inline-flex; align-items: center; gap: 7px; padding: 6px 18px; border-radius: 999px; translate: -50% -50%;
+  background: var(--accent-fill); color: var(--on-fill); font-size: 0.9rem; line-height: 1.5; font-weight: 700; white-space: nowrap; }
+@media (min-width: 1000px) { .site-plans[data-plans="3"] { margin-top: 20px; }
+  .site-plans[data-plans="3"] .popular { margin-block: -18px; padding-block: 54px; } }
+.plan-table { max-width: 940px; padding: 14px 30px; }
 .plan-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.plan-table th, .plan-table td { padding: 13px 8px; border-top: 1px solid var(--divider); text-align: center; }
+.plan-table th, .plan-table td { padding: 19px 10px; border-top: 1px solid var(--divider); text-align: center; }
 .plan-table thead :is(th, td) { border-top: 0; font-size: 1.1rem; font-weight: 700; }
 .plan-table tbody th { padding-left: 0; font-weight: 500; text-align: left; }
 .plan-table thead td { width: 42%; }
 .plan-table[data-plans="3"] thead td { width: 37%; }
 @media (max-width: 599px) {
   .plan-table { padding: 6px 14px; }
-  .plan-table th, .plan-table td { padding: 12px 5px; font-size: 0.92rem; }
+  .plan-table th, .plan-table td { padding: 15px 4px; font-size: 0.92rem; letter-spacing: 0; }
   /* Three plans don't fit beside what a row is about: that's on a line of its own, with their values under it. */
   .plan-table[data-plans="3"] :is(table, thead, tbody) { display: block; }
   .plan-table[data-plans="3"] tr { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--divider); }
@@ -1798,19 +1831,90 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 }
 
 /* Questions that open where they are. */
-.questions { max-width: 820px; padding: 6px 22px; gap: 0; }
+.questions { max-width: 860px; padding: 10px 30px; gap: 0; }
 .question + .question { border-top: 1px solid var(--divider); }
-.question summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 14px 0; font-weight: 700; list-style: none; cursor: pointer; }
+.question summary { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 20px 0; line-height: 1.5; font-weight: 700; list-style: none; cursor: pointer; }
 .question summary::-webkit-details-marker { display: none; }
 .question .chev { flex: none; color: var(--text-2); transition: transform 0.2s; }
 .question[open] .chev { transform: rotate(90deg); }
-.question-answer { display: flex; flex-direction: column; gap: 10px; padding: 0 0 20px; line-height: 1.6; }
+.question-answer { display: flex; flex-direction: column; gap: 16px; padding: 2px 0 28px; line-height: 1.8; }
 
-/* What moves on every public page, for those who didn't ask for less motion: a button gives while it's pressed, an answer unfolds (where the
-   browser can), and the menu grows out of its button. */
+/* What moves. Everything here is as the page has it until early.ts says it may move (`may-move`), and for those who asked for less motion. What
+   comes into sight gets `moves` (site/inSight.ts). Nothing people read is hidden while it waits, but for a few letters that then come one by one. */
+.letters > span { display: inline-block; white-space: pre; }
+/* An icon is drawn with a pen. */
+.may-move [data-moves]:not(.moves) path[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.may-move .moves path[pathLength] { stroke-dasharray: 1; animation: draw 900ms var(--ease-in-out) calc(var(--n, 0) * 130ms + var(--after, 100ms)) backwards; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+/* Letters come up one after the other: a greeting, a price, and by words what the learner asked. */
+.may-move [data-moves]:not(.moves) .letters > span { opacity: 0; }
+.may-move .moves .letters > span { animation: letter 340ms var(--ease-out) calc(var(--n) * var(--gap, 70ms) + var(--after, 150ms)) backwards; }
+@keyframes letter { from { opacity: 0; transform: translateY(0.5em); filter: blur(3px); } }
+.sample-request { --gap: 55ms; }
+.site-languages .card { --after: calc(var(--n) * 160ms); }
+.site-languages .card .letters > span { --after: calc(var(--row, 0) * 160ms + 100ms); }
+.site-languages .card:nth-child(2) { --row: 1; } .site-languages .card:nth-child(3) { --row: 2; } .site-languages .card:nth-child(4) { --row: 3; }
+/* The line goes from step to step, and each number answers when it gets there. */
+.may-move .site-steps:not(.moves)::before { scale: 1 0; }
+.may-move .site-steps.moves::before { transform-origin: 0 0; animation: line-down 1300ms var(--ease-in-out) backwards; }
+.may-move .site-steps.moves .step-number { animation: step 460ms var(--ease-out) calc(var(--n) * 480ms + 80ms) backwards; }
+.may-move .site-steps.moves path[pathLength] { animation-delay: calc(var(--n) * 480ms + 220ms); }
+@keyframes line-down { from { scale: 1 0; } }
+@keyframes line-across { from { scale: 0 1; } }
+@keyframes step { 0% { scale: 0.6; opacity: 0; } 55% { scale: 1.16; opacity: 1; box-shadow: 0 0 0 10px var(--accent-soft); } }
+/* The two iPhones come out from behind the iPad; on a phone each one rises. */
+.may-move .site-devices figure:not(.moves) .device { transform: translateY(44px) scale(0.94); }
+.may-move .site-devices .moves .device { animation: rise-up var(--settle) var(--ease-out) backwards; }
+@keyframes rise-up { from { transform: translateY(44px) scale(0.94); } }
+@keyframes from-right { from { transform: translateX(90%) rotate(9deg) scale(0.86); } }
+@keyframes from-left { from { transform: translateX(-90%) rotate(-9deg) scale(0.86); } }
+/* The plans are dealt like cards, from behind the one that stands out, whose edge goes around twice. Then the prices come, and the ticks. */
+.may-move .plan { --after: 420ms; --gap: 60ms; }
+.may-move .plan.moves path[pathLength] { animation-duration: 420ms; animation-delay: calc(var(--n, 0) * 90ms + 620ms); }
+.may-move .plan:not(.moves) { transform: translateY(32px); }
+.may-move .plan.moves { animation: deal-up var(--settle) var(--ease-out) backwards; }
+.may-move .popular.moves::before { animation: around 3.2s var(--ease-in-out) 500ms 2 backwards; }
+.may-move .popular.moves .popular-badge { animation: badge 520ms var(--ease-out) 760ms backwards; }
+@keyframes deal-up { from { transform: translateY(32px); } }
+@keyframes around { from { --around: 135deg; } to { --around: 495deg; } }
+@keyframes badge { 0% { opacity: 0; scale: 0.7; } 60% { opacity: 1; scale: 1.08; } }
+/* The features and languages lift into their row, the arrows of the questions say that they open, and a light crosses the last button. */
+.may-move :is(.site-more, .site-languages) .card:not(.moves) { transform: translateY(24px); }
+.may-move :is(.site-more, .site-languages) .card.moves { animation: lift 560ms var(--ease-out) calc(var(--n) * 90ms) backwards; }
+@keyframes lift { from { transform: translateY(24px); } }
+.may-move .questions.moves .chev { animation: nudge 620ms var(--ease-in-out) 200ms backwards; }
+.questions .question:nth-child(2) .chev { animation-delay: 310ms; } .questions .question:nth-child(3) .chev { animation-delay: 420ms; }
+.questions .question:nth-child(n + 4) .chev { animation-delay: 530ms; }
+@keyframes nudge { 45% { translate: 7px 0; color: var(--accent); } }
+.site-end .button { position: relative; overflow: hidden; }
+.site-end .button::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%); transform: translateX(-130%); }
+.may-move .site-end.moves .button::after { animation: shine 1100ms var(--ease-in-out) 300ms; }
+@keyframes shine { to { transform: translateX(130%); } }
+@media (min-width: 860px) {
+  .may-move .site-steps:not(.moves)::before { scale: 0 1; }
+  .may-move .site-steps.moves::before { animation-name: line-across; }
+}
+@media (min-width: 1000px) {
+  .may-move .site-devices figure:nth-child(1):not(.moves) .device { transform: translateX(90%) rotate(9deg) scale(0.86); }
+  .may-move .site-devices figure:nth-child(3):not(.moves) .device { transform: translateX(-90%) rotate(-9deg) scale(0.86); }
+  .may-move .site-devices figure:nth-child(2):not(.moves) .device { transform: none; }
+  .may-move .site-devices .moves:nth-child(1) .device { animation: from-right 950ms var(--ease-out) 120ms backwards; }
+  .may-move .site-devices .moves:nth-child(3) .device { animation: from-left 950ms var(--ease-out) 120ms backwards; }
+  .may-move .site-devices .moves:nth-child(2) .device { animation: none; }
+  .may-move .site-plans[data-plans="3"] .plan:nth-child(1):not(.moves) { transform: translateX(70%) rotate(4deg); }
+  .may-move .site-plans[data-plans="3"] .plan:nth-child(3):not(.moves) { transform: translateX(-70%) rotate(-4deg); }
+  .may-move .site-plans[data-plans="3"] .plan:nth-child(2):not(.moves) { transform: none; }
+  .may-move .site-plans[data-plans="3"] .plan.moves:nth-child(1) { animation: deal-left 900ms var(--ease-out) 120ms backwards; }
+  .may-move .site-plans[data-plans="3"] .plan.moves:nth-child(3) { animation: deal-right 900ms var(--ease-out) 120ms backwards; }
+  .may-move .site-plans[data-plans="3"] .plan.moves:nth-child(2) { animation: none; }
+}
+@keyframes deal-left { from { transform: translateX(70%) rotate(4deg); } }
+@keyframes deal-right { from { transform: translateX(-70%) rotate(-4deg); } }
+/* A button gives while it's pressed, an answer unfolds (where the browser can), and the menu grows out of its button. */
 @media (prefers-reduced-motion: no-preference) {
-  .site :is(.button, .round-button) { transition: scale var(--quick) var(--ease-out); }
-  .site :is(.button, .round-button):active:not(:disabled) { scale: 0.97; }
+  .site :is(.button, .round-button, .from-notes-arrow) { transition: scale var(--quick) var(--ease-out); }
+  .site :is(.button, .round-button, .from-notes-arrow):active:not(:disabled) { scale: 0.97; }
+  .site .from-notes-arrow:active { scale: 0.9; }
   .site-menu[open] nav { transform-origin: top right; animation: site-menu var(--open) var(--ease-out); }
   @supports (interpolate-size: allow-keywords) {
     .question { interpolate-size: allow-keywords; }
@@ -1827,9 +1931,10 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 }
 @keyframes site-menu { from { opacity: 0; transform: scale(0.95); } }
 
-.site-end { align-items: center; gap: 16px; max-width: 880px; margin: 0 auto; padding: 40px 24px; text-align: center; }
-.contact-card { align-items: center; gap: 16px; max-width: 640px; margin: 0 auto; padding: 32px 24px; text-align: center; }
-.contact-address { font-size: clamp(1rem, 4.6vw, 1.35rem); font-weight: 700; overflow-wrap: anywhere; }
+.site-end { align-items: center; gap: 28px; max-width: 940px; margin: 0 auto; padding: 64px 28px; text-align: center; }
+.contact-card { align-items: center; gap: 24px; max-width: 680px; margin: 0 auto; padding: 48px 28px; text-align: center; }
+.contact-address { font-size: clamp(1rem, 4.6vw, 1.35rem); font-weight: 700; letter-spacing: 0; overflow-wrap: anywhere; }
+@media (max-width: 379px) { .contact-card { padding-inline: 14px; } .plan { padding-inline: 20px; } }
 
 .login { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
 .login [data-island] { width: 100%; margin-top: 14px; }
@@ -1837,7 +1942,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 
 /* The sample guide: what was sent, then the guide. */
 .sample-source { display: grid; gap: 20px; align-items: center; justify-items: center; width: 100%; max-width: 880px; margin: 0 auto -32px; }
-.sample-request { max-width: 420px; padding: 22px; font-weight: 500; }
+.sample-request { max-width: 420px; padding: 30px; gap: 16px; font-weight: 500; }
 @media (min-width: 700px) { .sample-source { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; } }
 [data-island="sample-guide"] { scroll-margin-top: 16px; }
 .sample-title { margin-bottom: 18px; text-align: center; }

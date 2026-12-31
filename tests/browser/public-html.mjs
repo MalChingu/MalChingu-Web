@@ -52,7 +52,7 @@ test("Every page is there before any script runs", async () => {
     const left = /\{\w+\}|undefined|\[object|NaN/.exec(`${seen.title} ${seen.description} ${seen.text}`);
     wrong(!left, `“${left?.[0]}” in its text`);
     wrong(MAX_ON_SALE || !/\bMax\b/.test(seen.title + seen.description + seen.text), "it says Max");
-    wrong(seen.text.length > (name === "login" ? 40 : wide ? 180 : 300), `only ${seen.text.length} letters of text`);
+    wrong(seen.text.length > (name === "login" ? 40 : name === "contact" ? (wide ? 80 : 180) : wide ? 180 : 300), `only ${seen.text.length} letters of text`);
     for (const link of new Set(seen.links)) {
       if (/^(https:|mailto:)/.test(link)) continue;
       const [to, part] = link.split("#"), target = to.split("?")[0];

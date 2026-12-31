@@ -1,9 +1,9 @@
-import { copyText } from "../lib/clipboard";
 import { isLanguage, rememberPicked } from "../lib/languages";
+import { startMoves } from "./inSight";
 import { startPlan } from "./notesToPlan";
 import { startPastForm } from "./pastPieces";
 
-/** What works on a public page: the language select, the menu, copying the address, and the part that's the app's own code. */
+/** What works on a public page: the language select, the menu, what moves, and the part that's the app's own code. */
 export function startPage() {
   const root = document.documentElement;
 
@@ -23,8 +23,6 @@ export function startPage() {
     const target = e.target as Element;
     pick(target.closest<HTMLElement>("a[data-language]")?.dataset.language);
     if (menu?.open && !menu.contains(target)) menu.open = false;
-    const copy = target.closest<HTMLElement>("[data-copy]");
-    if (copy) void copyText(copy.dataset.copy!)?.then(() => { copy.textContent = copy.dataset.copied!; });
   });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !menu?.open) return;
@@ -42,6 +40,7 @@ export function startPage() {
   if (year) year.textContent = String(new Date().getFullYear());
 
   // What moves (DESIGN.md, section 13).
+  startMoves();
   startPlan();
   startPastForm();
 

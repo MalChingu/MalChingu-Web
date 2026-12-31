@@ -1,8 +1,8 @@
 import { placeOf } from "../lib/zoom";
 import { PLAN_SEEN } from "./moving";
 
-// The home page's first picture, once a visit: the tutor's notes turn into the plan. early.ts makes the days wait before anything shows,
-// and which line became which day is in sample/guide.ts.
+// The home page's first picture: the tutor's notes turn into the plan, once a visit and whenever the arrow between them is pressed. early.ts
+// makes the days wait before anything shows, and which line became which day is in sample/guide.ts.
 //
 // Timeline, ms after the plan is in sight:
 //     0  a marker goes over the first line
@@ -20,22 +20,35 @@ const NUMBER = { duration: 420, grows: 1.18, colour: "color-mix(in srgb, var(--a
 
 export function startPlan() {
   const root = document.documentElement, hero = document.querySelector<HTMLElement>(".from-notes");
-  if (!hero || !root.classList.contains("plan-waiting")) return;
-  root.classList.add("plan-ready");
-  const days = [...hero.querySelectorAll<HTMLElement>(".day-item")];
+  if (!hero || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const days = [...hero.querySelectorAll<HTMLElement>(".day-item")], arrow = hero.querySelector<HTMLButtonElement>(".from-notes-arrow")!;
+  let stop = () => {};
+  /** From the start, also while it's still playing. */
+  const start = () => {
+    stop();
+    root.classList.add("plan-waiting", "plan-ready");
+    const now = play(hero, days);
+    stop = now.stop;
+    now.over.then(() => root.classList.remove("plan-waiting", "plan-ready"), () => { /* it was started again */ });
+  };
+  arrow.disabled = false;
+  arrow.addEventListener("click", () => { seen.disconnect(); start(); });
   // Once some of the days are in sight: on a phone they're further down.
   const seen = new IntersectionObserver((found) => {
     if (!found.some((f) => f.isIntersecting)) return;
     seen.disconnect();
     try { sessionStorage.setItem(PLAN_SEEN, "1"); } catch { /* no storage */ }
     // The letters may still be on their way, and the lines are as long as they make them.
-    void Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 800))]).then(() => play(hero, days))
-      .catch(() => {}).then(() => root.classList.remove("plan-waiting", "plan-ready"));
+    let pressed = false;
+    arrow.addEventListener("click", () => { pressed = true; }, { once: true });
+    void Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 800))]).then(() => { if (!pressed) start(); });
   });
+  if (!root.classList.contains("plan-waiting")) return;
+  root.classList.add("plan-ready");
   seen.observe(days[2] ?? hero);
 }
 
-async function play(hero: HTMLElement, days: HTMLElement[]) {
+function play(hero: HTMLElement, days: HTMLElement[]): { over: Promise<void>; stop: () => void } {
   const style = getComputedStyle(document.documentElement), out = style.getPropertyValue("--ease-out"), inOut = style.getPropertyValue("--ease-in-out");
   const place = placeOf(hero), running: Animation[] = [], flying: HTMLElement[] = [];
   const move = (el: Element, frames: Keyframe[] | PropertyIndexedKeyframes, options: KeyframeAnimationOptions) => { running.push(el.animate(frames, { fill: "both", ...options })); };
@@ -75,10 +88,11 @@ async function play(hero: HTMLElement, days: HTMLElement[]) {
   });
   days.filter((day) => !lines.some((l) => l.day === day)).forEach((day, n) => fillIn(day, AT.rest + n * AT.restGap));
 
-  await Promise.all(running.map((a) => a.finished));
-  document.documentElement.classList.remove("plan-waiting");
-  flying.forEach((line) => line.remove());
-  running.forEach((a) => a.cancel());
-  // The marker goes again, so the notes are as they were.
-  lines.forEach(({ words }) => words.animate({ backgroundSize: ["100% 100%", "0 100%"] }, { duration: MARK.duration, easing: out }));
+  const clear = () => { flying.forEach((line) => line.remove()); running.forEach((a) => a.cancel()); };
+  const over = Promise.all(running.map((a) => a.finished)).then(() => {
+    clear();
+    // The marker goes again, so the notes are as they were.
+    lines.forEach(({ words }) => words.animate({ backgroundSize: ["100% 100%", "0 100%"] }, { duration: MARK.duration, easing: out }));
+  });
+  return { over, stop: clear };
 }

@@ -55,7 +55,7 @@ test("The home page", async () => {
   await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((next) => setTimeout(next, 60)); } });
   await page.waitForLoadState("networkidle");
   const pictures = await page.evaluate(() => [...document.images].map((i) => ({ src: new URL(i.currentSrc).pathname, loaded: i.complete && i.naturalWidth > 0 })));
-  check(pictures.length === 4 && pictures.every((p) => p.loaded), `and what it looks like: ${pictures.length} pictures of the app (${pictures.map((p) => p.src.split("/").pop()).join(", ")})`);
+  check(pictures.length === 3 && pictures.every((p) => p.loaded), `and what it looks like: ${pictures.length} pictures of the app (${pictures.map((p) => p.src.split("/").pop()).join(", ")})`);
   await shot(page, "home", { fullPage: true });
   const elsewhere = asked.filter((url) => !url.startsWith(site) && !/^data:|^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url));
   check(!elsewhere.length, `a visitor's browser asks nobody but korimal.com for anything, and Google for the letters${elsewhere.length ? ` (${elsewhere.slice(0, 3)})` : ""}`);
@@ -73,14 +73,14 @@ test("Pictures keep their place while they load", async () => {
     const later = new Promise((done) => { send = done; });
     await page.route("**/pictures/**", async (route) => { asked++; await later; await route.continue(); });
     await page.goto(site, { waitUntil: "domcontentloaded" });
-    const frames = page.locator(".shot-frame"), sizes = () => frames.evaluateAll((all) => all.map((f) => [f.offsetWidth, f.offsetHeight].join("×")));
+    const frames = page.locator(".device"), sizes = () => frames.evaluateAll((all) => all.map((f) => [f.offsetWidth, f.offsetHeight].join("×")));
     await page.waitForTimeout(300);
     const before = await sizes(), height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let i = 0; i < await frames.count(); i++) await frames.nth(i).scrollIntoViewIfNeeded();
     send();
-    await page.waitForFunction(() => [...document.querySelectorAll(".shot-frame img")].every((i) => i.complete && i.naturalWidth));
+    await page.waitForFunction(() => [...document.querySelectorAll(".device img")].every((i) => i.complete && i.naturalWidth));
     const after = await sizes();
-    check(asked > 0 && before.length === 4 && before.join() === after.join() && height === await page.evaluate(() => document.documentElement.scrollHeight),
+    check(asked > 0 && before.length === 3 && before.join() === after.join() && height === await page.evaluate(() => document.documentElement.scrollHeight),
       `${name}: nothing on the home page moves when they come (${before.join(", ")}, then ${after.join(", ")})`);
   }
 });
@@ -98,6 +98,11 @@ test("A page opens in the reader's language", async () => {
 
   // Picking another one goes to its address, and is remembered.
   const english = await reads("en-US", "faq#cancel"), select = english.page.locator(".site-bar > .site-language select");
+  const globe = english.page.locator(".site-bar > .site-language"), beside = await english.page.locator(".site-bar").getByRole("link", { name: "Sign In" }).boundingBox();
+  const round = await globe.boundingBox(), over = await select.boundingBox(), looks = (el) => el.evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.borderRadius, s.borderColor, s.boxShadow].join(); });
+  check(await globe.locator("svg").isVisible() && await select.evaluate((s) => getComputedStyle(s).opacity) === "0" && round.width === round.height && round.height === beside.height
+    && await looks(globe) === await looks(english.page.locator(".site-bar").getByRole("link", { name: "Sign In" })), "the language is a globe on a button like Sign In, without a text beside it");
+  check(over.width >= round.width - 3 && over.height >= round.height - 3 && await select.getAttribute("aria-label") === "Your Language", "all of it opens the list, and a screen reader hears what it's for");
   check(await select.locator("option").count() === 6 && await select.locator("option[disabled]").count() === 0, "every language can be picked");
   await select.selectOption("it");
   await english.page.waitForURL(`${site}it/faq#cancel`);
@@ -218,8 +223,8 @@ test("Try Max on the pricing page", { skip: !MAX_ON_SALE && "Max isn't on sale" 
   }
 });
 
-test("The menu, the questions, and copying the address", async () => {
-  const phone = await signedOut({ viewport: PHONE, hasTouch: true, isMobile: true, permissions: ["clipboard-read", "clipboard-write"] }), page = await phone.newPage();
+test("The menu, the questions, and the address to write to", async () => {
+  const phone = await signedOut({ viewport: PHONE, hasTouch: true, isMobile: true }), page = await phone.newPage();
   await open(page, "contact");
   const menu = page.locator(".site-menu"), list = menu.locator("nav"), button = menu.locator("summary");
   check(!await page.locator(".site-bar > .site-nav").isVisible() && !await list.isVisible(), "on a phone the pages are in a menu");
@@ -231,10 +236,8 @@ test("The menu, the questions, and copying the address", async () => {
   await button.tap();
   await page.keyboard.press("Escape");
   check(!await list.isVisible() && await button.evaluate((b) => b === document.activeElement), "and so does Escape");
-  const copy = page.locator("[data-copy]"), address = await page.locator(".contact-address").innerText();
-  await copy.tap();
-  await page.getByText("Copied", { exact: true }).waitFor();
-  check(await page.evaluate(() => navigator.clipboard.readText()) === address && /^\S+@rezpoint\.xyz$/.test(address), `Copy the Address copies it (${address})`);
+  const address = await page.locator(".contact-address").innerText();
+  check(/^\S+@rezpoint\.xyz$/.test(address), `the address is there to read (${address})`);
   check((await page.getByRole("link", { name: "Write an Email" }).getAttribute("href")).startsWith(`mailto:${address}`), "Write an Email writes to it");
   await page.getByRole("link", { name: "How to Cancel" }).tap();
   await page.waitForURL(`${site}faq#cancel`);

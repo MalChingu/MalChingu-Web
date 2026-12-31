@@ -982,31 +982,40 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **They're about learning Korean,** in every language but Korean: there they're about learning English, with its own sample guide (a tutor
   called Emma). The other languages are one section of the home page (each a greeting on a card: Hola, Ciao) and one question.
 - **They look like the app,** with more air: the wash, glass cards, the same buttons. Titles in the middle, 2.1–3.2 rem (sections
-  1.6–2.1 rem), with 76 px between sections. A page is up to 1,160 px wide, plans and the last card 880, questions and documents 820.
-- **Header:** the logo and Korimal (home), Sample Guide, Pricing, FAQ, Contact, the language with a globe, and Sign In (glass,
-  compact). The page's own name is in the accent colour. It scrolls away with the page. Under 940 px it's the logo, Sign In and ☰ (a
+  1.65–2.25 rem), with 96–136 px between sections. Lines are 1.7 high, with letters and words a little further apart than in the app, and
+  28–36 px inside a card. A page is up to 1,160 px wide, the plans' table and the last card 940, questions 860.
+- **No small print that explains what anyone can see:** no line under a button about what pressing it does, none that says where to find something in
+  the app, and no "copy" beside something that can be copied. A title, a button and at most one sentence.
+- **Header:** the logo and Korimal (home), Sample Guide, Pricing, FAQ, Contact, the language, and Sign In (glass, compact). The
+  language is only a globe, on a round button like Sign In (44 px both), and its select lies over it, unseen, so a press opens the list. The page's own name is in the accent colour. It scrolls away with the page. Under 940 px it's the logo, Sign In and ☰ (a
   round glass button), with the rest in its menu; the sign-in page has the language there instead of Sign In.
 - **Signed in,** Open Korimal takes the place of Sign In and Start Free.
 - **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
   Days, which opens Upgrade to Pro once they're in. Max's card has the same button in glass, as Pro's is the prominent one.
-- **Three plans** are side by side on a computer, over the page's whole width. In the table on a phone each row is
+- **Three plans** are side by side on a computer, over the page's whole width. Pro stands out: "Most Popular" (white on the accent, with a
+  star) on its top edge, the Pro gradient around it, and higher than the other two. In the table on a phone each row is
   what it's about on a line of its own, with the three values under it, and the plans' names stay at the top while it scrolls.
-- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps; a verb going into the past and a day of a guide;
-  Today, a flashcard and Stats in a phone's frame; four more things; the other languages; the plans; four questions; Start Free.
-- **Pictures of the app are the app,** in the page's language, taken with a made-up account (`node tests/pictures.mjs`). Take them
-  again when what's in them looks different. Each has a text that says what's in it.
+- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps on one line; a verb going into the past;
+  a flashcard on an iPad between Today and Stats on iPhones; four more things; the other languages; the plans; four questions; Start Free.
+- **Pictures of the app are the iPhone and iPad app,** in the page's language, taken in Xcode's simulators with a made-up account
+  (`tests/pictures.mjs` says how). Never Android or the website on a phone. Take them again when what's in them looks different. Each has a text that says what's in it.
 - **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept or
   sent. Its lesson and tutor (Jisoo) are made up, and its words are built-in ones.
 - **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
-- **What moves** says something, and moves once. Never a section that fades in as someone scrolls to it, and nothing goes round and round.
-  - The tutor's notes turn into the plan, once a visit, when it's in sight: a marker goes over a line, and a copy of it flies to the day it
-    became, which fills in. About 2.5 s in all. The title and the buttons never move.
-  - A verb from those notes goes into the past, above the picture of a guide's day: 가요 loses 요, ㅆ goes under 가, and 어요 joins, in the
-    accent colour. Another Verb (glass, compact) goes on to the next. On the pages in Korean it's work → worked.
+- **What moves** says something, and moves once, when it comes into sight. What people read is there before it moves (but for a price, a greeting and
+  the learner's request, which come letter by letter or word by word), and nothing goes round and round.
+  - The tutor's notes turn into the plan, once a visit, and again whenever the round accent arrow between them is pressed: a marker goes over a line,
+    and a copy of it flies to the day it became, which fills in. About 2.5 s in all. The title and the buttons never move.
+  - The line of the three steps goes from number to number, and each answers when it gets there. Icons are drawn as with a pen.
+  - A verb from those notes goes into the past: 가요 loses 요, ㅆ goes under 가, and 어요 joins, in the accent colour. Another Verb (glass, compact) goes
+    on to the next. On the pages in Korean it's work → worked.
+  - The two iPhones come out from behind the iPad, and Free and Max from behind Pro, like cards that are dealt. Then the prices come, the ticks are
+    drawn, and Pro's gradient goes around it twice. On a phone each one rises a little.
+  - The arrows of the questions nudge once, to say that they open, and a light crosses the last button.
   - From one page to another the header stays, and the tutor's paper goes to its place on the sample guide's page. Not to or from the app.
   - A button shrinks to 97% while it's pressed, an answer unfolds, and the menu grows out of ☰.
-  - Two curves and three lengths for all of it (`--ease-out` for what comes or goes, `--ease-in-out` for what travels; `--quick` 150 ms,
-    `--open` 220, `--travel` 380). With Reduce Motion everything is simply there, as it is without scripts.
+  - Two curves and four lengths for most of it (`--ease-out` for what comes or goes, `--ease-in-out` for what travels; `--quick` 150 ms,
+    `--open` 220, `--travel` 380, `--settle` 700). With Reduce Motion everything is simply there, as it is without scripts.
 - **A link in the middle of a text** is semibold and in the accent colour, so it's not only the colour that says so.
 - **Languages:** each page has an address in each language (`/pricing`, `/it/pricing`). One without a language opens in the reader's,
   and the select and the languages at the bottom go to the same page in another.

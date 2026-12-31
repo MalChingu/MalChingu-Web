@@ -32,6 +32,16 @@ test("The notes turn into the plan, once a visit", async () => {
   await page.waitForTimeout(700);
   const again = await plan(page);
   check(again.flights === 0 && settled(again), "the next time the plan is simply there");
+  // The arrow between them plays it again, also while it's playing.
+  const arrow = page.getByRole("button", { name: "Play Again" });
+  await arrow.click();
+  await page.waitForTimeout(500);
+  check((await plan(page)).waiting && await page.locator(".flying-line").count() === 4, "the arrow plays it from the start");
+  await arrow.click();
+  check(await page.locator(".flying-line").count() === 4, "pressed again halfway, it starts over, without two at once");
+  await landed(page);
+  const replayed = await plan(page);
+  check(replayed.flights === 8 && settled(replayed), `and it ends as it should (${JSON.stringify(replayed)})`);
 });
 
 test("On a phone the plan waits until it's in sight", async () => {
@@ -51,6 +61,7 @@ test("Nothing waits or moves with Reduce Motion, or without the page's code", as
   await countFlights(context);
   await page.goto(site);
   check(settled(await plan(page)), "with Reduce Motion the plan is there at once");
+  check(await page.getByRole("button", { name: "Play Again" }).isDisabled(), "and the arrow is only an arrow");
   await page.locator("[data-past-form][data-live]").waitFor();
   await page.getByRole("button", { name: "Another Verb" }).click();
   check(await page.evaluate(() => window.flights === 0 && document.getAnimations().length === 0), "and nothing moves, not even another verb");
@@ -112,7 +123,39 @@ test("One page becomes the next", async () => {
   await app.goto(`${site}pricing`);
   await app.locator(".site-bar").getByRole("link", { name: "Open Korimal" }).click();
   await app.getByRole("heading", { name: /^Welcome Back/ }).waitFor();
-  check(await names(app) === null, "the app opens as it always did");
+  check(!(await names(app))?.length, `the app opens as it always did${await names(app) ?? ""}`);
+});
+
+test("What comes into sight moves once, on every page", async () => {
+  const rest = (page) => page.evaluate(() => [...document.querySelectorAll("[data-moves]")].filter((el) => !el.classList.contains("moves") || el.getAnimations({ subtree: true }).some((a) => a.playState === "running")).length);
+  const through = (page) => page.evaluate(async () => { for (let y = 0; y <= document.documentElement.scrollHeight; y += 300) { scrollTo(0, y); await new Promise((next) => setTimeout(next, 50)); } });
+  for (const [name, viewport] of [["computer", COMPUTER], ["phone", { width: 360, height: 780 }]]) {
+    const context = await signedOut({ viewport, locale: "en-US" }), still = await signedOut({ viewport, locale: "en-US", reducedMotion: "reduce" });
+    await Promise.all(["", "pricing", "faq", "contact", "sample-guide"].map(async (path) => {
+      const [page, plain] = [await context.newPage(), await still.newPage()];
+      await Promise.all([page.goto(site + path), plain.goto(site + path)]);
+      const marked = await page.locator("[data-moves]").count(), waits = await page.locator("[data-moves]:not(.moves)").count();
+      check(marked > 0 && await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}, /${path}: ${marked} things move, ${waits} of them further down, and none reaches past the edge while it waits`);
+      await through(page);
+      await page.waitForFunction(() => [...document.querySelectorAll("[data-moves]")].every((el) => el.classList.contains("moves") && !el.getAnimations({ subtree: true }).some((a) => a.playState === "running")), null, { timeout: 12000 }).catch(() => {});
+      check(await rest(page) === 0, `${name}, /${path}: they've all come and stopped`);
+      // Afterwards each is where it is without any motion.
+      const places = (p) => p.evaluate(() => [...document.querySelectorAll("[data-moves], [data-moves] .device, .letters > span")].map((el) => { const { width, height, x } = el.getBoundingClientRect(); return [x, width, height].map(Math.round).join() + getComputedStyle(el).opacity; }).join(" "));
+      await Promise.all([page, plain].map((p) => p.evaluate(() => document.fonts.ready)));
+      const [moved, never] = (await Promise.all([places(page), places(plain)])).map((all) => all.split(" ")), other = moved.filter((place, n) => place !== never[n]);
+      check(!other.length && await plain.evaluate(() => document.getAnimations().length === 0), `${name}, /${path}: as they are with Reduce Motion, where nothing moved${other.length ? ` (${other.slice(0, 4).join(" | ")})` : ""}`);
+    }));
+  }
+});
+
+test("Korimal Pro stands out", async () => {
+  for (const path of ["", "pricing"]) {
+    const page = await (await signedOut({ viewport: COMPUTER, locale: "en-US", reducedMotion: "reduce" })).newPage();
+    await page.goto(site + path);
+    const popular = page.locator(".plan", { hasText: "Most Popular" }), boxes = await page.locator(".plan").evaluateAll((all) => all.map((p) => p.getBoundingClientRect().height));
+    check(await popular.count() === 1 && /Korimal Pro/.test(await popular.innerText()) && (boxes.length < 3 || boxes[1] > boxes[0] && boxes[1] > boxes[2]), `/${path}: Pro is the most popular, and higher than the others`);
+    check((await page.locator(".plan-price strong").allInnerTexts()).every((price) => /^\$\d+(\.\d\d)?$/.test(price)), `/${path}: a price is still one text`);
+  }
 });
 
 test("Buttons, questions and the menu", async () => {
@@ -128,6 +171,7 @@ test("Buttons, questions and the menu", async () => {
   const full = heights.at(-1);
   check(full > closed + 20 && heights.some((h) => h > closed + 4 && h < full - 4), `an answer unfolds (${closed} to ${full} px)`);
   await page.goto(`${site}pricing`);
+  await page.waitForTimeout(2200);   // the plans have come
   const button = page.locator(".site-plans .prominent"), box = await button.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();

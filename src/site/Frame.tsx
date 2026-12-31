@@ -17,10 +17,10 @@ const FOOTER: [string, [PageName, string][]][] = [
 
 export interface Place { page: PageName | null; language: LanguageCode }
 
-/** Every language, by its own name, with this page's address in it. */
+/** A globe, a button like Sign In: the select over it, which can't be seen, opens every language by its own name, with this page's address in it. */
 function LanguageSelect({ page, language }: Place) {
   return (
-    <label className="site-language">
+    <label className="button compact site-language" title={t("Your Language")}>
       <Icon name="globe" size={20} />
       <select data-languages defaultValue={language} aria-label={t("Your Language")}>
         {LANGUAGES.map((l) => (
