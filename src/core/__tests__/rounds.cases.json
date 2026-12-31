@@ -1,5 +1,54 @@
 {
- "_about": "Quick Round on Flashcards: which words are new in My Words, and the last round's cards again. Shared by the website, the iPhone and Android.",
+ "_about": "Rounds of flashcards: what there is to choose from at each level, which words and forms that deals, which answers count for a word's streak, which words are new in My Words, and the last round's cards again. Shared by the website, the iPhone and Android.",
+ "levels": [
+  { "level": "beginner", "pick": [], "forms": false },
+  { "level": "upperBeginner", "pick": ["beginner", "upperBeginner"], "forms": false },
+  { "level": "intermediate", "pick": ["beginner", "upperBeginner", "intermediate"], "forms": true },
+  { "level": "advanced", "pick": ["beginner", "upperBeginner", "intermediate", "advanced"], "forms": true }
+ ],
+ "words": [
+  { "id": "b-가다", "pos": "verb", "level": "beginner", "tenses": true },
+  { "id": "b-학교", "pos": "noun", "level": "beginner", "tenses": false },
+  { "id": "b-다투다", "pos": "verb", "level": "upperBeginner", "tenses": true },
+  { "id": "b-환경", "pos": "noun", "level": "intermediate", "tenses": false },
+  { "id": "b-깨닫다", "pos": "verb", "level": "advanced", "tenses": true },
+  { "id": "11111111-1111-4111-8111-111111111111", "pos": "verb", "level": "advanced", "tenses": true },
+  { "id": "22222222-2222-4222-8222-222222222222", "pos": "noun", "level": null, "tenses": false }
+ ],
+ "cardForms": [
+  { "name": "a Beginner: Beginner words and all of their own", "level": "beginner", "types": [], "levels": [], "forms": ["dictionary"],
+    "expect": [["dictionary"], ["dictionary"], [], [], [], ["dictionary"], ["dictionary"]] },
+  { "name": "a Beginner, with choices saved before they were hidden", "level": "beginner", "types": [], "levels": ["advanced"], "forms": ["past", "present"],
+    "expect": [["dictionary"], ["dictionary"], [], [], [], ["dictionary"], ["dictionary"]] },
+  { "name": "a Beginner's nouns", "level": "beginner", "types": ["noun"], "levels": [], "forms": ["dictionary"],
+    "expect": [[], ["dictionary"], [], [], [], [], ["dictionary"]] },
+  { "name": "an Upper Beginner, All", "level": "upperBeginner", "types": [], "levels": [], "forms": ["past"],
+    "expect": [["dictionary"], ["dictionary"], ["dictionary"], [], [], ["dictionary"], ["dictionary"]] },
+  { "name": "an Upper Beginner, only Upper Beginner", "level": "upperBeginner", "types": [], "levels": ["upperBeginner"], "forms": ["dictionary"],
+    "expect": [[], [], ["dictionary"], [], [], ["dictionary"], ["dictionary"]] },
+  { "name": "an Upper Beginner, with only a level saved that is above theirs: as All", "level": "upperBeginner", "types": [], "levels": ["advanced"], "forms": ["dictionary"],
+    "expect": [["dictionary"], ["dictionary"], ["dictionary"], [], [], ["dictionary"], ["dictionary"]] },
+  { "name": "Intermediate, in all forms: a noun has one, and their own words stay as they are", "level": "intermediate", "types": [], "levels": [], "forms": ["dictionary", "past", "present"],
+    "expect": [["dictionary", "past", "present"], ["dictionary"], ["dictionary", "past", "present"], ["dictionary"], [], ["dictionary"], ["dictionary"]] },
+  { "name": "Intermediate, only the past: words without one stay out, but not their own", "level": "intermediate", "types": [], "levels": [], "forms": ["past"],
+    "expect": [["past"], [], ["past"], [], [], ["dictionary"], ["dictionary"]] },
+  { "name": "Advanced, All: every word", "level": "advanced", "types": [], "levels": [], "forms": ["dictionary"],
+    "expect": [["dictionary"], ["dictionary"], ["dictionary"], ["dictionary"], ["dictionary"], ["dictionary"], ["dictionary"]] },
+  { "name": "Advanced verbs of two levels", "level": "advanced", "types": ["verb"], "levels": ["beginner", "advanced"], "forms": ["dictionary", "present"],
+    "expect": [["dictionary", "present"], [], [], [], ["dictionary", "present"], ["dictionary"], []] },
+  { "name": "Chinese has no forms to choose", "learning": "zh-Hans", "level": "advanced", "types": [], "levels": [], "forms": ["past"],
+    "expect": [["dictionary"], ["dictionary"], ["dictionary"], ["dictionary"], ["dictionary"], ["dictionary"], ["dictionary"]] }
+ ],
+ "counts": [
+  { "name": "what the word means, right", "asks": "meaning", "form": "dictionary", "correct": true, "expect": true },
+  { "name": "what the word means, wrong", "asks": "meaning", "form": "dictionary", "correct": false, "expect": true },
+  { "name": "what its past form means, right", "asks": "meaning", "form": "past", "correct": true, "expect": true },
+  { "name": "what its past form means, wrong", "asks": "meaning", "form": "past", "correct": false, "expect": false },
+  { "name": "what its present form means, wrong", "asks": "meaning", "form": "present", "correct": false, "expect": false },
+  { "name": "its past form, right", "asks": "past", "form": "dictionary", "correct": true, "expect": false },
+  { "name": "its past form, wrong", "asks": "past", "form": "dictionary", "correct": false, "expect": false },
+  { "name": "its -서 (so), wrong", "asks": "so", "form": "dictionary", "correct": false, "expect": false }
+ ],
  "isNew": [
   { "name": "added a moment ago", "added": "2026-12-26T10:00:00Z", "now": "2026-12-26T10:00:05Z", "expect": true },
   { "name": "added six days and 23 hours ago", "added": "2026-12-19T11:00:00Z", "now": "2026-12-26T10:00:00Z", "expect": true },
@@ -9,11 +58,13 @@
   { "name": "added on a device whose clock is ahead", "added": "2026-12-26T10:03:00Z", "now": "2026-12-26T10:00:00Z", "expect": true }
  ],
  "cardsAgain": [
-  { "name": "every card, with the form it showed", "cards": [["b-가다", "past"], ["c-1", "dictionary"], ["b-빵", "dictionary"]], "words": ["b-빵", "b-가다", "b-오다", "c-1"],
+  { "name": "every card, with the form it showed", "level": "intermediate", "cards": [["b-가다", "past"], ["c-1", "dictionary"], ["b-빵", "dictionary"]], "words": ["b-빵", "b-가다", "b-오다", "c-1"],
     "expect": [["b-가다", "past"], ["c-1", "dictionary"], ["b-빵", "dictionary"]] },
-  { "name": "without a word that was deleted since", "cards": [["b-가다", "present"], ["c-1", "dictionary"]], "words": ["b-가다"], "expect": [["b-가다", "present"]] },
-  { "name": "nothing left", "cards": [["c-1", "dictionary"]], "words": ["b-가다"], "expect": [] },
-  { "name": "no round yet", "cards": null, "words": ["b-가다"], "expect": [] }
+  { "name": "at a level without forms, every card shows the word itself", "level": "upperBeginner", "cards": [["b-가다", "past"], ["b-빵", "dictionary"]], "words": ["b-빵", "b-가다"],
+    "expect": [["b-가다", "dictionary"], ["b-빵", "dictionary"]] },
+  { "name": "without a word that was deleted since", "level": "advanced", "cards": [["b-가다", "present"], ["c-1", "dictionary"]], "words": ["b-가다"], "expect": [["b-가다", "present"]] },
+  { "name": "nothing left", "level": "beginner", "cards": [["c-1", "dictionary"]], "words": ["b-가다"], "expect": [] },
+  { "name": "no round yet", "level": "beginner", "cards": null, "words": ["b-가다"], "expect": [] }
  ],
  "inNewOrder": [
   { "cards": ["a", "b", "c", "d"], "random": [0, 0, 0], "expect": ["b", "c", "d", "a"] },
