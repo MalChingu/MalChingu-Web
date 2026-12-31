@@ -1823,6 +1823,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .plan-table table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .plan-table th, .plan-table td { padding: 19px 10px; border-top: 1px solid var(--divider); text-align: center; }
 .plan-table thead :is(th, td) { border-top: 0; font-size: 1.1rem; font-weight: 700; }
+.plan-table td svg { vertical-align: middle; }
 .plan-table tbody th { padding-left: 0; font-weight: 500; text-align: left; }
 .plan-table thead td { width: 42%; }
 .plan-table[data-plans="3"] thead td { width: 37%; }

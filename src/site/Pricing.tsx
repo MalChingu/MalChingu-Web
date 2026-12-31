@@ -82,7 +82,7 @@ const TABLE: [string, Has, Has, Has?][] = [
 ];
 
 export function Pricing({ language }: { language: LanguageCode }) {
-  const cell = (value: Has) => value === YES ? <><Icon name="check" size={20} className="good" drawn /><span className="sr-only">{t("Yes")}</span></>
+  const cell = (value: Has) => value === YES ? <><Icon name="check" size={22} strokeWidth={3} className="good" drawn /><span className="sr-only">{t("Yes")}</span></>
     : value === NO ? <><span aria-hidden="true">–</span><span className="sr-only">{t("No")}</span></> : typeof value === "string" ? t(value, { days: FREE_GUIDE_DAYS }) : value;
   return (
     <>

@@ -252,6 +252,13 @@ test("Try Max on the pricing page", { skip: !MAX_ON_SALE && "Max isn't on sale" 
   }
 });
 
+test("The ticks in the plans' table are bold", async () => {
+  const page = await (await signedOut({ viewport: { width: 1280, height: 860 }, locale: "en-US", reducedMotion: "reduce" })).newPage();
+  await open(page, "pricing");
+  const ticks = await page.locator(".plan-table td svg").evaluateAll((all) => all.map((svg) => `${svg.getAttribute("width")}/${svg.getAttribute("stroke-width")}`));
+  check(ticks.length > 5 && new Set(ticks).size === 1 && ticks[0] === "22/3", `${ticks.length} ticks, each ${ticks[0]}`);
+});
+
 test("The pricing page says what each plan is for on a line of its own", async () => {
   for (const [path, locale] of [["", "en-US"], ["it/", "it-IT"], ["es/", "es-ES"], ["zh/", "zh-CN"], ["ja/", "ja-JP"], ...(OPEN ? [["ko/", "ko-KR"]] : [])]) {
     const page = await (await signedOut({ viewport: { width: 1280, height: 860 }, locale })).newPage();
