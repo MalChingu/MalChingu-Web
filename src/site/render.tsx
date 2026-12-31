@@ -117,6 +117,8 @@ function head(page: PageName | null, language: LanguageCode, early: string, file
   if (!english && !searched.includes(language)) lines.push(meta("robots", "noindex"));
   // On an address without a language: where the page is in the others.
   const paths = page && language === "en" ? Object.fromEntries(languagesOf(page).filter((code) => code !== "en").map((code) => [code, pathFor(page, code)])) : null;
+  // One page becomes the next (styles.css). The browser looks for this as the page begins, which can be before the stylesheet is there.
+  lines.push("<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>");
   lines.push(`<script${page ? ` data-page="${page}"` : ""}${paths ? ` data-paths="${quote(JSON.stringify(paths))}"` : ""}>${early}</script>`);
   const part = page && ISLANDS[page];
   if (part) lines.push(...(files[part] ?? []).map((file) => `<link rel="modulepreload" crossorigin href="/${file}" />`));

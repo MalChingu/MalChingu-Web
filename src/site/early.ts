@@ -58,5 +58,11 @@ if (page === "home" && !root.classList.contains("in-app") && !window.matchMedia(
 }
 
 // From one public page to another, the header and the paper stay or travel (styles.css). The app opens and closes as it always did.
-if (root.classList.contains("in-app")) document.head.append(Object.assign(document.createElement("style"), { textContent: "@view-transition { navigation: none; }" }));
-else window.addEventListener("pagereveal", (e) => { if ((e as PageRevealEvent).viewTransition) onlyInSight(); });
+for (const moment of ["pageswap", "pagereveal"]) window.addEventListener(moment, (e) => {
+  const { viewTransition } = e as PageSwapEvent | PageRevealEvent;
+  if (!viewTransition) return;
+  // One that's cut short (this page goes on to another, or the app opens) isn't an error: the next page simply shows.
+  for (const step of [viewTransition.ready, viewTransition.finished, viewTransition.updateCallbackDone]) step.catch(() => {});
+  if (root.classList.contains("in-app")) viewTransition.skipTransition();
+  else onlyInSight();
+});

@@ -1,6 +1,5 @@
 import { copyText } from "../lib/clipboard";
 import { isLanguage, rememberPicked } from "../lib/languages";
-import { onlyInSight } from "./moving";
 import { startPlan } from "./notesToPlan";
 import { startPastForm } from "./pastPieces";
 
@@ -43,7 +42,6 @@ export function startPage() {
   if (year) year.textContent = String(new Date().getFullYear());
 
   // What moves (DESIGN.md, section 13).
-  window.addEventListener("pageswap", (e) => { if ((e as PageSwapEvent).viewTransition) onlyInSight(); });
   startPlan();
   startPastForm();
 

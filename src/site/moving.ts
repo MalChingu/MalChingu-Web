@@ -1,4 +1,4 @@
-// What the public pages' motion shares: what runs before a page shows (early.ts, so this stays small) and what runs on it (live.ts).
+// What the public pages' motion shares. It runs before a page shows (early.ts), so this stays small.
 
 /** Kept for a visit once the home page has shown the notes turning into the plan. */
 export const PLAN_SEEN = "korimal.plan-seen";

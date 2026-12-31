@@ -1818,8 +1818,8 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
       transition: block-size var(--open) var(--ease-in-out), opacity var(--open) ease, content-visibility var(--open) allow-discrete; }
     .question[open]::details-content { block-size: auto; opacity: 1; }
   }
-  /* From one page to another: the header stays, the tutor's paper goes to its place on the sample guide's page, and the rest changes under them. */
-  @view-transition { navigation: auto; }
+  /* From one page to another (site/render.tsx turns it on): the header stays, the tutor's paper goes to its place on the sample guide's page,
+     and the rest changes under them. */
   .site-bar { view-transition-name: site-bar; }
   .site .paper { view-transition-name: paper; }
   ::view-transition-group(paper) { animation-duration: var(--travel); animation-timing-function: var(--ease-in-out); }
