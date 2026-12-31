@@ -59,7 +59,7 @@ test("The home page", async () => {
   await shot(page, "home", { fullPage: true });
   const elsewhere = asked.filter((url) => !url.startsWith(site) && !/^data:|^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url));
   check(!elsewhere.length, `a visitor's browser asks nobody but korimal.com for anything, and Google for the letters${elsewhere.length ? ` (${elsewhere.slice(0, 3)})` : ""}`);
-  check(!asked.some((url) => /startApp|supabase/.test(url)), "and doesn't download the app");
+  check(!asked.some((url) => /startApp|supabase|react-/.test(url)), "and doesn't download the app");
   await start.click();
   await page.waitForURL(`${site}login`);
   await page.getByRole("button", { name: "Sign in with Google" }).waitFor();

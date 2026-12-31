@@ -63,8 +63,8 @@ export function textsIn(sources: Record<string, string>): CodeTexts {
         if (name === "t" || name === "msg") add(node.arguments[0]);
         if (name === "tn") { add(node.arguments[1], (key) => ones.add(key)); add(node.arguments[2]); }
         if (/^(t|msg|tn)$/.test(name)) { node.arguments.slice(name === "tn" ? 3 : 1).forEach(visit); if (name !== "tn") visit(node.arguments[0]); return; }
-        // What a console or a thrown error says is for developers.
-        if (/^console\./.test(name)) return;
+        // What a console or a thrown error says is for developers, and what Amplitude is told (src/main.tsx) for its charts.
+        if (/^(console\.|track$)/.test(name)) return;
       }
       if (ts.isNewExpression(node) && node.expression.getText(source) === "Error") return;
       if (ts.isJsxText(node)) flag(node, node.text);

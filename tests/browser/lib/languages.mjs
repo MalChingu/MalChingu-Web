@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { describe } from "node:test";
 import { DESIGN_RULES, contrastOK, designProblems } from "./design.mjs";
 import { RULES, layoutProblems, strayTexts, textsShown } from "./layout.mjs";
-import { AXE, GUIDE, LEARNING, MAX_ON_SALE, SESSION_KEY, SUPABASE, USER, browser, check, dayOf, knownWords, sharedTest, session, site as SITE, stamp, today } from "./korimal.mjs";
+import { AMPLITUDE, AXE, GUIDE, LEARNING, MAX_ON_SALE, SESSION_KEY, SUPABASE, USER, browser, check, dayOf, knownWords, sharedTest, session, site as SITE, stamp, today } from "./korimal.mjs";
 import { CHANCE, fixChance } from "./clock.mjs";
 import { source } from "./site.mjs";
 
@@ -233,6 +233,7 @@ export function visiting(code, size, part = "", design = false, learned = null) 
     await context.addInitScript(fixChance, CHANCE);
     await context.route(SUPABASE, server.answer);
     await context.route(/_vercel/, (route) => route.abort());
+    await context.route(AMPLITUDE, (route) => route.abort());
     // This Chrome has its own translator, but would wait for its languages to download.
     await context.addInitScript(() => { delete window.Translator; });
     // Once, as signing in does: the page may sign them out.
@@ -790,6 +791,7 @@ async function picking(code) {
   server.db.profiles[0].language = "en";
   const context = await browser.newContext({ viewport: SIZES.laptop, locale: "en-US" });
   await context.route(SUPABASE, server.answer);
+  await context.route(AMPLITUDE, (route) => route.abort());
   const page = await context.newPage();
   await page.goto(`${SITE}login`);
   await page.locator(".site-bar > .language-list summary").click();

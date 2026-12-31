@@ -17,6 +17,8 @@ import { build } from "vite";
 
 export const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const CACHE = join(ROOT, "node_modules/.cache/korimal-suite");
+// Amplitude's key in every version that's built here (src/main.tsx): nobody's, whatever .env.local says, so no run reaches the real project.
+process.env.VITE_AMPLITUDE_API_KEY = "0".repeat(32);
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 
 /** Which version this run checks (KORIMAL_SITE=closed for the other one). */

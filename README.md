@@ -57,7 +57,7 @@ There is no server of its own. The site talks to the Supabase project directly; 
 
 ## Deploying
 
-The site is a static build (`npm run build` → `dist/`). On Vercel, import this repo with the defaults (Vite is detected); every page is a file of its own, and `vercel.json` passes the connector on to Supabase. `npm run dev` draws the public pages as they're asked for. Page views go to Vercel Web Analytics once it's enabled on the project's Analytics tab.
+The site is a static build (`npm run build` → `dist/`). On Vercel, import this repo with the defaults (Vite is detected); every page is a file of its own, and `vercel.json` passes the connector on to Supabase. `npm run dev` draws the public pages as they're asked for. Page views go to Vercel Web Analytics once it's enabled on the project's Analytics tab. The exercises answered on the sample guide are counted in Amplitude (`src/main.tsx`), without cookies, once `VITE_AMPLITUDE_API_KEY`, the public key of its project, is one of the project's environment variables. On a computer it goes in `.env.local`, which git leaves out; without it the site works the same, and says so in the console.
 
 ## One-time setup for Sign in with Apple on the web
 

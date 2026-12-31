@@ -1002,8 +1002,9 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
   a flashcard on an iPad between Today and Stats on iPhones; four more things; the other languages; the plans; four questions; Start Free.
 - **Pictures of the app are the iPhone and iPad app,** in the page's language, taken in Xcode's simulators with a made-up account
   (`tests/pictures.mjs` says how). Never Android or the website on a phone. Take them again when what's in them looks different. Each has a text that says what's in it.
-- **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept or
-  sent. Its lesson and tutor (Jisoo) are made up, and its words are built-in ones.
+- **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept.
+  Amplitude counts each exercise that's answered: which one, and whether it was right. Its lesson and tutor (Jisoo) are made up, and its words
+  are built-in ones.
 - **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
 - **What moves** says something, and moves once, when it comes into sight. What people read is there before it moves (but for a price, a greeting and
   the learner's request, which come letter by letter or word by word), and nothing goes round and round.
