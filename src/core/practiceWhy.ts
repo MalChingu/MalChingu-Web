@@ -86,7 +86,7 @@ export function whyNot(picked: string, answer: string, words: Word[]): Why | nul
   const [p, r] = [given[apart[0]], right[apart[0]]];
   const rule = learnedCode() === "ko" ? pastBeforeSeo(p, r) ?? byLast(p, r) ?? byVowel(p, r) ?? asOne(p, r) : null;
   if (rule) return { rule, forms: [] };
-  const forms = [p, r].map((form) => ({ form, meaning: glossInSentence(form, words)?.meaning ?? "" }));
+  const forms = [p, r].map((form) => ({ form, meaning: glossInSentence(form, words, true)?.meaning ?? "" }));
   // What the right one means alone says nothing of the other.
   return forms.every((f) => f.meaning) && forms[0].meaning !== forms[1].meaning ? { rule: null, forms } : null;
 }

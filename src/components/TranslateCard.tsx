@@ -320,7 +320,7 @@ function KnownForm({ word, children }: { word: Word | null; children: ReactNode 
   );
 }
 
-/** A form's explanation over two lines: what it is ("Past of 바쁘다"), then the English in bold ("to be busy"). */
+/** A form's explanation over two lines: what it is ("Past of 바쁘다", "기분 + 이"), then the word's meaning in bold ("to be busy", "mood"). */
 function MeaningLines({ meaning }: { meaning: string }) {
   const cut = meaning.lastIndexOf(" · ");
   if (cut < 0) return <span className="translate-text">{meaning}</span>;

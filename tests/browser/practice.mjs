@@ -473,7 +473,7 @@ test("A wrong pick says why", async () => {
   await pick(0, "생일 파티었어요");
   check(await why(0).innerText() === "파티 ends in a vowel, so it's -였어요. After a consonant it's -이었어요.", `a misspelled ending: the rule (${await why(0).innerText()})`);
   await pick(1, "토요일이에요");
-  check((await why(1).innerText()).replace(/\s+/g, " ") === "토요일이에요 토요일 · Saturday + -이에요 (is) 토요일이었어요 토요일 · Saturday + -이었어요 (was)", `another tense: what each means (${await why(1).innerText()})`);
+  check((await why(1).innerText()).replace(/\s+/g, " ") === "토요일이에요 토요일 + -이에요 (is) · Saturday 토요일이었어요 토요일 + -이었어요 (was) · Saturday", `another tense: what each means (${await why(1).innerText()})`);
   await pick(2, "오아서");
   check(await why(2).innerText() === "오 and 아 join: 와.", "the guide's own reason comes first");
   for (const tile of ["비가", "왔어서", "우산을", "샀어요"]) await pick(3, tile);

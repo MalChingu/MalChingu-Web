@@ -66,6 +66,15 @@
   ],
   "cases": [
     {
+      "form": "기분이",
+      "gloss": {
+        "form": "기분이",
+        "romanization": "gibuni",
+        "meaning": "기분 + 이 · mood",
+        "word": "기분"
+      }
+    },
+    {
       "form": "-았어요",
       "gloss": {
         "form": "-았어요",
@@ -187,7 +196,7 @@
       "gloss": {
         "form": "커피는",
         "romanization": "keopineun",
-        "meaning": "커피 (coffee) + 는 · topic",
+        "meaning": "커피 + 는 · coffee",
         "word": "커피"
       }
     },
@@ -196,7 +205,7 @@
       "gloss": {
         "form": "엄마가",
         "romanization": "eommaga",
-        "meaning": "엄마 (mom) + 가 · subject",
+        "meaning": "엄마 + 가 · mom",
         "word": "엄마"
       }
     },
@@ -205,7 +214,7 @@
       "gloss": {
         "form": "차는",
         "romanization": "chaneun",
-        "meaning": "차 (tea) + 는 · topic",
+        "meaning": "차 + 는 · tea",
         "word": "차"
       }
     },
@@ -214,7 +223,7 @@
       "gloss": {
         "form": "음식은",
         "romanization": "eumsigeun",
-        "meaning": "음식 (food) + 은 · topic",
+        "meaning": "음식 + 은 · food",
         "word": "음식"
       }
     },
@@ -232,7 +241,7 @@
       "gloss": {
         "form": "고양이가",
         "romanization": "goyangiga",
-        "meaning": "고양이 (cat) + 가 · subject",
+        "meaning": "고양이 + 가 · cat",
         "word": "고양이"
       }
     },
@@ -241,7 +250,7 @@
       "gloss": {
         "form": "학교에서",
         "romanization": "hakgyoeseo",
-        "meaning": "학교 (school) + 에서 · at / from",
+        "meaning": "학교 + 에서 (at / from) · school",
         "word": "학교"
       }
     },
@@ -286,7 +295,7 @@
       "gloss": {
         "form": "안 덥고",
         "romanization": "an deopgo",
-        "meaning": "Not · 덥다 · to be hot + -고 (and)",
+        "meaning": "Not · 덥다 + -고 (and) · to be hot",
         "word": "덥다"
       }
     },
@@ -295,7 +304,7 @@
       "gloss": {
         "form": "덥고",
         "romanization": "deopgo",
-        "meaning": "덥다 · to be hot + -고 (and)",
+        "meaning": "덥다 + -고 (and) · to be hot",
         "word": "덥다"
       }
     },
@@ -349,7 +358,7 @@
       "gloss": {
         "form": "학교에",
         "romanization": "hakgyoe",
-        "meaning": "학교 (school) + 에 · at / to",
+        "meaning": "학교 + 에 (at / to) · school",
         "word": "학교"
       }
     },
@@ -383,7 +392,7 @@
       "gloss": {
         "form": "학교에서는",
         "romanization": "hakgyoeseoneun",
-        "meaning": "학교 (school) + 에서는 · at / from (as the topic)",
+        "meaning": "학교 + 에서는 (at / from, as the topic) · school",
         "word": "학교"
       }
     },
@@ -392,7 +401,7 @@
       "gloss": {
         "form": "엄마에게",
         "romanization": "eommaege",
-        "meaning": "엄마 (mom) + 에게 · to",
+        "meaning": "엄마 + 에게 (to) · mom",
         "word": "엄마"
       }
     },
@@ -401,7 +410,7 @@
       "gloss": {
         "form": "엄마한테는",
         "romanization": "eommahanteneun",
-        "meaning": "엄마 (mom) + 한테는 · to (as the topic)",
+        "meaning": "엄마 + 한테는 (to, as the topic) · mom",
         "word": "엄마"
       }
     },
@@ -410,7 +419,7 @@
       "gloss": {
         "form": "커피보다",
         "romanization": "keopiboda",
-        "meaning": "커피 (coffee) + 보다 · than",
+        "meaning": "커피 + 보다 (than) · coffee",
         "word": "커피"
       }
     },
@@ -419,7 +428,7 @@
       "gloss": {
         "form": "친구와",
         "romanization": "chinguwa",
-        "meaning": "친구 (friend) + 와 · and / with",
+        "meaning": "친구 + 와 (and / with) · friend",
         "word": "친구"
       }
     },
@@ -428,7 +437,7 @@
       "gloss": {
         "form": "학생과",
         "romanization": "haksaenggwa",
-        "meaning": "학생 (student) + 과 · and / with",
+        "meaning": "학생 + 과 (and / with) · student",
         "word": "학생"
       }
     },
@@ -437,7 +446,7 @@
       "gloss": {
         "form": "버스로",
         "romanization": "beoseuro",
-        "meaning": "버스 (bus) + 로 · by / to",
+        "meaning": "버스 + 로 (by / to) · bus",
         "word": "버스"
       }
     },
@@ -446,7 +455,7 @@
       "gloss": {
         "form": "지하철로",
         "romanization": "jihacheollo",
-        "meaning": "지하철 (subway) + 로 · by / to",
+        "meaning": "지하철 + 로 (by / to) · subway",
         "word": "지하철"
       }
     },
@@ -455,7 +464,7 @@
       "gloss": {
         "form": "집까지",
         "romanization": "jipkkaji",
-        "meaning": "집 (house) + 까지 · until / to",
+        "meaning": "집 + 까지 (until / to) · house",
         "word": "집"
       }
     },
@@ -464,7 +473,7 @@
       "gloss": {
         "form": "아침부터",
         "romanization": "achimbuteo",
-        "meaning": "아침 (morning) + 부터 · from",
+        "meaning": "아침 + 부터 (from) · morning",
         "word": "아침"
       }
     },
@@ -473,7 +482,7 @@
       "gloss": {
         "form": "물만",
         "romanization": "mulman",
-        "meaning": "물 (water) + 만 · only",
+        "meaning": "물 + 만 (only) · water",
         "word": "물"
       }
     },
@@ -482,7 +491,7 @@
       "gloss": {
         "form": "친구처럼",
         "romanization": "chingucheoreom",
-        "meaning": "친구 (friend) + 처럼 · like",
+        "meaning": "친구 + 처럼 (like) · friend",
         "word": "친구"
       }
     },

@@ -660,7 +660,10 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - **On Study Guides, with Pro and Max:** a round Translate button (the same sign, 文 and A) left of +, which opens the same
     card in a sheet (a floating panel on a wide web page). What's saved from there has no guide.
   - A form's own meaning comes before its grammar note: 했어요 shows "Past of 하다" then **to do**.
-    Any other form of a word the app has is explained from it too, as in the notes: 많아서 is "많다 · to be many + -서 (so)".
+    Any other form of a word the app has is explained from it too, as in the notes: 많아서 is "많다 + -서 (so)" then **to be many**.
+    The bold line is always what the word means. A noun's particle is above it, with what it means (학교에서 is "학교 + 에서 (at / from)"
+    then **school**); a topic, subject or object marker isn't named (기분이 is "기분 + 이" then **mood**), only where it's the reason an
+    answer is wrong.
   - **From Your Words opens the word**, in both directions: the explanation is a row at least 44 px (48 dp) high with a
     muted chevron at its right, and a tap opens Usage and Tenses for the word it comes from (마셨어요 opens 마시다). On
     the phones that page is a sheet over Translate. An ending or particle on its own (은/는) has no word, so it's plain
