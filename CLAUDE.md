@@ -28,11 +28,12 @@
   in. `src/core/learning.ts` picks out the current one's, so pages read `store.data` and never look at it. A new table whose
   rows belong to a language gets the column and goes in there too.
 - **Phones:** look at every UI change at 360 px and 390 px wide, in Italian or Spanish too, as their texts are the longest.
-- **Small changes run no tests:** a text, a translation, a colour, a size, spacing, an icon, a picture or a document needs no new test and no
-  suite. Look at it once, and push. The two rules below are for changes to how something works: logic, data, sign-in, payments, the server.
-  For those, run the suite once, when all of the work is done, not after each round. Ask before setting up tools only to run tests.
+- **Never run tests without the owner's yes.** That goes for every test, suite and test build, however small, before a push or a merge too.
+  When the work is done, say what changed and which tests you recommend (why, and about how long they take), then wait for the answer. A yes is
+  for those tests, that once. For a text, a translation, a colour, a size, spacing, an icon, a picture or a document, recommend none. Ask
+  before setting up tools for tests too. The rules below say which tests to write and recommend, not to run them.
 - **Tests:** a change to how something works comes with its test, in the suite of what changed: `TESTING.md` says how (one suite for the website, the
   server, Android and the iPhone, run by topic). A new file goes into `suites.json`, a new test file says its suites at the top, and a
   bug gets a test that fails without the fix.
-- **Checks before pushing:** `npm run suite changed` runs only what the change touches; it has to be all right. `npm run build` also has to work.
+- **Checks to recommend before pushing:** `npm run suite changed` runs only what the change touches; it has to be all right. `npm run build` also has to work.
   `npm run suite ui compare` shows what looks different from the merged version.
