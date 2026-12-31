@@ -51,8 +51,9 @@ A small one (a text, a translation, a colour, a size, spacing, an icon, a pictur
 1. Add a test to the suite of what changed, or change the one that's there. A bug gets a test that fails without the fix.
 2. A new file goes into `suites.json` under the suites that cover it. A new test file says its suites at the top:
    `// Suites: flashcards, words`.
-3. Run `npm run suite changed` once, when all of the work is done, before pushing. Before a release: `all`, then `live`.
-4. When a fault could have slipped through, add it to that platform's `faults.json` and run `npm run suite prove <suite> <platform>`. Every run
+3. When all of the work is done, say what changed and which tests you recommend, and run them only after the owner's yes: usually
+   `npm run suite changed`, and before a release `all`, then `live`.
+4. When a fault could have slipped through, add it to that platform's `faults.json` and, with the same yes, run `npm run suite prove <suite> <platform>`. Every run
    says so when the code that a fault breaks has changed since.
 
 ## Where the tests are
