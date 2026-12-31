@@ -144,8 +144,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     and the label is small and Text 2 (Languages, Show Word In). An iPhone's are the list's own rows: the label on the left,
     the choice ending at the card's right edge, and a long one (a guide's title) is cut there, never the label.
   - Two buttons that belong together are equally wide and fill the row (Decline and Accept). A dialog's two go under each other
-    when they don't fit. Vocabulary's flashcard buttons don't: each is as wide as its text, whether there's one or six. They're under
-    their label from the left and go on to the next line, and on a wider screen beside it, at the right.
+    when they don't fit. Vocabulary's flashcard buttons don't: each is as wide as its text, whether there's one or six. If they
+    all fit on their label's line they're beside it, at the right, else all of them are under it, from the left.
   - A short label, a tab or a segment never wraps because of what's beside it.
 - **Big enough to tap:** on a touch screen everything that can be tapped takes a finger at least 40 px around it (web), 48 dp (Android) or
   44 points (Apple), also when it looks smaller: a small link or icon has room around it that counts. Android's note toolbar and rows of

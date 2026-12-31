@@ -1066,14 +1066,10 @@ button.achievement { cursor: pointer; }
 /* Goals: plain lines under a small label. */
 .goals-block { display: flex; flex-direction: column; gap: 6px; }
 
-/* Flashcards for a guide day's vocabulary: each button as wide as its text, however many there are. */
-.flash-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
-.flash-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-/* Phones: the label above, the buttons under it from the left. */
-@media (max-width: 599px) {
-  .flash-row { flex-direction: column; align-items: flex-start; }
-  .flash-buttons { justify-content: flex-start; }
-}
+/* Flashcards for a guide day's vocabulary: each button as wide as its text, however many there are. All of them are beside "Flashcards", at the
+   right, if they fit on its line, else all under it, from the left. */
+.flash-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+.flash-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* A flashcard answer: the prompt above the input, a microphone beside it for Past Form. */
 .answer-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
