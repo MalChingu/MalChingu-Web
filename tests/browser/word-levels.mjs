@@ -88,6 +88,8 @@ test("New Round grows with the learner's level", async () => {
     const own = await round();
     check(own.sort().join(", ") === "깨닫다, 역", `${all[level]}: all their own words are in, as they were added (${own})`);
     await page.getByRole("radio", { name: "Mix" }).click();
+    // Saved, before the page is left.
+    while (db.profiles[0].flashcard_source !== "mix") await page.waitForTimeout(50);
   }
   // Advanced now, with everything there.
   const boxes = await Promise.all(["Word Types", "Word Level", "Forms"].map((name) => page.getByText(name, { exact: true }).boundingBox()));
