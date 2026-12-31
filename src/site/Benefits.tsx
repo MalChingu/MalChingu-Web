@@ -79,7 +79,7 @@ export function Benefits({ sample, language }: { sample: SampleText; language: L
       {all.map(({ title, text, picture }, n) => (
         <div key={title} className="glass card benefit" data-moves style={nth(n)}>
           <div className="benefit-picture" aria-hidden="true">{picture}</div>
-          <h3>{title}</h3>
+          <h3 data-moves-at>{title}</h3>
           <p className="muted">{text}</p>
         </div>
       ))}

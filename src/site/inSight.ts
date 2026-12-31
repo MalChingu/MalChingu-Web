@@ -9,9 +9,10 @@ export function startMoves() {
   const seen = new IntersectionObserver((found) => found.forEach(({ isIntersecting, target }) => {
     if (!isIntersecting) return;
     seen.unobserve(target);
-    target.classList.add("moves");
+    target.closest("[data-moves]")!.classList.add("moves");
   }), { rootMargin: "0px 0px -18% 0px" });
-  document.querySelectorAll("[data-moves]").forEach((el) => seen.observe(el));
+  // One with a picture waits for what's under the picture (data-moves-at), so that all of it is in sight.
+  document.querySelectorAll("[data-moves]").forEach((el) => seen.observe(el.querySelector("[data-moves-at]") ?? el));
   // The last ones on a page may never get that far up, and a page that all fits in the window never scrolls.
   const last = () => {
     if (window.innerHeight + window.scrollY > root.scrollHeight - 60) document.querySelectorAll("[data-moves]:not(.moves)").forEach((el) => el.classList.add("moves"));

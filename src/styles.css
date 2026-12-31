@@ -1935,7 +1935,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .may-move :is(.site-more, .site-languages) .card:not(.moves) { transform: translateY(24px); }
 .may-move :is(.site-more, .site-languages) .card.moves { animation: lift 560ms var(--ease-out) calc(var(--n) * 90ms) backwards; }
 @keyframes lift { from { transform: translateY(24px); } }
-/* The campaign page's three pictures. They're under each other on a phone, and each starts when it's in sight; side by side, one starts as the
+/* The campaign page's three pictures. They're under each other on a phone, and each starts once all of it is in sight; side by side, one starts as the
    one before ends, as the eye follows one thing at a time. Until then they're held at their first frame (--play). ms after --turn:
      the week     0  a line sets off from the first day, and ticks each one as it gets there, 125 apart
                 750  it's at the lesson, which lights up; done at 1210
