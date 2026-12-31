@@ -1697,6 +1697,8 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 :is(.site-section, .site-end) > h2, .sample-title { font-size: clamp(1.65rem, 6vw, 2.25rem); line-height: 1.3; font-weight: 800; letter-spacing: 0; text-wrap: balance; }
 :is(.site-steps, .site-devices, .site-more) h3, .site-plans :is(h2, h3) { font-size: 1.2rem; line-height: 1.4; font-weight: 700; letter-spacing: 0; }
 .site-main .lead { max-width: 660px; font-size: clamp(1.08rem, 2.6vw, 1.2rem); line-height: 1.75; text-wrap: pretty; }
+.site-main .lead.lines { max-width: 860px; }
+.lines > span { display: block; }
 /* A link in the middle of a text doesn't only differ by its colour. */
 .site-main p > a:not(.button) { font-weight: 600; }
 .site-section { display: flex; flex-direction: column; align-items: center; gap: 40px; text-align: center; }

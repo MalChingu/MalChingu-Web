@@ -112,7 +112,7 @@ export function Home({ language, sample }: { language: LanguageCode; sample: Sam
     <>
       <section className="hero">
         <div className="hero-text">
-          <p className="hero-name"><span lang="ko">코리말</span> · {t("Your Korean Talking Buddy")}</p>
+          <p className="hero-name"><span lang="ko">코리말</span> · {t("Your Personalized Study Buddy")}</p>
           <h1>{t("Turn Your Tutor's Notes Into a Study Plan")}</h1>
           <p className="lead">{t("Give Claude or ChatGPT the notes from your Korean lesson, and in Korimal you get a guide for each day.")}</p>
           <div className="hero-buttons">

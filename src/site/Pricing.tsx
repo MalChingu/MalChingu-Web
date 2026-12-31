@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { Icon } from "../components/Icon";
 import { FREE_GUIDE_DAYS, FREE_GUIDES, FREE_WORDS } from "../core/plan";
 import { PLAN_NAMES, TRIAL_DAYS, yearlySaving, type PaidPlan } from "../core/subscription";
-import { msg, sentences, t } from "../core/text";
+import { msg, t } from "../core/text";
 import { MAX_ON_SALE } from "../lib/features";
 import { LEARNING, type LanguageCode } from "../lib/languages";
 import { PER, PRICES } from "../lib/subscription";
@@ -88,7 +88,9 @@ export function Pricing({ language }: { language: LanguageCode }) {
     <>
       <header className="site-head">
         <h1>{t("Free to Start, Pro for More")}</h1>
-        <p className="lead">{sentences(t("Study with the free plan for as long as you like. Pro is for longer guides, more of them, and every word you meet."), MAX_ON_SALE && t(FOR_MAX))}</p>
+        {/* A plan on each line. */}
+        <p className="lead lines">{[t("Study with the free plan for as long as you like."), t("Pro is for longer guides, more of them, and every word you meet."), MAX_ON_SALE && t(FOR_MAX)]
+          .filter((line) => !!line).map((line) => <span key={line as string}>{line} </span>)}</p>
       </header>
       <Plans language={language} name="h2" />
       <section className="site-section">

@@ -231,6 +231,16 @@ test("Try Max on the pricing page", { skip: !MAX_ON_SALE && "Max isn't on sale" 
   }
 });
 
+test("The pricing page says what each plan is for on a line of its own", async () => {
+  for (const [path, locale] of [["", "en-US"], ["it/", "it-IT"], ["es/", "es-ES"], ["zh/", "zh-CN"], ["ja/", "ja-JP"], ...(OPEN ? [["ko/", "ko-KR"]] : [])]) {
+    const page = await (await signedOut({ viewport: { width: 1280, height: 860 }, locale })).newPage();
+    await open(page, `${path}pricing`);
+    const lines = await page.locator(".site-head .lead > span").evaluateAll((all) => all.map((line) => { const range = document.createRange(); range.selectNodeContents(line);
+      return { text: line.textContent.trim(), rows: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size, top: line.getBoundingClientRect().top }; }));
+    check(lines.length === (MAX_ON_SALE ? 3 : 2) && lines.every(({ text, rows, top }, n) => rows === 1 && /^[^.。]+[.。]$/.test(text) && (!n || top > lines[n - 1].top)), `/${path}pricing: ${lines.map((l) => l.text).join(" / ")}`);
+  }
+});
+
 test("The sign-in page fills the window", async () => {
   for (const [name, viewport] of [["computer", { width: 1280, height: 860 }], ["phone", PHONE], ["small phone", { width: 320, height: 568 }]]) {
     const page = await (await signedOut({ viewport, locale: "es-ES" })).newPage();
