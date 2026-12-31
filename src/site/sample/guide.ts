@@ -35,7 +35,7 @@ export interface Lesson {
   learning: LearningCode; tutor: string; days: readonly Day[];
   /** Which day a line of the tutor's notes became (SampleText.lesson, from 0), in the order the home page shows it (site/notesToPlan.ts). */
   became: readonly { line: number; day: number }[];
-  /** Verbs from those notes, for the home page to put in the past, and the day that teaches it (site/PastForm.tsx). */
+  /** Verbs from those notes, for the home page to put in the past (site/PastForm.tsx), and the day that teaches it. */
   past: { day: number; verbs: readonly PastVerb[] };
 }
 /** A verb's past in pieces: `keep` stays, `drop` falls off the end, and `add` joins. In Korean `slide` also goes under the last letter of what

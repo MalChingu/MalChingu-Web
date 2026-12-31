@@ -1,6 +1,6 @@
 import { msg, t } from "../core/text";
 import type { LanguageCode } from "../lib/languages";
-import { lessonIn, type PastVerb, type SampleText } from "./sample/guide";
+import { lessonIn, type PastVerb } from "./sample/guide";
 
 // A verb from the tutor's notes goes into the past, piece by piece, as the day that teaches it explains. The page has it finished; it moves
 // once it's in sight, and the button goes on to the next verb (pastPieces.ts).
@@ -14,11 +14,10 @@ const MEANS: Record<"ko" | "en", string[]> = {
 /** Now, and in the past. */
 const forms = ({ keep, from = "", to = "", drop, add }: PastVerb) => `${keep}${from}${drop} → ${keep}${to}${add}`;
 
-export function PastForm({ sample, language }: { sample: SampleText; language: LanguageCode }) {
-  const { learning, days, past } = lessonIn(language), title = sample.days[days.findIndex((d) => d.day === past.day)].title;
+export function PastForm({ language }: { language: LanguageCode }) {
+  const { learning, past } = lessonIn(language);
   return (
     <div className="glass card past-form" data-past-form>
-      <span className="section-title"><span className="day-number">{past.day}</span> {title}</span>
       {past.verbs.map((verb, n) => (
         <div key={forms(verb)} data-verb hidden={n > 0}>
           <div className="past-word" aria-hidden="true" lang={learning}>

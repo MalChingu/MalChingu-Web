@@ -139,6 +139,10 @@ test("What comes into sight moves once, on every page", async () => {
       await through(page);
       await page.waitForFunction(() => [...document.querySelectorAll("[data-moves]")].every((el) => el.classList.contains("moves") && !el.getAnimations({ subtree: true }).some((a) => a.playState === "running")), null, { timeout: 12000 }).catch(() => {});
       check(await rest(page) === 0, `${name}, /${path}: they've all come and stopped`);
+      // Every icon is drawn to its end, as where nothing moves.
+      const icons = page.locator(".drawn"), ink = (p) => p.locator(".drawn").evaluateAll((all) => all.map((svg) => { const s = getComputedStyle(svg.firstElementChild); return s.strokeDasharray === "none" || parseFloat(s.strokeDashoffset) === 0; }));
+      const drawn = await ink(page);
+      check(drawn.every(Boolean) && await ink(plain).then((all) => all.length === drawn.length && all.every(Boolean)), `${name}, /${path}: all ${await icons.count()} icons are drawn (${drawn.filter((d) => !d).length} aren't)`);
       // Afterwards each is where it is without any motion.
       const places = (p) => p.evaluate(() => [...document.querySelectorAll("[data-moves], [data-moves] .device, .letters > span")].map((el) => { const { width, height, x } = el.getBoundingClientRect(); return [x, width, height].map(Math.round).join() + getComputedStyle(el).opacity; }).join(" "));
       await Promise.all([page, plain].map((p) => p.evaluate(() => document.fonts.ready)));
@@ -160,6 +164,11 @@ test("Korimal Pro stands out", async () => {
 
 test("Buttons, questions and the menu", async () => {
   const page = await (await signedOut({ viewport: COMPUTER, locale: "en-US" })).newPage();
+  const eyes = () => page.locator(".site-brand .logo-eye").evaluateAll((all) => all.map((eye) => eye.getAnimations().map((a) => a.animationName + a.effect.getTiming().iterations).join()).join());
+  await page.goto(site);
+  check(await eyes() === ",", "the logo's eyes are still");
+  await page.locator(".site-brand .brand-logo").hover();
+  check(await eyes() === "logo-blink-once1,logo-blink-once1", "and blink once when it's pointed at");
   await page.goto(`${site}faq`);
   const question = page.locator(".question").first(), height = () => question.evaluate((q) => q.getBoundingClientRect().height), closed = await height();
   const heights = await question.evaluate(async (q) => {

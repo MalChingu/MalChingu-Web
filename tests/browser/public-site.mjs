@@ -103,6 +103,14 @@ test("A page opens in the reader's language", async () => {
   check(await globe.locator("svg").isVisible() && await select.evaluate((s) => getComputedStyle(s).opacity) === "0" && round.width === round.height && round.height === beside.height
     && await looks(globe) === await looks(english.page.locator(".site-bar").getByRole("link", { name: "Sign In" })), "the language is a globe on a button like Sign In, without a text beside it");
   check(over.width >= round.width - 3 && over.height >= round.height - 3 && await select.getAttribute("aria-label") === "Your Language", "all of it opens the list, and a screen reader hears what it's for");
+  const ring = () => globe.evaluate((g) => getComputedStyle(g).outlineStyle);
+  await globe.click();
+  await english.page.keyboard.press("Escape");
+  await select.focus();
+  check(await ring() === "none", "no ring around the globe after a press");
+  await english.page.keyboard.press("Shift+Tab");
+  await english.page.keyboard.press("Tab");
+  check(await ring() === "solid", "but there's one for someone who gets there with the keyboard");
   check(await select.locator("option").count() === 6 && await select.locator("option[disabled]").count() === 0, "every language can be picked");
   await select.selectOption("it");
   await english.page.waitForURL(`${site}it/faq#cancel`);
@@ -220,6 +228,20 @@ test("Try Max on the pricing page", { skip: !MAX_ON_SALE && "Max isn't on sale" 
     await page.getByRole("heading", { name: /^Welcome Back/ }).waitFor();
     await (offered ? upgrade.waitFor() : page.waitForTimeout(600));
     check(await upgrade.count() === +offered, offered ? "someone on Pro is offered it too" : "on Max already, nothing's offered");
+  }
+});
+
+test("The sign-in page fills the window", async () => {
+  for (const [name, viewport] of [["computer", { width: 1280, height: 860 }], ["phone", PHONE], ["small phone", { width: 320, height: 568 }]]) {
+    const page = await (await signedOut({ viewport, locale: "es-ES" })).newPage();
+    await open(page, "es/login");
+    await page.locator("[data-island][data-live]").waitFor();
+    const box = (selector) => page.locator(selector).evaluate((el) => { const { top, bottom } = el.getBoundingClientRect(); return { top, bottom }; });
+    const middle = await box(".login-middle"), bar = await box(".site-bar"), consent = await box(".legal-consent");
+    check(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight) && await page.locator(".site-footer").count() === 0, `${name}: it's as high as the window, without a footer`);
+    check(viewport.height - consent.bottom < 40 && consent.top > middle.bottom, `${name}: what they agree to is at the bottom (${Math.round(viewport.height - consent.bottom)} px)`);
+    check(Math.abs((middle.top - bar.bottom) - (consent.top - middle.bottom)) <= 42, `${name}: signing in is in the middle (${Math.round(middle.top - bar.bottom)} px above, ${Math.round(consent.top - middle.bottom)} below)`);
+    await shot(page, `login-${name.replace(" ", "-")}`, { always: true });
   }
 });
 

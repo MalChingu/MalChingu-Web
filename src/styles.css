@@ -1667,13 +1667,15 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 /* The header scrolls away with the page. On a phone the pages and the language are behind ☰. */
 .site-bar { position: relative; z-index: 30; display: flex; align-items: center; gap: 10px 14px; padding-top: 14px; }
 .site-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: var(--text); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .site-brand:hover .logo-eye { animation: logo-blink-once 0.6s ease-in-out; } }
 .site-nav { display: flex; }
 .site-nav a, .site-menu nav a { padding: 12px; font-weight: 600; color: var(--text); }
 .site-nav a:hover, .site-menu nav a:hover, .site-footer a:hover, .site [aria-current] { color: var(--accent); }
 /* The globe is a round button like Sign In. Its select lies over it and can't be seen, so a press opens the list. */
 .site .site-language { position: relative; width: 44px; min-height: 44px; padding: 0; overflow: clip; cursor: pointer; }
 .site-language select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-.site-language:has(select:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* A ring only for someone who moves with the keyboard (site/live.ts): a select keeps its focus after a press. */
+[data-keys] .site-language:has(select:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .site-bar > .button.compact { min-height: 44px; }
 .site-menu { display: none; }
 .site-menu summary { width: 44px; height: 44px; list-style: none; cursor: pointer; }
@@ -1740,7 +1742,6 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 
 /* A verb goes into the past, piece by piece (site/pastPieces.ts). */
 .past-form { align-items: center; gap: 10px; max-width: 600px; padding: 36px 28px 32px; text-align: center; }
-.past-form .section-title { display: flex; align-items: center; justify-content: center; gap: 10px; text-transform: none; letter-spacing: 0; font-size: var(--text-small); }
 .past-form p { margin-top: 6px; }
 .past-word { display: inline-flex; position: relative; font-family: var(--font-display); font-size: clamp(3.4rem, 13vw, 5rem); font-weight: 800; line-height: 1.35; letter-spacing: 0; white-space: nowrap; }
 .past-word > span { position: relative; display: inline-block; }
@@ -1762,14 +1763,12 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-languages .hello { font-size: clamp(1.35rem, 5vw, 1.6rem); line-height: 1.4; font-weight: 800; letter-spacing: 0; white-space: nowrap; }
 @media (min-width: 700px) { .site-languages { grid-template-columns: repeat(4, 1fr); } }
 
-/* Three steps on one line, which goes from number to number: under each other on a phone. */
+/* Three steps, each with its number on its top edge: under each other on a phone. */
 .site-steps { position: relative; gap: 52px; margin-top: 18px; }
 .site-steps .card { position: relative; align-items: center; padding: 48px 28px 34px; gap: 14px; text-align: center; }
 .site-steps .step-number { position: absolute; top: 0; left: 50%; width: 40px; height: 40px; translate: -50% -50%; font-size: 1.05rem; z-index: 1; }
-.site-steps::before { content: ""; position: absolute; top: 0; bottom: 60px; left: calc(50% - 1.5px); width: 3px; border-radius: 3px; background: linear-gradient(var(--brand-from), var(--brand-to)); }
 @media (min-width: 860px) {
   .site-steps { grid-template-columns: repeat(3, 1fr); gap: 28px; }
-  .site-steps::before { top: -1.5px; bottom: auto; left: 16.6%; right: 16.6%; width: auto; height: 3px; background: linear-gradient(90deg, var(--brand-from), var(--brand-to)); }
 }
 
 /* Pictures of the app on an iPad between two iPhones, all three as high; under each other on a phone. */
@@ -1842,9 +1841,9 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 /* What moves. Everything here is as the page has it until early.ts says it may move (`may-move`), and for those who asked for less motion. What
    comes into sight gets `moves` (site/inSight.ts). Nothing people read is hidden while it waits, but for a few letters that then come one by one. */
 .letters > span { display: inline-block; white-space: pre; }
-/* An icon is drawn with a pen. */
-.may-move [data-moves]:not(.moves) path[pathLength] { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.may-move .moves path[pathLength] { stroke-dasharray: 1; animation: draw 900ms var(--ease-in-out) calc(var(--n, 0) * 130ms + var(--after, 100ms)) backwards; }
+/* An icon is drawn with a pen. (By its class: Chrome misses that `moves` came when it's picked out by path[pathLength].) */
+.may-move [data-moves]:not(.moves) .drawn path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.may-move .moves .drawn path { stroke-dasharray: 1; animation: draw 900ms var(--ease-in-out) calc(var(--n, 0) * 130ms + var(--after, 100ms)) backwards; }
 @keyframes draw { from { stroke-dashoffset: 1; } }
 /* Letters come up one after the other: a greeting, a price, and by words what the learner asked. */
 .may-move [data-moves]:not(.moves) .letters > span { opacity: 0; }
@@ -1854,13 +1853,10 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-languages .card { --after: calc(var(--n) * 160ms); }
 .site-languages .card .letters > span { --after: calc(var(--row, 0) * 160ms + 100ms); }
 .site-languages .card:nth-child(2) { --row: 1; } .site-languages .card:nth-child(3) { --row: 2; } .site-languages .card:nth-child(4) { --row: 3; }
-/* The line goes from step to step, and each number answers when it gets there. */
-.may-move .site-steps:not(.moves)::before { scale: 1 0; }
-.may-move .site-steps.moves::before { transform-origin: 0 0; animation: line-down 1300ms var(--ease-in-out) backwards; }
+/* One step after the other: its number pops up, and its icon is drawn. */
+.may-move .site-steps:not(.moves) .step-number { opacity: 0; }
 .may-move .site-steps.moves .step-number { animation: step 460ms var(--ease-out) calc(var(--n) * 480ms + 80ms) backwards; }
-.may-move .site-steps.moves path[pathLength] { animation-delay: calc(var(--n) * 480ms + 220ms); }
-@keyframes line-down { from { scale: 1 0; } }
-@keyframes line-across { from { scale: 0 1; } }
+.may-move .site-steps.moves .drawn path { animation-delay: calc(var(--n) * 480ms + 220ms); }
 @keyframes step { 0% { scale: 0.6; opacity: 0; } 55% { scale: 1.16; opacity: 1; box-shadow: 0 0 0 10px var(--accent-soft); } }
 /* The two iPhones come out from behind the iPad; on a phone each one rises. */
 .may-move .site-devices figure:not(.moves) .device { transform: translateY(44px) scale(0.94); }
@@ -1870,7 +1866,7 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 @keyframes from-left { from { transform: translateX(-90%) rotate(-9deg) scale(0.86); } }
 /* The plans are dealt like cards, from behind the one that stands out, whose edge goes around twice. Then the prices come, and the ticks. */
 .may-move .plan { --after: 420ms; --gap: 60ms; }
-.may-move .plan.moves path[pathLength] { animation-duration: 420ms; animation-delay: calc(var(--n, 0) * 90ms + 620ms); }
+.may-move .plan.moves .drawn path { animation-duration: 420ms; animation-delay: calc(var(--n, 0) * 90ms + 620ms); }
 .may-move .plan:not(.moves) { transform: translateY(32px); }
 .may-move .plan.moves { animation: deal-up var(--settle) var(--ease-out) backwards; }
 .may-move .popular.moves::before { animation: around 3.2s var(--ease-in-out) 500ms 2 backwards; }
@@ -1890,10 +1886,6 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-end .button::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%); transform: translateX(-130%); }
 .may-move .site-end.moves .button::after { animation: shine 1100ms var(--ease-in-out) 300ms; }
 @keyframes shine { to { transform: translateX(130%); } }
-@media (min-width: 860px) {
-  .may-move .site-steps:not(.moves)::before { scale: 0 1; }
-  .may-move .site-steps.moves::before { animation-name: line-across; }
-}
 @media (min-width: 1000px) {
   .may-move .site-devices figure:nth-child(1):not(.moves) .device { transform: translateX(90%) rotate(9deg) scale(0.86); }
   .may-move .site-devices figure:nth-child(3):not(.moves) .device { transform: translateX(-90%) rotate(-9deg) scale(0.86); }
@@ -1938,6 +1930,10 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 
 .login { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
 .login [data-island] { width: 100%; margin-top: 14px; }
+/* The sign-in page, as high as the window: signing in in the middle, what they agree to at the bottom. */
+.login.full { gap: 40px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+.login-middle { display: flex; flex-direction: column; align-items: center; gap: 26px; width: 100%; margin-block: auto; }
+.site:has(.login.full) { gap: 0; }
 [data-island][aria-busy] { cursor: progress; opacity: 0.7; }
 
 /* The sample guide: what was sent, then the guide. */

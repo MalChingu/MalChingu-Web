@@ -18,6 +18,10 @@ export function startPage() {
   // Back from another page, the browser may still show what was picked there.
   window.addEventListener("pageshow", () => document.querySelectorAll<HTMLSelectElement>("select[data-languages]").forEach((s) => { s.value = root.lang; }));
 
+  // Whether they move with the keyboard, for the globe's ring (styles.css, .site-language).
+  document.addEventListener("keydown", (e) => { if (e.key === "Tab") root.dataset.keys = ""; });
+  document.addEventListener("pointerdown", () => { delete root.dataset.keys; });
+
   const menu = document.querySelector<HTMLDetailsElement>(".site-menu");
   document.addEventListener("click", (e) => {
     const target = e.target as Element;

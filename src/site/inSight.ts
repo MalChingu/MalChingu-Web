@@ -12,8 +12,10 @@ export function startMoves() {
     target.classList.add("moves");
   }), { rootMargin: "0px 0px -18% 0px" });
   document.querySelectorAll("[data-moves]").forEach((el) => seen.observe(el));
-  // The last ones on a page may never get that far up.
-  window.addEventListener("scroll", () => {
+  // The last ones on a page may never get that far up, and a page that all fits in the window never scrolls.
+  const last = () => {
     if (window.innerHeight + window.scrollY > root.scrollHeight - 60) document.querySelectorAll("[data-moves]:not(.moves)").forEach((el) => el.classList.add("moves"));
-  }, { passive: true });
+  };
+  window.addEventListener("scroll", last, { passive: true });
+  last();
 }

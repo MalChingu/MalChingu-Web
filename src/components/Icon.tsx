@@ -85,7 +85,7 @@ export function Icon({ name, size = 20, strokeWidth = 2, className, drawn = fals
   name: IconName; size?: number; strokeWidth?: number; className?: string; drawn?: boolean;
 }) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    <svg className={drawn ? `${className ?? ""} drawn` : className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={PATHS[name]} pathLength={drawn ? 1 : undefined} />
     </svg>

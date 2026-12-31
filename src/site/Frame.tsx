@@ -5,7 +5,7 @@ import { msg, t } from "../core/text";
 import { LANGUAGES, type LanguageCode } from "../lib/languages";
 import { languagesOf, pathFor, pathInstead, type PageName } from "./pages";
 
-// What's around every public page: the header with the other pages, and the footer. It's drawn once, when the site is built;
+// What's around every public page: the header with the other pages, and the footer (not on the sign-in page). It's drawn once, when the site is built;
 // site/live.ts makes the language select and the menu work.
 
 const NAV: [PageName, string][] = [["sample-guide", msg("Sample Guide")], ["pricing", msg("Pricing")], ["faq", msg("FAQ")], ["contact", msg("Contact")]];
@@ -60,7 +60,7 @@ export function Frame({ place, children }: { place: Place; children: ReactNode }
         </details>
       </header>
       <main id="main" className="site-main">{children}</main>
-      <footer className="site-footer">
+      {page !== "login" && <footer className="site-footer">
         <div className="site-footer-groups">
           {FOOTER.map(([title, items]) => (
             <nav key={title} aria-label={t(title)}>
@@ -80,7 +80,7 @@ export function Frame({ place, children }: { place: Place; children: ReactNode }
         <p className="site-copyright">
           <a className="easter-egg" href="https://rezpoint.xyz/" target="_blank" rel="noopener noreferrer">©</a> <span data-year>{new Date().getFullYear()}</span> RezPoint Inc.
         </p>
-      </footer>
+      </footer>}
     </div>
   );
 }

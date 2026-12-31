@@ -987,15 +987,17 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **No small print that explains what anyone can see:** no line under a button about what pressing it does, none that says where to find something in
   the app, and no "copy" beside something that can be copied. A title, a button and at most one sentence.
 - **Header:** the logo and Korimal (home), Sample Guide, Pricing, FAQ, Contact, the language, and Sign In (glass, compact). The
-  language is only a globe, on a round button like Sign In (44 px both), and its select lies over it, unseen, so a press opens the list. The page's own name is in the accent colour. It scrolls away with the page. Under 940 px it's the logo, Sign In and ☰ (a
+  language is only a globe, on a round button like Sign In (44 px both), and its select lies over it, unseen, so a press opens the list. It has a ring only for someone who moves with the keyboard. The page's own name is in the accent colour. It scrolls away with the page. Under 940 px it's the logo, Sign In and ☰ (a
   round glass button), with the rest in its menu; the sign-in page has the language there instead of Sign In.
+- **The sign-in page** is as high as the window and has no footer: the logo, its title and the two buttons in the middle, and what someone agrees to at
+  the bottom.
 - **Signed in,** Open Korimal takes the place of Sign In and Start Free.
 - **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
   Days, which opens Upgrade to Pro once they're in. Max's card has the same button in glass, as Pro's is the prominent one.
 - **Three plans** are side by side on a computer, over the page's whole width. Pro stands out: "Most Popular" (white on the accent, with a
   star) on its top edge, the Pro gradient around it, and higher than the other two. In the table on a phone each row is
   what it's about on a line of its own, with the three values under it, and the plans' names stay at the top while it scrolls.
-- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps on one line; a verb going into the past;
+- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps, each with its number on its top edge; a verb going into the past;
   a flashcard on an iPad between Today and Stats on iPhones; four more things; the other languages; the plans; four questions; Start Free.
 - **Pictures of the app are the iPhone and iPad app,** in the page's language, taken in Xcode's simulators with a made-up account
   (`tests/pictures.mjs` says how). Never Android or the website on a phone. Take them again when what's in them looks different. Each has a text that says what's in it.
@@ -1006,13 +1008,14 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
   the learner's request, which come letter by letter or word by word), and nothing goes round and round.
   - The tutor's notes turn into the plan, once a visit, and again whenever the round accent arrow between them is pressed: a marker goes over a line,
     and a copy of it flies to the day it became, which fills in. About 2.5 s in all. The title and the buttons never move.
-  - The line of the three steps goes from number to number, and each answers when it gets there. Icons are drawn as with a pen.
+  - The numbers of the three steps pop up one after the other. Icons are drawn as with a pen.
   - A verb from those notes goes into the past: 가요 loses 요, ㅆ goes under 가, and 어요 joins, in the accent colour. Another Verb (glass, compact) goes
     on to the next. On the pages in Korean it's work → worked.
   - The two iPhones come out from behind the iPad, and Free and Max from behind Pro, like cards that are dealt. Then the prices come, the ticks are
     drawn, and Pro's gradient goes around it twice. On a phone each one rises a little.
   - The arrows of the questions nudge once, to say that they open, and a light crosses the last button.
   - From one page to another the header stays, and the tutor's paper goes to its place on the sample guide's page. Not to or from the app.
+  - The header's logo blinks once when it or its name is pointed at, as in the app's sidebar.
   - A button shrinks to 97% while it's pressed, an answer unfolds, and the menu grows out of ☰.
   - Two curves and four lengths for most of it (`--ease-out` for what comes or goes, `--ease-in-out` for what travels; `--quick` 150 ms,
     `--open` 220, `--travel` 380, `--settle` 700). With Reduce Motion everything is simply there, as it is without scripts.

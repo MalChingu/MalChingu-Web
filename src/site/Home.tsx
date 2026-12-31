@@ -138,7 +138,7 @@ export function Home({ language, sample }: { language: LanguageCode; sample: Sam
 
       <Section title={t("Each Day Is Ready to Study")}
         lead={t("A day has its goals, notes that explain the grammar with examples you can listen to, and practice that checks your answers.")}>
-        <PastForm sample={sample} language={language} />
+        <PastForm language={language} />
         <a className="button large" href={example}>{t("Try It Yourself")}</a>
       </Section>
 
