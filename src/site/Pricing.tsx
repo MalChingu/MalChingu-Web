@@ -1,12 +1,14 @@
+import type { CSSProperties } from "react";
 import { Icon } from "../components/Icon";
 import { FREE_GUIDE_DAYS, FREE_GUIDES, FREE_WORDS } from "../core/plan";
 import { PLAN_NAMES, TRIAL_DAYS, yearlySaving, type PaidPlan } from "../core/subscription";
-import { msg, sentences, t } from "../core/text";
+import { msg, t } from "../core/text";
 import { MAX_ON_SALE } from "../lib/features";
 import { LEARNING, type LanguageCode } from "../lib/languages";
 import { PER, PRICES } from "../lib/subscription";
 import { ADDS } from "../lib/upgrade";
 import { Question, QUESTIONS } from "./Faq";
+import { Letters } from "./Letters";
 import { pathFor } from "./pages";
 
 // /pricing: the plans, what's in each, and what people ask about paying. The numbers are the app's own.
@@ -16,6 +18,8 @@ const FREE_LINES = [msg("{guides} study guides at a time, up to {days} days each
 
 /** The plans to pay for, once they're on sale. */
 export const PAID: readonly PaidPlan[] = MAX_ON_SALE ? ["pro", "max"] : ["pro"];
+/** The one that stands out. */
+const POPULAR: PaidPlan = "pro";
 const BEFORE: Record<PaidPlan, string> = { pro: msg("Everything in Free, and:"), max: msg("Everything in Pro, and:") };
 export const FOR_MAX = msg("Max is for learning several languages.");
 
@@ -24,15 +28,14 @@ export function Plans({ language, name: Name = "h3" }: { language: LanguageCode;
   const numbers = { guides: FREE_GUIDES, days: FREE_GUIDE_DAYS, words: FREE_WORDS };
   const lines = (list: readonly string[]) => (
     <ul className="plan-lines">
-      {list.map((line) => <li key={line}><Icon name="checkCircle" size={20} className="good" /> <span>{t(line, numbers)}</span></li>)}
+      {list.map((line, n) => <li key={line} style={{ "--n": n } as CSSProperties}><Icon name="checkCircle" size={20} className="good" drawn /> <span>{t(line, numbers)}</span></li>)}
     </ul>
   );
   return (
     <div className="site-plans" data-plans={PAID.length + 1}>
-      <div className="glass card">
+      <div className="glass card plan" data-moves>
         <Name>{t("Free|the plan")}</Name>
-        <p className="plan-price"><strong>$0</strong></p>
-        <p className="muted">{t("For as long as you like.")}</p>
+        <p className="plan-price"><strong><Letters text="$0" /></strong></p>
         {lines(FREE_LINES)}
         <a className="button large when-out" href={pathFor("login", language)}>{t("Start Free")}</a>
         <a className="button large when-in" href="/">{t("Open Korimal")}</a>
@@ -40,9 +43,10 @@ export function Plans({ language, name: Name = "h3" }: { language: LanguageCode;
       {PAID.map((plan) => {
         const { month, year } = PRICES[plan], name = PLAN_NAMES[plan];
         return (
-          <div key={plan} className="glass card">
+          <div key={plan} className={`glass card plan ${plan === POPULAR ? "popular" : ""}`} data-moves>
+            {plan === POPULAR && <span className="popular-badge"><Icon name="star" size={15} strokeWidth={2.4} /> {t("Most Popular")}</span>}
             <Name>Korimal {name}</Name>
-            <p className="plan-price"><strong>{month.amount}</strong> / {t(PER.month.long)}</p>
+            <p className="plan-price"><strong><Letters text={month.amount} /></strong> / {t(PER.month.long)}</p>
             <p className="muted">{t("Or {price} a year: {saving}.", { price: year.amount, saving: yearlySaving(month.value, year.value) ?? "" })}</p>
             <p className="plan-all">{t(BEFORE[plan])}</p>
             {lines(ADDS[plan])}
@@ -78,13 +82,15 @@ const TABLE: [string, Has, Has, Has?][] = [
 ];
 
 export function Pricing({ language }: { language: LanguageCode }) {
-  const cell = (value: Has) => value === YES ? <><Icon name="check" size={20} className="good" /><span className="sr-only">{t("Yes")}</span></>
+  const cell = (value: Has) => value === YES ? <><Icon name="check" size={22} strokeWidth={3} className="good" drawn /><span className="sr-only">{t("Yes")}</span></>
     : value === NO ? <><span aria-hidden="true">–</span><span className="sr-only">{t("No")}</span></> : typeof value === "string" ? t(value, { days: FREE_GUIDE_DAYS }) : value;
   return (
     <>
       <header className="site-head">
         <h1>{t("Free to Start, Pro for More")}</h1>
-        <p className="lead">{sentences(t("Study with the free plan for as long as you like. Pro is for longer guides, more of them, and every word you meet."), MAX_ON_SALE && t(FOR_MAX))}</p>
+        {/* A plan on each line. */}
+        <p className="lead lines">{[t("Study with the free plan for as long as you like."), t("Pro is for longer guides, more of them, and every word you meet."), MAX_ON_SALE && t(FOR_MAX)]
+          .filter((line) => !!line).map((line) => <span key={line as string}>{line} </span>)}</p>
       </header>
       <Plans language={language} name="h2" />
       <section className="site-section">
@@ -95,7 +101,7 @@ export function Pricing({ language }: { language: LanguageCode }) {
             <thead role="rowgroup"><tr role="row"><td role="cell" /><th role="columnheader" scope="col">{t("Free|the plan")}</th>{PAID.map((plan) => <th key={plan} role="columnheader" scope="col">{PLAN_NAMES[plan]}</th>)}</tr></thead>
             <tbody role="rowgroup">
               {TABLE.map(([what, free, pro, max = pro]) => (
-                <tr key={what} role="row">
+                <tr key={what} role="row" data-moves>
                   <th role="rowheader" scope="row">{t(what)}</th>
                   <td role="cell">{cell(free)}</td>
                   {PAID.map((plan) => <td key={plan} role="cell">{cell(plan === "pro" ? pro : max)}</td>)}
@@ -107,14 +113,13 @@ export function Pricing({ language }: { language: LanguageCode }) {
       </section>
       <section className="site-section">
         <h2>{t("About Paying")}</h2>
-        <div className="glass card questions">
+        <div className="glass card questions" data-moves>
           {(["trial", "cancel", "ends", "refund"] as const).map((id) => <Question key={id} language={language} question={QUESTIONS.find((q) => q.id === id)!} />)}
         </div>
-        <p className="small muted center">{t("Prices are in US dollars. Stripe takes the payment, so Korimal never sees your card.")}</p>
+        <p className="small muted center">{t("Prices are in US dollars.")}</p>
       </section>
-      <section className="glass card site-end">
+      <section className="glass card site-end" data-moves>
         <h2>{t("See What a Guide Looks Like First")}</h2>
-        <p className="lead">{t("The sample guide is a whole week, and you don't need an account.")}</p>
         <a className="button large" href={pathFor("sample-guide", language)}>{t("Open the Sample Guide")}</a>
       </section>
     </>

@@ -9,7 +9,7 @@
     "单词：주말，친구，바다，시장",
     "作业！！写 5 句话介绍我的周末"
   ],
-  "request": "请用这些笔记给我做一份接下来 7 天的学习指南。我下一节课在第 7 天。",
+  "request": "请用这些笔记给我做一份接下来 7 天的学习指南。我下一节课在下周六。",
   "days": [
     {
       "title": "去哪里：에",
@@ -22,7 +22,7 @@
         "完成所有练习（10 分钟）",
         "做“意思”单词卡，直到九个词都记住（5 分钟）"
       ],
-      "notes": "## 에 表示去的地方\n把 <u>에</u> 直接加在地点后面，中间不留空格。它和 가다 (gada)（去）、오다 (oda)（来）一起用。\n- **학교**<u>에</u> 가요. (hakgyoe gayo.) — 我去学校。\n- **바다**<u>에</u> 가요. (badae gayo.) — 我去海边。\n- 친구가 **집**<u>에</u> 와요. (chinguga jibe wayo.) — 朋友来我家。\n\n## 也表示时间\n同一个 <u>에</u> 也加在日期和时间后面。有几个词从来不加：어제 (eoje)（昨天）、오늘 (oneul)（今天）、내일 (naeil)（明天）。\n\n| 单词 | 在句子里 |\n|---|---|\n| 주말 (周末) | 주말에 (jumare) |\n| 토요일 (星期六) | 토요일에 (toyoire) |\n| 오늘 (今天) | 오늘 (oneul) |\n\n- 토요일에 시장에 가요. (toyoire sijange gayo.) — 我星期六去市场。\n\n:::dialogue\nJisoo: 어디에 가요? (eodie gayo?) — 你去哪儿？\n你: 시장에 가요. (sijange gayo.) — 我去市场。\n:::\n\n> [!tip] 可以省略\n> 说话时，地点后面的 에 常常省略。\n> - 학교 가요. (hakgyo gayo.) — 我去学校。",
+      "notes": "## 에 表示去的地方\n把 <u>에</u> 直接加在地点后面，中间不留空格。它和 가다 (gada)（去）、오다 (oda)（来）一起用。\n- **학교**<u>에</u> 가요. (hakgyoe gayo.) — 我去学校。\n- **바다**<u>에</u> 가요. (badae gayo.) — 我去海边。\n- 친구가 **집**<u>에</u> 와요. (chinguga jibe wayo.) — 朋友来我家。\n\n> [!tip] 谁做的\n> 가 (ga) 表示是谁做的：친구가 (chinguga)，朋友。前面是辅音时用 이 (i)。意思清楚时，韩语常常不说“我”和“你”：가요 就是“我去”。\n\n## 也表示时间\n同一个 <u>에</u> 也加在日期和时间后面。有几个词从来不加：어제 (eoje)（昨天）、오늘 (oneul)（今天）、내일 (naeil)（明天）。\n\n| 单词 | 在句子里 |\n|---|---|\n| 주말 (周末) | 주말에 (jumare) |\n| 토요일 (星期六) | 토요일에 (toyoire) |\n| 오늘 (今天) | 오늘 (oneul) |\n\n- 토요일에 시장에 가요. (toyoire sijange gayo.) — 我星期六去市场。\n\n:::dialogue\nJisoo: 어디에 가요? (eodie gayo?) — 你去哪儿？\n你: 시장에 가요. (sijange gayo.) — 我去市场。\n:::\n\n> [!tip] 可以省略\n> 说话时，地点后面的 에 常常省略。\n> - 학교 가요. (hakgyo gayo.) — 我去学校。",
       "practice": [
         {
           "title": "选出正确的",
@@ -64,7 +64,7 @@
         "完成所有练习（10 分钟）",
         "把“意思”单词卡做两遍（10 分钟）"
       ],
-      "notes": "## 从 요 只差一小步\n拿你已经会的形式，比如 가요 或 먹어요。去掉 요，在剩下的字下面加 ㅆ，再接上 **어요**。\n\n| 动词 | 现在 | 过去 |\n|---|---|---|\n| 가다 (去) | 가요 (gayo) | **갔어요** (gasseoyo) |\n| 보다 (看) | 봐요 (bwayo) | **봤어요** (bwasseoyo) |\n| 먹다 (吃) | 먹어요 (meogeoyo) | **먹었어요** (meogeosseoyo) |\n| 마시다 (喝) | 마셔요 (masyeoyo) | **마셨어요** (masyeosseoyo) |\n| 하다 (做) | 해요 (haeyo) | **했어요** (haesseoyo) |\n\n## 用在句子里\n- 어제 영화를 봤어요. (eoje yeonghwareul bwasseoyo.) — 我昨天看了电影。\n- 친구하고 커피를 마셨어요. (chinguhago keopireul masyeosseoyo.) — 我和朋友喝了咖啡。\n- 주말에 뭐 했어요? (jumare mwo haesseoyo?) — 你周末做了什么？\n\n> [!mistake] 不是 가었어요\n> 가 本来就以元音结尾，所以 ㅆ 直接加在下面：갔어요 (gasseoyo)。만나다 (mannada)（见面）也一样。\n> - 친구를 만났어요. (chingureul mannasseoyo.) — 我见了朋友。",
+      "notes": "## 从 요 只差一小步\n拿你已经会的形式，比如 가요 或 먹어요。去掉 요，在剩下的最后一个字下面加 ㅆ，再接上 **어요**。\n\n| 动词 | 现在 | 过去 |\n|---|---|---|\n| 가다 (去) | 가요 (gayo) | **갔어요** (gasseoyo) |\n| 보다 (看) | 봐요 (bwayo) | **봤어요** (bwasseoyo) |\n| 먹다 (吃) | 먹어요 (meogeoyo) | **먹었어요** (meogeosseoyo) |\n| 마시다 (喝) | 마셔요 (masyeoyo) | **마셨어요** (masyeosseoyo) |\n| 하다 (做) | 해요 (haeyo) | **했어요** (haesseoyo) |\n\n## 用在句子里\n- 어제 영화를 봤어요. (eoje yeonghwareul bwasseoyo.) — 我昨天看了电影。\n- 친구하고 커피를 마셨어요. (chinguhago keopireul masyeosseoyo.) — 我和朋友喝了咖啡。\n- 주말에 뭐 했어요? (jumare mwo haesseoyo?) — 你周末做了什么？\n\n> [!tip] 을、를 和 하고\n> 을 (eul) 或 를 (reul) 加在看、吃、做的东西后面：元音后面用 를，辅音后面用 을。人后面加 하고 (hago)，意思是“和”。\n> - 영화를 봐요. (yeonghwareul bwayo.) — 我看电影。\n> - 친구하고 책을 읽어요. (chinguhago chaegeul ilgeoyo.) — 我和朋友看书。\n\n> [!mistake] 不是 가었어요\n> 가 本来就以元音结尾，所以 ㅆ 直接加在下面：갔어요 (gasseoyo)。만나다 (mannada)（见面）也一样。\n> - 친구를 만났어요. (chingureul mannasseoyo.) — 我见了朋友。",
       "practice": [
         {
           "title": "变成过去时",
@@ -150,7 +150,7 @@
         "在“翻译”里把每句说一遍，检查对不对（5 分钟）",
         "完成所有练习（5 分钟）"
       ],
-      "notes": "## 可以照着用的句型\n先说什么时候、和谁、在哪里，再说做了什么。动词总是放在最后。\n\n| 什么时候 | 和谁 | 在哪里 | 做什么 |\n|---|---|---|---|\n| 토요일에 | 친구하고 | 공원에서 | 운동했어요 |\n| 일요일에 | 혼자 | 집에서 | 책을 읽었어요 |\n\n> [!tip] 和某人一起\n> 人后面加 **하고** (hago)，意思是“和”：친구하고 (chinguhago)，和朋友。혼자 (honja) 的意思是一个人。\n\n## 例子\n1. 토요일에 친구하고 바다에 갔어요. (toyoire chinguhago badae gasseoyo.) — 星期六我和朋友去了海边。\n2. 바다에서 사진을 찍었어요. (badaeseo sajineul jjigeosseoyo.) — 我们在海边拍了照片。\n3. 식당에서 저녁을 먹었어요. (sikdangeseo jeonyeogeul meogeosseoyo.) — 我们在餐厅吃了晚饭。\n4. 일요일에 집에서 쉬었어요. (iryoire jibeseo swieosseoyo.) — 星期天我在家休息了。\n5. 정말 재미있었어요. (jeongmal jaemiisseosseoyo.) — 真的很有意思。",
+      "notes": "## 可以照着用的句型\n先说什么时候、和谁、在哪里，再说做了什么。动词总是放在最后。\n\n| 什么时候 | 和谁 | 在哪里 | 做什么 |\n|---|---|---|---|\n| 토요일에 | 친구하고 | 공원에서 | 운동했어요 |\n| 일요일에 | 혼자 | 집에서 | 책을 읽었어요 |\n\n第一行的意思是：星期六我和朋友在公园运动了。第二行：星期天我一个人在家看了书。\n\n> [!tip] 和某人一起\n> 人后面加 **하고** (hago)，意思是“和”：친구하고 (chinguhago)，和朋友。혼자 (honja) 的意思是一个人。\n\n## 例子\n1. 토요일에 친구하고 바다에 갔어요. (toyoire chinguhago badae gasseoyo.) — 星期六我和朋友去了海边。\n2. 바다에서 사진을 찍었어요. (badaeseo sajineul jjigeosseoyo.) — 我们在海边拍了照片。\n3. 식당에서 저녁을 먹었어요. (sikdangeseo jeonyeogeul meogeosseoyo.) — 我们在餐厅吃了晚饭。\n4. 일요일에 집에서 쉬었어요. (iryoire jibeseo swieosseoyo.) — 星期天我在家休息了。\n5. 정말 재미있었어요. (jeongmal jaemiisseosseoyo.) — 真的很有意思。",
       "practice": [
         {
           "title": "注意顺序",
@@ -212,7 +212,7 @@
         "上课前把五句话大声说一遍（5 分钟）",
         "记下 Jisoo 纠正的地方，做下一份指南时用"
       ],
-      "notes": "## 可能会被问到的问题\n- 주말에 뭐 했어요? (jumare mwo haesseoyo?) — 你周末做了什么？\n- 누구하고 갔어요? (nuguhago gasseoyo?) — 你和谁去的？\n- 어디에서 먹었어요? (eodieseo meogeosseoyo?) — 你在哪里吃的？\n- 어땠어요? (eottaesseoyo?) — 怎么样？",
+      "notes": "## 可能会被问到的问题\n用你自己的句子回答，下面的回答只是例子。\n\n:::dialogue\nJisoo: 주말에 뭐 했어요? (jumare mwo haesseoyo?) — 你周末做了什么？\n你: 바다에 갔어요. (badae gasseoyo.) — 我去了海边。\nJisoo: 누구하고 갔어요? (nuguhago gasseoyo?) — 你和谁去的？\n你: 친구하고 갔어요. (chinguhago gasseoyo.) — 我和朋友去的。\nJisoo: 어디에서 먹었어요? (eodieseo meogeosseoyo?) — 你在哪里吃的？\n你: 식당에서 먹었어요. (sikdangeseo meogeosseoyo.) — 我在餐厅吃的。\nJisoo: 어땠어요? (eottaesseoyo?) — 怎么样？\n你: 정말 재미있었어요. (jeongmal jaemiisseosseoyo.) — 真的很有意思。\n:::",
       "practice": []
     }
   ]

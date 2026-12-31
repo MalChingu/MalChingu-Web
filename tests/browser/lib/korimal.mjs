@@ -111,7 +111,7 @@ export const sharedTest = (name, options, run) => (typeof options === "function"
 // ---------------------------------------------------------------- windows
 
 /** A window of its own (Playwright's options), signed out. It answers with the stand-in server. `zoom` is the Text Size picked in it: none, so
- *  that the page starts as it does for everyone (125% on a computer), or 1.5 or 2. */
+ *  that the page starts as it does for everyone (100%), or 1.25, 1.5 or 2. */
 export async function signedOut(options = {}) {
   const { server: answering = answer, zoom = null, ...rest } = options;
   const context = await browser.newContext(rest);
@@ -146,8 +146,8 @@ export async function signedOut(options = {}) {
 export const signedIn = (options = {}) => signedOut({ ...options,
   storageState: { cookies: [], origins: [{ origin: site.slice(0, -1), localStorage: [{ name: SESSION_KEY, value: JSON.stringify(session) }] }] } });
 
-/** A computer's page is at 125%: each of its own pixels is 1.25 of the window's, which boundingBox and the pointer count in. */
-export const ZOOM = 1.25;
+/** How big a computer's page is at first: each of its own pixels is this many of the window's, which boundingBox and the pointer count in. */
+export const ZOOM = 1;
 export const PHONE = { width: 390, height: 844 }, COMPUTER = { width: 1280 * ZOOM, height: 860 * ZOOM };
 /** For what has to work on both. */
 export const SIZES = [["phone", PHONE], ["desktop", COMPUTER]];

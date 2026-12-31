@@ -139,8 +139,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   - A button that goes with a text sits under it, across the card: the Free card and a full limit card (Upgrade to Pro),
     Create Guide's Set Up, Practice's Check in Translate. On wider screens it's beside the text.
   - Controls in a group share the same left and right edges. Selects beside their labels take 65% of the row (New Note,
-    My Notes; on a wide screen the web makes them only as wide as the longest of what they say, so there's no empty box, and
-    they still line up). Where a label may be too long for that, every select in the card goes under its label, across the card,
+    My Notes; on a wide screen the web makes each as wide as the longest choice in its own list, so it never changes size, and
+    they line up on the right). Where a label may be too long for that, every select in the card goes under its label, across the card,
     and the label is small and Text 2 (Languages, Show Word In). An iPhone's are the list's own rows: the label on the left,
     the choice ending at the card's right edge, and a long one (a guide's title) is cut there, never the label.
   - Two buttons that belong together are equally wide and fill the row (Decline and Accept). A dialog's two go under each other
@@ -174,8 +174,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   flows: the colours go around it, down on the right and up on the left, once in 10 s, with two short hints of the sparks' red (`#FF3D1F`,
   `--ember`) in the purple, always opposite each other. With Reduce Motion it's still, like Pro's. An easter egg: a double click on Max's badge stops the flow, and the next
   one lets it go on. This browser remembers whether the sidebar is shrunk (`lib/sidebars.ts`).
-- **Text Size (web, computers):** the sidebar's last row: 125, 150 and 200%, one after the other. The app is at 125% until
-  someone picks another. The public pages are at 100% until then, and phones always are.
+- **Text Size (web, computers):** the sidebar's last row: 100, 125, 150 and 200%, one after the other. Shift with + or − is a
+  size up or down (not while someone types). The page is at 100% until someone picks another, and phones always are.
 - **Text Size without the sidebar (web):** in a window too small for it (under 1125 px at 125%, or a laptop's at 150% or 200%) ☰ opens it, and a
   round accent button at the bottom left shows only a magnifying glass with + in its lens (`zoomIn`), centred, and moves to the next size
   (its label says the size). The page's column leaves room on both sides for the floating buttons, which sit in the
@@ -184,7 +184,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Floating buttons (web):** 48 px with a 22 px icon, a little bigger than a page's back and ⋯ buttons (40 px), and
   growing with the Text Size like them. On wide screens with the sidebar they sit under the last button of the page's header, lined
   up with the content's right edge; a guide whose right sidebar is closed leaves 64 px for them, so they're never over it. A window
-  with room beside the content (1910 px and up at 125%) puts them just beside it
+  with room beside the content (1536 px and up at 100%, 1910 at 125%) puts them just beside it
   instead, 20 px from its right edge and level with the bottom of the sidebar and a guide's side column, never over
   the content. Notes and Translate
   open their panel and close it when pressed again; a click anywhere else on the page closes it too (a note with
@@ -982,24 +982,46 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **They're about learning Korean,** in every language but Korean: there they're about learning English, with its own sample guide (a tutor
   called Emma). The other languages are one section of the home page (each a greeting on a card: Hola, Ciao) and one question.
 - **They look like the app,** with more air: the wash, glass cards, the same buttons. Titles in the middle, 2.1–3.2 rem (sections
-  1.6–2.1 rem), with 76 px between sections. A page is up to 1,160 px wide, plans and the last card 880, questions and documents 820.
-- **Header:** the logo and Korimal (home), Sample Guide, Pricing, FAQ, Contact, the language with a globe, and Sign In (glass,
-  compact). The page's own name is in the accent colour. It scrolls away with the page. Under 940 px it's the logo, Sign In and ☰ (a
+  1.65–2.25 rem), with 96–136 px between sections. Lines are 1.7 high, with letters and words a little further apart than in the app, and
+  28–36 px inside a card. A page is up to 1,160 px wide, the plans' table and the last card 940, questions 860.
+- **No small print that explains what anyone can see:** no line under a button about what pressing it does, none that says where to find something in
+  the app, and no "copy" beside something that can be copied. A title, a button and at most one sentence.
+- **Header:** the logo and Korimal (home), Sample Guide, Pricing, FAQ, Contact, the language, and Sign In (glass, compact). The
+  language is only a globe, on a round button like Sign In (44 px both). In the footer it's a white box with the language's name and ›. Either opens
+  a white panel (22 px corners, like the menu's) with every language by its own name, the page's own in the accent colour with a check. The page's own name is in the accent colour. It scrolls away with the page. Under 940 px it's the logo, Sign In and ☰ (a
   round glass button), with the rest in its menu; the sign-in page has the language there instead of Sign In.
+- **The sign-in page** is as high as the window and has no footer: the logo, its title and the two buttons in the middle, and what someone agrees to at
+  the bottom.
 - **Signed in,** Open Korimal takes the place of Sign In and Start Free.
 - **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
   Days, which opens Upgrade to Pro once they're in. Max's card has the same button in glass, as Pro's is the prominent one.
-- **Three plans** are side by side on a computer, over the page's whole width. In the table on a phone each row is
+- **Three plans** are side by side on a computer, over the page's whole width. Pro stands out: "Most Popular" (white on the accent, with a
+  star) on its top edge, the Pro gradient around it, and higher than the other two. In the table on a phone each row is
   what it's about on a line of its own, with the three values under it, and the plans' names stay at the top while it scrolls.
-- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps; a day of a guide;
-  Today, a flashcard and Stats in a phone's frame; four more things; the other languages; the plans; four questions; Start Free.
-- **Pictures of the app are the app,** in the page's language, taken with a made-up account (`node tests/pictures.mjs`). Take them
-  again when what's in them looks different. Each has a text that says what's in it.
+- **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps, each with its number on its top edge; a verb going into the past;
+  a flashcard on an iPad between Today and Stats on iPhones; four more things; the other languages; the plans; four questions; Start Free.
+- **Pictures of the app are the iPhone and iPad app,** in the page's language, taken in Xcode's simulators with a made-up account
+  (`tests/pictures.mjs` says how). Never Android or the website on a phone. Take them again when what's in them looks different. Each has a text that says what's in it.
 - **The sample guide** is a guide's own page with everything working: days, tasks, exercises, flashcards, meanings. Nothing is kept or
   sent. Its lesson and tutor (Jisoo) are made up, and its words are built-in ones.
 - **Questions** open in place with ›, which turns. One has an address of its own (`/faq#cancel`).
+- **What moves** says something, and moves once, when it comes into sight. What people read is there before it moves (but for a price, a greeting and
+  the learner's request, which come letter by letter or word by word), and nothing goes round and round.
+  - The tutor's notes turn into the plan, once a visit, and again whenever the round accent arrow between them is pressed: a marker goes over a line,
+    and a copy of it flies to the day it became, which fills in. About 2.5 s in all. The title and the buttons never move.
+  - The numbers of the three steps pop up one after the other. Icons are drawn as with a pen.
+  - A verb from those notes goes into the past: 가요 loses 요, ㅆ goes under 가, and 어요 joins, in the accent colour. Another Verb (glass, compact) goes
+    on to the next. On the pages in Korean it's work → worked.
+  - The two iPhones come out from behind the iPad, and Free and Max from behind Pro, like cards that are dealt. Then the prices come, the ticks are
+    drawn, and Pro's gradient goes around it twice. On a phone each one rises a little.
+  - The arrows of the questions nudge once, to say that they open, and a light crosses the last button.
+  - From one page to another the header stays, and the tutor's paper goes to its place on the sample guide's page. Not to or from the app.
+  - The header's logo blinks once when it or its name is pointed at, as in the app's sidebar.
+  - A button shrinks to 97% while it's pressed, an answer unfolds, and the menu grows out of ☰.
+  - Two curves and four lengths for most of it (`--ease-out` for what comes or goes, `--ease-in-out` for what travels; `--quick` 150 ms,
+    `--open` 220, `--travel` 380, `--settle` 700). With Reduce Motion everything is simply there, as it is without scripts.
 - **A link in the middle of a text** is semibold and in the accent colour, so it's not only the colour that says so.
 - **Languages:** each page has an address in each language (`/pricing`, `/it/pricing`). One without a language opens in the reader's,
-  and the select and the languages at the bottom go to the same page in another.
+  and both lists of languages go to the same page in another.
 - **The Privacy Policy, Terms and Delete Account** have the other two at the top.
 - **An address there's nothing at** says "There's Nothing Here", with the way home.

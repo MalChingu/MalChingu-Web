@@ -9,7 +9,7 @@
     "単語：주말、친구、바다、시장",
     "宿題！！週末について5文"
   ],
-  "request": "このノートから、これから7日間の学習ガイドを作ってください。次のレッスンは7日目です。",
+  "request": "このノートから、これから7日間の学習ガイドを作ってください。次のレッスンは来週の土曜日です。",
   "days": [
     {
       "title": "行く場所：에",
@@ -22,7 +22,7 @@
         "練習にすべて答える（10分）",
         "「意味」の単語カードを、9語すべて覚えるまでやる（5分）"
       ],
-      "notes": "## 에は行く場所を表す\n場所のすぐ後に、スペースを空けずに <u>에</u> を付けます。日本語の「に」「へ」にあたり、가다 (gada)（行く）、오다 (oda)（来る）と使います。\n- **학교**<u>에</u> 가요. (hakgyoe gayo.) — 学校に行きます。\n- **바다**<u>에</u> 가요. (badae gayo.) — 海に行きます。\n- 친구가 **집**<u>에</u> 와요. (chinguga jibe wayo.) — 友だちが家に来ます。\n\n## 時も表す\n同じ <u>에</u> は、曜日や時間の後にも付きます。付けない語もあります：어제 (eoje)（昨日）、오늘 (oneul)（今日）、내일 (naeil)（明日）。\n\n| 単語 | 文の中では |\n|---|---|\n| 주말 (週末) | 주말에 (jumare) |\n| 토요일 (土曜日) | 토요일에 (toyoire) |\n| 오늘 (今日) | 오늘 (oneul) |\n\n- 토요일에 시장에 가요. (toyoire sijange gayo.) — 土曜日に市場に行きます。\n\n:::dialogue\nJisoo: 어디에 가요? (eodie gayo?) — どこに行きますか？\nあなた: 시장에 가요. (sijange gayo.) — 市場に行きます。\n:::\n\n> [!tip] 省略もできる\n> 話すときは、場所の後の에をよく省略します。\n> - 학교 가요. (hakgyo gayo.) — 学校に行きます。",
+      "notes": "## 에は行く場所を表す\n場所のすぐ後に、スペースを空けずに <u>에</u> を付けます。日本語の「に」「へ」にあたり、가다 (gada)（行く）、오다 (oda)（来る）と使います。\n- **학교**<u>에</u> 가요. (hakgyoe gayo.) — 学校に行きます。\n- **바다**<u>에</u> 가요. (badae gayo.) — 海に行きます。\n- 친구가 **집**<u>에</u> 와요. (chinguga jibe wayo.) — 友だちが家に来ます。\n\n> [!tip] 誰がするか\n> 가 (ga) は日本語の「が」です：친구가 (chinguga)、友だちが。子音の後では 이 (イ) になります。わかるときは「私」や「あなた」を言わないのも日本語と同じで、가요だけで「行きます」です。\n\n## 時も表す\n同じ <u>에</u> は、曜日や時間の後にも付きます。付けない語もあります：어제 (eoje)（昨日）、오늘 (oneul)（今日）、내일 (naeil)（明日）。\n\n| 単語 | 文の中では |\n|---|---|\n| 주말 (週末) | 주말에 (jumare) |\n| 토요일 (土曜日) | 토요일에 (toyoire) |\n| 오늘 (今日) | 오늘 (oneul) |\n\n- 토요일에 시장에 가요. (toyoire sijange gayo.) — 土曜日に市場に行きます。\n\n:::dialogue\nJisoo: 어디에 가요? (eodie gayo?) — どこに行きますか？\nあなた: 시장에 가요. (sijange gayo.) — 市場に行きます。\n:::\n\n> [!tip] 省略もできる\n> 話すときは、場所の後の에をよく省略します。\n> - 학교 가요. (hakgyo gayo.) — 学校に行きます。",
       "practice": [
         {
           "title": "正しいものを選ぶ",
@@ -64,7 +64,7 @@
         "練習にすべて答える（10分）",
         "「意味」の単語カードを2回やる（10分）"
       ],
-      "notes": "## 요からほんの一歩\n知っている形（가요や먹어요など）から始めます。요を取り、残った字の下に ㅆ を入れて、**어요** を付けます。\n\n| 動詞 | 今 | 過去 |\n|---|---|---|\n| 가다 (行く) | 가요 (gayo) | **갔어요** (gasseoyo) |\n| 보다 (見る) | 봐요 (bwayo) | **봤어요** (bwasseoyo) |\n| 먹다 (食べる) | 먹어요 (meogeoyo) | **먹었어요** (meogeosseoyo) |\n| 마시다 (飲む) | 마셔요 (masyeoyo) | **마셨어요** (masyeosseoyo) |\n| 하다 (する) | 해요 (haeyo) | **했어요** (haesseoyo) |\n\n## 文の中で\n- 어제 영화를 봤어요. (eoje yeonghwareul bwasseoyo.) — 昨日、映画を見ました。\n- 친구하고 커피를 마셨어요. (chinguhago keopireul masyeosseoyo.) — 友だちとコーヒーを飲みました。\n- 주말에 뭐 했어요? (jumare mwo haesseoyo?) — 週末に何をしましたか？\n\n> [!mistake] 가었어요ではない\n> 가はもともと母音で終わるので、ㅆがそのまま下に入ります：갔어요 (gasseoyo)。만나다 (mannada)（会う）も同じです。\n> - 친구를 만났어요. (chingureul mannasseoyo.) — 友だちに会いました。",
+      "notes": "## 요からほんの一歩\n知っている形（가요や먹어요など）から始めます。요を取り、残った最後の字の下に ㅆ を入れて、**어요** を付けます。\n\n| 動詞 | 今 | 過去 |\n|---|---|---|\n| 가다 (行く) | 가요 (gayo) | **갔어요** (gasseoyo) |\n| 보다 (見る) | 봐요 (bwayo) | **봤어요** (bwasseoyo) |\n| 먹다 (食べる) | 먹어요 (meogeoyo) | **먹었어요** (meogeosseoyo) |\n| 마시다 (飲む) | 마셔요 (masyeoyo) | **마셨어요** (masyeosseoyo) |\n| 하다 (する) | 해요 (haeyo) | **했어요** (haesseoyo) |\n\n## 文の中で\n- 어제 영화를 봤어요. (eoje yeonghwareul bwasseoyo.) — 昨日、映画を見ました。\n- 친구하고 커피를 마셨어요. (chinguhago keopireul masyeosseoyo.) — 友だちとコーヒーを飲みました。\n- 주말에 뭐 했어요? (jumare mwo haesseoyo?) — 週末に何をしましたか？\n\n> [!tip] 을、를と하고\n> 을 (eul) と 를 (reul) は日本語の「を」です：母音の後は를、子音の後は을。「友だちに会う」の「に」も、韓国語では를です。하고 (hago) は人の後に付く「と」です。\n> - 영화를 봐요. (yeonghwareul bwayo.) — 映画を見ます。\n> - 친구하고 책을 읽어요. (chinguhago chaegeul ilgeoyo.) — 友だちと本を読みます。\n\n> [!mistake] 가었어요ではない\n> 가はもともと母音で終わるので、ㅆがそのまま下に入ります：갔어요 (gasseoyo)。만나다 (mannada)（会う）も同じです。\n> - 친구를 만났어요. (chingureul mannasseoyo.) — 友だちに会いました。",
       "practice": [
         {
           "title": "過去形にする",
@@ -150,7 +150,7 @@
         "「翻訳」で1文ずつ言って確認する（5分）",
         "練習にすべて答える（5分）"
       ],
-      "notes": "## まねできる型\nいつ、誰と、どこで、何をした、の順に言います。動詞はいつも最後です。\n\n| いつ | 誰と | どこで | 何をした |\n|---|---|---|---|\n| 토요일에 | 친구하고 | 공원에서 | 운동했어요 |\n| 일요일에 | 혼자 | 집에서 | 책을 읽었어요 |\n\n> [!tip] 誰かと一緒に\n> 人の後の **하고** (hago) は「と」という意味です：친구하고 (chinguhago)、友だちと。혼자 (honja) は「一人で」です。\n\n## 例\n1. 토요일에 친구하고 바다에 갔어요. (toyoire chinguhago badae gasseoyo.) — 土曜日に友だちと海に行きました。\n2. 바다에서 사진을 찍었어요. (badaeseo sajineul jjigeosseoyo.) — 海で写真を撮りました。\n3. 식당에서 저녁을 먹었어요. (sikdangeseo jeonyeogeul meogeosseoyo.) — レストランで夕食を食べました。\n4. 일요일에 집에서 쉬었어요. (iryoire jibeseo swieosseoyo.) — 日曜日に家で休みました。\n5. 정말 재미있었어요. (jeongmal jaemiisseosseoyo.) — 本当に楽しかったです。",
+      "notes": "## まねできる型\nいつ、誰と、どこで、何をした、の順に言います。動詞はいつも最後です。\n\n| いつ | 誰と | どこで | 何をした |\n|---|---|---|---|\n| 토요일에 | 친구하고 | 공원에서 | 운동했어요 |\n| 일요일에 | 혼자 | 집에서 | 책을 읽었어요 |\n\n1行目は「土曜日に友だちと公園で運動しました」、2行目は「日曜日に一人で、家で本を読みました」という意味です。\n\n> [!tip] 誰かと一緒に\n> 人の後の **하고** (hago) は「と」という意味です：친구하고 (chinguhago)、友だちと。혼자 (honja) は「一人で」です。\n\n## 例\n1. 토요일에 친구하고 바다에 갔어요. (toyoire chinguhago badae gasseoyo.) — 土曜日に友だちと海に行きました。\n2. 바다에서 사진을 찍었어요. (badaeseo sajineul jjigeosseoyo.) — 海で写真を撮りました。\n3. 식당에서 저녁을 먹었어요. (sikdangeseo jeonyeogeul meogeosseoyo.) — レストランで夕食を食べました。\n4. 일요일에 집에서 쉬었어요. (iryoire jibeseo swieosseoyo.) — 日曜日に家で休みました。\n5. 정말 재미있었어요. (jeongmal jaemiisseosseoyo.) — 本当に楽しかったです。",
       "practice": [
         {
           "title": "順番を守る",
@@ -212,7 +212,7 @@
         "レッスンの前に、5つの文を声に出して言う（5分）",
         "Jisooに直されたところを、次のガイドのために書き留める"
       ],
-      "notes": "## 聞かれるかもしれない質問\n- 주말에 뭐 했어요? (jumare mwo haesseoyo?) — 週末に何をしましたか？\n- 누구하고 갔어요? (nuguhago gasseoyo?) — 誰と行きましたか？\n- 어디에서 먹었어요? (eodieseo meogeosseoyo?) — どこで食べましたか？\n- 어땠어요? (eottaesseoyo?) — どうでしたか？",
+      "notes": "## 聞かれるかもしれない質問\n自分の文で答えましょう。ここの答えは例です。\n\n:::dialogue\nJisoo: 주말에 뭐 했어요? (jumare mwo haesseoyo?) — 週末に何をしましたか？\nあなた: 바다에 갔어요. (badae gasseoyo.) — 海に行きました。\nJisoo: 누구하고 갔어요? (nuguhago gasseoyo?) — 誰と行きましたか？\nあなた: 친구하고 갔어요. (chinguhago gasseoyo.) — 友だちと行きました。\nJisoo: 어디에서 먹었어요? (eodieseo meogeosseoyo?) — どこで食べましたか？\nあなた: 식당에서 먹었어요. (sikdangeseo meogeosseoyo.) — レストランで食べました。\nJisoo: 어땠어요? (eottaesseoyo?) — どうでしたか？\nあなた: 정말 재미있었어요. (jeongmal jaemiisseosseoyo.) — 本当に楽しかったです。\n:::",
       "practice": []
     }
   ]

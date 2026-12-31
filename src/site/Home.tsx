@@ -1,11 +1,13 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { KoreanText } from "../components/KoreanText";
 import { msg, sentences, t } from "../core/text";
 import { MAX_ON_SALE } from "../lib/features";
 import { LEARNING, taughtTo, type LanguageCode } from "../lib/languages";
 import { Question, QUESTIONS } from "./Faq";
+import { Letters } from "./Letters";
 import { pathFor } from "./pages";
+import { PastForm } from "./PastForm";
 import { FOR_MAX, Plans } from "./Pricing";
 import { lessonIn, type SampleText } from "./sample/guide";
 import { StartButton } from "./StartButton";
@@ -19,11 +21,11 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
 ];
 
 const SCREENS: { shot: Shot; title: string; text: string; alt: string }[] = [
-  { shot: "today", title: msg("A Word Every Day"), text: msg("One word at your level each day. Work out what it means from the hints, and keep your streak going."),
+  { shot: "iphone-today", title: msg("A Word Every Day"), text: msg("One word at your level each day. Work out what it means from the hints, and keep your streak going."),
     alt: msg("The Today page: the word of the day with its hints, and a streak of days") },
-  { shot: "flashcard", title: msg("Flashcards That Know You"), text: msg("1,000 built-in words and your own. The ones you don't know yet come up more often."),
+  { shot: "ipad-flashcard", title: msg("Flashcards That Know You"), text: msg("1,000 built-in words and your own. The ones you don't know yet come up more often."),
     alt: msg("A flashcard with a Korean verb, waiting for its meaning") },
-  { shot: "stats", title: msg("Progress You Can See"), text: msg("Your streak, your last 14 days, and how many words you've mastered."),
+  { shot: "iphone-stats", title: msg("Progress You Can See"), text: msg("Your streak, your last 14 days, and how many words you've mastered."),
     alt: msg("The Stats page: the longest streak, words practiced and mastered, and accuracy") },
 ];
 
@@ -34,11 +36,18 @@ const MORE: { icon: IconName; title: string; text: string }[] = [
   { icon: "people", title: msg("Friends"), text: msg("Challenge up to 5 friends to a flashcard duel, or see who answers more in 3, 7 or 14 days.") },
 ];
 
-export type Shot = "guide" | "guide-phone" | "today" | "flashcard" | "stats";
-/** A picture of the app, taken by tests/pictures.mjs in every language. `size` is what it's drawn at. */
-function Picture({ shot, language, alt, size }: { shot: Shot; language: LanguageCode; alt: string; size: [number, number] }) {
-  return <img src={`/pictures/${language}/${shot}.webp`} alt={alt} width={size[0]} height={size[1]} loading="lazy" decoding="async" />;
+/** Pictures of the app on an iPhone and an iPad, in the page's language (public/pictures), and how big each is. */
+type Shot = "iphone-today" | "ipad-flashcard" | "iphone-stats";
+const SIZES = { iphone: [720, 1566], ipad: [860, 1238] };
+
+/** A picture of the app in its device. */
+function Device({ shot, language, alt }: { shot: Shot; language: LanguageCode; alt: string }) {
+  const kind = shot.startsWith("ipad") ? "ipad" : "iphone", [width, height] = SIZES[kind];
+  return <div className={`device ${kind}`}><img src={`/pictures/${language}/${shot}.webp`} alt={alt} width={width} height={height} loading="lazy" decoding="async" /></div>;
 }
+
+/** Which one of its row something is: it moves that much later (styles.css, "What moves"). */
+const nth = (n: number) => ({ "--n": n }) as CSSProperties;
 
 function Section({ title, lead, children, className = "" }: { title: string; lead?: string; children: ReactNode; className?: string }) {
   return (
@@ -50,20 +59,22 @@ function Section({ title, lead, children, className = "" }: { title: string; lea
   );
 }
 
-/** The tutor's notes on the left, and the days they became on the right: the sample guide's own. */
+/** The tutor's notes on the left, and the days they became on the right: the sample guide's own. Someone new sees the one turn into the
+ *  other (notesToPlan.ts). */
 function FromNotes({ sample, language }: { sample: SampleText; language: LanguageCode }) {
-  const { days, tutor } = lessonIn(language);
+  const { days, tutor, became } = lessonIn(language);
   return (
     <div className="from-notes">
       <div className="paper" aria-label={t("The tutor's notes")} role="group">
         <span className="section-title">{t("The tutor's notes")}</span>
-        {sample.lesson.map((line) => <p key={line}><KoreanText text={line} /></p>)}
+        {sample.lesson.map((line, n) => <p key={line} data-became={became.find((b) => b.line === n)?.day}><span><KoreanText text={line} /></span></p>)}
       </div>
-      <span className="from-notes-arrow" aria-hidden="true"><Icon name="arrowRight" size={22} strokeWidth={2.6} /></span>
+      {/* It can be pressed once there's something to play (notesToPlan.ts). */}
+      <button type="button" className="from-notes-arrow" aria-label={t("Play Again")} disabled><Icon name="arrowRight" size={22} strokeWidth={2.6} /></button>
       <div className="glass card day-list" aria-label={t("The study plan")} role="group">
         <span className="section-title">{t("The study plan")}</span>
         {days.map((day, n) => (
-          <div key={day.day} className="day-item">
+          <div key={day.day} className="day-item" data-day={day.day}>
             <span className="day-number">{day.day}</span>
             <span className="day-item-text">
               <span className="day-item-title"><KoreanText text={sample.days[n].title} /></span>
@@ -84,9 +95,9 @@ function OtherLanguages({ language }: { language: LanguageCode }) {
     <Section title={t("Other Languages Too")}
       lead={t("The same guides, flashcards and practice, with 1,000 built-in words in each. Learn one at a time, or several at once with Korimal Max.")}>
       <ul className="site-languages">
-        {others.map((l) => (
-          <li key={l.code} className="glass card">
-            <span className="hello" lang={l.code}>{l.hello.split(/[.。]/)[0]}</span>
+        {others.map((l, n) => (
+          <li key={l.code} className="glass card" data-moves style={nth(n)}>
+            <span className="hello" lang={l.code}><Letters text={l.hello.split(/[.。]/)[0]} /></span>
             <span className="muted">{t(l.name)}</span>
           </li>
         ))}
@@ -101,55 +112,49 @@ export function Home({ language, sample }: { language: LanguageCode; sample: Sam
     <>
       <section className="hero">
         <div className="hero-text">
-          <p className="hero-name"><span lang="ko">코리말</span> · {t("Your Korean Talking Buddy")}</p>
+          <p className="hero-name"><span lang="ko">코리말</span> · {t("Your Personalized Study Buddy")}</p>
           <h1>{t("Turn Your Tutor's Notes Into a Study Plan")}</h1>
-          <p className="lead">{t("Give Claude or ChatGPT the notes from your Korean lesson. In Korimal you get a guide for each day: the grammar explained, exercises to answer, and every word ready as a flashcard.")}</p>
+          <p className="lead">{t("Give Claude or ChatGPT the notes from your Korean lesson, and in Korimal you get a guide for each day.")}</p>
           <div className="hero-buttons">
             <StartButton language={language} />
             <a className="button large" href={example}>{t("Open a Sample Guide")}</a>
           </div>
-          <p className="small muted">{t("Free to start, with Apple or Google. The sample needs no account.")}</p>
         </div>
         <FromNotes sample={sample} language={language} />
       </section>
 
       <Section title={t("How It Works")}>
-        <ol className="site-steps">
+        <ol className="site-steps" data-moves>
           {STEPS.map((step, n) => (
-            <li key={step.title} className="glass card">
+            <li key={step.title} className="glass card" style={nth(n)}>
               <span className="step-number">{n + 1}</span>
+              <Icon name={step.icon} size={40} strokeWidth={1.6} className="accent" drawn />
               <h3>{t(step.title)}</h3>
               <p className="muted">{t(step.text)}</p>
             </li>
           ))}
         </ol>
-        <p className="small muted center">{t("You connect Claude or ChatGPT once, with a link from your profile. Their free plans are enough.")}</p>
       </Section>
 
-      <Section title={t("Each Day Is Ready to Study")} className="wide-shot"
+      <Section title={t("Each Day Is Ready to Study")}
         lead={t("A day has its goals, notes that explain the grammar with examples you can listen to, and practice that checks your answers.")}>
-        <a className="shot-frame" href={example}>
-          <picture>
-            <source media="(max-width: 699px)" srcSet={`/pictures/${language}/guide-phone.webp`} width={390} height={760} />
-            <Picture shot="guide" language={language} size={[1280, 800]} alt={t("A day of a study guide in Korimal: its goals, tasks, notes with a table of verbs, and the list of days")} />
-          </picture>
-        </a>
-        <a className="button" href={example}>{t("Try It Yourself")}</a>
+        <PastForm language={language} />
+        <a className="button large" href={example}>{t("Try It Yourself")}</a>
       </Section>
 
       <Section title={t("For the Days Between Lessons")}>
-        <div className="site-screens">
+        <div className="site-devices">
           {SCREENS.map((s) => (
-            <figure key={s.shot}>
-              <div className="shot-frame phone"><Picture shot={s.shot} language={language} size={[390, 620]} alt={t(s.alt)} /></div>
+            <figure key={s.shot} data-moves>
+              <Device shot={s.shot} language={language} alt={t(s.alt)} />
               <figcaption><h3>{t(s.title)}</h3><p className="muted">{t(s.text)}</p></figcaption>
             </figure>
           ))}
         </div>
         <div className="site-more">
-          {MORE.map((m) => (
-            <div key={m.title} className="glass card">
-              <Icon name={m.icon} size={24} className="accent" />
+          {MORE.map((m, n) => (
+            <div key={m.title} className="glass card" data-moves style={nth(n)}>
+              <Icon name={m.icon} size={30} strokeWidth={1.8} className="accent" drawn />
               <h3>{t(m.title)}</h3>
               <p className="muted">{t(m.text)}</p>
             </div>
@@ -165,15 +170,14 @@ export function Home({ language, sample }: { language: LanguageCode; sample: Sam
       </Section>
 
       <Section title={t("Questions")}>
-        <div className="glass card questions">
+        <div className="glass card questions" data-moves>
           {(["tutor", "ai", "apps", "privacy"] as const).map((id) => <Question key={id} language={language} question={QUESTIONS.find((q) => q.id === id)!} />)}
         </div>
         <a className="link" href={pathFor("faq", language)}>{t("All Questions")}</a>
       </Section>
 
-      <section className="glass card site-end">
+      <section className="glass card site-end" data-moves>
         <h2>{t("Bring the Notes You Already Have")}</h2>
-        <p className="lead">{t("Your last lesson is enough to make your first guide.")}</p>
         <StartButton language={language} />
       </section>
     </>

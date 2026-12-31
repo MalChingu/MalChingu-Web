@@ -95,7 +95,7 @@ export function Faq({ language }: { language: LanguageCode }) {
       {(Object.keys(GROUPS) as QuestionInfo["group"][]).map((group) => (
         <section key={group} className="site-section">
           <h2>{t(GROUPS[group])}</h2>
-          <div className="glass card questions">
+          <div className="glass card questions" data-moves>
             {QUESTIONS.filter((q) => q.group === group).map((q) => <Question key={q.id} question={q} language={language} />)}
           </div>
         </section>

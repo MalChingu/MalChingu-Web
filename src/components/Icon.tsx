@@ -80,13 +80,14 @@ const PATHS: Record<string, string> = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 20, strokeWidth = 2, className }: {
-  name: IconName; size?: number; strokeWidth?: number; className?: string;
+/** `drawn`: on a public page it can be drawn, line by line (styles.css, "What moves"). */
+export function Icon({ name, size = 20, strokeWidth = 2, className, drawn = false }: {
+  name: IconName; size?: number; strokeWidth?: number; className?: string; drawn?: boolean;
 }) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    <svg className={drawn ? `${className ?? ""} drawn` : className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={PATHS[name]} />
+      <path d={PATHS[name]} pathLength={drawn ? 1 : undefined} />
     </svg>
   );
 }
