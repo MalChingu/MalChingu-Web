@@ -61,7 +61,7 @@ function Section({ title, lead, children, className = "" }: { title: string; lea
 
 /** The tutor's notes on the left, and the days they became on the right: the sample guide's own. Someone new sees the one turn into the
  *  other (notesToPlan.ts). */
-function FromNotes({ sample, language }: { sample: SampleText; language: LanguageCode }) {
+export function FromNotes({ sample, language }: { sample: SampleText; language: LanguageCode }) {
   const { days, tutor, became } = lessonIn(language);
   return (
     <div className="from-notes">

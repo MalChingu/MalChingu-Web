@@ -131,7 +131,7 @@ test("What comes into sight moves once, on every page", async () => {
   const through = (page) => page.evaluate(async () => { for (let y = 0; y <= document.documentElement.scrollHeight; y += 300) { scrollTo(0, y); await new Promise((next) => setTimeout(next, 50)); } });
   for (const [name, viewport] of [["computer", COMPUTER], ["phone", { width: 360, height: 780 }]]) {
     const context = await signedOut({ viewport, locale: "en-US" }), still = await signedOut({ viewport, locale: "en-US", reducedMotion: "reduce" });
-    await Promise.all(["", "pricing", "faq", "contact", "sample-guide"].map(async (path) => {
+    await Promise.all(["", "pricing", "faq", "contact", "sample-guide", "start"].map(async (path) => {
       const [page, plain] = [await context.newPage(), await still.newPage()];
       await Promise.all([page.goto(site + path), plain.goto(site + path)]);
       const marked = await page.locator("[data-moves]").count(), waits = await page.locator("[data-moves]:not(.moves)").count();

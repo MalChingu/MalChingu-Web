@@ -11,7 +11,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { SESSION_KEY, browser, check, sharedTest } from "../browser/lib/korimal.mjs";
+import { AMPLITUDE, SESSION_KEY, browser, check, sharedTest } from "../browser/lib/korimal.mjs";
 import { ROOT } from "../browser/lib/site.mjs";
 
 const PASSWORD = process.env.KORIMAL_LIVE_PASSWORD, SITE = (process.env.KORIMAL_LIVE_SITE ?? "https://www.korimal.com").replace(/\/$/, "");
@@ -192,6 +192,7 @@ test("The published site", async () => {
   await clear(who);
   await who.db.from("profiles").upsert({ user_id: who.id, name: "Suite Max", language: "en", learning: "ko", tour_done: true, updated_at: now() }, { onConflict: "user_id" });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, proxy, storageState: { cookies: [], origins: [{ origin: SITE, localStorage: [{ name: SESSION_KEY, value: JSON.stringify(who.session) }] }] } });
+  await context.route(AMPLITUDE, (route) => route.abort());   // a test account isn't someone to count
   try {
     const page = await context.newPage();
     page.on("pageerror", (e) => errors.push(e.message));

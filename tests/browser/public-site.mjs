@@ -59,11 +59,37 @@ test("The home page", async () => {
   await shot(page, "home", { fullPage: true });
   const elsewhere = asked.filter((url) => !url.startsWith(site) && !/^data:|^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url));
   check(!elsewhere.length, `a visitor's browser asks nobody but korimal.com for anything, and Google for the letters${elsewhere.length ? ` (${elsewhere.slice(0, 3)})` : ""}`);
-  check(!asked.some((url) => /startApp|supabase/.test(url)), "and doesn't download the app");
+  check(!asked.some((url) => /startApp|supabase|react-/.test(url)), "and doesn't download the app");
   await start.click();
   await page.waitForURL(`${site}login`);
   await page.getByRole("button", { name: "Sign in with Google" }).waitFor();
   check(true, "Start Free goes to signing in");
+});
+
+test("A page that one of the apps opened", async () => {
+  // They show it in a browser of their own, as /privacy?from=app.
+  const page = await (await signedOut({ viewport: PHONE, hasTouch: true })).newPage(), bar = page.locator(".site-bar");
+  const plain = async () => {
+    await page.waitForFunction(() => !document.querySelector(".site-brand").hasAttribute("href"));
+    return (await bar.innerText()).trim() === "Korimal" && await bar.locator("a[href], button, summary").filter({ visible: true }).count() === 0;
+  };
+  await page.goto(`${site}privacy?from=app`);
+  check(await plain(), "its header is only the logo and Korimal, which lead nowhere");
+  await page.locator(".legal-links").getByRole("link", { name: "Delete Account" }).tap();
+  await page.waitForURL(`${site}delete-account`);
+  check(await plain(), "and so is the next page's");
+});
+
+test("The page that links in posts, ads and emails lead to", async () => {
+  const page = await (await signedOut({ viewport: PHONE })).newPage(), bar = page.locator(".site-bar");
+  const told = async (n) => { for (let waited = 0; waited < 10_000 && server.amplitude.length < n; waited += 200) await page.waitForTimeout(200); return server.amplitude.map((e) => [e.event_type, e.event_properties.source, e.event_properties.campaign].join(" ")).join(", "); };
+  await page.goto(`${site}start?utm_source=instagram&utm_campaign=new-year`);
+  check(await bar.locator(".language-globe").isVisible() && await bar.locator(".site-nav, .site-menu, .button:not(.language-globe)").count() === 0, "its header is only the logo and the language");
+  await told(1);
+  await page.locator(".hero").getByRole("link", { name: "Start Free" }).click();
+  await page.waitForURL(`${site}login`);
+  const all = await told(2);
+  check(all === "Landing Page Opened instagram new-year, Start Free Pressed instagram new-year", `opening it and pressing Start Free are counted once each, with the link they came from (${all || "nothing"})`);
 });
 
 test("Pictures keep their place while they load", async () => {

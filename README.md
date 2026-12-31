@@ -10,14 +10,14 @@ Korimal (코리말, formerly Malchingu) in the browser: the same Korean study ap
   and moves on, Ctrl+L listens, Ctrl+D is "I don't know", and the ? button lists the shortcuts.
 - **Guides**: study guides that Claude writes from your notes, day by day, with checkable tasks and vocabulary practice. Create Guide gives you a one-sentence request to paste into Claude. The round Notes button opens your notes and saved translations (a guide's own inside a guide) on two tabs, with **+** in its header for a new note; on a computer it floats above the button so the guide stays readable and scrollable. Each day's words are flashcards for their meaning or a form the guide has taught: Past Form, Future Form, -서 (so), -고 (and) or one that Claude gave with the day, like -지만 (but); what you say goes in the answer box to check before you submit. On a computer both sidebars can make room: ☰ shrinks the left one to its icons, and the button right of ⋯ closes a guide's Translate and Days.
 - **Stats** and **Profile**: picture, name, level, languages, word-of-the-day settings, the Claude connector link (one per account, shown on every device), achievements and earned titles (see `src/core/achievements.ts`), and a listen button using the browser's Korean voice.
-- **korimal.com** for someone who isn't signed in: home, a sample guide that works without an account, pricing, questions, contact and signing in, each a page of its own in five languages.
+- **korimal.com** for someone who isn't signed in: home, a sample guide that works without an account, pricing, questions, contact and signing in, each a page of its own in every language. `/start` is where links in posts, ads and emails lead: `korimal.com/start?utm_source=instagram&utm_campaign=new-year` says which one it was.
 - **Your language**: English, Italian, Spanish, Simplified Chinese, Japanese or Korean (never the one they learn), chosen on a public page, at sign-up or in Profile → Settings. Buttons, meanings, example sentences, hints, typed answers, Translate and Claude's new guides are all in it. Korean is the one language to learn for now.
 
 Not on the web: widgets, the lock screen and notifications. Those stay in the app.
 
 ## Run it
 
-Requires Node 20 or later.
+Requires Node 22.12 or later.
 
 ```bash
 npm install
@@ -57,7 +57,7 @@ There is no server of its own. The site talks to the Supabase project directly; 
 
 ## Deploying
 
-The site is a static build (`npm run build` → `dist/`). On Vercel, import this repo with the defaults (Vite is detected); every page is a file of its own, and `vercel.json` passes the connector on to Supabase. `npm run dev` draws the public pages as they're asked for. Page views go to Vercel Web Analytics once it's enabled on the project's Analytics tab.
+The site is a static build (`npm run build` → `dist/`). On Vercel, import this repo with the defaults (Vite is detected); every page is a file of its own, and `vercel.json` passes the connector on to Supabase. `npm run dev` draws the public pages as they're asked for. Page views go to Vercel Web Analytics once it's enabled on the project's Analytics tab. The exercises answered on the sample guide, and how `/start` does, are counted in Amplitude (`src/site/count.ts`), without cookies, once `VITE_AMPLITUDE_API_KEY`, the public key of its project, is one of the project's environment variables. On a computer it goes in `.env.local`, which git leaves out; without it the site works the same, and says so in the console.
 
 ## One-time setup for Sign in with Apple on the web
 

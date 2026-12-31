@@ -15,6 +15,8 @@ const FOOTER: [string, [PageName, string][]][] = [
   [msg("Help"), [["faq", msg("FAQ")], ["contact", msg("Contact")], ["delete-account", msg("Delete Account")]]],
   [msg("Legal"), [["privacy", msg("Privacy Policy")], ["terms", msg("Terms of Service")]]],
 ];
+/** Under /start. */
+const ALONE: [PageName, string][] = [["privacy", msg("Privacy Policy")], ["terms", msg("Terms of Service")], ["contact", msg("Contact")]];
 
 export interface Place { page: PageName | null; language: LanguageCode }
 
@@ -28,26 +30,37 @@ function SignInLink({ language }: { language: LanguageCode }) {
   );
 }
 
+/** The © is a hidden link to rezpoint.xyz: it looks and behaves like plain text. */
+const Copyright = () => (
+  <p className="site-copyright">
+    <a className="easter-egg" href="https://rezpoint.xyz/" target="_blank" rel="noopener noreferrer">©</a> <span data-year>{new Date().getFullYear()}</span> RezPoint Inc.
+  </p>
+);
+
 export function Frame({ place, children }: { place: Place; children: ReactNode }) {
   const { page, language } = place;
-  const links = NAV.map(([to, label]) => (
-    <a key={to} href={pathFor(to, language)} aria-current={to === page ? "page" : undefined}>{t(label)}</a>
-  ));
+  const link = ([to, label]: [PageName, string]) => <a key={to} href={pathFor(to, language)} aria-current={to === page ? "page" : undefined}>{t(label)}</a>;
+  // /start leads to one thing, so there's nothing around it to wander off to: only the language, and the pages that everyone has to find.
+  const alone = page === "start", links = NAV.map(link);
   return (
     <div className="app-background site">
       <a className="skip-link" href="#main">{t("Skip to the page")}</a>
-      <header className={`site-bar ${page === "login" ? "at-login" : ""}`}>
+      <header className={`site-bar ${page === "login" || alone ? "with-language" : ""}`}>
         <a className="site-brand" href={pathFor("home", language)}><Logo size={34} className="brand-logo" /> Korimal</a>
-        <nav className="site-nav" aria-label={t("Korimal's pages")}>{links}</nav>
+        {!alone && <nav className="site-nav" aria-label={t("Korimal's pages")}>{links}</nav>}
         <LanguageList {...place} />
-        {page !== "login" && <SignInLink language={language} />}
-        <details className="site-menu">
+        {page !== "login" && !alone && <SignInLink language={language} />}
+        {!alone && <details className="site-menu">
           <summary className="round-button glass" aria-label={t("Menu")}><Icon name="menu" size={18} strokeWidth={2.6} /></summary>
           <nav className="glass" aria-label={t("Korimal's pages")}>{links}<LanguageList {...place} /></nav>
-        </details>
+        </details>}
       </header>
       <main id="main" className="site-main">{children}</main>
-      {page !== "login" && <footer className="site-footer">
+      {alone && <footer className="site-footer">
+        <nav className="site-footer-line" aria-label={t("Korimal's pages")}>{ALONE.map(link)}</nav>
+        <Copyright />
+      </footer>}
+      {page !== "login" && !alone && <footer className="site-footer">
         <div className="site-footer-groups">
           {FOOTER.map(([title, items]) => (
             <nav key={title} aria-label={t(title)}>
@@ -60,10 +73,7 @@ export function Frame({ place, children }: { place: Place; children: ReactNode }
             <LanguageList {...place} box />
           </nav>
         </div>
-        {/* The © is a hidden link to rezpoint.xyz: it looks and behaves like plain text. */}
-        <p className="site-copyright">
-          <a className="easter-egg" href="https://rezpoint.xyz/" target="_blank" rel="noopener noreferrer">©</a> <span data-year>{new Date().getFullYear()}</span> RezPoint Inc.
-        </p>
+        <Copyright />
       </footer>}
     </div>
   );

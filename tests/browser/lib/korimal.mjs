@@ -22,11 +22,11 @@ import { basename } from "node:path";
 import nodeTest, { after } from "node:test";
 import { CHANCE, MOVED, fixChance, moveClock } from "./clock.mjs";
 import { SPANISH } from "./account.mjs";
-import { SESSION_KEY, SUPABASE, answer, reset, server, session, spanish } from "./server.mjs";
+import { AMPLITUDE, SESSION_KEY, SUPABASE, amplitude, answer, reset, server, session, spanish } from "./server.mjs";
 import { ALL_OPEN, LEARNING, MAX_ON_SALE, VERSION, serve } from "./site.mjs";
 
 export * from "./account.mjs";
-export { SESSION_KEY, STRIPE, SUPABASE, answer, db, server, session, silentWav, spanish, stripePages } from "./server.mjs";
+export { AMPLITUDE, AMPLITUDE_EVENTS, SESSION_KEY, STRIPE, SUPABASE, answer, db, server, session, silentWav, spanish, stripePages } from "./server.mjs";
 export { ALL_OPEN, LEARNING, MAX_ON_SALE };
 
 const require = createRequire(import.meta.url);
@@ -131,6 +131,7 @@ export async function signedOut(options = {}) {
     })).observe(document, { subtree: true, childList: true, characterData: true, attributeFilter: ["aria-label", "title", "placeholder"] });
   });
   await context.route(SUPABASE, answering);
+  await context.route(AMPLITUDE, amplitude);
   // A window that becomes a phone's, or a computer's again, changes the app's zoom a moment later: a new size is there once that is.
   context.on("page", (page) => {
     const resize = page.setViewportSize.bind(page);

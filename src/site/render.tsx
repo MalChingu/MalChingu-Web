@@ -22,6 +22,7 @@ import { ADDRESS, languagesOf, PAGE_NAMES, PAGES, pageAt, pathFor, searchedIn, t
 import { PAID, Pricing } from "./Pricing";
 import { SamplePage } from "./SamplePage";
 import type { SampleText } from "./sample/guide";
+import { Start } from "./Start";
 
 // Draws the public pages as HTML, one for each language, when the site is built (tools/pages.mjs). It runs on the computer that builds
 // the site, never in a browser.
@@ -58,6 +59,7 @@ function content(page: PageName, language: LanguageCode): ReactNode {
     case "pricing": return <Pricing language={language} />;
     case "faq": return <Faq language={language} />;
     case "contact": return <Contact language={language} />;
+    case "start": return <Start language={language} sample={sampleIn(language)} />;
     case "login": return <Login language={language} buttons={island("sign-in", <SignIn />)} />;
     case "privacy": case "terms": return <Document kind={page} />;
     case "delete-account": return <DeletePage>{island("delete-account", <DeleteAccount />)}</DeletePage>;

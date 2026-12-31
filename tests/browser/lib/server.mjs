@@ -4,6 +4,7 @@
 //
 // Each test starts from a made-up account (account.mjs) and changes what it needs: `db` is the account's rows, `server`
 // everything else (the plan, friends, what fails) and the calls it got.
+import { gunzipSync } from "node:zlib";
 import { ACCOUNTS, FRIEND, SPANISH, USER, stamp } from "./account.mjs";
 
 export const SUPABASE = "https://nxlsnpzfbazwlccxtwpt.supabase.co/**";
@@ -50,6 +51,8 @@ const start = () => ({
   billingCalls: [],
   deleteCalls: 0,
   carryCalls: 0,
+  /** What Amplitude was told: every event, as it was sent. */
+  amplitude: [],
 });
 
 /** Everything about the server that isn't a table. */
@@ -264,6 +267,17 @@ function setToEnd(route, body) {
 /** Stand-ins for Stripe's checkout and portal pages (the billing function sends the browser there). */
 export const STRIPE = /^https:\/\/(checkout|billing)\.stripe\.com\//;
 export const stripePages = (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Stripe</title><h1>Stripe</h1>" });
+
+/** Amplitude (src/site/count.ts), which counts a few things on the public pages. A stand-in takes its events, for a test to look at in
+ *  `server.amplitude`. Nothing else of it should be asked for, and nothing else answers. */
+export const AMPLITUDE = /^https:\/\/([\w-]+\.)+amplitude\.com\//, AMPLITUDE_EVENTS = "https://api2.amplitude.com/2/httpapi";
+export function amplitude(route) {
+  const request = route.request(), body = request.postDataBuffer();
+  if (request.url() !== AMPLITUDE_EVENTS || !body) return route.abort();
+  // Packed (gzip) from 2 KB on.
+  server.amplitude.push(...JSON.parse(body[0] === 0x1f ? gunzipSync(body) : body).events);
+  return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ code: 200 }) });
+}
 
 /** Answers one of the site's requests, with just enough of PostgREST: eq and in filters, upserts, updates and deletes. */
 export async function answer(route) {

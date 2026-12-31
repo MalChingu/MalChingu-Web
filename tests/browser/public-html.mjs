@@ -11,7 +11,9 @@ import { answerAt, built } from "./lib/site.mjs";
 const HOME = "https://www.korimal.com", folder = await built(), read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const { SAMPLE_LANGUAGES } = await import("../../src/site/sample/guide.ts"), PREFIX = JSON.parse(read("src/site/addresses.json"));
 /** Pages in each language, and the two documents, which are in English for everyone. */
-const PAGES = ["", "sample-guide", "pricing", "faq", "contact", "login", "delete-account"], DOCUMENTS = ["privacy", "terms"];
+const PAGES = ["", "sample-guide", "pricing", "faq", "contact", "start", "login", "delete-account"], DOCUMENTS = ["privacy", "terms"];
+/** Where links in posts, ads and emails lead. It says what the home page says, so it isn't for searching. */
+const UNLISTED = ["start"], LISTED = PAGES.filter((page) => !UNLISTED.includes(page));
 /** The languages with all the pages: Korean only once its speakers have something to learn. */
 const SPOKEN = SAMPLE_LANGUAGES.filter((l) => l !== "ko" || LEARNING[1]);
 /** How much room a text takes: a Chinese, Japanese or Korean letter that of two. */
@@ -25,7 +27,7 @@ test("Every page is there before any script runs", async () => {
     const answer = await page.goto(site.slice(0, -1) + path), english = DOCUMENTS.includes(name);
     const seen = await page.evaluate(() => {
       const attribute = (selector, name) => document.querySelector(selector)?.getAttribute(name) ?? null;
-      return { lang: document.documentElement.lang, title: document.title, description: attribute("meta[name=description]", "content"), canonical: attribute("link[rel=canonical]", "href"),
+      return { lang: document.documentElement.lang, title: document.title, robots: attribute("meta[name=robots]", "content"), description: attribute("meta[name=description]", "content"), canonical: attribute("link[rel=canonical]", "href"),
         others: Object.fromEntries([...document.querySelectorAll("link[hreflang]")].map((l) => [l.hreflang, l.href])),
         card: attribute('meta[property="og:image"]', "content"), said: [attribute('meta[property="og:title"]', "content"), attribute('meta[property="og:description"]', "content"), attribute('meta[property="og:url"]', "content")],
         h1: [...document.querySelectorAll("h1")].map((h) => h.innerText), levels: [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")].map((h) => +h.tagName[1]), text: document.querySelector("main").innerText, facts: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent),
@@ -46,7 +48,8 @@ test("Every page is there before any script runs", async () => {
     wrong(seen.canonical === HOME + at(name, english ? "en" : language), `its address is given as ${seen.canonical}`);
     wrong(JSON.stringify(seen.said) === JSON.stringify([seen.title, seen.description, seen.canonical]), "a link's preview says something else");
     wrong(seen.card?.startsWith(`${HOME}/pictures/${language}/`) && existsSync(join(folder, new URL(seen.card).pathname)), `the preview's picture is ${seen.card}`);
-    const others = english ? {} : { ...Object.fromEntries(SPOKEN.map((l) => [l, HOME + at(name, l)])), "x-default": HOME + at(name, "en") };
+    if (UNLISTED.includes(name)) wrong(seen.robots === "noindex", "it's for searching");
+    const others = english || UNLISTED.includes(name) ? {} : { ...Object.fromEntries(SPOKEN.map((l) => [l, HOME + at(name, l)])), "x-default": HOME + at(name, "en") };
     wrong(JSON.stringify(Object.entries(seen.others).map(([l, a]) => [l, a.replace(/\/$/, "")]).sort()) === JSON.stringify(Object.entries(others).map(([l, a]) => [l, a.replace(/\/$/, "")]).sort()), `other languages: ${JSON.stringify(seen.others)}`);
     // Nothing's left to fill in, and nobody hears of Max before it's on sale.
     const left = /\{\w+\}|undefined|\[object|NaN/.exec(`${seen.title} ${seen.description} ${seen.text}`);
@@ -84,9 +87,9 @@ test("What a search engine is told about Korimal", async () => {
 test("The sitemap, robots.txt, and other addresses", async () => {
   const sitemap = await (await fetch(`${site}sitemap.xml`)).text(), robots = await (await fetch(`${site}robots.txt`)).text();
   const listed = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/\/$/, "")).sort();
-  const wanted = [...SPOKEN.flatMap((l) => PAGES.map((p) => HOME + at(p, l))), ...DOCUMENTS.map((p) => `${HOME}/${p}`)].map((a) => a.replace(/\/$/, "")).sort();
+  const wanted = [...SPOKEN.flatMap((l) => LISTED.map((p) => HOME + at(p, l))), ...DOCUMENTS.map((p) => `${HOME}/${p}`)].map((a) => a.replace(/\/$/, "")).sort();
   check(JSON.stringify(listed) === JSON.stringify(wanted), `the sitemap has every page in every language, and nothing else (${listed.length})`);
-  check((sitemap.match(/hreflang=/g) ?? []).length === SPOKEN.length ** 2 * PAGES.length, "each with its addresses in the other languages");
+  check((sitemap.match(/hreflang=/g) ?? []).length === SPOKEN.length ** 2 * LISTED.length, "each with its addresses in the other languages");
   check(robots.includes("Sitemap: https://www.korimal.com/sitemap.xml") && /Disallow: \/mcp/.test(robots) && !/Disallow: \/\s/.test(robots), "robots.txt points to it, and keeps only the connector to itself");
   check(![sitemap, robots, readFileSync(join(folder, "index.html"), "utf8")].some((t) => t.includes("vercel.app")), "nothing names the address the site is built at");
   const missing = await fetch(`${site}no-such-page`), text = await missing.text();

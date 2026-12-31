@@ -11,7 +11,7 @@ import { SAMPLE_LANGUAGES } from "./sample/guide";
 
 export const ADDRESS = "https://www.korimal.com";
 
-export type PageName = "home" | "sample-guide" | "pricing" | "faq" | "contact" | "login" | "privacy" | "terms" | "delete-account";
+export type PageName = "home" | "sample-guide" | "pricing" | "faq" | "contact" | "start" | "login" | "privacy" | "terms" | "delete-account";
 
 interface PageInfo {
   /** The tab's title and a search result's, up to about 60 letters in English, and the lines under it, up to about 160. */
@@ -21,6 +21,8 @@ interface PageInfo {
   english?: boolean;
   /** In every language, Korean too: someone who can't be shown the other pages still needs this one. */
   everyone?: boolean;
+  /** Not for searching: it says what the home page says. */
+  unlisted?: boolean;
 }
 
 export const PAGES: Record<PageName, PageInfo> = {
@@ -46,6 +48,12 @@ export const PAGES: Record<PageName, PageInfo> = {
   contact: {
     title: msg("Contact Korimal"),
     description: msg("Write to Korimal about your account, a payment, an idea or something that isn't working."),
+  },
+  // Where links in posts, ads and emails lead.
+  start: {
+    title: msg("Korimal: Your Korean Lesson, Turned Into a Week of Study"),
+    description: msg("Give Claude or ChatGPT the notes from your Korean lesson and get a plan for each day, with practice that checks you and flashcards. Free to start."),
+    unlisted: true,
   },
   login: {
     title: msg("Sign In to Korimal"),
@@ -78,7 +86,7 @@ export const languagesOf = (page: PageName): LanguageCode[] =>
   LANGUAGES.map((l) => l.code).filter((code) => PAGES[page].everyone || (SAMPLE_LANGUAGES.includes(code) && !!firstToLearn(code)));
 
 /** The ones for search engines. */
-export const searchedIn = (page: PageName): LanguageCode[] => languagesOf(page).filter((code) => firstToLearn(code));
+export const searchedIn = (page: PageName): LanguageCode[] => (PAGES[page].unlisted ? [] : languagesOf(page).filter((code) => firstToLearn(code)));
 
 /** A page's address in a language; the English one where it isn't in that language. */
 export function pathFor(page: PageName, language: LanguageCode): string {

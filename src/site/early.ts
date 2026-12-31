@@ -6,7 +6,8 @@ import { onlyInSight, PLAN_SEEN } from "./moving";
 // another:
 //  - / is the app for someone who's signed in, or on the way back from signing in, and the home page for everyone else;
 //  - a page without a language in its address opens in the reader's: the one this browser remembers, else its own;
-//  - what moves starts from its first picture: the home page's plan waits for the notes, and only what's in sight travels to the next page.
+//  - what moves starts from its first picture: the home page's plan waits for the notes, and only what's in sight travels to the next page;
+//  - a page that the iPhone, iPad or Android app opened has nothing in its header but the logo and the name.
 //
 // The script's tag says which page it's on (data-page) and, on the ones without a language, where the others are (data-paths).
 
@@ -26,6 +27,15 @@ try {
   kept = false;   // no storage: a language couldn't be remembered either, so this page stays as it is
 }
 if (signedIn) root.classList.add("signed-in");
+
+/** The apps' addresses say that it's them (?from=app). The tab remembers it, for the pages that come next and for the way back from signing in
+ *  to delete an account. */
+let fromApp = new URLSearchParams(search).get("from") === "app";
+try {
+  if (fromApp) sessionStorage.setItem("korimal.from-app", "1");
+  else fromApp = sessionStorage.getItem("korimal.from-app") !== null;
+} catch { /* no storage: only this page */ }
+if (fromApp) root.classList.add("from-app");
 
 /** Goes on to another address, without this page showing for a moment first (it does if that takes long: there's no connection). */
 function goOn(path: string) {
@@ -55,7 +65,7 @@ if (moving) {
 
 // The days of the plan wait for the tutor's notes to turn into them, once a visit (site/notesToPlan.ts). If its code isn't here soon, they're
 // simply there.
-if (page === "home" && moving) {
+if ((page === "home" || page === "start") && moving) {
   let seen = true;
   try { seen = sessionStorage.getItem(PLAN_SEEN) !== null; } catch { /* no storage: it would play every time */ }
   if (!seen) {

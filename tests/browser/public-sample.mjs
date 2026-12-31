@@ -2,7 +2,7 @@
 // Days: Europe/Rome 2027-03-28T01:50, 2028-02-29T10:00, 2026-12-31T23:40
 // korimal.com/sample-guide: a guide that works like one's own, for someone without an account.
 import { readFileSync } from "node:fs";
-import { COMPUTER, PHONE, check, dayOf, shot, signedOut, site, test } from "./lib/korimal.mjs";
+import { AMPLITUDE_EVENTS, COMPUTER, PHONE, check, dayOf, server, shot, signedOut, site, test } from "./lib/korimal.mjs";
 
 const TEXT = JSON.parse(readFileSync(new URL("../../src/site/sample/en.json", import.meta.url), "utf8"));
 
@@ -61,8 +61,18 @@ test("The sample guide, without an account", async () => {
   await card.waitFor();
   check(true, "and close back onto the guide");
 
-  const elsewhere = asked.filter((url) => !url.startsWith(site) && !/^(data|blob):|^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url));
-  check(!elsewhere.length, `nothing of it is sent anywhere${elsewhere.length ? ` (${[...new Set(elsewhere)].slice(0, 3)})` : ""}`);
+  // What Amplitude is told of it (src/pages/SampleGuide.tsx): the two exercises answered above and nothing else, as the Privacy Policy says.
+  const told = server.amplitude, said = () => told.map(({ event_type, event_properties: p }) => [event_type, p.day, p.exercise, p.correct, p.language].join(" "));
+  for (let waited = 0; waited < 15_000 && told.length < 2; waited += 200) await page.waitForTimeout(200);
+  await page.waitForTimeout(1500);   // anything more would come now
+  check(said().join() === "Practice Question Answered 1 1.1 true en,Practice Question Answered 1 2.1 true en",
+    `Amplitude is told once of each exercise that's answered, and of nothing else: its day, its number, whether it was right, and the page's language (${said().join(" | ") || "nothing"})`);
+  check(told.length > 0 && !/[가-힣]/.test(JSON.stringify(told)) && told.every((e) => !e.ip && !e.user_id), "not what was answered, by whom, or their IP address");
+  const kept = await page.evaluate(async () => [...Object.keys(localStorage), ...Object.keys(sessionStorage), ...(await indexedDB.databases()).map((d) => d.name)].filter((name) => /^AMP/i.test(name)));
+  kept.push(...(await context.cookies()).map((c) => `the cookie ${c.name}`));
+  check(!kept.length, `and it leaves nothing in the browser${kept.length ? ` (${kept.join(", ")})` : ""}`);
+  const elsewhere = asked.filter((url) => !url.startsWith(site) && url !== AMPLITUDE_EVENTS && !/^(data|blob):|^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url));
+  check(!elsewhere.length, `nothing of it is sent anywhere else${elsewhere.length ? ` (${[...new Set(elsewhere)].slice(0, 3)})` : ""}`);
   await page.reload();
   await card.waitFor();
   check(await card.locator(".task.done").count() === 0, "or kept: it starts anew the next time");

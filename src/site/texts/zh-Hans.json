@@ -183,5 +183,20 @@
  "Give Claude or ChatGPT the notes from your Korean lesson, and in Korimal you get a guide for each day.": "把韩语课的笔记交给 Claude 或 ChatGPT，就能在 Korimal 里得到每一天的学习指南。",
  "Most Popular": "最受欢迎",
  "Play Again": "再播放一次",
- "Prices are in US dollars.": "价格以美元计。"
+ "All prices in USD": "所有价格均为美元（USD）",
+ "Korimal: Your Korean Lesson, Turned Into a Week of Study": "Korimal：把一节韩语课变成一周的学习",
+ "Give Claude or ChatGPT the notes from your Korean lesson and get a plan for each day, with practice that checks you and flashcards. Free to start.": "把韩语课笔记交给 Claude 或 ChatGPT，得到每一天的计划，还有马上告诉你对错的练习和单词卡。免费开始。",
+ "Your Korean Lesson, Turned Into a Week of Study": "把一节韩语课变成一周的学习",
+ "Give Claude or ChatGPT your notes, and Korimal has a plan for the days until your next lesson.": "把笔记交给 Claude 或 ChatGPT，Korimal 里就有了到下节课为止的学习计划。",
+ "Ready for Your Next Lesson": "为下一节课做好准备",
+ "A Plan for Each Day": "每一天的计划",
+ "The day's notes, exercises and words, made from what your tutor taught you.": "当天的笔记、练习和单词，都来自老师教你的内容。",
+ "Practice That Checks You": "马上知道对错的练习",
+ "Pick, build or say the answer, and see right away if it's right.": "选一选、拼一拼，或者开口说，马上就知道对不对。",
+ "Words That Stick": "记得住的单词",
+ "The ones you don't know yet come up more often. 1,000 are built in, from beginner to advanced.": "还没掌握的单词会更常出现。内置 1,000 个，从入门到高级都有。",
+ "Free for as long as you like, with {guides} study guides and {words} words of your own.": "想用多久都免费，可保存 {guides} 份学习指南和 {words} 个自己的单词。",
+ "Try {plan} Free": "免费试用 {plan}",
+ "sea": "海",
+ "beach": "海滩"
 }
