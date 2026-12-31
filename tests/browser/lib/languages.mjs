@@ -321,10 +321,10 @@ async function visit(code, size, design) {
     };
     await to("login");
     await button("Sign in with Apple").waitFor();
-    const select = page.getByRole("combobox", { name: t("Your Language"), exact: true });
-    check(await select.inputValue() === code && await page.evaluate(() => document.documentElement.lang) === code,
+    const languages = page.locator(".site-bar > .language-list");
+    check(await languages.locator("a[aria-current]").getAttribute("data-language") === code && (await languages.locator("summary").getAttribute("aria-label")).startsWith(t("Your Language")) && await page.evaluate(() => document.documentElement.lang) === code,
       `${code} · ${size}: the sign-in page opens in the browser's language`);
-    check(await select.locator("option[value=ko]").innerText() === "한국어" && await select.locator("option[disabled]").count() === 0, `${code} · ${size}: every language can be picked`);
+    check((await languages.locator('a[data-language="ko"]').textContent()).trim() === "한국어" && await languages.locator("a").count() === 6, `${code} · ${size}: every language can be picked`);
     await look("Sign-In");
     // The pages about Korimal, where there are any in the language (Korean has only the ones above and below).
     for (const [name, path] of SAMPLES.includes(code) ? [["Home", ""], ["Sample guide", "sample-guide"], ["Pricing", "pricing"], ["Questions", "faq"], ["Contact", "contact"]] : []) {
@@ -792,7 +792,8 @@ async function picking(code) {
   await context.route(SUPABASE, server.answer);
   const page = await context.newPage();
   await page.goto(`${SITE}login`);
-  await page.getByRole("combobox", { name: "Your Language", exact: true }).selectOption(code);
+  await page.locator(".site-bar > .language-list summary").click();
+  await page.locator(`.site-bar > .language-list a[data-language="${code}"]`).click();
   await page.getByRole("button", { name: t("Sign in with Google"), exact: true }).waitFor();
   await page.reload();
   await page.getByRole("button", { name: t("Sign in with Google"), exact: true }).waitFor();

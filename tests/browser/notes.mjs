@@ -366,10 +366,25 @@ test("Alt+N: a new note from anywhere", async () => {
     return { left: cs.paddingLeft, x: cs.backgroundPositionX };
   });
   check(inset.x.includes(inset.left) && inset.left === "12px", `the select arrow's right inset matches the text's left inset (${JSON.stringify(inset)})`);
-  const guideBox = await page.locator(".pick-rows").evaluate((rows) => {
-    const [select, card] = [rows.querySelector("select").getBoundingClientRect(), rows.getBoundingClientRect()];
-    return { width: Math.round(select.width), right: Math.round(card.right - select.right) };
-  });
-  check(guideBox.width < 180 && guideBox.right === 0, `My Notes: on a wide screen the Guide select is only as wide as "All Guides" (${JSON.stringify(guideBox)})`);
+  // On a wide screen each box has one size: that of the longest choice in its own list, whatever is picked in it or in the other.
+  const boxes = () => page.locator(".pick-rows").evaluate((rows) => [...rows.querySelectorAll("select")].map((select) => {
+    const box = select.getBoundingClientRect(), style = getComputedStyle(select), pen = document.createElement("canvas").getContext("2d");
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    return { width: Math.round(box.width), right: Math.round(rows.getBoundingClientRect().right - box.right), most: Math.round(rows.clientWidth * 0.65),
+      longest: Math.round(Math.max(...[...select.options].map((o) => pen.measureText(o.text).width)) + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight)) };
+  }));
+  const guideSelect = page.locator(".pick-rows select").first(), sizes = [];
+  for (const value of await guideSelect.locator("option").evaluateAll((all) => all.map((o) => o.value))) {
+    await guideSelect.selectOption(value);
+    const daySelect = page.locator(".pick-rows select").nth(1);
+    for (const day of await daySelect.count() ? await daySelect.locator("option").evaluateAll((all) => all.map((o) => o.value)) : [null]) {
+      if (day) await daySelect.selectOption(day);
+      sizes.push(await boxes());
+    }
+  }
+  const widths = (n) => [...new Set(sizes.map((all) => all[n]?.width).filter(Boolean))];
+  check(widths(0).length === 1 && widths(1).length === 1 && widths(1)[0] < widths(0)[0], `My Notes: the Guide and Day boxes keep their size whatever is picked, each its own (${widths(0)} and ${widths(1)} px)`);
+  check(sizes.flat().every(({ width, right, longest, most }) => right === 0 && Math.abs(width - Math.min(longest, most) * ZOOM) < 8), `as wide as the longest choice (${JSON.stringify(sizes.at(-1))})`);
+  await guideSelect.selectOption("all");
   await shot(page.locator(".pick-rows select").first(), "select");
 });

@@ -1,11 +1,10 @@
 // Suites: ui, notes, guides
 // Large and zoomed windows: where the floating buttons and panels go.
-import { check, db, shot, signedIn, site, test } from "./lib/korimal.mjs";
+import { ZOOM, check, db, shot, signedIn, site, test } from "./lib/korimal.mjs";
 
 // A 2K screen (2560 wide) has room beside the content: the Notes button sits just beside it (20px from its right
 // edge, level with the side column's bottom), not over the Days card, which then only scrolls when its days don't
 // fit, with no scrollbar. A narrower window (1440) puts it back under the last button of the guide's header.
-// (Both are at 125%, so 20 of the page's pixels are 25 of the window's.)
 test("A 2K screen", async () => {
   const context = await signedIn({ viewport: { width: 2560, height: 1440 } });
   const page = await context.newPage();
@@ -19,8 +18,8 @@ test("A 2K screen", async () => {
     const style = getComputedStyle(el);
     return { padding: style.paddingBottom, bar: style.scrollbarWidth, scrolls: el.scrollHeight > el.clientHeight + 1 };
   });
-  check(Math.abs(fab.x - (menu.x + menu.width + 20 * 1.25)) <= 1.5 && Math.abs(fab.y + fab.height - (side.y + side.height)) <= 1.5
-    && fab.x >= side.x + side.width && Math.abs(fab.width - 48 * 1.25) < 1,
+  check(Math.abs(fab.x - (menu.x + menu.width + 20 * ZOOM)) <= 1.5 && Math.abs(fab.y + fab.height - (side.y + side.height)) <= 1.5
+    && fab.x >= side.x + side.width && Math.abs(fab.width - 48 * ZOOM) < 1,
     `2K screen: the Notes button (48px) sits beside the content, 20px from its edge and level with the side column's bottom (header ${Math.round(menu.x + menu.width)}, Notes ${Math.round(fab.x)}–${Math.round(fab.y + fab.height)}, column bottom ${Math.round(side.y + side.height)})`);
   check(days.padding === "14px" && days.bar === "none" && !days.scrolls,
     `2K screen: the Days card keeps no room for the button, shows no scrollbar and doesn't scroll when its days fit (${JSON.stringify(days)})`);
@@ -33,9 +32,8 @@ test("A 2K screen", async () => {
     `1440 window (no room beside the content): the Notes button sits right under the header's last button (${mid(menu)}, Notes ${mid(fab)})`);
 });
 
-// 125% is where Text Size starts, and the smallest there is: with the sidebar beside the page on a laptop and a guide's right column too when both
-// fit. The two are as wide as each other, and so are the gaps beside the page. In a window with no room for the sidebar ☰ opens it. Phones have 100%.
-test("Text Size starts at 125%, the smallest", async () => {
+// At 100%, where Text Size starts, and at 125%: with the sidebar beside the page on a laptop and a guide's right column too when both fit. The two are as wide as each other, and so are the gaps beside the page. In a window with no room for the sidebar ☰ opens it. Phones have 100%.
+test("Text Size starts at 100%, and Shift with + and − changes it", async () => {
   const context = await signedIn({ viewport: { width: 1440, height: 900 } }), page = await context.newPage();
   await page.goto(`${site}#guides`);
   await page.getByRole("button", { name: /Travel Basics/ }).click();
@@ -46,6 +44,17 @@ test("Text Size starts at 125%, the smallest", async () => {
     return { zoom: Number(document.documentElement.style.zoom || 1), menu: !!menu && menu.right <= main.left && menu.left >= 0, beside, inWindow,
       gaps: beside ? [main.left - menu.right, side.left - main.right].map(Math.round) : null, widths: beside ? [menu.width, side.width].map(Math.round) : null };
   });
+  const start = await page.evaluate(() => [document.documentElement.style.zoom, document.querySelector(".text-size-value")?.innerText].join());
+  check(start === ",100%", `it starts at 100% (${start})`);
+  for (const width of [1920, 1440, 1280, 1140, 1000, 900, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(400);
+    const at = await look();
+    check(at.zoom === 1 && at.inWindow && at.menu === (width >= 900) && at.beside === (width >= 1140) && await page.locator(".tab.text-size").isVisible() === (width >= 900), `${width} px at 100%: ${at.beside ? "with" : "without"} a guide's right column beside it (${JSON.stringify(at)})`);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.keyboard.press("Shift+Equal");
+  await page.waitForFunction(() => document.documentElement.style.zoom === "1.25");
   for (const [width, zoom, beside] of [[2560, 1.25, true], [1920, 1.25, true], [1512, 1.25, true], [1440, 1.25, true], [1366, 1.25, false], [1280, 1.25, false], [1125, 1.25, false], [1100, 1.25, false], [900, 1.25, false], [390, 1, false]]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(400);   // the sidebar slides away
@@ -58,25 +67,41 @@ test("Text Size starts at 125%, the smallest", async () => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForTimeout(120);
   await shot(page, "text-size-125");
-  // Each press is the next size, and after 200% it's 125% again. The one picked stays when the page is opened again.
+  // Shift with + and −: a size up, a size down, and no further than the last. The number pad's too.
+  const now = () => page.evaluate(() => document.documentElement.style.zoom || "1"), went = [await now()];
+  for (const key of ["Shift+Equal", "Shift+Equal", "Shift+Equal", "Shift+Minus", "Shift+Minus", "Shift+Minus", "Shift+Minus", "Shift+NumpadAdd", "Shift+NumpadSubtract"]) { await page.keyboard.press(key); went.push(await now()); }
+  check(went.join() === "1.25,1.5,2,2,1.5,1.25,1,1,1.25,1", `Shift with + and −: ${went.join(", ")}`);
+  await page.keyboard.press("Equal");
+  await page.keyboard.press("Minus");
+  await page.keyboard.press("Control+Shift+Equal").catch(() => {});
+  check(await now() === "1", "not without Shift, and not with Ctrl, which is the browser's own");
+  // Where someone types they're letters.
+  const search = page.locator(".tabs ~ * input, .translate-card textarea, textarea").first();
+  await search.click();
+  await page.keyboard.press("Shift+Equal");
+  await page.keyboard.press("Shift+Minus");
+  check(await now() === "1" && (await search.inputValue()).endsWith("+_"), `in a text box they write + and _ (${await search.inputValue()})`);
+  await search.fill("");
+  await page.locator(".page-header h1").first().click();
+  // Each press is the next size, and after 200% it's 100% again. The one picked stays when the page is opened again.
   const sizes = [], button = page.getByRole("button", { name: /^Text Size \d+%/ }), size = () => page.evaluate(() => document.documentElement.style.zoom);
-  for (let i = 0; i < 5; i++) { sizes.push((await button.first().getAttribute("aria-label")).match(/\d+/)[0]); if (i < 4) await button.first().click(); }
-  check(sizes.join(", ") === "125, 150, 200, 125, 150", `the button goes ${sizes.join(", ")}`);
+  for (let i = 0; i < 7; i++) { sizes.push((await button.first().getAttribute("aria-label")).match(/\d+/)[0]); if (i < 6) await button.first().click(); }
+  check(sizes.join(", ") === "100, 125, 150, 200, 100, 125, 150", `the button goes ${sizes.join(", ")}`);
   await page.reload();
   await button.first().waitFor();
   check(await size() === "1.5", `the size picked is remembered (${await size()})`);
-  // Someone who had picked 100%, from when there was one, has 125% now.
+  // 100% picked earlier is 100% still.
   await page.evaluate(() => localStorage.setItem("malchingu.zoom", "1"));
   await page.reload();
   await page.locator(".tab.text-size").waitFor();
-  check(await size() === "1.25" && (await page.locator(".text-size-value").innerText()) === "125%", `100% picked earlier is 125% now (${await size()})`);
+  check(await size() === "" && (await page.locator(".text-size-value").innerText()) === "100%", "and so is 100%");
 });
 
 // What opens beside something is beside it, at every Text Size: a guide's ⋯ menu, what a word in the notes means, what Pro adds, and the right
 // sidebar reaches the bottom. Safari measures a zoomed page in the page's own pixels, Chrome in the window's: once as each does it.
 test("Menus and pop-ups open where they belong", async () => {
   db.guide_sessions[0].grammar_notes = "## Hello\n- **안녕하세요** is hello.\n- Say **감사합니다** for thank you.";
-  for (const browser of ["Chrome", "Safari"]) for (const zoom of [1.25, 1.5, 2]) {
+  for (const browser of ["Chrome", "Safari"]) for (const zoom of [1, 1.25, 1.5, 2]) {
     const context = await signedIn({ viewport: { width: 1440 * Math.max(1, zoom - 0.25), height: 900 }, zoom }), page = await context.newPage(), at = `${browser}, ${zoom * 100}%`;
     if (browser === "Safari") await page.addInitScript(() => {
       const real = Element.prototype.getBoundingClientRect;
@@ -221,8 +246,8 @@ test("Zoomed in on a laptop", async () => {
     `at 200%: 96×96 (the back button is 80), and centred beside the content (${JSON.stringify(at.at)})`);
   await shot(page, "zoomed-laptop-fabs-200");
   await zoomFab.click();
-  await page.waitForFunction(() => document.documentElement.style.zoom === "1.25");
+  await page.waitForFunction(() => !document.documentElement.style.zoom);
   check(await page.locator(".fab-zoom").count() === 0 && await page.locator(".tab.text-size").isVisible()
-    && (await page.locator(".tab.text-size").innerText()).includes("125%"),
-    "back at 125%: the sidebar returns with Text Size at 125%, and the button goes");
+    && (await page.locator(".tab.text-size").innerText()).includes("100%"),
+    "back at 100%: the sidebar returns with Text Size at 100%, and the button goes");
 });

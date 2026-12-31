@@ -144,9 +144,11 @@ test("What comes into sight moves once, on every page", async () => {
       const drawn = await ink(page);
       check(drawn.every(Boolean) && await ink(plain).then((all) => all.length === drawn.length && all.every(Boolean)), `${name}, /${path}: all ${await icons.count()} icons are drawn (${drawn.filter((d) => !d).length} aren't)`);
       // Afterwards each is where it is without any motion.
-      const places = (p) => p.evaluate(() => [...document.querySelectorAll("[data-moves], [data-moves] .device, .letters > span")].map((el) => { const { width, height, x } = el.getBoundingClientRect(); return [x, width, height].map(Math.round).join() + getComputedStyle(el).opacity; }).join(" "));
+      const places = (p) => p.evaluate(() => [...document.querySelectorAll("[data-moves], [data-moves] .device, .letters > span")].map((el) => { const { width, height, x } = el.getBoundingClientRect(); return [x, width, height].map(Math.round).join() + "," + getComputedStyle(el).opacity; }).join(" "));
       await Promise.all([page, plain].map((p) => p.evaluate(() => document.fonts.ready)));
-      const [moved, never] = (await Promise.all([places(page), places(plain)])).map((all) => all.split(" ")), other = moved.filter((place, n) => place !== never[n]);
+      const [moved, never] = (await Promise.all([places(page), places(plain)])).map((all) => all.split(" ")), numbers = (place) => place.split(",").map(Number);
+      // (Rounded: a letter may be measured a pixel off.)
+      const other = moved.filter((place, n) => !never[n] || numbers(place).some((value, i) => Math.abs(value - numbers(never[n])[i]) > 1.01));
       check(!other.length && await plain.evaluate(() => document.getAnimations().length === 0), `${name}, /${path}: as they are with Reduce Motion, where nothing moved${other.length ? ` (${other.slice(0, 4).join(" | ")})` : ""}`);
     }));
   }
@@ -181,7 +183,9 @@ test("Buttons, questions and the menu", async () => {
   check(full > closed + 20 && heights.some((h) => h > closed + 4 && h < full - 4), `an answer unfolds (${closed} to ${full} px)`);
   await page.goto(`${site}pricing`);
   await page.waitForTimeout(2200);   // the plans have come
-  const button = page.locator(".site-plans .prominent"), box = await button.boundingBox();
+  const button = page.locator(".site-plans .prominent");
+  await button.scrollIntoViewIfNeeded();
+  const box = await button.boundingBox();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(250);

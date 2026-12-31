@@ -2,11 +2,12 @@ import type { ReactNode } from "react";
 import { Icon } from "../components/Icon";
 import { Logo } from "../components/Logo";
 import { msg, t } from "../core/text";
-import { LANGUAGES, type LanguageCode } from "../lib/languages";
-import { languagesOf, pathFor, pathInstead, type PageName } from "./pages";
+import type { LanguageCode } from "../lib/languages";
+import { LanguageList } from "./LanguageList";
+import { pathFor, type PageName } from "./pages";
 
 // What's around every public page: the header with the other pages, and the footer (not on the sign-in page). It's drawn once, when the site is built;
-// site/live.ts makes the language select and the menu work.
+// site/live.ts makes the list of languages and the menu work.
 
 const NAV: [PageName, string][] = [["sample-guide", msg("Sample Guide")], ["pricing", msg("Pricing")], ["faq", msg("FAQ")], ["contact", msg("Contact")]];
 const FOOTER: [string, [PageName, string][]][] = [
@@ -16,20 +17,6 @@ const FOOTER: [string, [PageName, string][]][] = [
 ];
 
 export interface Place { page: PageName | null; language: LanguageCode }
-
-/** A globe, a button like Sign In: the select over it, which can't be seen, opens every language by its own name, with this page's address in it. */
-function LanguageSelect({ page, language }: Place) {
-  return (
-    <label className="button compact site-language" title={t("Your Language")}>
-      <Icon name="globe" size={20} />
-      <select data-languages defaultValue={language} aria-label={t("Your Language")}>
-        {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code} lang={l.code} data-path={pathInstead(page, l.code)}>{l.name}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
 
 /** Someone who's signed in goes on to the app instead (the class `signed-in`, site/early.ts). */
 function SignInLink({ language }: { language: LanguageCode }) {
@@ -52,11 +39,11 @@ export function Frame({ place, children }: { place: Place; children: ReactNode }
       <header className={`site-bar ${page === "login" ? "at-login" : ""}`}>
         <a className="site-brand" href={pathFor("home", language)}><Logo size={34} className="brand-logo" /> Korimal</a>
         <nav className="site-nav" aria-label={t("Korimal's pages")}>{links}</nav>
-        <LanguageSelect {...place} />
+        <LanguageList {...place} />
         {page !== "login" && <SignInLink language={language} />}
         <details className="site-menu">
           <summary className="round-button glass" aria-label={t("Menu")}><Icon name="menu" size={18} strokeWidth={2.6} /></summary>
-          <nav className="glass" aria-label={t("Korimal's pages")}>{links}<LanguageSelect {...place} /></nav>
+          <nav className="glass" aria-label={t("Korimal's pages")}>{links}<LanguageList {...place} /></nav>
         </details>
       </header>
       <main id="main" className="site-main">{children}</main>
@@ -70,10 +57,7 @@ export function Frame({ place, children }: { place: Place; children: ReactNode }
           ))}
           <nav aria-label={t("Languages")}>
             <h2 className="section-title">{t("Languages")}</h2>
-            {LANGUAGES.filter((l) => languagesOf(page ?? "home").includes(l.code)).map((l) => (
-              <a key={l.code} href={pathFor(page ?? "home", l.code)} lang={l.code} hrefLang={l.code} data-language={l.code}
-                aria-current={l.code === language ? "true" : undefined}>{l.name}</a>
-            ))}
+            <LanguageList {...place} box />
           </nav>
         </div>
         {/* The © is a hidden link to rezpoint.xyz: it looks and behaves like plain text. */}

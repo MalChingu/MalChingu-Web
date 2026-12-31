@@ -14,8 +14,7 @@ test("The sidebar's buttons", async () => {
     return [{ y: r.y, h: r.height }, { y: l.y, h: l.height }, getComputedStyle(el).borderTopWidth];
   });
   const off = Math.abs((labelBox.y + labelBox.h / 2) - (tabBox.y + tabBox.h / 2));
-  // (A border is whole pixels of the screen: at 125% its 2.5 are 2, which is 1.6 of the page's.)
-  check(["2px", "1.6px"].includes(border) && off < 1, `sidebar: 2px border and the label centred (border ${border}, ${off.toFixed(2)}px off centre)`);
+  check(border === "2px" && off < 1, `sidebar: 2px border and the label centred (border ${border}, ${off.toFixed(2)}px off centre)`);
   const flashTab = page.locator(".tabs").getByRole("button", { name: "Flashcards", exact: true });
   await flashTab.hover();
   await page.waitForTimeout(250);
@@ -123,7 +122,7 @@ test("The sidebar shrinks to its icons", async () => {
 });
 
 test("The Max and Pro badges in the shrunk sidebar", async () => {
-  /** The sidebar's border: how wide it is on each side (2 px, which are 2 of the screen's at 125%, so 1.6 of the page's) and its colours, or null without one of its own. */
+  /** The sidebar's border: how wide it is on each side (2 px) and its colours, or null without one of its own. */
   const edge = (page) => page.locator(".tabs").evaluate((e) => { const s = getComputedStyle(e, "::before"); return s.content === "none" ? null : [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth, s.backgroundImage].join(" "); });
   for (const plan of ["pro", "max"]) {
     [server.plan, server.subscription] = ["pro", { source: "stripe", status: "active", interval: "month", renews_at: "2027-01-27T12:00:00Z", trial_available: false, max: plan === "max" }];
@@ -137,7 +136,7 @@ test("The Max and Pro badges in the shrunk sidebar", async () => {
     check(inner.x > outer.x && inner.x + inner.width < outer.x + outer.width && await badge.evaluate((b) => { const [name, box] = [b.querySelector("span"), b].map((e) => e.getBoundingClientRect()); return name.left > box.left && name.right < box.right; }) && (await badge.innerText()).trim().toLowerCase() === plan, `${plan}: its badge fits the shrunk sidebar`);
     // Its border has the badge's colours, all the way around, only while it's shrunk.
     const colours = await badge.evaluate((b) => getComputedStyle(b).backgroundImage);
-    check(await edge(page) === `1.6px 1.6px 1.6px 1.6px ${colours}`, `${plan}: the shrunk sidebar's border has the badge's colours (${await edge(page)})`);
+    check(await edge(page) === `2px 2px 2px 2px ${colours}`, `${plan}: the shrunk sidebar's border has the badge's colours (${await edge(page)})`);
     // Max's flows around it, all the time, over the still one: one half goes down and the other up.
     const flow = page.locator(".tabs .plan-flow"), moving = () => page.locator(".tabs").evaluate((e) => e.getAnimations({ subtree: true }).filter((a) => a.animationName === "flow-around" && a.playState === "running")
       .map((a) => { const { direction, iterations } = a.effect.getTiming(); return `${direction} ${iterations}`; }).sort().join(", "));
@@ -227,9 +226,9 @@ test("A guide's right sidebar closes", async () => {
     check((await lay(page)).page === before.page && await page.locator(".fab-translate").count() === 0, `${width} px: and it's back as it was`);
     // Less room than both sidebars need: the days are under the page, whatever was chosen, and there's nothing to close.
     await hide.click();
-    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.setViewportSize({ width: 1100, height: 900 });
     await side.waitFor();
-    check(await show.count() + await hide.count() === 0 && await page.locator(".fab-translate").isVisible(), "1280 px: no button, and the days are under the page");
+    check(await show.count() + await hide.count() === 0 && await page.locator(".fab-translate").isVisible(), "1100 px: no button, and the days are under the page");
     await page.setViewportSize({ width: 390, height: 844 });
     check(await show.count() + await hide.count() === 0 && await page.getByRole("button", { name: "Minimize Sidebar" }).count() === 0, "a phone has neither button");
   }

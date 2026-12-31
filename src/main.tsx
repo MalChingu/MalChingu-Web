@@ -8,7 +8,7 @@ import "./styles.css";
 // for someone who's signed in (`in-app`, site/early.ts), which is loaded only then, or one of the public pages.
 
 const inApp = document.documentElement.classList.contains("in-app");
-startZoom(inApp);
+startZoom();
 applyMenu();
 // Page views for Vercel Web Analytics (enabled in the Vercel project). No cookies.
 inject();

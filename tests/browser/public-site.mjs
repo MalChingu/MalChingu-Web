@@ -74,6 +74,7 @@ test("Pictures keep their place while they load", async () => {
     await page.route("**/pictures/**", async (route) => { asked++; await later; await route.continue(); });
     await page.goto(site, { waitUntil: "domcontentloaded" });
     const frames = page.locator(".device"), sizes = () => frames.evaluateAll((all) => all.map((f) => [f.offsetWidth, f.offsetHeight].join("×")));
+    await page.evaluate(() => document.fonts.ready);   // the letters change the height too
     await page.waitForTimeout(300);
     const before = await sizes(), height = await page.evaluate(() => document.documentElement.scrollHeight);
     for (let i = 0; i < await frames.count(); i++) await frames.nth(i).scrollIntoViewIfNeeded();
@@ -97,39 +98,51 @@ test("A page opens in the reader's language", async () => {
   check((await open(page, "ja/pricing")).language === "ja", "an address with a language stays in it, whatever the browser's");
 
   // Picking another one goes to its address, and is remembered.
-  const english = await reads("en-US", "faq#cancel"), select = english.page.locator(".site-bar > .site-language select");
-  const globe = english.page.locator(".site-bar > .site-language"), beside = await english.page.locator(".site-bar").getByRole("link", { name: "Sign In" }).boundingBox();
-  const round = await globe.boundingBox(), over = await select.boundingBox(), looks = (el) => el.evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.borderRadius, s.borderColor, s.boxShadow].join(); });
-  check(await globe.locator("svg").isVisible() && await select.evaluate((s) => getComputedStyle(s).opacity) === "0" && round.width === round.height && round.height === beside.height
-    && await looks(globe) === await looks(english.page.locator(".site-bar").getByRole("link", { name: "Sign In" })), "the language is a globe on a button like Sign In, without a text beside it");
-  check(over.width >= round.width - 3 && over.height >= round.height - 3 && await select.getAttribute("aria-label") === "Your Language", "all of it opens the list, and a screen reader hears what it's for");
-  const ring = () => globe.evaluate((g) => getComputedStyle(g).outlineStyle);
-  await globe.click();
-  await english.page.keyboard.press("Escape");
-  await select.focus();
-  check(await ring() === "none", "no ring around the globe after a press");
-  await english.page.keyboard.press("Shift+Tab");
-  await english.page.keyboard.press("Tab");
-  check(await ring() === "solid", "but there's one for someone who gets there with the keyboard");
-  check(await select.locator("option").count() === 6 && await select.locator("option[disabled]").count() === 0, "every language can be picked");
-  await select.selectOption("it");
+  const english = await reads("en-US", "faq#cancel"), top = english.page.locator(".site-bar > .language-list"), bottom = english.page.locator(".site-footer .language-list");
+  const globe = top.locator("summary"), signIn = english.page.locator(".site-bar").getByRole("link", { name: "Sign In" });
+  const round = await globe.boundingBox(), beside = await signIn.boundingBox(), looks = (el) => el.evaluate((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.borderRadius, s.borderColor, s.boxShadow].join(); });
+  check(await globe.locator("svg").isVisible() && !(await globe.innerText()).trim() && round.width === round.height && round.height === beside.height && await looks(globe) === await looks(signIn),
+    "the language is a globe on a button like Sign In, without a text beside it");
+  check(await globe.getAttribute("aria-label") === "Your Language: English" && (await bottom.locator("summary").innerText()).trim() === "English", "a screen reader hears what it's for, and at the bottom of the page it's a box that says English");
+  const names = "English,Italiano,Español,简体中文,日本語,한국어";
+  for (const [where, list] of [["at the top", top], ["at the bottom", bottom]]) {
+    const button = list.locator("summary"), panel = list.locator("ul");
+    check(!await panel.isVisible(), `${where} the list is closed`);
+    await button.click();
+    await english.page.waitForTimeout(300);
+    const box = await panel.boundingBox(), { width, height } = english.page.viewportSize();
+    check((await panel.locator("a").allInnerTexts()).map((n) => n.trim()).join() === names && await panel.locator('[aria-current="true"]').innerText() === "English"
+      && box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height, `${where} it opens inside the window, with every language and this one marked`);
+    check(await button.evaluate((b) => getComputedStyle(b).outlineStyle) === "none", `${where} there's no ring after a press`);
+    await english.page.mouse.click(5, height / 2);
+    check(!await panel.isVisible(), `${where} a press beside it closes it`);
+    // With the keyboard alone.
+    await button.focus();
+    await english.page.keyboard.press("ArrowDown");
+    await english.page.keyboard.press("ArrowDown");
+    check(await panel.locator("a:focus").innerText() === "Italiano", `${where} the arrow keys go through it`);
+    await english.page.keyboard.press("Escape");
+    check(!await panel.isVisible() && await button.evaluate((b) => b === document.activeElement), `${where} Escape closes it and goes back to its button`);
+  }
+  const pick = async (list, name) => { await list.locator("summary").click(); await list.getByRole("link", { name }).click(); };
+  await pick(top, "Italiano");
   await english.page.waitForURL(`${site}it/faq#cancel`);
   check(true, "picking Italiano opens the same page in Italian");
   check((await open(english.page, "contact")).at === "/it/contact", "and the next page opens in Italian too");
-  await english.page.locator(".site-footer").getByRole("link", { name: "English" }).click();
+  await pick(bottom, "English");
   await english.page.waitForURL(`${site}contact`);
   check((await open(english.page, "pricing")).at === "/pricing", "until English is picked again, here at the bottom of the page");
-  await select.selectOption("ko");
+  await pick(top, "한국어");
   if (OPEN) {
     await english.page.waitForURL(`${site}ko/pricing`);
-    check(await select.inputValue() === "ko" && (await open(english.page, "faq")).at === "/ko/faq", "한국어 opens the page in Korean, and is remembered");
+    check(await english.page.evaluate(() => document.documentElement.lang) === "ko" && (await open(english.page, "faq")).at === "/ko/faq", "한국어 opens the page in Korean, and is remembered");
     return;
   }
   // Only the pages that everyone needs are in Korean, so elsewhere it opens the sign-in page.
   await english.page.waitForURL(`${site}ko/login`);
   await english.page.getByRole("heading", { name: "Korimal에 로그인", exact: true }).waitFor();
   await shot(english.page, "korean");
-  check(await select.inputValue() === "ko" && (await open(english.page, "login")).at === "/ko/login" && (await open(english.page, "pricing")).at === "/pricing", "한국어 opens the sign-in page in Korean, and is remembered where there's a page in it");
+  check(await english.page.evaluate(() => document.documentElement.lang) === "ko" && (await open(english.page, "login")).at === "/ko/login" && (await open(english.page, "pricing")).at === "/pricing", "한국어 opens the sign-in page in Korean, and is remembered where there's a page in it");
 });
 
 test("Someone who's signed in goes straight to the app", async () => {
@@ -159,6 +172,14 @@ test("Signing in, and back", async () => {
   await page.getByRole("heading", { name: /^Welcome Back/ }).waitFor();   // the account is in English
   check(asked.length === 1 && asked[0].searchParams.get("provider") === "google" && new URL(asked[0].searchParams.get("redirect_to")).pathname === "/" && asked[0].searchParams.get("code_challenge"), "Sign in with Google goes to Google once, and comes back to /");
   check(!/code=/.test(page.url()), "the code isn't left in the address");
+  // The same address again, from a restored tab: they're signed in, and the code has been used.
+  for (const path of ["?code=a-code#guides", "?code=another&flow=1#guides"]) {
+    await page.goto("about:blank");
+    await page.goto(site + path);
+    await page.getByRole("heading", { name: "Study Guides" }).waitFor();
+    await page.waitForFunction(() => !/code=/.test(location.href), null, { timeout: 5000 }).catch(() => {});
+    check(page.url() === `${site}${path.includes("flow") ? "?flow=1" : ""}#guides`, `opened again with a used code, it's gone too, and nothing else is (${page.url().replace(site, "/")})`);
+  }
 
   // Pressed before its code is there: it's pressed again once it is.
   const slow = await signedOut({ viewport: COMPUTER, server: knows }), early = await slow.newPage(), later = await google(slow);
@@ -258,10 +279,10 @@ test("The sign-in page fills the window", async () => {
 test("The menu, the questions, and the address to write to", async () => {
   const phone = await signedOut({ viewport: PHONE, hasTouch: true, isMobile: true }), page = await phone.newPage();
   await open(page, "contact");
-  const menu = page.locator(".site-menu"), list = menu.locator("nav"), button = menu.locator("summary");
+  const menu = page.locator(".site-menu"), list = menu.locator("> nav"), button = menu.locator("> summary");
   check(!await page.locator(".site-bar > .site-nav").isVisible() && !await list.isVisible(), "on a phone the pages are in a menu");
   await button.tap();
-  check((await list.locator("a:visible").allInnerTexts()).join() === "Sample Guide,Pricing,FAQ,Contact" && await list.locator('[aria-current="page"]').innerText() === "Contact", "which lists them, and says which one this is");
+  check((await list.locator("> a:visible").allInnerTexts()).join() === "Sample Guide,Pricing,FAQ,Contact" && await list.locator('[aria-current="page"]').innerText() === "Contact", "which lists them, and says which one this is");
   await shot(page, "menu");
   await page.touchscreen.tap(24, PHONE.height - 60);
   check(!await list.isVisible(), "a tap beside it closes it");

@@ -3,35 +3,37 @@ import { startMoves } from "./inSight";
 import { startPlan } from "./notesToPlan";
 import { startPastForm } from "./pastPieces";
 
-/** What works on a public page: the language select, the menu, what moves, and the part that's the app's own code. */
+/** What works on a public page: the list of languages, the menu, what moves, and the part that's the app's own code. */
 export function startPage() {
-  const root = document.documentElement;
-
-  // Another language is another address. The account they sign in to takes the one they picked.
-  const pick = (code: string | undefined) => { if (isLanguage(code)) rememberPicked(code); };
-  document.addEventListener("change", (e) => {
-    const select = (e.target as Element).closest<HTMLSelectElement>("select[data-languages]");
-    if (!select) return;
-    pick(select.value);
-    window.location.assign(select.selectedOptions[0].dataset.path! + window.location.search + window.location.hash);
-  });
-  // Back from another page, the browser may still show what was picked there.
-  window.addEventListener("pageshow", () => document.querySelectorAll<HTMLSelectElement>("select[data-languages]").forEach((s) => { s.value = root.lang; }));
-
-  // Whether they move with the keyboard, for the globe's ring (styles.css, .site-language).
-  document.addEventListener("keydown", (e) => { if (e.key === "Tab") root.dataset.keys = ""; });
-  document.addEventListener("pointerdown", () => { delete root.dataset.keys; });
-
-  const menu = document.querySelector<HTMLDetailsElement>(".site-menu");
+  // The menu, and the lists of languages: they close with a press elsewhere, with Escape, and when another one opens.
+  const lists = [...document.querySelectorAll<HTMLDetailsElement>(".site-menu, .language-list")];
+  // Back from another page, the browser may still have one open.
+  window.addEventListener("pageshow", () => lists.forEach((list) => { list.open = false; }));
   document.addEventListener("click", (e) => {
     const target = e.target as Element;
-    pick(target.closest<HTMLElement>("a[data-language]")?.dataset.language);
-    if (menu?.open && !menu.contains(target)) menu.open = false;
+    lists.forEach((list) => { if (list.open && !list.contains(target)) list.open = false; });
+    // Another language is another address, of the same place in the page. The account they sign in to takes the one they picked.
+    const link = target.closest<HTMLAnchorElement>("a[data-language]");
+    if (!link || !isLanguage(link.dataset.language)) return;
+    rememberPicked(link.dataset.language);
+    link.search = window.location.search;
+    link.hash = window.location.hash;
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !menu?.open) return;
-    menu.open = false;
-    menu.querySelector("summary")?.focus();
+    const at = document.activeElement, open = lists.filter((list) => list.open);
+    // The innermost one first: the languages are in the menu on a phone.
+    const list = open.reverse().find((l) => l.contains(at)) ?? open[0];
+    if (e.key === "Escape" && list) {
+      list.open = false;
+      list.querySelector("summary")?.focus();
+    }
+    const languages = at?.closest<HTMLDetailsElement>(".language-list");
+    if (!languages || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    languages.open = true;
+    const links = [...languages.querySelectorAll("a")], now = links.indexOf(at as HTMLAnchorElement), down = e.key === "ArrowDown";
+    const next = e.key === "Home" ? 0 : e.key === "End" ? links.length - 1 : now < 0 ? links.findIndex((a) => a.ariaCurrent) : (now + (down ? 1 : links.length - 1)) % links.length;
+    links[Math.max(next, 0)].focus();
   });
 
   // /faq#cancel opens that question.

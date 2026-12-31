@@ -47,7 +47,6 @@ export function layoutProblems(title) {
   const inside = (el) => { const s = getComputedStyle(el); return el.offsetWidth - ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"]
     .reduce((sum, side) => sum + parseFloat(s[side]), 0); };
   for (const el of document.querySelectorAll("select, input[placeholder]")) {
-    if (getComputedStyle(el).opacity === "0") continue;   // over a globe, and never seen itself (.site-language)
     const chosen = el.matches("select"), text = chosen ? el.selectedOptions[0]?.textContent ?? "" : el.placeholder;
     const wide = Math.round(width(el, text, chosen ? null : "::placeholder")), room = Math.round(inside(el));
     if (text !== title && el.offsetWidth && wide > room + 1) out.add(`“${text}” doesn't fit its box (${wide}px in ${room}px)`);

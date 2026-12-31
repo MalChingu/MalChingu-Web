@@ -594,15 +594,10 @@ progress::-moz-progress-bar { background: var(--accent-fill); }
 /* A label and its select: the label stays on one line, and every select is as wide, so they line up under each other. */
 label.form-row > span { white-space: nowrap; }
 .form-row select { min-width: 0; width: 65%; }
-/* A card's rows of a label and its select. On a wide screen the selects are only as wide as the longest of what they say, so
-   there's no empty box, and still line up. */
+/* A card's rows of a label and its select. On a wide screen each select is as wide as the longest choice in its own list, so it keeps its size
+   whichever is picked, and none changes with another. */
 .pick-rows { display: flex; flex-direction: column; gap: 10px; }
-@media (min-width: 600px) {
-  .pick-rows { display: grid; grid-template-columns: 1fr fit-content(65%); }
-  .pick-rows > * { grid-column: 1 / -1; }
-  .pick-rows > label.form-row { display: grid; grid-template-columns: subgrid; }
-  .pick-rows select { width: 100%; field-sizing: content; }
-}
+@media (min-width: 600px) { .pick-rows select { width: auto; max-width: 65%; } }
 /* The two languages, and Show Word In on a phone, have longer labels: the label goes above, small, and the select under it takes
    the whole row. In Settings on a wide screen there's room for one line. */
 .language-row, .show-word-in { flex-direction: column; align-items: stretch; gap: 6px; }
@@ -1671,20 +1666,33 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-nav { display: flex; }
 .site-nav a, .site-menu nav a { padding: 12px; font-weight: 600; color: var(--text); }
 .site-nav a:hover, .site-menu nav a:hover, .site-footer a:hover, .site [aria-current] { color: var(--accent); }
-/* The globe is a round button like Sign In. Its select lies over it and can't be seen, so a press opens the list. */
-.site .site-language { position: relative; width: 44px; min-height: 44px; padding: 0; overflow: clip; cursor: pointer; }
-.site-language select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-/* A ring only for someone who moves with the keyboard (site/live.ts): a select keeps its focus after a press. */
-[data-keys] .site-language:has(select:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* The languages (site/LanguageList.tsx): a globe on a round button like Sign In, or a box like a field in the footer, and under or over it a white
+   panel with all of them, the page's own in the accent colour with a check. */
+.language-list { position: relative; }
+.language-list summary { list-style: none; cursor: pointer; }
+.language-list summary::-webkit-details-marker { display: none; }
+.site .language-globe { width: 44px; min-height: 44px; padding: 0; }
+.language-box { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 16px; border: 1px solid var(--glass-border); border-radius: 16px; background: var(--field); box-shadow: var(--shadow); font-weight: 600; }
+.language-box svg { flex: none; color: var(--text-2); transform: rotate(-90deg); transition: transform var(--open) var(--ease-out); }
+.in-box[open] .language-box svg { transform: rotate(90deg); }
+.language-list ul { position: absolute; z-index: 35; top: calc(100% + 10px); right: 0; min-width: 210px; margin: 0; padding: 8px; list-style: none; border: 1px solid var(--glass-border); border-radius: 22px;
+  background: var(--popover); box-shadow: 0 24px 60px rgba(40, 30, 120, 0.24); }
+.in-box { width: 190px; max-width: 100%; }
+.in-box ul { top: auto; bottom: calc(100% + 10px); left: 0; min-width: 0; }
+.site .language-list li a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 0 14px; border-radius: 14px; color: var(--text); font-weight: 500; white-space: nowrap; }
+.site .language-list li a[aria-current] { color: var(--accent); font-weight: 700; }
+@media (hover: hover) { .site .language-list li a:hover { background: var(--accent-soft); color: var(--accent); } }
+.site .language-list li a:focus-visible { background: var(--accent-soft); outline-offset: -3px; }
 .site-bar > .button.compact { min-height: 44px; }
 .site-menu { display: none; }
 .site-menu summary { width: 44px; height: 44px; list-style: none; cursor: pointer; }
 .site-menu summary::-webkit-details-marker { display: none; }
 .site-menu nav { position: absolute; top: calc(100% + 8px); right: 20px; display: flex; flex-direction: column; min-width: 240px; padding: 12px; border-radius: var(--radius); background: var(--popover); }
-.site-menu nav .site-language { align-self: flex-start; margin: 8px 6px 4px; }
+.site-menu nav .language-list { align-self: flex-start; margin: 8px 6px 4px; }
+.site-menu nav .language-list ul { right: auto; left: 0; }
 @media (max-width: 939px) {
-  .site-nav, .site-bar > .site-language { display: none; }
-  .site-bar.at-login > .site-language { display: inline-flex; }
+  .site-nav, .site-bar > .language-list { display: none; }
+  .site-bar.at-login > .language-list { display: block; }
   .site-menu { display: block; }
 }
 @media (max-width: 379px) {
@@ -1909,7 +1917,10 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
   .site :is(.button, .round-button, .from-notes-arrow) { transition: scale var(--quick) var(--ease-out); }
   .site :is(.button, .round-button, .from-notes-arrow):active:not(:disabled) { scale: 0.97; }
   .site .from-notes-arrow:active { scale: 0.9; }
-  .site-menu[open] nav { transform-origin: top right; animation: site-menu var(--open) var(--ease-out); }
+  .site-menu[open] > nav { transform-origin: top right; animation: site-menu var(--open) var(--ease-out); }
+  .language-list[open] ul { transform-origin: top right; animation: site-menu var(--open) var(--ease-out); }
+  .site-menu .language-list[open] ul { transform-origin: top left; }
+  .in-box[open] ul { transform-origin: bottom left; }
   @supports (interpolate-size: allow-keywords) {
     .question { interpolate-size: allow-keywords; }
     .question::details-content { block-size: 0; overflow: clip; opacity: 0;

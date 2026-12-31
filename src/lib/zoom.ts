@@ -1,10 +1,8 @@
-// Text size for computers: the whole page at 125%, 150% or 200%. The app is at 125% until someone picks another, which is remembered in this
-// browser only, and the public pages are at 100% until then. Only in windows wide enough for the sidebar: phones always show the page at 100%.
-export type Zoom = 1.25 | 1.5 | 2;
-export const ZOOMS: Zoom[] = [1.25, 1.5, 2];
+// Text size for computers: the whole page at 100%, 125%, 150% or 200%. It's at 100% until someone picks another, with the Text Size button or
+// Shift and + or −, which is remembered in this browser only. Only in windows wide enough for the sidebar: phones always show the page at 100%.
+export type Zoom = 1 | 1.25 | 1.5 | 2;
+export const ZOOMS: Zoom[] = [1, 1.25, 1.5, 2];
 const KEY = "malchingu.zoom";
-/** The size to start with. */
-let start: Zoom | 1 = 1;
 
 /** The room, in page pixels, for the sidebar beside the page, and for a guide's right column too (the same widths as in styles.css). */
 const WITH_SIDEBAR = 900, ROOMY = 1140;
@@ -22,17 +20,17 @@ function remembered(): Zoom | null {
   }
 }
 
-/** The size picked in this browser, or the one the page starts with. */
-export const readZoom = (): Zoom | 1 => picked ?? remembered() ?? start;
+/** The size picked in this browser, or 100%. */
+export const readZoom = (): Zoom => picked ?? remembered() ?? 1;
 
-/** The next size for the Text Size button: 125% → 150% → 200% → back to 125%. */
-export const nextZoom = (zoom: Zoom | 1): Zoom => ZOOMS[(ZOOMS.findIndex((size) => size === zoom) + 1) % ZOOMS.length];
+/** The next size for the Text Size button: 100% → 125% → 150% → 200% → back to 100%. */
+export const nextZoom = (zoom: Zoom): Zoom => ZOOMS[(ZOOMS.findIndex((size) => size === zoom) + 1) % ZOOMS.length];
 
 /** The same width as the sidebar layout in styles.css. */
 const isWide = () => window.innerWidth >= WITH_SIDEBAR;
 
 /** The size in use (100% on narrow screens). */
-let current: Zoom | 1 = 1;
+let current: Zoom = 1;
 let watching = false;
 
 /** The page's zoom, for code that turns the window's size, or where the pointer is in it, into the page's own pixels. */
@@ -75,9 +73,20 @@ function markLayout() {
 export const ZOOM_EVENT = "korimal:zoom";
 
 /** When a page opens: the app, or one of the public pages. */
-export function startZoom(inApp: boolean) {
-  start = inApp ? 1.25 : 1;
+export function startZoom() {
   applyZoom();
+  window.addEventListener("keydown", zoomWithKeys);
+}
+
+/** Shift and + is the next size up, Shift and − the next one down, and they stop at the last. Not where someone types, as + and _ are letters there. */
+function zoomWithKeys(e: KeyboardEvent) {
+  if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || !isWide()) return;
+  // By what it writes, or by its place: a keyboard's number pad writes nothing else with Shift, and some layouts have + without it.
+  const by = e.key === "+" || e.code === "Equal" || e.code === "NumpadAdd" ? 1 : e.key === "_" || e.key === "-" || e.code === "Minus" || e.code === "NumpadSubtract" ? -1 : 0;
+  if (!by || (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])"))) return;
+  e.preventDefault();
+  const next = ZOOMS[ZOOMS.indexOf(readZoom()) + by];
+  if (next) chooseZoom(next);
 }
 
 function applyZoom() {
