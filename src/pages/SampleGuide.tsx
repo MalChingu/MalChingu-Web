@@ -43,7 +43,7 @@ export function SampleGuide({ text }: { text: SampleText }) {
     data: { guides: [guide], sessions, tasks, practiceAttempts: attempts, customWords: NO_WORDS } as Partial<Store["data"]> as Store["data"],
     progressFor: (id: string) => progress.get(id), otherLanguages: () => ({ any: false, from: null }),
     openWord: setOpened,
-    record: async (id, answer) => { setProgress((p) => new Map(p).set(id, recordOnWord(p.get(id) ?? emptyProgress(id, now()), answer, now()))); return true; },
+    record: async (id, answer) => { if (!answer.dayOnly) setProgress((p) => new Map(p).set(id, recordOnWord(p.get(id) ?? emptyProgress(id, now()), answer, now()))); return true; },
     setTaskDone: async (task, done) => setTasks((list) => list.map((t) => (t.id === task.id ? { ...t, done } : t))),
     removeTask: async (task) => setTasks((list) => list.filter((t) => t.id !== task.id)),
     recordPractice: async (session_id, item_key, answer, correct) => setAttempts((list) => {

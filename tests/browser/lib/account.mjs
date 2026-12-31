@@ -13,6 +13,11 @@ export const dayOf = (d) => `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.get
 export const today = dayOf(new Date());
 export const stamp = new Date().toISOString();
 
+/** Words someone knows (right three times in a row, some time ago), for `word_progress`: 50 make them an Upper Beginner, 150 Intermediate and
+ *  400 Advanced. They're in no list. */
+export const knownWords = (count, learning = "ko") => Array.from({ length: count }, (_, i) => ({ user_id: USER, word_id: `b-known${i}`, learning, streak: 0, best_streak: 3,
+  correct: 3, wrong: 0, dont_know: 0, hints_used: 0, first_reviewed: stamp, last_reviewed: stamp, updated_at: stamp }));
+
 /** An account that just signed in for the first time: a name, one guide of two days and its two words. */
 const fresh = () => ({
   // Every setting is its own column.

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { cardsAgain, inNewOrder, isNew } from "../core/rounds";
+import { cardForms, cardsAgain, choosesForms, countsForWord, inNewOrder, isNew, levelsToPick, practisesForms } from "../core/rounds";
 import { keepRound, lastRound } from "../lib/lastRound";
 import { displayMeanings } from "../core/answerChecker";
 import { LEVELS, PARTS_OF_SPEECH, posPlural, type Level, type PartOfSpeech, type Word } from "../core/models";
@@ -10,7 +10,7 @@ import { Icon } from "../components/Icon";
 import { Button, Card, ConfirmDialog, GlossedKorean, KoreanHeadline, Page, PosTag, RoundButton, Segmented, Sheet, SpeakButton, Stepper, Toggle, WordRow, languageOfWord, useMediaQuery } from "../components/ui";
 import { hintHasEnglish, hintWords, type HintWord } from "../core/hints";
 import type { CardForm } from "../core/englishForms";
-import { answerRight, askableForms, shownAnswers } from "../core/learner";
+import { answerRight, shownAnswers } from "../core/learner";
 import { flashcardHint, type FlashcardHint } from "../core/flashcardHint";
 import { isEnter } from "../lib/keys";
 import type { FlashcardSource } from "../lib/settings";
@@ -59,28 +59,22 @@ const FORM_LABEL: Record<CardForm, string> = {
   dictionary: msg("Dictionary|a verb's form"), past: msg("Past"), present: msg("Present"),
 };
 
-/** One of the chosen forms that a word has, for its card; the dictionary form when it has none of them. */
-const oneForm = (word: Word, chosen: CardForm[]): CardForm => {
-  const options = askableForms(word, chosen);
-  return options[Math.floor(Math.random() * options.length)] ?? "dictionary";
-};
-
 /** Above New Round: the last round again, and the words that were just added to My Words. Each is there only while there's something
  *  to practice, and so is the card. */
 function QuickRound({ start }: { start: (deck: Deck) => void }) {
   const store = useStore();
-  const { flashcardForms: forms, flashcardSeconds: seconds, deckSize } = store.settings;
-  const last = lastRound(store.session?.user.id), again = cardsAgain(last, store.allWords);
+  const { flashcardSeconds: seconds, deckSize } = store.settings;
+  const last = lastRound(store.session?.user.id), again = cardsAgain(last, store.allWords, store.level);
   const now = new Date(), added = new Set(store.myWords.filter((w) => isNew(w.created_at, now)).map((w) => w.id.toLowerCase()));
   const newest = store.allWords.filter((w) => added.has(w.id));
   if (!again.length && !newest.length) return null;
   const repeat = () => {
     const cards = inNewOrder(again);
-    start({ words: cards.map((c) => c.word), forms: cards.map((c) => c.form), seconds: last!.seconds, mode: last!.mode });
+    start({ words: cards.map((c) => c.word), forms: cards.map((c) => c.form), seconds: last!.seconds, mode: practisesForms(store.level) ? last!.mode : "meaning" });
   };
   const practiceNewest = () => {
-    const deck = buildDeck(newest, store.progressMap, deckSize);
-    start({ words: deck, forms: deck.map((w) => oneForm(w, forms)), seconds });
+    const words = buildDeck(newest, store.progressMap, deckSize);
+    start({ words, forms: words.map(() => "dictionary"), seconds });
   };
   return (
     <Card padding={20}>
@@ -95,19 +89,17 @@ function QuickRound({ start }: { start: (deck: Deck) => void }) {
   );
 }
 
-/** The round setup. Every choice is saved with the account, so the next round (and the iPhone/iPad app) starts the same way. */
+/** The round setup. Every choice is saved with the account, so the next round (and the iPhone/iPad app) starts the same way. Word Level and Forms
+ *  are for the built-in words, and what they offer grows with the learner's level: a Beginner sees neither (core/rounds.ts). */
 function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWords: () => void }) {
   const store = useStore();
-  const { flashcardSource: source, flashcardTypes: types, flashcardLevels: levels, flashcardSeconds: seconds, deckSize } = store.settings;
-  // Chinese words have only one.
-  const forms: CardForm[] = learnedHasForms() ? store.settings.flashcardForms : ["dictionary"];
+  const { flashcardSource: source, flashcardTypes: types, flashcardForms: forms, flashcardSeconds: seconds, deckSize } = store.settings;
+  const levelChoices = source === "mine" ? [] : levelsToPick(store.level);
+  const levels = store.settings.flashcardLevels.filter((l) => levelChoices.includes(l));
   const mine = store.allWords.slice(builtInWords().length);
   const words = source === "builtIn" ? builtInWords() : source === "mine" ? mine : store.allWords;
-  // Past and Present only use verbs and adjectives with their tenses.
-  // A picked level leaves out My Words that have none.
-  const pool = (types.length ? words.filter((w) => types.includes(w.pos)) : words)
-    .filter((w) => !levels.length || (w.level != null && levels.includes(w.level)))
-    .filter((w) => askableForms(w, forms).length > 0);
+  const formsOf = (word: Word) => cardForms(word, store.level, { types, levels, forms });
+  const pool = words.filter((w) => formsOf(w).length > 0);
 
   const toggle = (pos: PartOfSpeech) =>
     store.updateSettings({ flashcardTypes: types.includes(pos) ? types.filter((p) => p !== pos) : [...types, pos] });
@@ -121,8 +113,9 @@ function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWord
     if (next.length) store.updateSettings({ flashcardForms: (["dictionary", "past", "present"] as CardForm[]).filter((f) => next.includes(f)) });
   };
   const begin = () => {
-    const deck = buildDeck(pool, store.progressMap, deckSize);
-    start({ words: deck, forms: deck.map((w) => oneForm(w, forms)), seconds });
+    const words = buildDeck(pool, store.progressMap, deckSize);
+    // Each card shows one of the forms its word can have.
+    start({ words, forms: words.map((w) => { const all = formsOf(w); return all[Math.floor(Math.random() * all.length)]; }), seconds });
   };
 
   return (
@@ -140,16 +133,20 @@ function Setup({ start, openMyWords }: { start: (deck: Deck) => void; openMyWord
                 onClick={() => toggle(pos)}>{t(posPlural[pos])}</button>
             ))}
           </div>
-          <div className="small muted">{t("Word Level")}</div>
-          <div className="chips" role="group" aria-label={t("Word Level")}>
-            <button type="button" className={`chip ${levels.length === 0 ? "on" : ""}`} aria-pressed={levels.length === 0}
-              onClick={() => store.updateSettings({ flashcardLevels: [] })}>{t("All")}</button>
-            {LEVELS.map((level) => (
-              <button key={level} type="button" className={`chip ${levels.includes(level) ? "on" : ""}`} aria-pressed={levels.includes(level)}
-                onClick={() => toggleLevel(level)}>{t(levelLabel[level])}</button>
-            ))}
-          </div>
-          {learnedHasForms() && (
+          {levelChoices.length > 0 && (
+            <>
+              <div className="small muted">{t("Word Level")}</div>
+              <div className="chips" role="group" aria-label={t("Word Level")}>
+                <button type="button" className={`chip ${levels.length === 0 ? "on" : ""}`} aria-pressed={levels.length === 0}
+                  onClick={() => store.updateSettings({ flashcardLevels: [] })}>{t("All")}</button>
+                {levelChoices.map((level) => (
+                  <button key={level} type="button" className={`chip ${levels.includes(level) ? "on" : ""}`} aria-pressed={levels.includes(level)}
+                    onClick={() => toggleLevel(level)}>{t(levelLabel[level])}</button>
+                ))}
+              </div>
+            </>
+          )}
+          {source !== "mine" && choosesForms(store.level) && (
             <>
               <div className="small muted">{t("Forms")}</div>
               <div className="chips" role="group" aria-label={t("Forms")}>
@@ -306,7 +303,7 @@ function OneRound({ cards, onClose, mode = "meaning", doneLabel, seconds = 0, du
   const finish = (correct: boolean, gaveUp = false) => {
     if (!word) return;
     // A duel is a game with a friend: its answers don't touch word progress, the day or the Day Streak.
-    if (!duel) store.record(word.id, { correct, source: "flashcard", gaveUp, hints: hintShown ? 1 : 0 });
+    if (!duel) store.record(word.id, { correct, source: "flashcard", gaveUp, hints: hintShown ? 1 : 0, dayOnly: !countsForWord(mode, form, correct) });
     setResults((r) => [...r, { word, correct, dontKnow: gaveUp, answer: gaveUp ? "" : answer.trim() }]);
     setNudge(null);
   };

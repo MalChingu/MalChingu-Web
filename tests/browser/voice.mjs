@@ -1,6 +1,6 @@
 // Suites: voice, today, flashcards
 // Speaking and listening: saying the word of the day, spoken flashcard answers, Whisper, and voice summaries.
-import { PHONE, check, db, visit, server, shot, signedIn, site, test } from "./lib/korimal.mjs";
+import { PHONE, check, db, knownWords, visit, server, shot, signedIn, site, test } from "./lib/korimal.mjs";
 
 // Once the guess is done: a microphone on the right of the result line to practice saying the word, as often
 // as you like, with ✓ or ✗ beside it. (A stand-in recogniser "hears" window.__say.)
@@ -67,6 +67,7 @@ test("Past Form cards by voice", async () => {
   const day = db.guide_sessions[0];
   const { vocabulary, grammar_notes: notes } = day;
   Object.assign(day, { vocabulary: ["가다"], grammar_notes: "- 어제 갔어요. (eoje gasseoyo.) — I went yesterday." });
+  db.word_progress = knownWords(150);
   const context = await signedIn({ viewport: { width: 1280, height: 860 } });
   await context.addInitScript(() => {
     window.__starts = [];
@@ -115,6 +116,7 @@ test("Past Form cards and Whisper", async () => {
   const day = db.guide_sessions[0];
   const { vocabulary, grammar_notes: notes } = day;
   Object.assign(day, { vocabulary: ["가다"], grammar_notes: "- 어제 갔어요. (eoje gasseoyo.) — I went yesterday." });
+  db.word_progress = knownWords(150);
   const context = await signedIn({ viewport: { width: 1280, height: 860 } });
   await context.addInitScript(() => {
     class FakeRecognition {

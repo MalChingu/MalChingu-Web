@@ -29,6 +29,7 @@ import { useCompact, useNarrow } from "../lib/useZoom";
 import { NEW_NOTE_EVENT, takePendingNewNote } from "../lib/newNote";
 import { Notebook } from "./Notebook";
 import { drillForm, drillName, taughtDrills, type Drill } from "../core/drills";
+import { practisesForms } from "../core/rounds";
 import type { Practice } from "./Flashcards";
 import { msg, t, tn } from "../core/text";
 
@@ -357,12 +358,13 @@ export function GuideDays({ guide, selected, select, practice, alone, beside, no
     [sessions, mine, language]);
   const vocabulary = useMemo(() => guideDayWords(sessions.flatMap((s) => s.vocabulary ?? []), mine), [sessions, mine, language]);
   const tasks = store.data.tasks.filter((task) => task.guide_id === guide.id);
-  // What the days up to the open one have taught, so its words can be practised in those forms too.
-  const drills = useMemo(() => taughtDrills(sessions.filter((s) => s.day_number <= selected).map((s) => ({
+  // What the days up to the open one have taught, so its words can be practised in those forms too, at a level that practises them.
+  const forms = practisesForms(store.level);
+  const drills = useMemo(() => !forms ? [] : taughtDrills(sessions.filter((s) => s.day_number <= selected).map((s) => ({
     words: wordsByDay.get(s.day_number) ?? [], given: s.word_forms,
     texts: [`# ${s.title}`, s.grammar_notes ?? "", ...(s.practice ?? []).flatMap((p) => [p.title, p.instructions ?? "", ...p.items.map((item) => item.prompt)]),
       ...store.data.tasks.filter((task) => task.session_id === s.id).map((task) => task.text)],
-  }))), [sessions, selected, wordsByDay, store.data.tasks]);
+  }))), [forms, sessions, selected, wordsByDay, store.data.tasks]);
   const done = tasks.filter((task) => task.done).length;
   const shuffled = (words: Word[]) => [...words].sort(() => Math.random() - 0.5);
   const index = Math.max(0, dayNumbers.indexOf(selected));

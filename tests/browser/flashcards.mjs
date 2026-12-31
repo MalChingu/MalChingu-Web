@@ -1,6 +1,6 @@
 // Suites: flashcards
 // A round of flashcards, answering by keyboard or touch, and the hints.
-import { COMPUTER, PHONE, USER, ZOOM, check, db, visit, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
+import { COMPUTER, PHONE, USER, ZOOM, check, db, knownWords, visit, shot, signedIn, site, stamp, test } from "./lib/korimal.mjs";
 
 test("A round of flashcards, all wrong", async () => {
   const label = "phone";
@@ -119,8 +119,7 @@ test("Hints by level, and the answer box", async () => {
   // Hints for an advanced learner: no English under the words.
   const page = await visit("#flashcards", { viewport: COMPUTER });
   const progressBefore = db.word_progress;
-  db.word_progress = Array.from({ length: 400 }, (_, i) => ({ user_id: USER, word_id: `b-known${i}`, streak: 3, best_streak: 3, correct: 3, wrong: 0,
-    dont_know: 0, hints_used: 0, first_reviewed: stamp, last_reviewed: stamp, updated_at: stamp }));
+  db.word_progress = knownWords(400);
   await page.reload();   // a hash change alone doesn't reload the data
   await page.getByRole("button", { name: "Start", exact: true }).click({ timeout: 15000 });
   await page.locator(".hint-button").click();
@@ -176,15 +175,24 @@ test("A guide word's hint, word by word", async () => {
 });
 
 // A guide's words in the forms it has got to: the past, the future, -서 (so) and -고 (and) once its days have had them, and any other that came
-// with the day.
+// with the day. From Intermediate on.
 test("A guide's words in the forms it has taught", async () => {
   const [first, second] = db.guide_sessions;
   Object.assign(first, { grammar_notes: "## Joining with -고\nAdd **-고** (go) to the stem: 가고 (gago).", notes_format: 2, vocabulary: ["오다", "보다", "학교"],
     word_forms: [{ name: "-지만 (but)", forms: [{ word: "오다", form: "오지만" }, { word: "보다", form: "보지만" }] }] });
   Object.assign(second, { grammar_notes: "## So: -아서/어서\n- 오다 → **와서** (waseo)\n- 어제 봤어요. (eoje bwasseoyo.) — I saw it yesterday.\n\n## What's next\n**-(으)ㄹ 거예요** says what you'll do.", notes_format: 2, vocabulary: ["오다", "보다", "학교"] });
+  const before = { ...db.study_days[0] };
+  db.word_progress = knownWords(149);
   const page = await visit("#guides", { viewport: { width: 1280, height: 1000 } });
-  await page.getByRole("button", { name: /Travel Basics/ }).click();
   const row = page.locator(".flash-row"), names = async () => (await row.getByRole("button").allInnerTexts()).join(", ");
+  const guide = page.getByRole("button", { name: /Travel Basics/ });
+  await guide.click();
+  await row.waitFor();
+  check(await names() === "Meaning", `an Upper Beginner practises what the words mean (${await names()})`);
+  db.word_progress = knownWords(150);
+  await page.reload();
+  await guide.or(row).first().waitFor();
+  if (await guide.count()) await guide.click();
   await row.waitFor();
   check(await names() === "Meaning, -고 (and), -지만 (but)", `day 1 has taught -고 and brings -지만, and nothing is in the past yet (${await names()})`);
   // (In the page's own pixels: a computer's page is zoomed, a phone's isn't.)
@@ -252,4 +260,12 @@ test("A guide's words in the forms it has taught", async () => {
     await row.waitFor();
     check(await page.getByText("Day 2 of 2").count() === 1, "Back to Guide comes back to the day it was started from");
   }
+  // 봐고 was wrong, and the rest right: they count for the day, not for the words.
+  const answered = () => db.word_progress.filter((p) => !p.word_id.startsWith("b-known")).map((p) => p.word_id), [day] = db.study_days;
+  const since = () => { const now = db.study_days.find((d) => d.day === day.day); return [now.reviews - before.reviews, now.correct - before.correct]; };
+  check(!answered().length && since().join() === "7,6", `a form leaves the word's streak alone (${answered()}), and counts for the day (${since()[1]} of ${since()[0]})`);
+  await row.getByRole("button", { name: "Meaning" }).click();
+  await page.getByRole("button", { name: "I don't know" }).click();
+  await page.waitForTimeout(400);
+  check(answered().length === 1 && since().join() === "8,6", `what it means counts for the word too (${answered()})`);
 });

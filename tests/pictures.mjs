@@ -8,7 +8,7 @@
 process.env.KORIMAL_TODAY ??= "2027-01-13T10:00";   // the same day, and the same words, every time
 process.env.KORIMAL_CHANCE ??= "6";
 const { mkdirSync, readFileSync, writeFileSync } = await import("node:fs");
-const { db, dayOf, server, signedIn, signedOut, site, stamp, test, USER } = await import("./browser/lib/korimal.mjs");
+const { db, dayOf, server, signedIn, signedOut, site, stamp, test, USER, ZOOM } = await import("./browser/lib/korimal.mjs");
 const { lessonIn, SAMPLE_LANGUAGES, sampleGuide } = await import("../src/site/sample/guide.ts");
 
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
@@ -75,7 +75,8 @@ for (const language of SAMPLE_LANGUAGES.filter((l) => !wanted.length || wanted.i
     await page.waitForTimeout(400);
   };
 
-  const computer = await open(1280, 800, "#guides", 1.5);
+  // On a computer the app is at 125%: a window with as much more room has all three columns.
+  const computer = await open(1280 * ZOOM, 800 * ZOOM, "#guides", 1.5 / ZOOM);
   await day(computer);
   await computer.locator(".day-switcher").evaluate((el) => scrollTo(0, el.getBoundingClientRect().top + scrollY - 24));
   await keep(computer, "guide");

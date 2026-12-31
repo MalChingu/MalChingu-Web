@@ -476,11 +476,21 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   one of them.
   - A repeated round has the same cards, in the same forms and with the same timer, in a new order. The device keeps it, for the
     account that's signed in. A word deleted since is left out, and a duel isn't kept.
-  - Recently Added Words takes what was added to My Words in the last 7 days, as many as Cards per Round says, in the forms picked
-    under it.
-- **Flashcards' Word Level:** under Word Types, a "Word Level" label and chips (All, Beginner, Upper Beginner,
-  Intermediate, Advanced), multi-select like Word Types, All by default, saved with the account
-  (`profiles.flashcard_levels`). A picked level leaves out My Words without one.
+  - Recently Added Words takes what was added to My Words in the last 7 days, as many as Cards per Round says.
+- **New Round grows with the learner's level** (`core/rounds.ts`, shared). Under Word Types come Word Level (All, then every level up to
+  their own) and Forms (Dictionary, Past, Present; not in Chinese), as chips to pick several of. Both are saved with the account:
+
+  | The learner is | Word Level | Forms |
+  |---|---|---|
+  | Beginner | not there, as All would be the same as Beginner | not there |
+  | Upper Beginner | All, Beginner, Upper Beginner | not there |
+  | Intermediate | All, Beginner, Upper Beginner, Intermediate | Dictionary, Past, Present |
+  | Advanced | All and all four | Dictionary, Past, Present |
+
+  - All means every level up to theirs, so a round never has built-in words from above it.
+  - Both are for the built-in words. Someone's own words are in every round they pick them for, whatever their level, as they were added.
+    So with My Words chosen, neither row is there.
+  - A choice saved before that their level doesn't have counts as not made.
 - **A flashcard round is a deck:** up to two blank card backs peek out under the card in front, each 10 lower and a
   little narrower (95%, then 90%, anchored at the bottom), fewer as the round runs out (none on the last card).
   Moving on (→, Next, Enter, or a swipe once the answer shows), the card swipes off to that side, tilting, and drops
@@ -605,6 +615,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **A word's streak** (word lists, Best Streaks): a flame and the current streak, grey; orange (filled on iPhone, iPad
   and Android) once the word is known (right 3 times in a row at some point; it stays known after a miss); a green
   seal with a check, symmetrical, once mastered (5 in a row now).
+  - It says whether they know what the word means. So an answer in a guide's form (Past Form, -서 (so)) leaves it alone, and so does a wrong one
+    on a Past or Present card: it counts for the day only (`countsForWord`, shared).
 - Streak star (Today): 70 px on the web, the day count inside at 19% of the star's size (15% for three digits). In the apps'
   top corner it's 52 dp and 48 pt, with the count at 22% (17%), so it's as easy to read.
 - **The Day Streak** (the star, the practice reminder, the connector) counts days with at least one right answer:
@@ -799,8 +811,9 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **Lesson days:** a card at the top of the day, tinted with the accent at 12% with 12 px corners: a people icon in
   the accent, then "Lesson with Jihoo" (the guide's tutor) in semibold, or "Lesson" when the guide names no tutor,
   then " · 60 min" muted.
-- **What a day's Vocabulary can be practised for:** Meaning, and each form from the day the guide has got to it, for the words that have it
-  (`taughtDrills`, shared). Korimal makes Past Form, Future Form and, in Korean, -서 (so) and -고 (and) itself: once the guide uses, names or
+- **What a day's Vocabulary can be practised for:** Meaning, and for a learner from Intermediate on (`practisesForms`) each form from the day
+  the guide has got to it, for the words that have it (`taughtDrills`, shared). A form is answered in the language itself, which takes someone
+  who can type it. Before that, "Meaning" is the only button. Korimal makes Past Form, Future Form and, in Korean, -서 (so) and -고 (and) itself: once the guide uses, names or
   teaches them, on that day and every one after it. Any other form comes with a day, written by Claude for its words (`word_forms`), and
   its button has the name it was given: "-지만 (but)", "Imperfect (yo)", "〜て (and)". So a day has only the buttons it needs. A
   card shows the word and says what it asks for ("Future form (polite)", "With -서 (so)", "Imperfect (yo)"). Its hint is how the form starts;

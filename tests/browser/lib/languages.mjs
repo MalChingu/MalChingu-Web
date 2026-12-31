@@ -10,7 +10,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { describe } from "node:test";
 import { DESIGN_RULES, contrastOK, designProblems } from "./design.mjs";
 import { RULES, layoutProblems, strayTexts, textsShown } from "./layout.mjs";
-import { AXE, GUIDE, LEARNING, MAX_ON_SALE, SESSION_KEY, SUPABASE, USER, browser, check, dayOf, sharedTest, session, site as SITE, stamp, today } from "./korimal.mjs";
+import { AXE, GUIDE, LEARNING, MAX_ON_SALE, SESSION_KEY, SUPABASE, USER, browser, check, dayOf, knownWords, sharedTest, session, site as SITE, stamp, today } from "./korimal.mjs";
 import { CHANCE, fixChance } from "./clock.mjs";
 import { source } from "./site.mjs";
 
@@ -72,8 +72,8 @@ export function account(code, { isNew = false } = {}) {
       pos: i ? "noun" : "verb", tenses: i ? null : { past: "챙겼어요", present: "챙겨요", future: "챙길 거예요" }, meaning_forms: w.forms ?? null,
       examples: [{ korean: i ? "짐이 무거워요." : "짐을 챙겼어요.", romanization: i ? "jimi mugeowoyo." : "jimeul chaenggyeosseoyo.", english: w.example }],
       level: "intermediate", source: "claude", guide_id: GUIDE, day_number: 1 })),
-    // The last two have some of the longest meanings.
-    word_progress: [progress("먹다", 4, 6), progress("오다", 2, 3), progress("하다", 0, 2), progress("처음 뵙겠습니다", 1, 1), progress("떡볶이", 1, 1)],
+    // The last two have some of the longest meanings. Intermediate, so that Flashcards has Word Level and Forms, and a guide its forms.
+    word_progress: [...knownWords(150), progress("먹다", 4, 6), progress("오다", 2, 3), progress("하다", 0, 2), progress("처음 뵙겠습니다", 1, 1), progress("떡볶이", 1, 1)],
     study_days: [{ ...row, day: today, quiz_answers: 1, quiz_correct: 1, flash_answers: 9, flash_correct: 7, dont_know: 1 }],
     study_guides: [{ ...row, id: GUIDE, title: guide.title, overview: guide.overview, start_date: today, total_days: 2, source_summary: "" }],
     guide_sessions: [day(1), day(2)],

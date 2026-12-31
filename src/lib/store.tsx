@@ -593,12 +593,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!userID) return false;
     try {
       const [{ data: wp, error: noWord }, { data: sd, error: noDay }] = await Promise.all([
-        supabase.from("word_progress").select("*").eq("word_id", wordID).maybeSingle(),
+        answer.dayOnly ? { data: null, error: null } : supabase.from("word_progress").select("*").eq("word_id", wordID).maybeSingle(),
         supabase.from("study_days").select("*").eq("day", day).maybeSingle(),
       ]);
       // A failed read isn't "nothing yet": saving after one would start the word's and the day's counts again from zero.
       if (noWord || noDay) throw noWord ?? noDay;
-      const progress = { ...recordOnWord((wp as WordProgress | null) ?? emptyProgress(wordID, stamp), answer, stamp), learning: language };
+      const progress = answer.dayOnly ? null : { ...recordOnWord((wp as WordProgress | null) ?? emptyProgress(wordID, stamp), answer, stamp), learning: language };
       const studyDay = { ...recordOnDay((sd as StudyDay | null) ?? emptyDay(day, stamp), answer, stamp), learning: language };
       if (quiz) {
         const { data: counted, error } = await insist(() => supabase.rpc("record_daily_quiz",
@@ -609,12 +609,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       edit("progress", "studyDays");
       setData((d) => ({
         ...d,
-        progress: [...d.progress.filter((p) => p.word_id !== wordID), progress],
+        progress: progress ? [...d.progress.filter((p) => p.word_id !== wordID), progress] : d.progress,
         studyDays: [...d.studyDays.filter((s) => s.day !== day), studyDay],
       }));
       if (quiz) return true;
       const [a, b] = await Promise.all([
-        insist(() => supabase.from("word_progress").upsert({ ...progress, user_id: userID }, { onConflict: "user_id,word_id" })),
+        progress ? insist(() => supabase.from("word_progress").upsert({ ...progress, user_id: userID }, { onConflict: "user_id,word_id" })) : { error: null },
         insist(() => supabase.from("study_days").upsert({ ...studyDay, user_id: userID }, { onConflict: "user_id,day" })),
       ]);
       if (a.error || b.error) throw a.error ?? b.error;

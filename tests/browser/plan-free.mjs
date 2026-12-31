@@ -112,8 +112,8 @@ test("A guide longer than a week: Upgrade to Pro", async () => {
     "free: 2 weeks opens Upgrade to Pro and keeps 1 week");
   // Opened with a click: the same list, then Monthly/Yearly, the price, the small Start Free Trial and what it means.
   const cta = modal.getByRole("button", { name: "Start Free Trial" });
-  // It has finished growing in: the same height twice in a row.
-  await page.waitForFunction(() => { const now = document.querySelector(".upgrade-modal")?.getBoundingClientRect().height, was = window.__height; window.__height = now; return now && now === was; }, null, { polling: 120 });
+  // It has finished growing in (its sparks never stop).
+  await modal.evaluate((m) => Promise.all([m, ...m.querySelectorAll("*")].flatMap((e) => e.getAnimations()).filter((a) => a.effect.getTiming().iterations !== Infinity).map((a) => a.finished)));
   const ctaLook = await cta.evaluate((b) => {
     const st = getComputedStyle(b); const card = b.closest(".upgrade-modal").getBoundingClientRect(); const r = b.getBoundingClientRect();
     const price = b.closest(".upgrade-modal").querySelector(".upgrade-price").getBoundingClientRect();

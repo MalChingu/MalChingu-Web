@@ -44,6 +44,8 @@ export interface Answer {
   gaveUp?: boolean;
   /** Quiz hints showing when the answer was given. */
   hints?: number;
+  /** It's about a form, so it counts for the day and not for the word (core/rounds.ts, `countsForWord`). */
+  dayOnly?: boolean;
 }
 
 export const MASTERY_STREAK = 5;

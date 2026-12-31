@@ -6,7 +6,7 @@
 // A language's own file is three lines: tests/browser/learning-es.mjs. SHOTS=1 saves a picture of each screen, in screenshots/languages.
 import { mkdirSync, readFileSync } from "node:fs";
 import { describe } from "node:test";
-import { AXE, check, sharedTest, site as SITE, stamp, USER } from "./korimal.mjs";
+import { AXE, check, knownWords, sharedTest, site as SITE, stamp, USER } from "./korimal.mjs";
 import { LANGUAGES, LONG, SIZES, account, standIn, visiting } from "./languages.mjs";
 import { RULES, layoutProblems, strayTexts } from "./layout.mjs";
 import { claude, device, person, realTest, sql } from "./real.mjs";
@@ -40,7 +40,8 @@ async function visitPair(learned, own, size) {
   Object.assign(db, {
     custom_words: mine.map((w, i) => ({ ...row, id: `77777777-7777-4777-8777-77777777777${i}`, learning: learned, hangul: w.word, romanization: w.under, meanings: w.meanings, pos: w.pos, tenses: null,
       examples: [], level: w.level, source: "claude", guide_id: null, day_number: null })),
-    word_progress: mine.map((_, i) => ({ ...row, word_id: `b-${learned}:${words[i].word}`, learning: learned, streak: i + 1, best_streak: 3, correct: 3, wrong: 1, dont_know: 0, hints_used: 0, last_reviewed: stamp, first_reviewed: stamp })),
+    // Intermediate, so that there are forms to ask for.
+    word_progress: [...knownWords(150, learned), ...mine.map((_, i) => ({ ...row, word_id: `b-${learned}:${words[i].word}`, learning: learned, streak: i + 1, best_streak: 3, correct: 3, wrong: 1, dont_know: 0, hints_used: 0, last_reviewed: stamp, first_reviewed: stamp }))],
     study_guides: [], guide_sessions: [], guide_tasks: [], user_notes: [], challenges: [],
     saved_translations: [{ ...row, id: "77777777-7777-4777-8777-777777777778", guide_id: null, day_number: null, source: STATION[learned], source_lang: "ko", translation: STATION[own], language: own, learning: learned, reading: READING[learned] ?? null }],
     plan: { plan: "pro", guide_limit: null, guides: 0, source: "stripe", status: "active", interval: "year", renews_at: null, trial_end: null, cancel_at_period_end: false, trial_available: false, max: true, words_to_carry: 0 },
@@ -185,6 +186,8 @@ async function readGuide(learned, size) {
   const { own, guide } = GUIDES[learned], { width, height, phone = false } = SIZES[size];
   const who = await person({ learning: learned, language: own, plan: "pro" }), saved = await claude(who, "save_study_guide", guide);
   check(saved.days_saved === undefined || saved.days_saved === guide.days.length, `the connector takes the guide as Claude wrote it (${JSON.stringify(saved).slice(0, 300)})`);
+  // Intermediate: a guide's words can be practised in its forms.
+  await sql(`insert into public.word_progress (user_id, word_id, learning, best_streak, correct) select '${who.id}', 'b-known' || n, '${learned}', 3, 3 from generate_series(1, 150) n`);
   const context = await device(who, { viewport: { width, height }, isMobile: phone, hasTouch: phone });
   // A recogniser that hears window.__say, and says which language it was asked for; a voice for every language, and what they read.
   await context.addInitScript((voices) => {
