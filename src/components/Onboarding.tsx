@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { isAvatarPreset, pickAvatarPreset } from "../core/avatars";
 import { normalizeUsername } from "../core/friends";
 import { NAME_REFUSED, nameAllowed } from "../core/names";
-import { learnedHasForms } from "../core/learned";
 import { currentLanguage, firstToLearn, LEARNING, useLanguage } from "../lib/language";
 import { useStore } from "../lib/store";
 import { AvatarImage, AvatarPicker } from "./Avatar";
@@ -122,13 +121,11 @@ export type TourTab = "today" | "flashcards" | "guides" | "stats";
 
 const TOUR: { tab: TourTab; title: string; text: string }[] = [
   { tab: "today", title: msg("Today"), text: msg("Your word of the day to guess, with hints if you need them, and today's tasks from your study guides.") },
-  { tab: "flashcards", title: msg("Flashcards"), text: msg("Quick rounds of built-in words and My Words: the meaning, or the past form of verbs. Swipe right to answer.") },
+  { tab: "flashcards", title: msg("Flashcards"), text: msg("Quick rounds of built-in words and My Words: what each one means. Swipe right to answer.") },
   { tab: "guides", title: msg("Guides"), text: msg("Day-by-day study plans that Claude builds from your tutor's notes, with notes, Practice and vocabulary.") },
   { tab: "stats", title: msg("Stats"), text: msg("Your streak, accuracy, right, wrong and didn't-know answers, and your best streaks.") },
 ];
 
-/** Flashcards for someone who learns Chinese, whose verbs don't change. */
-const NO_FORMS = msg("Quick rounds of built-in words and My Words: what each one means. Swipe right to answer.");
 
 /** A short first-time tour: each of the four pages in turn, with a sentence about it. */
 export function Tour({ go, onDone }: { go: (tab: TourTab) => void; onDone: () => void }) {
@@ -144,7 +141,7 @@ export function Tour({ go, onDone }: { go: (tab: TourTab) => void; onDone: () =>
           <button type="button" className="link small" onClick={onDone}>{t("Skip Tour")}</button>
         </div>
         <h2 className="tour-title">{t(step.title)}</h2>
-        <p>{t(step.tab === "flashcards" && !learnedHasForms() ? NO_FORMS : step.text)}</p>
+        <p>{t(step.text)}</p>
         <div className="button-pair">
           <Button full disabled={index === 0} onClick={() => move(index - 1)}>{t("Back")}</Button>
           <Button kind="prominent" full onClick={() => (last ? onDone() : move(index + 1))}>{last ? t("Done") : t("Next")}</Button>
