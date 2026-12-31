@@ -1663,6 +1663,9 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .site-bar { position: relative; z-index: 30; display: flex; align-items: center; gap: 10px 14px; padding-top: 14px; }
 .site-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; font-family: var(--font-display); font-size: 1.25rem; font-weight: 800; color: var(--text); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .site-brand:hover .logo-eye { animation: logo-blink-once 0.6s ease-in-out; } }
+/* Opened from the iPhone, iPad or Android app (site/early.ts): only the logo and the name, which lead nowhere. */
+:root.from-app .site-bar > :not(.site-brand) { display: none; }
+.from-app .site-brand { pointer-events: none; }
 .site-nav { display: flex; }
 .site-nav a, .site-menu nav a { padding: 12px; font-weight: 600; color: var(--text); }
 .site-nav a:hover, .site-menu nav a:hover, .site-footer a:hover, .site [aria-current] { color: var(--accent); }

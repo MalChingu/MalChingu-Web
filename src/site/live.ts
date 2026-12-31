@@ -5,6 +5,9 @@ import { startPastForm } from "./pastPieces";
 
 /** What works on a public page: the list of languages, the menu, what moves, and the part that's the app's own code. */
 export function startPage() {
+  // Opened from one of the apps (early.ts), the logo doesn't lead home. A tap does nothing before this, either (styles.css).
+  if (document.documentElement.classList.contains("from-app")) document.querySelector(".site-brand")?.removeAttribute("href");
+
   // The menu, and the lists of languages: they close with a press elsewhere, with Escape, and when another one opens.
   const lists = [...document.querySelectorAll<HTMLDetailsElement>(".site-menu, .language-list")];
   // Back from another page, the browser may still have one open.

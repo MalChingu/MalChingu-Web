@@ -992,6 +992,8 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
   round glass button), with the rest in its menu; the sign-in page has the language there instead of Sign In.
 - **The sign-in page** is as high as the window and has no footer: the logo, its title and the two buttons in the middle, and what someone agrees to at
   the bottom.
+- **Opened from the iPhone, iPad or Android app** (`?from=app` in the address), a page's header is only the logo and Korimal, which lead nowhere. It
+  stays so on the pages after it.
 - **Signed in,** Open Korimal takes the place of Sign In and Start Free.
 - **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
   Days, which opens Upgrade to Pro once they're in. Max's card has the same button in glass, as Pro's is the prominent one.

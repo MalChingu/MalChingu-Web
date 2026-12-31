@@ -66,6 +66,20 @@ test("The home page", async () => {
   check(true, "Start Free goes to signing in");
 });
 
+test("A page that one of the apps opened", async () => {
+  // They show it in a browser of their own, as /privacy?from=app.
+  const page = await (await signedOut({ viewport: PHONE, hasTouch: true })).newPage(), bar = page.locator(".site-bar");
+  const plain = async () => {
+    await page.waitForFunction(() => !document.querySelector(".site-brand").hasAttribute("href"));
+    return (await bar.innerText()).trim() === "Korimal" && await bar.locator("a[href], button, summary").filter({ visible: true }).count() === 0;
+  };
+  await page.goto(`${site}privacy?from=app`);
+  check(await plain(), "its header is only the logo and Korimal, which lead nowhere");
+  await page.locator(".legal-links").getByRole("link", { name: "Delete Account" }).tap();
+  await page.waitForURL(`${site}delete-account`);
+  check(await plain(), "and so is the next page's");
+});
+
 test("Pictures keep their place while they load", async () => {
   for (const [name, viewport] of [["computer", COMPUTER], ["tablet", { width: 768, height: 1024 }], ["phone", PHONE]]) {
     const page = await (await signedOut({ viewport })).newPage();
