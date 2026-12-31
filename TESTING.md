@@ -44,12 +44,14 @@ take about an hour and a half on a Mac for all of them, one device after another
 `suites.json` says what each one is for and which files it covers. `changed` picks suites by those lists. A file that no suite
 covers is an error, so nothing new stays untested by accident.
 
-## With every change
+## With a change to how something works
+
+A small one (a text, a translation, a colour, a size, spacing, an icon, a picture, a document) needs none of this: look at it once, and push.
 
 1. Add a test to the suite of what changed, or change the one that's there. A bug gets a test that fails without the fix.
 2. A new file goes into `suites.json` under the suites that cover it. A new test file says its suites at the top:
    `// Suites: flashcards, words`.
-3. Run `npm run suite changed` before pushing. Before a release: `all`, then `live`.
+3. Run `npm run suite changed` once, when all of the work is done, before pushing. Before a release: `all`, then `live`.
 4. When a fault could have slipped through, add it to that platform's `faults.json` and run `npm run suite prove <suite> <platform>`. Every run
    says so when the code that a fault breaks has changed since.
 
