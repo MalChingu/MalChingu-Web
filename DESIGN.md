@@ -998,8 +998,9 @@ For someone who isn't signed in: Home, Sample Guide, Pricing, FAQ, Contact, Sign
 - **One thing to do next:** Start Free (prominent), and beside it Open a Sample Guide (glass). On Pro's card, ⚡ Try Pro Free for 7
   Days, which opens Upgrade to Pro once they're in. Max's card has the same button in glass, as Pro's is the prominent one.
 - **Three plans** are side by side on a computer, over the page's whole width. Pro stands out: "Most Popular" (white on the accent, with a
-  star) on its top edge, the Pro gradient around it, and higher than the other two. In the table on a phone each row is
-  what it's about on a line of its own, with the three values under it, and the plans' names stay at the top while it scrolls.
+  star) on its top edge, the Pro gradient around it, and higher than the other two. Under them, small, muted and centred: All prices in USD. In
+  the table on a phone each row is what it's about on a line of its own, with the three values under it, and the plans' names stay at the top
+  while it scrolls.
 - **Home,** from the top: a lesson's notes on lined paper, slightly turned, and the days they became; three steps, each with its number on its top edge; a verb going into the past;
   a flashcard on an iPad between Today and Stats on iPhones; four more things; the other languages; the plans; four questions; Start Free.
 - **The campaign page** (`/start`), where links in posts, ads and emails lead, is the home page in short: its first picture beside a title of its own,

@@ -23,7 +23,7 @@ const POPULAR: PaidPlan = "pro";
 const BEFORE: Record<PaidPlan, string> = { pro: msg("Everything in Free, and:"), max: msg("Everything in Pro, and:") };
 export const FOR_MAX = msg("Max is for learning several languages.");
 
-/** The plans side by side, on the home page (under a title of their own) and here, where their names come right after the page's. */
+/** The plans side by side and what their prices are in, on the home page (under a title of their own) and here, where their names come right after the page's. */
 export function Plans({ language, name: Name = "h3" }: { language: LanguageCode; name?: "h2" | "h3" }) {
   const numbers = { guides: FREE_GUIDES, days: FREE_GUIDE_DAYS, words: FREE_WORDS };
   const lines = (list: readonly string[]) => (
@@ -32,28 +32,31 @@ export function Plans({ language, name: Name = "h3" }: { language: LanguageCode;
     </ul>
   );
   return (
-    <div className="site-plans" data-plans={PAID.length + 1}>
-      <div className="glass card plan" data-moves>
-        <Name>{t("Free|the plan")}</Name>
-        <p className="plan-price"><strong><Letters text="$0" /></strong></p>
-        {lines(FREE_LINES)}
-        <a className="button large when-out" href={pathFor("login", language)}>{t("Start Free")}</a>
-        <a className="button large when-in" href="/">{t("Open Korimal")}</a>
+    <div className="plans-priced">
+      <div className="site-plans" data-plans={PAID.length + 1}>
+        <div className="glass card plan" data-moves>
+          <Name>{t("Free|the plan")}</Name>
+          <p className="plan-price"><strong><Letters text="$0" /></strong></p>
+          {lines(FREE_LINES)}
+          <a className="button large when-out" href={pathFor("login", language)}>{t("Start Free")}</a>
+          <a className="button large when-in" href="/">{t("Open Korimal")}</a>
+        </div>
+        {PAID.map((plan) => {
+          const { month, year } = PRICES[plan], name = PLAN_NAMES[plan];
+          return (
+            <div key={plan} className={`glass card plan ${plan === POPULAR ? "popular" : ""}`} data-moves>
+              {plan === POPULAR && <span className="popular-badge"><Icon name="star" size={15} strokeWidth={2.4} /> {t("Most Popular")}</span>}
+              <Name>Korimal {name}</Name>
+              <p className="plan-price"><strong><Letters text={month.amount} /></strong> / {t(PER.month.long)}</p>
+              <p className="muted">{t("Or {price} a year: {saving}.", { price: year.amount, saving: yearlySaving(month.value, year.value) ?? "" })}</p>
+              <p className="plan-all">{t(BEFORE[plan])}</p>
+              {lines(ADDS[plan])}
+              <a className={`button large ${plan === "pro" ? "prominent" : ""}`} href={`${pathFor("login", language)}?plan=${plan}`}><Icon name="bolt" size={18} /> {t("Try {plan} Free for {n} Days", { plan: name, n: TRIAL_DAYS })}</a>
+            </div>
+          );
+        })}
       </div>
-      {PAID.map((plan) => {
-        const { month, year } = PRICES[plan], name = PLAN_NAMES[plan];
-        return (
-          <div key={plan} className={`glass card plan ${plan === POPULAR ? "popular" : ""}`} data-moves>
-            {plan === POPULAR && <span className="popular-badge"><Icon name="star" size={15} strokeWidth={2.4} /> {t("Most Popular")}</span>}
-            <Name>Korimal {name}</Name>
-            <p className="plan-price"><strong><Letters text={month.amount} /></strong> / {t(PER.month.long)}</p>
-            <p className="muted">{t("Or {price} a year: {saving}.", { price: year.amount, saving: yearlySaving(month.value, year.value) ?? "" })}</p>
-            <p className="plan-all">{t(BEFORE[plan])}</p>
-            {lines(ADDS[plan])}
-            <a className={`button large ${plan === "pro" ? "prominent" : ""}`} href={`${pathFor("login", language)}?plan=${plan}`}><Icon name="bolt" size={18} /> {t("Try {plan} Free for {n} Days", { plan: name, n: TRIAL_DAYS })}</a>
-          </div>
-        );
-      })}
+      <p className="small muted center">{t("All prices in USD")}</p>
     </div>
   );
 }
@@ -116,7 +119,6 @@ export function Pricing({ language }: { language: LanguageCode }) {
         <div className="glass card questions" data-moves>
           {(["trial", "cancel", "ends", "refund"] as const).map((id) => <Question key={id} language={language} question={QUESTIONS.find((q) => q.id === id)!} />)}
         </div>
-        <p className="small muted center">{t("Prices are in US dollars.")}</p>
       </section>
       <section className="glass card site-end" data-moves>
         <h2>{t("See What a Guide Looks Like First")}</h2>

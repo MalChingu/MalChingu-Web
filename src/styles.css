@@ -1843,6 +1843,9 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 /* The plans, and their table. */
 .site-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 32px 24px; align-items: stretch; max-width: 880px; margin: 0 auto; }
 .site-plans[data-plans="3"] { max-width: none; }
+/* What the prices are in, under them. On a computer Pro reaches 18 px further down than the others. */
+.plans-priced { display: flex; flex-direction: column; gap: 24px; width: 100%; }
+@media (min-width: 1000px) { .plans-priced { gap: 42px; } }
 .plan { position: relative; gap: 18px; padding: 36px 30px; transition: box-shadow var(--open) ease; }
 .plan .button { margin-top: auto; }
 @media (hover: hover) and (pointer: fine) { .plan:hover { box-shadow: 0 22px 52px rgba(40, 30, 120, 0.2); } }
