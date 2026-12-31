@@ -23,7 +23,7 @@
         "연습 문제 모두 풀기 (10분)",
         "단어 아홉 개를 다 알 때까지 뜻 카드 하기 (5분)"
       ],
-      "notes": "## 동사 뒤에 -ed\n지난 일을 말할 때는 동사 뒤에 **-ed**를 붙여요. 누가 했는지에 따라 바뀌지 않아요.\n\n| 동사 | 지금 | 과거 |\n|---|---|---|\n| **work** (일하다) | **I work** | **I work<u>ed</u>** |\n| **clean** (청소하다) | **I clean** | **I clean<u>ed</u>** |\n| **study** (공부하다) | **I study** | **I stud<u>ied</u>** |\n\n- **I <u>worked</u> yesterday.** — 저는 어제 일했어요.\n- **She <u>studied</u> at home.** — 그 사람은 집에서 공부했어요.\n- **We <u>visited</u> a friend.** — 우리는 친구를 찾아갔어요.\n\n> [!tip] -ed는 세 가지로 소리 나요\n> **worked**는 '트', **cleaned**는 '드', **visited**는 '이드'처럼 끝나요. 듣기로 비교해 보세요.\n\n## 물어볼 때는 did\n:::dialogue\nEmma: **What did you do yesterday?** — 어제 뭐 했어요?\n나: **I <u>cleaned</u> my room.** — 방을 청소했어요.\n:::\n\n> [!mistake] did 뒤에는 원래 모양\n> 질문에서는 **did**가 과거를 나타내니까 동사는 바뀌지 않아요.\n> - **Did you <u>study</u> yesterday?** — 어제 공부했어요?",
+      "notes": "## 동사 뒤에 -ed\n지난 일을 말할 때는 동사 뒤에 **-ed**를 붙여요. 누가 했는지에 따라 바뀌지 않아요. '자음 + y'로 끝나는 동사는 y를 i로 바꾸고 붙여요.\n\n| 동사 | 지금 | 과거 |\n|---|---|---|\n| **work** (일하다) | **I work** | **I work<u>ed</u>** |\n| **clean** (청소하다) | **I clean** | **I clean<u>ed</u>** |\n| **study** (공부하다) | **I study** | **I stud<u>ied</u>** |\n\n- **I <u>worked</u> yesterday.** — 저는 어제 일했어요.\n- **She <u>studied</u> at home.** — 그 사람은 집에서 공부했어요.\n- **We <u>visited</u> a friend.** — 우리는 친구를 찾아갔어요.\n\n> [!tip] 주어를 빼지 않아요\n> 한국어는 '저는'을 자주 빼지만, 영어는 누가 했는지 문장 맨 앞에 꼭 말해요.\n\n> [!tip] -ed는 세 가지로 소리 나요\n> **worked**는 '트', **cleaned**는 '드', **visited**는 '이드'처럼 끝나요. 듣기로 비교해 보세요.\n\n## 물어볼 때는 did\n:::dialogue\nEmma: **What did you do yesterday?** — 어제 뭐 했어요?\n나: **I <u>cleaned</u> my room.** — 방을 청소했어요.\n:::\n\n> [!mistake] did 뒤에는 원래 모양\n> 질문에서는 **did**가 과거를 나타내니까 동사는 바뀌지 않아요.\n> - **Did you <u>study</u> yesterday?** — 어제 공부했어요?",
       "practice": [
         {
           "title": "알맞은 것 고르기",
@@ -65,7 +65,7 @@
         "연습 문제 모두 풀기 (10분)",
         "뜻 카드 두 번 하기 (10분)"
       ],
-      "notes": "## -ed를 붙이지 않는 동사\n자주 쓰는 동사 중에는 과거 모양이 완전히 다른 것이 많아요. 둘씩 묶어서 소리 내어 외워요.\n\n| 동사 | 과거 | 뜻 |\n|---|---|---|\n| **go** | **went** | 갔어요 |\n| **eat** | **ate** | 먹었어요 |\n| **see** | **saw** | 봤어요 |\n| **meet** | **met** | 만났어요 |\n| **buy** | **bought** | 샀어요 |\n| **have** | **had** | 있었어요, 먹었어요 |\n\n## 문장에서\n- **I <u>saw</u> a movie on Saturday.** — 저는 토요일에 영화를 봤어요.\n- **We <u>ate</u> lunch together.** — 우리는 점심을 같이 먹었어요.\n- **What did you do last weekend?** — 지난 주말에 뭐 했어요?\n\n> [!mistake] goed는 없어요\n> 불규칙 동사에는 **-ed**를 붙이지 않아요.\n> - **I <u>went</u> home.** — 저는 집에 갔어요.",
+      "notes": "## -ed를 붙이지 않는 동사\n자주 쓰는 동사 중에는 과거 모양이 완전히 다른 것이 많아요. 둘씩 묶어서 소리 내어 외워요.\n\n| 동사 | 과거 | 뜻 |\n|---|---|---|\n| **go** | **went** | 갔어요 |\n| **eat** | **ate** | 먹었어요 |\n| **see** | **saw** | 봤어요 |\n| **meet** | **met** | 만났어요 |\n| **buy** | **bought** | 샀어요 |\n| **have** | **had** | 가지고 있었어요, 먹었어요 |\n\n## 문장에서\n- **I <u>saw</u> a movie on Saturday.** — 저는 토요일에 영화를 봤어요.\n- **We <u>ate</u> lunch together.** — 우리는 점심을 같이 먹었어요.\n- **What did you do last weekend?** — 지난 주말에 뭐 했어요?\n\n> [!mistake] goed는 없어요\n> 불규칙 동사에는 **-ed**를 붙이지 않아요.\n> - **I <u>went</u> home.** — 저는 집에 갔어요.",
       "practice": [
         {
           "title": "과거로 바꾸기",
@@ -213,7 +213,7 @@
         "수업 전에 다섯 문장을 소리 내어 말하기 (5분)",
         "다음 가이드를 위해 Emma가 고쳐 준 것 적어 두기"
       ],
-      "notes": "## 이런 질문을 받을 수 있어요\n- **What did you do last weekend?** — 지난 주말에 뭐 했어요?\n- **Who did you go with?** — 누구하고 갔어요?\n- **Where did you eat?** — 어디에서 먹었어요?\n- **How was it?** — 어땠어요?",
+      "notes": "## 이런 질문을 받을 수 있어요\n자기 문장으로 대답하세요. 아래 대답은 예시예요.\n\n:::dialogue\nEmma: **What did you do last weekend?** — 지난 주말에 뭐 했어요?\n나: **I went to the beach.** — 바닷가에 갔어요.\nEmma: **Who did you go with?** — 누구하고 갔어요?\n나: **I went with a friend.** — 친구하고 갔어요.\nEmma: **Where did you eat?** — 어디에서 먹었어요?\n나: **We ate at a restaurant.** — 식당에서 먹었어요.\nEmma: **How was it?** — 어땠어요?\n나: **It was really fun.** — 정말 재미있었어요.\n:::",
       "practice": []
     }
   ]

@@ -4,11 +4,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanForm, glossInSentence } from "../../core/gloss";
 import { hintWords, setHintTexts } from "../../core/hints";
-import { cellParts, noteBlocks, noteExamples, noteMeaning, noteRomanization, noteWordCount, type NoteBlock } from "../../core/noteMarkup";
+import { cellParts, noteBlocks, noteExamples, noteMeaning, noteRomanization, noteWordCount, shownReadings, type NoteBlock } from "../../core/noteMarkup";
 import { setLearned, type LearnPack, type LearnTexts } from "../../core/learned";
 import { shownSpans } from "../../core/learnedNotes";
 import { FREE_GUIDE_DAYS, FREE_WORDS } from "../../core/plan";
 import { answerTiles, checkChoice, checkTiles, choiceRows, practiceTiles, promptBlank } from "../../core/practice";
+import { shownReading } from "../../core/readings";
 import { romanize } from "../../core/romanizer";
 import { setTexts, type Texts } from "../../core/text";
 import { BUILT_IN, builtInWords, setLearnedWords, setWordTexts, type WordText } from "../../core/wordBank";
@@ -137,6 +138,17 @@ describe.each(SAMPLE_LANGUAGES)("in %s", (language) => {
     const added = text.days.flatMap((d) => lines(noteBlocks(d.notes)).filter((b) => b.kind === "paragraph" && !noteExamples(b, romanize) && b.spans.length && !cellParts(b.spans).english)
       .filter((b) => plain(b).length > 12 && noteRomanization(b, romanize)).map(plain));
     expect(added).toEqual([]);
+  });
+  // In katakana for Japanese speakers: only the Korean before a bracket is read, not the Japanese around it.
+  it.runIf(korean)("shows how the Korean is read, and nothing else, in every bracket", () => {
+    show(language);
+    const given = text.days.flatMap((d) => lines(noteBlocks(d.notes)).map((b) => plain(b))), READING = /([가-힣][가-힣 .?!]*?)\s*\(([a-z]{2,}[a-z .?!]*)\)/g;
+    const wrong = given.flatMap((line) => {
+      const wanted = line.replace(READING, (all, words: string, reading: string) => (romanize(words.trim()) === reading ? `${words} (${shownReading(words.trim(), reading)})` : all));
+      const seen = shownReadings([{ text: line, kind: "plain" } as never]).map((s) => s.text).join("");
+      return seen === wanted ? [] : [`${seen} | ${wanted}`];
+    });
+    expect(wrong).toEqual([]);
   });
   it("has a meaning for everything that can be tapped", () => {
     show(language);
