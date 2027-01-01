@@ -2,7 +2,7 @@ import { useState, type AnimationEvent, type CSSProperties } from "react";
 import { planLimit } from "../core/plan";
 import { MAX_ON_SALE } from "../lib/features";
 import { useStore } from "../lib/store";
-import { APPLE_CANCEL_STEPS, PLAN_NAMES, cancelMessage, deleteNotice, hasSubscription, paidPlan, subscriptionEnded, subscriptionLine, subscriptionPrice,
+import { APPLE_CANCEL_STEPS, GOOGLE_CANCEL_STEPS, PLAN_NAMES, cancelMessage, deleteNotice, hasSubscription, paidPlan, subscriptionEnded, subscriptionLine, subscriptionPrice,
   type PaidPlan, type Subscription } from "../lib/subscription";
 import { hidePlan, showPlan } from "../lib/upgrade";
 import { Icon } from "./Icon";
@@ -12,8 +12,8 @@ import { t } from "../core/text";
 // Free accounts hold 2 study guides at a time; Pro has no limit. Wide screens show the plan at the bottom of the
 // sidebar, phones in Profile → About, and free accounts also on the Guides page.
 
-/** Pro and Max show a badge and where the subscription stands (trial, renewal or end date); a subscription bought in the
- *  iPhone/iPad app adds where it's managed. Its controls are in Settings (SubscriptionSettings). A free account
+/** Pro and Max show a badge and where the subscription stands (trial, renewal or end date); a subscription bought in a
+ *  phone app adds where it's managed. Its controls are in Settings (SubscriptionSettings). A free account
  *  shows its guide count and Upgrade to Pro. Nothing until the plan has loaded. */
 export function PlanCard({ className = "" }: { className?: string }) {
   const store = useStore();
@@ -28,6 +28,7 @@ export function PlanCard({ className = "" }: { className?: string }) {
           {sub?.source === "apple" && (
             <span className="small muted">{t("Subscribed through the App Store. Manage it on your iPhone or iPad.")}</span>
           )}
+          {sub?.source === "google" && <span className="small muted">{t("Subscribed through Google Play. Manage it in the Play Store.")}</span>}
         </div>
       </div>
     );
@@ -128,7 +129,7 @@ export function LimitNote({ label, message, full }: { label: string; message: st
 
 /** Settings → Account, between Blocked and Delete Account: the subscription, where it stands, and its controls. A
  *  website subscription has Manage (Stripe's portal: card, invoices, monthly or yearly) and Cancel (it ends with the
- *  paid period), or Resume once it's set to end. An App Store one is managed in the Apple Account, so it says so.
+ *  paid period), or Resume once it's set to end. One from a phone's store is managed there, so it says so.
  *  Once one has ended (a trial too), it stays: "Ended Dec 4.", with Manage for a website one and Resume, which opens
  *  checkout for a new one. Nothing without a subscription. */
 export function SubscriptionSettings() {
@@ -157,8 +158,8 @@ export function SubscriptionSettings() {
       <div className="subscription-text">
         <span className="subscription-title">{t("Subscription")}</span>
         <p className="small muted subscription-line">{subscriptionLine(sub, subscriptionPrice(sub))}</p>
-        {/* An App Store subscription is managed (or resumed) in the Apple Account, also once it's set to end. */}
-        {!stripe && <p className="small muted subscription-apple">{t(APPLE_CANCEL_STEPS)}</p>}
+        {/* One from a phone's store is managed (or resumed) there, also once it's set to end. */}
+        {!stripe && <p className="small muted subscription-store">{t(sub.source === "google" ? GOOGLE_CANCEL_STEPS : APPLE_CANCEL_STEPS)}</p>}
         {error && <p className="small error" role="alert">{error}</p>}
       </div>
       {/* Beside the text on a wide screen, centred under it on a phone. */}
@@ -200,7 +201,7 @@ export function SubscriptionSettings() {
   );
 }
 
-/** Delete Account: what happens to the subscription. A website one is cancelled with the account; an App Store one
+/** Delete Account: what happens to the subscription. It's cancelled with the account, but for an App Store one, which
  *  keeps billing until it's cancelled in Apple's settings, so that says where. Nothing to say: nothing shown. */
 export function DeleteSubscriptionNotice({ sub }: { sub: Subscription | null }) {
   const notice = deleteNotice(sub);

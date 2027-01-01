@@ -187,7 +187,7 @@ test("The published site", async () => {
   const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined, version = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")).version;
   const answer = await fetch(`${SITE}/`);
   check(answer.ok && answer.headers.get("x-frame-options") === "DENY", `it's there, and no other site can show it inside its own (${answer.status}, ${answer.headers.get("x-frame-options")})`);
-  for (const page of ["privacy", "terms", "delete-account", "sitemap.xml", "robots.txt", "app-return.html"]) check((await fetch(`${SITE}/${page}`)).ok, `/${page}`);
+  for (const page of ["privacy", "terms", "delete-account", "sitemap.xml", "robots.txt"]) check((await fetch(`${SITE}/${page}`)).ok, `/${page}`);
   const who = await person("max"), errors = [];
   await clear(who);
   await who.db.from("profiles").upsert({ user_id: who.id, name: "Suite Max", language: "en", learning: "ko", tour_done: true, updated_at: now() }, { onConflict: "user_id" });

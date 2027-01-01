@@ -1,7 +1,7 @@
 // Korimal Pro's and Max's subscription: what my_plan() says about it, the line under the plan in Profile, and the checkout
 // words. Shared with the iPhone/iPad (Shared/Subscription.swift) and Android (core/Subscription.kt) apps, checked by
-// subscription.cases.json. A subscription comes from Stripe (the website) or Apple (the app's in-app purchase); prices are
-// passed in as text ("$4.99/month"), because the App Store shows each country its own.
+// subscription.cases.json. A subscription comes from Stripe (the website), Apple (the iPhone and iPad app) or Google Play (the
+// Android app); prices are passed in as text ("$4.99/month"), because the phones' stores show each country its own.
 
 import { msg, sentences, t, textLanguage, textLocale, tn } from "./text";
 
@@ -16,7 +16,7 @@ export const TRIAL_DAYS = 7;
 
 /** The subscription, as my_plan() returns it. */
 export interface Subscription {
-  /** "stripe" (the website), "apple" (the app's in-app purchase), "manual" (Pro given by hand), or null. */
+  /** "stripe" (the website), "apple" (the App Store), "google" (Google Play), "manual" (Pro given by hand), or null. */
   source: string | null;
   /** trialing, active, past_due, canceled, ... */
   status: string | null;
@@ -59,17 +59,21 @@ const planName = (sub: Subscription) => PLAN_NAMES[paidPlan(sub)];
 export const shortDate = (iso: string) =>
   new Date(iso).toLocaleDateString(textLanguage() === "en" ? "en-US" : textLocale(), { month: "short", day: "numeric" });
 
-/** Stripe's and Apple's statuses for a subscription that is over (cancelled to the end, or never paid). */
+/** The statuses of a subscription that is over (cancelled to the end, or never paid). */
 const ENDED = new Set(["canceled", "unpaid", "incomplete_expired"]);
+/** Where subscriptions are bought. A plan given by hand isn't one. */
+const SOLD = new Set(["stripe", "apple", "google"]);
+const isBought = (sub: Subscription) => SOLD.has(sub.source ?? "");
 
 /** The line under the plan in Profile and in Settings: the trial, renewal or end date, a failed payment, or when it ended.
  *  `price` is what it costs each period ("$4.99/month"), or null when it isn't known. Null for a plan given by hand. */
 export function subscriptionLine(sub: Subscription, price: string | null): string | null {
-  if (sub.source !== "stripe" && sub.source !== "apple") return null;
+  if (!isBought(sub)) return null;
   if (subscriptionEnded(sub)) return sub.renewsAt ? t("Ended {date}.", { date: shortDate(sub.renewsAt) }) : t("Your subscription has ended.");
   if (sub.status === "past_due") {
     return sub.source === "apple"
       ? t("Your last payment didn't go through. Update your payment method in your Apple Account settings.")
+      : sub.source === "google" ? t("Your last payment didn't go through. Update your payment method in Google Play.")
       : t("Your last payment didn't go through. Update your card in Manage Subscription.");
   }
   if (sub.status === "trialing" && sub.trialEnd) {
@@ -104,14 +108,11 @@ export function yearlySaving(monthly: number, yearly: number): string | null {
   return months >= 1 ? tn(months, "{n} month free", "{n} months free") : null;
 }
 
-/** A subscription that's running: bought on the website or in the App Store, and not ended. */
-export const hasSubscription = (sub: Subscription | null): sub is Subscription =>
-  !!sub && (sub.source === "stripe" || sub.source === "apple") && !ENDED.has(sub.status ?? "");
+/** A subscription that's running: bought on the website or in a phone's store, and not ended. */
+export const hasSubscription = (sub: Subscription | null): sub is Subscription => !!sub && isBought(sub) && !ENDED.has(sub.status ?? "");
 
-/** A website or App Store subscription (or free trial) that has ended: Settings still shows it, with Manage and
- *  Resume (which starts a new one). */
-export const subscriptionEnded = (sub: Subscription | null): boolean =>
-  !!sub && (sub.source === "stripe" || sub.source === "apple") && ENDED.has(sub.status ?? "");
+/** A subscription (or free trial) that has ended: Settings still shows it, with Resume (which starts a new one). */
+export const subscriptionEnded = (sub: Subscription | null): boolean => !!sub && isBought(sub) && ENDED.has(sub.status ?? "");
 
 /** Cancel Subscription's confirmation: when the plan ends, that nothing more is charged, and on Max what happens to the other languages. */
 export const cancelMessage = (sub: Subscription): string =>
@@ -126,11 +127,11 @@ function endMessage(sub: Subscription): string {
   return t("Your subscription ends and you won't be charged again.");
 }
 
-/** Delete Account: what happens to the subscription. A website subscription is cancelled with the account; an App Store
- *  one isn't (only the person can cancel it, in Apple's settings), so it says so while it's still set to renew. */
+/** Delete Account: what happens to the subscription. One from the website or Google Play is cancelled with the account; an App
+ *  Store one isn't (only the person can cancel it, in Apple's settings), so it says so while it's still set to renew. */
 export function deleteNotice(sub: Subscription | null): string | null {
   if (!hasSubscription(sub)) return null;
-  if (sub.source === "stripe") {
+  if (sub.source !== "apple") {
     return t("Your Korimal {plan} subscription is cancelled straight away, and you won't be charged again.", { plan: planName(sub) });
   }
   return sub.cancelAtPeriodEnd
@@ -152,3 +153,5 @@ export function welcomeMessage(sub: Subscription, price: string | null): string 
 /** Where an App Store subscription is managed or cancelled (shown on the web and Android; Apple devices have a Manage
  *  button instead). */
 export const APPLE_CANCEL_STEPS = msg("Manage through Apple Account");
+/** The same for a Google Play one (shown on the web and the iPhone; the Android app has a Manage button instead). */
+export const GOOGLE_CANCEL_STEPS = msg("Manage through Google Play");

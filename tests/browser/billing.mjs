@@ -120,6 +120,21 @@ test("Korimal Pro through Stripe", async () => {
   check(!(await card.isVisible()) && await page.locator(".subscription-settings").count() === 0,
     "Pro given by hand: no Subscription in Settings, and Profile leaves the plan to the sidebar");
 
+  // Bought in the Android app (Google Play): managed there, and it goes with the account.
+  server.subscription = { source: "google", status: "active", interval: "month", renews_at: "2027-11-28T12:00:00Z", trial_available: false };
+  await page.reload();
+  await page.locator(".tabs .pro-badge").waitFor({ timeout: 15000 });
+  await page.getByRole("radio", { name: "Settings", exact: true }).click();
+  await settings.waitFor();
+  check(await subLine.innerText() === "Renews Nov 28." && await settings.getByText("Manage through Google Play").isVisible() && await settings.getByRole("button").count() === 0,
+    `Settings, Google Play subscription: the renewal, that it's managed there, and no buttons (${await subLine.innerText()})`);
+  await page.getByRole("button", { name: "Delete Account" }).click();
+  await deleting.waitFor();
+  check(await deleting.getByText("Your Korimal Pro subscription is cancelled straight away, and you won't be charged again.").isVisible(),
+    "Delete Account, Google Play subscription: it's cancelled with the account");
+  await page.keyboard.press("Escape");
+  await deleting.waitFor({ state: "detached" });
+
   // Bought in the iPhone/iPad app (the App Store): About still has no card on a wide screen. Settings has the
   // renewal (no price: the App Store charges each country its own) and where to cancel it (only Apple can), and
   // Delete Account warns that it keeps billing.

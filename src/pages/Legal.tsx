@@ -21,7 +21,7 @@ function Privacy() {
         <ul>
           <li>Your account: you sign in with Apple or Google. We receive an account identifier and the email address the provider shares, which may be a private relay address, and your name if you choose to share it.</li>
           <li>Your profile: the display name, title and username you choose, and your profile picture: one of Korimal's pictures or, on Korimal Pro, a photo you upload (kept as a small 128-pixel image).</li>
-          <li>Your plan: whether your account is {MAX_ON_SALE ? "free, Korimal Pro or Korimal Max" : "free or Korimal Pro"}, and for a subscription its status, whether it is monthly or yearly, and when it renews or its trial ends. Stripe (on korimal.com and in the Android app) or Apple (in the iPhone and iPad app) holds your payment details; we never see or store your card number.</li>
+          <li>Your plan: whether your account is {MAX_ON_SALE ? "free, Korimal Pro or Korimal Max" : "free or Korimal Pro"}, and for a subscription its status, whether it is monthly or yearly, and when it renews or its trial ends. Stripe (on korimal.com), Apple (in the iPhone and iPad app) or Google (in the Android app) holds your payment details; we never see or store your card number.</li>
           <li>Your study data: the words you add, your progress on each word, quiz and flashcard answers, daily study totals and streaks, which languages you studied each day, the word of the day quiz, study guides and their tasks, your answers in Practice (what you picked, arranged, wrote or said, and whether it was right), your notes and the translations you save.</li>
           <li>Your settings, such as your language, the language you're learning and when you last changed it, your flashcard setup and notification times.</li>
           <li>Your friends: the friend requests you send and receive, your friendships, the people you block, and the challenges you play with friends and their results.</li>
@@ -92,8 +92,9 @@ function Privacy() {
       <Section title="Third-Party Services">
         <ul>
           <li>Supabase stores your account and study data and runs the connector.</li>
-          <li>Stripe processes {MAX_ON_SALE ? "Korimal Pro and Korimal Max" : "Korimal Pro"} payments and subscriptions on korimal.com and in the Android app (its checkout opens in your browser) under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
+          <li>Stripe processes {MAX_ON_SALE ? "Korimal Pro and Korimal Max" : "Korimal Pro"} payments and subscriptions on korimal.com under <External href="https://stripe.com/privacy">Stripe's Privacy Policy</External>. It receives your email address and payment details; we keep only your Stripe customer ID and your plan.</li>
           <li>Apple processes {MAX_ON_SALE ? "subscriptions" : "Korimal Pro"} bought in the iPhone and iPad app, under <External href="https://www.apple.com/legal/privacy/">Apple's Privacy Policy</External>. We receive the subscription's transaction ID and status from Apple, never your Apple Account or payment details.</li>
+          <li>Google processes {MAX_ON_SALE ? "subscriptions" : "Korimal Pro"} bought in the Android app through Google Play, under <External href="https://policies.google.com/privacy">Google's Privacy Policy</External>. It receives the ID of your Korimal account with the purchase, so the subscription stays with your account. We receive the purchase's ID and status from Google, never your Google Account or payment details.</li>
           <li>Apple and Google provide sign-in, and on their devices the voice, translation and speech features described above. Apple Push Notification service and Google's Firebase Cloud Messaging deliver notifications to your device; they receive the device token and the notification's text.</li>
           <li>Groq turns spoken answers into text and translates text that isn't in your words{MAX_ON_SALE && ", and on Korimal Max the words in My Words"} (see Speech, Voice and Translation); it receives only the recording and the expected answer, or the text and {ALL_LANGUAGES_OPEN ? "your languages" : "your language"}, not your account details.</li>
           {VOICE_SUMMARIES && <li>Google Cloud Text-to-Speech reads Pro voice summaries aloud (see Speech, Voice and Translation); it receives only the summary's text, not your account details.</li>}
@@ -220,14 +221,14 @@ function Terms() {
       </Section>
       <Section title="Korimal Pro">
         <ul>
-          <li>Korimal Pro costs $5.99 a month or $59.99 a year (US dollars) on korimal.com and in the Android app, where Stripe handles the payment. In the iPhone and iPad app you can buy it through the App Store instead, at the price the App Store shows for your country. Either way, it works in every Korimal app you sign in to.</li>
-          <li>Each account can have one 7-day free trial on korimal.com, and the App Store gives each Apple Account one free trial. You give a payment method when it starts, and you are charged when it ends unless you cancel before then.</li>
-          <li>Pro renews automatically every month or year until you cancel. Cancel anytime in Profile → Settings → Cancel Subscription. Bought in the App Store, it's cancelled in your Apple Account's subscription settings, which Cancel Subscription in the iPhone or iPad app opens. Either way, you keep Pro until the end of the period you have paid for, and a free trial ends without a charge.</li>
+          <li>Korimal Pro costs $5.99 a month or $59.99 a year (US dollars) on korimal.com, where Stripe handles the payment. In the iPhone and iPad app you can buy it through the App Store instead, and in the Android app through Google Play, at the price shown there for your country. Wherever you buy it, it works in every Korimal app you sign in to.</li>
+          <li>Each account can have one 7-day free trial on korimal.com, the App Store gives each Apple Account one, and Google Play gives each Google Account one. You give a payment method when it starts, and you are charged when it ends unless you cancel before then.</li>
+          <li>Pro renews automatically every month or year until you cancel. Cancel anytime in Profile → Settings, with Cancel beside Subscription. Bought in the App Store, it's cancelled in your Apple Account's subscription settings, and bought in Google Play, in Google Play's: Manage in the iPhone, iPad or Android app opens them. In every case, you keep Pro until the end of the period you have paid for, and a free trial ends without a charge.</li>
           <li>When Pro or a free trial ends, your account goes back to the free plan. Your 2 newest study guides and the 50 newest words in My Words stay. The rest are deleted for good, along with the notes, translations and Practice answers saved in those guides. A photo you uploaded is replaced with one of our pictures.</li>
           <li>Offline Mode is part of Korimal Pro in the iPhone, iPad and Android apps, not on the website. Connect at least once every 30 days to keep using it, so the app can check your plan.</li>
           <li>If the price changes, we will tell you before your next renewal, and you can cancel before it applies.</li>
-          <li>Payments on korimal.com aren't refundable except where the law requires, but if you think something went wrong, email us and we will look into it. Refunds for App Store purchases are handled by Apple, under Apple's terms.</li>
-          <li>Deleting your account cancels a korimal.com subscription straight away. It can't cancel an App Store subscription: cancel that in your Apple Account's settings first.</li>
+          <li>Payments on korimal.com aren't refundable except where the law requires, but if you think something went wrong, email us and we will look into it. Refunds for App Store purchases are handled by Apple, and for Google Play purchases by Google, under their terms.</li>
+          <li>Deleting your account cancels a korimal.com or Google Play subscription straight away. It can't cancel an App Store subscription: cancel that in your Apple Account's settings first.</li>
         </ul>
       </Section>
       {MAX_ON_SALE && (
@@ -235,8 +236,8 @@ function Terms() {
           <ul>
             <li>Korimal Max is everything in Korimal Pro, and you can learn as many languages as you like and change between them at any time. Your guides and words in each one stay, and the words in My Words carry over to the others, translated by AI.</li>
             <li>On the free plan and on Pro you learn one language, and can change it once a month. On the free plan, changing it deletes your study guides and the words in My Words for good. On Pro it deletes the words in My Words that no study guide uses, and your guides come back if you change back. Korimal asks you before it changes. Your streak and stats stay.</li>
-            <li>Korimal Max costs $9.99 a month or $99.99 a year (US dollars) on korimal.com and in the Android app, where Stripe handles the payment. In the iPhone and iPad app you can buy it through the App Store instead, at the price the App Store shows for your country. It renews, is cancelled and is refunded like Korimal Pro bought in the same place. The free trial is one for either plan.</li>
-            <li>You change from Pro to Max where you bought Pro. On korimal.com and in the Android app, Stripe shows you what you pay for the rest of the period before you confirm, and a free trial that has started carries on. In the App Store, Apple refunds what's left of Pro.</li>
+            <li>Korimal Max costs $9.99 a month or $99.99 a year (US dollars) on korimal.com, where Stripe handles the payment. In the iPhone and iPad app you can buy it through the App Store instead, and in the Android app through Google Play, at the price shown there for your country. It renews, is cancelled and is refunded like Korimal Pro bought in the same place. The free trial is one for either plan.</li>
+            <li>You change from Pro to Max where you bought Pro. On korimal.com and in Google Play, you see what you pay for the rest of the period before you confirm, and a free trial that has started carries on. In the App Store, Apple refunds what's left of Pro.</li>
             <li>When Max ends, your account goes back to the free plan and you keep the language you're in. The other languages are put away, not deleted, and come back with Max. When Pro ends, guides put away in another language are deleted. In each language your 2 newest study guides and the 50 newest words in My Words stay, and the rest are deleted for good, as when Pro ends.</li>
           </ul>
         </Section>
@@ -282,13 +283,13 @@ function Terms() {
 const OPENED = ALL_LANGUAGES_OPEN && MAX_ON_SALE;
 export const DOCUMENTS = {
   privacy: {
-    Text: Privacy, title: "Korimal Privacy Policy", updated: "Last Updated: Dec 31, 2026",
-    changed: `What Changed: Amplitude counts which exercises are answered in the sample guide, and how korimal.com/start is used, without cookies. ${OPENED ? `On ${OPENED_ON}: you can learn other languages than Korean, so what's translated or spoken is sent with the names of your languages, and on Korimal Max the words in My Words are translated by AI. Before that: friends can see which language you're learning, and we keep which languages you study each day.`
+    Text: Privacy, title: "Korimal Privacy Policy", updated: "Last Updated: Jan 1, 2027",
+    changed: `What Changed: in the Android app, subscriptions are bought through Google Play instead of Stripe. On Dec 31: Amplitude counts which exercises are answered in the sample guide, and how korimal.com/start is used, without cookies. ${OPENED ? `On ${OPENED_ON}: you can learn other languages than Korean, so what's translated or spoken is sent with the names of your languages, and on Korimal Max the words in My Words are translated by AI. Before that: friends can see which language you're learning, and we keep which languages you study each day.`
       : "On Dec 26: friends can see which language you're learning. On Dec 25: we keep which languages you study each day, and when you last changed the language you're learning. On Dec 24: the languages you choose, where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs."}`,
   },
   terms: {
-    Text: Terms, title: "Korimal Terms of Service", updated: "Last Updated: Dec 31, 2026",
-    changed: `What Changed: Amplitude is one of the services Korimal relies on. ${OPENED ? `On ${OPENED_ON}: learning other languages than Korean, what changing the language deletes on the free plan and on Pro, and Korimal Max: its price, where you buy it, how it ends, and what stays.`
+    Text: Terms, title: "Korimal Terms of Service", updated: "Last Updated: Jan 1, 2027",
+    changed: `What Changed: in the Android app, subscriptions are bought, cancelled and refunded through Google Play instead of Stripe. On Dec 31: Amplitude is one of the services Korimal relies on. ${OPENED ? `On ${OPENED_ON}: learning other languages than Korean, what changing the language deletes on the free plan and on Pro, and Korimal Max: its price, where you buy it, how it ends, and what stays.`
       : "On Dec 23: what happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs."}`,
   },
 };

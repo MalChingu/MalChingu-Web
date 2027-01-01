@@ -54,7 +54,7 @@ export const QUESTIONS: QuestionInfo[] = [
   ...(MAX_ON_SALE ? [{ id: "max", group: "plans", question: msg("What does Max add to Pro?"),
     answer: [msg("You can learn as many languages as you like and change between them at any time. Your guides and words in each one stay, and the words in My Words carry over to the others, translated by AI.")] } satisfies QuestionInfo] : []),
   { id: "cancel", group: "plans", question: msg("How do I cancel my subscription?"),
-    answer: [msg("In Korimal, open Profile, then Settings, and press Cancel beside Subscription. You keep your plan until the end of the period you've paid for, and a free trial ends without a charge.")] },
+    answer: [msg("In Korimal, open Profile, then Settings, and press Cancel beside Subscription. If you subscribed in one of the phone apps, press Manage there instead. You keep your plan until the end of the period you've paid for, and a free trial ends without a charge.")] },
   { id: "ends", group: "plans", question: msg("What happens to my guides when my subscription ends?"),
     answer: [msg("Your account goes back to the free plan. Your {guides} newest study guides and your {words} newest words stay. The rest are deleted for good."),
       ...(MAX_ON_SALE ? [msg("When Max ends, your other languages are put away, not deleted. They come back with Max.")] : [])] },

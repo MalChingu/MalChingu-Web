@@ -19,7 +19,7 @@ export const PER: Record<Interval, { long: string; short: string }> = {
   year: { long: msg("year|price per"), short: msg("yr|price per") },
 };
 
-/** What a website subscription costs each period ("$5.99/month"). Null for an App Store one, as Apple charges in each
+/** What a website subscription costs each period ("$5.99/month"). Null for one from a phone's store, which charges in each
  *  country's own currency, and for a plan given by hand. */
 export const subscriptionPrice = (sub: Subscription): string | null =>
   sub.source === "stripe" && sub.interval ? `${PRICES[paidPlan(sub)][sub.interval].amount}/${t(PER[sub.interval].long)}` : null;
