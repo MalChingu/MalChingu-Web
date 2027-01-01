@@ -3,7 +3,8 @@
 //
 //   node tests/pictures.mjs                   card.jpg, which a chat shows for a link: the top of the home page
 //   node tests/pictures.mjs it                one language's
-//   node tests/pictures.mjs accounts <file>   the made-up account for the app's own pictures, as the iPhone app's tests open one
+//   node tests/pictures.mjs accounts <file>   the made-up account for the app's own pictures, as the iPhone app's tests open one. The pictures
+//                                             in the App Store and Google Play show it too (Design/store in malchingu-swift)
 //
 // iphone-today, ipad-flashcard and iphone-stats.webp are the iPhone and iPad app itself, from Xcode's simulators on a Mac (iPhone 18 Pro and
 // iPad Air 11-inch, upright, at 9:41): its tests start it with that account (KTalkTests/sample-accounts.json) and photograph the screen.
@@ -20,7 +21,18 @@ function account(language) {
   const ids = [guide, ...sessions, ...tasks].map((r) => r.id), id = (of) => `55555555-5555-4555-8555-${String(ids.indexOf(of) + 1).padStart(12, "0")}`;
   const beginners = learning === "ko" ? json("../src/core/words.json").filter((w) => w.level === "beginner").map((w) => w.id)
     : json(`../src/core/learn/${learning}.json`).words.map((line) => line.split("¦")).filter(([, , level]) => level === "beginner").map(([word]) => `b-${learning}:${word}`);
-  return { rpc: { my_plan: { plan: "pro" }, my_friends: [], my_challenges: [] }, tables: {
+  // Two friends, and a duel that all three have played: for the stores' pictures. No username, name or picture is anyone's.
+  const people = [["99999999-9999-4999-8999-999999999991", "Minji", "minji", "Rocket"], ["99999999-9999-4999-8999-999999999992", "Jin", "jin", "Chess"]];
+  const friends = people.map(([user_id, name, username, avatar], n) => ({ id: `66666666-6666-4666-8666-00000000002${n + 1}`, user_id, direction: "outgoing",
+    status: "accepted", username, name, avatar, level: "beginner", email: null, created_at: now }));
+  const cards = [["b-가다", "to go"], ["b-먹다", "to eat"], ["b-마시다", "to drink"], ["b-만나다", "to meet"], ["b-자다", "to sleep"]];
+  const played = ([user_id, name, username, avatar], right, rest) => ({ user_id, me: false, host: false, name, username, avatar, accepted: true, done: true,
+    score: [...right].filter((r) => r === "1").length, correct: 0, total: 0, answers: cards.map(([word_id, answer], n) => ({ word_id, answer: right[n] === "1" ? answer : "", correct: right[n] === "1" })), ...rest });
+  const duel = { id: "77777777-7777-4777-8777-000000000001", kind: "duel", status: "active", sent: true, friend_id: people[0][0], friend_username: null, friend_name: null,
+    friend_avatar: null, words: cards.map(([word]) => word), start_day: null, end_day: null, my_score: null, their_score: null, my_done: true, their_done: true,
+    my_correct: 0, my_total: 0, their_correct: 0, their_total: 0, created_at: now, settings: { v: 1, cards: 5, seconds: 20, hints: true, days: 7 },
+    players: [played(["44444444-4444-4444-8444-444444444444", "Alex", "alex", "Astro"], "11111", { me: true, host: true }), played(people[0], "11011"), played(people[1], "10110")] };
+  return { rpc: { my_plan: { plan: "pro" }, my_friends: friends, my_challenges: [duel] }, tables: {
     profiles: [{ ...row, name: "Alex", avatar: "Astro", language, display: "both", tour_done: true, deck_size: 10, flashcard_types: ["verb"], flashcard_levels: ["beginner"], flashcard_forms: ["dictionary"], flashcard_hints: true }],
     public_profiles: [{ username: "alex" }],
     study_guides: [{ ...row, ...guide, created_at: now, updated_at: now, id: id(guide.id), start_date: ago(1) }],
