@@ -5,7 +5,8 @@
 /** In the page: everything it shows or says, by screen reader too. What's marked as English is meant to be, and each
  *  language in a list goes by its own name. `learned`: what's marked as the language someone learns is left out. */
 export function textsShown(learned) {
-  const out = new Set(), skip = "script, style, main[lang=en], article[lang=en], option[lang], a[lang]";
+  // The campaign page's exercise, in Korean, is in the English it teaches.
+  const out = new Set(), skip = "script, style, main[lang=en], article[lang=en], option[lang], a[lang], .asked [lang=en], .asked-options[lang=en]";
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (!node.parentElement.closest(skip) && !(learned && node.parentElement.closest("[lang]")?.lang === learned)) out.add(node.data.trim());

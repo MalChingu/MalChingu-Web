@@ -1801,6 +1801,8 @@ button.pro-badge:focus-visible { outline: 2px solid var(--accent); outline-offse
 .asked .practice-blank > span { display: inline-block; }
 .asked-options { display: flex; gap: 10px; }
 .asked-options .practice-chip { position: relative; justify-content: center; min-width: 96px; cursor: default; }
+/* Paler than in Practice: small green text on a green tint is hard to read for some. */
+.asked-options .practice-chip.right { background: color-mix(in srgb, var(--green) 6%, var(--field)); }
 /* A little below the word it presses, so that it can still be read. */
 .finger { position: absolute; top: 78%; left: 76%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent-fill); opacity: 0; }
 .word-card { position: relative; width: 184px; height: 108px; margin-bottom: 14px; perspective: 800px; isolation: isolate; }

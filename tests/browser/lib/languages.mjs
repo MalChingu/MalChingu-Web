@@ -328,7 +328,7 @@ async function visit(code, size, design) {
     check((await languages.locator('a[data-language="ko"]').textContent()).trim() === "한국어" && await languages.locator("a").count() === 6, `${code} · ${size}: every language can be picked`);
     await look("Sign-In");
     // The pages about Korimal, where there are any in the language (Korean has only the ones above and below).
-    for (const [name, path] of SAMPLES.includes(code) ? [["Home", ""], ["Sample guide", "sample-guide"], ["Pricing", "pricing"], ["Questions", "faq"], ["Contact", "contact"], ["Campaign page", "start"]] : []) {
+    for (const [name, path] of SAMPLES.includes(code) ? [["Home", ""], ["Sample guide", "sample-guide"], ["Pricing", "pricing"], ["Questions", "faq"], ["Campaign page", "start"], ["Contact", "contact"]] : []) {
       await to(path);
       if (path === "sample-guide") await page.locator("[data-live] .day-card").waitFor();
       await look(name);
@@ -336,6 +336,7 @@ async function visit(code, size, design) {
       await page.evaluate(() => document.querySelectorAll("details.question").forEach((d) => { d.open = true; }));
       await look("Questions, open");
     }
+    // On the last of those: the campaign page has no menu.
     if (phone) {
       await page.getByRole("banner").getByLabel(t("Menu"), { exact: true }).click();
       await look("The menu", false);
