@@ -1,6 +1,6 @@
 // Suites: public, release, account
 // Pages for everyone: the sitemap, robots.txt, the canonical address, and korimal.com/delete-account.
-import { browser, check, server, shot, signedIn, signedOut, site, test } from "./lib/korimal.mjs";
+import { check, server, shot, signedIn, signedOut, site, test } from "./lib/korimal.mjs";
 
 // korimal.com: the sitemap, robots.txt and canonical address; and /delete-account, the page Google Play links to.
 test("korimal.com's public pages", async () => {
@@ -11,26 +11,6 @@ test("korimal.com's public pages", async () => {
     && sitemap.includes("<loc>https://www.korimal.com/delete-account</loc>"), "the sitemap uses www.korimal.com and lists /delete-account");
   check(robots.includes("Sitemap: https://www.korimal.com/sitemap.xml") && !robots.includes("vercel.app"), "robots.txt points to korimal.com's sitemap");
   check(html.includes('rel="canonical" href="https://www.korimal.com/"') && !html.includes("vercel.app"), "the page's canonical address is www.korimal.com");
-
-  // /app-return.html: where Stripe sends the Android app's browser tab back to; it opens the app again. Only success,
-  // cancel and portal go to the app; anything else is treated as portal (just "Back to Korimal").
-  const back = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const pr = await back.newPage();
-  const appReturn = async (status) => {
-    // It goes straight on to the app (malchingu://), which a test browser never finishes: wait for its content.
-    await pr.goto(`${site}app-return.html?status=${encodeURIComponent(status)}`, { waitUntil: "commit" });
-    await pr.locator("#back").waitFor();
-    return { title: await pr.locator("h1").innerText(), href: await pr.locator("#back").getAttribute("href") };
-  };
-  const success = await appReturn("success");
-  check(success.title === "Thank You!" && success.href === "malchingu://checkout?status=success",
-    `app-return after checkout (of Pro or Max): thanks, and Back to Korimal opens the app (${success.title}, ${success.href})`);
-  await shot(pr, "app-return");
-  const cancelled = await appReturn("cancel");
-  check(cancelled.title === "Checkout Cancelled" && cancelled.href === "malchingu://checkout?status=cancel", "app-return after a cancelled checkout");
-  const odd = await appReturn("javascript:alert(1)");
-  check(odd.title === "All Done" && odd.href === "malchingu://checkout?status=portal", `app-return with anything else: just back to the app (${odd.href})`);
-  await back.close();
 
   // Signed out: the steps, what's deleted, the email for anyone who can't sign in, and sign-in to delete here.
   const out = await signedOut({ viewport: { width: 390, height: 844 } });

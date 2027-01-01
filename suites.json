@@ -33,10 +33,10 @@
       "group": "Accounts and money",
       "about": "Checkout, the free trial, Pro to Max, cancelling and resuming, failed payments, App Store purchases",
       "covers": {
-        "web": ["src/components/{UpgradeModal,CheckoutReturn}.tsx", "src/{core,lib}/subscription.ts", "src/lib/upgrade.ts", "public/app-return.html"],
+        "web": ["src/components/{UpgradeModal,CheckoutReturn}.tsx", "src/{core,lib}/subscription.ts", "src/lib/upgrade.ts"],
         "iphone": ["KTalk/Views/{Store,PlanViews}.swift", "Shared/Subscription.swift", "*.storekit"],
-        "android": ["ui/components/Plan.kt", "core/Subscription.kt"],
-        "server": ["supabase/functions/billing/**"]
+        "android": ["ui/components/Plan.kt", "core/Subscription.kt", "data/PlayStore.kt"],
+        "server": ["supabase/functions/billing/**", "supabase/functions/_shared/{google,jwt}.ts"]
       }
     },
     "today": {

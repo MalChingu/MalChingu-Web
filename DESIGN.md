@@ -117,7 +117,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 | Round icon | 36–60px circle, white icon | Red ✕ / green ✓ answer buttons, accent →, glass for neutral page actions (+, ?, ⋯, Back, the top bar's ✕): white glass with a black icon, never purple (on iPhone the bar's buttons get `.tint(.primary)`) | `RoundButton` | `RoundIconButton` + `RoundTint` | circle `.glass` / `roundButton` |
 | Quick mark | Outlined ✓ / ✕ circle icon, no fill, 40px target | Accept / decline / cancel beside a row's arrow; ✓ before ✕, and every ✕ in one column | `QuickButton` | `QuickButton` (Friends.kt) | `quickButton` |
 | Text link | Accent text, no box. Small ones (Hint, Try Again, Restore Purchases) have room for a finger around them | Secondary navigation (Sign in with a Different Account, RezPoint Inc.) | `.link`, `<a>` | `TextButton` | `.buttonStyle(.plain)` + `.tint`; small: `SmallButton` (`muted` in grey) |
-| Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad: the same, through the App Store. Android: the sheet, whose Start Free Trial opens Stripe's checkout in a browser tab; in a build without Stripe checkout (`STRIPE_CHECKOUT` off), **faded (60%) and inert** | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `CheckoutButton`, `UpgradeButton` | `UpgradeButton`, `ProCheckout` |
+| Upgrade / checkout | Prominent with ⚡. Web: opens the popup, whose Start Free Trial goes to Stripe's checkout. iPhone, iPad: the same, through the App Store. Android: the sheet, through Google Play | Upgrade to Pro, Start Free Trial | `UpgradeButton`, `.upgrade-cta` | `UpgradeButton`, `Checkout` (Plan.kt) | `UpgradeButton`, `ProCheckout` |
 | Provider | Google: white, `#747775` edge, dark text. Apple: black, white text | Sign-in only | `.google-button`, `.apple-button` | sign-in screen | two capsules drawn by the app: Apple's own button doesn't follow the app's language |
 
 - **Continue with** (Create Guide's Request, How to Add Words' Example Request): "Continue with" in grey on the left,
@@ -201,8 +201,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   link under the note) ask "Discard Unsaved Note?" first (Discard, Keep Editing). On iPhone and iPad, opening another note
   shows the one that's waiting, with the question over it. There's one such note per account, on that device only. Signing
   out deletes it, and the question before it says so.
-- **Upgrade to Pro popup (web):** Pro is sold through Stripe on the website and in the Android app, and through
-  the App Store in the iPhone and iPad app.
+- **Upgrade to Pro popup (web):** Pro is sold through Stripe on the website, through the App Store in the iPhone and
+  iPad app, and through Google Play in the Android app.
   - what Pro adds (outlined green ✓ per line) first, then the price at the bottom, centred;
   - on hover (the sidebar's Upgrade to Pro), the price is both plans ("$5.99/mo or $59.99/yr") and "7-day free trial"
     under it, with no button, because it closes when the pointer leaves;
@@ -212,8 +212,8 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     is kept but empty, so the card's height never changes), "Cancel anytime." ("Renews automatically. Cancel anytime."
     without the trial), the compact Start Free Trial (Upgrade to Pro once the trial is used), then the Monthly /
     Yearly segmented control at the bottom. An error shows in red under it;
-  - the apps add Restore Purchases and the Terms and Privacy links at the very bottom (App Review asks for them), and
-    show the App Store's price for the person's country;
+  - the apps show their store's price for the person's country. The iPhone and iPad add Restore Purchases and the Terms and
+    Privacy links at the very bottom (App Review asks for them);
   - the Pro badge on hover: just what Pro adds;
   - what Pro adds, in this order everywhere: Unlimited Study Guides, Unlimited Guide Timeframes, Unlimited “My Words”,
     Offline Mode ("Offline Mode in Apps" on the web, which hasn't got it), Custom Profile Photo. (Voice
@@ -225,10 +225,11 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
     language they learn (section 5), and nowhere else;
   - it opens the same popup (a sheet in the apps) as Upgrade to Pro, with Max's prices and three lines: Learn Several Languages, My
     Words in Every Language, Everything in Pro. Someone on Pro goes on to Stripe's page, which shows the difference before they
-    pay it. In the App Store, Apple gives back what's left of Pro, and there's no second free week;
-  - a subscription is changed where it was bought. With Pro from the website, the iPhone's sheet says "Your Pro subscription was bought
-    outside the App Store, so it can't be changed to Max here." in place of the prices; with Pro from the App Store, the website and
-    Android say to do it on the iPhone or iPad;
+    pay it. In the App Store, Apple gives back what's left of Pro. Google Play takes the difference for the rest of the period, and a
+    free week that has started goes on. Neither gives a second free week;
+  - a subscription is changed where it was bought. With Pro from elsewhere, the iPhone's sheet says "Your Pro subscription was bought
+    outside the App Store, so it can't be changed to Max here." in place of the prices, and Android's the same of Google Play; the
+    website says to do it on the iPhone or iPad, or on the Android phone;
   - an account on Max has Max's name and price in every text about its subscription ("Welcome to Korimal Max", "Cancel
     Korimal Max?", Keep Max). Resume starts the plan they had;
   - its badge is Pro's, saying Max, with **sparks** so the two aren't taken for each other. It's like a window onto a
@@ -244,35 +245,35 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
   tapping one slides to it. Start Free Trial buys whichever is showing.
 - **Upgrade sheet (Android):** the same as the web's clicked popup, in a sheet, with the full-width Start Free Trial,
   and the price part swiping between Monthly and Yearly like the iPhone's. Start Free Trial opens
-  Stripe's checkout in a browser tab ("Opening Checkout…" meanwhile) and the sheet closes; Stripe comes back to
-  korimal.com/app-return.html, which opens the app again (malchingu://checkout). A build for Google Play without
-  Play's own billing turns Stripe off (`STRIPE_CHECKOUT` in build.gradle.kts): features, Coming Soon, then the faded
-  button.
+  Google Play's payment sheet over it ("Opening…" meanwhile), and Welcome to Korimal Pro takes the sheet's place once
+  it's bought. Why it didn't work, or what it waits for, shows in red under the tabs. Until Google Play has said its
+  prices there's a spinner in their place, then, if it has none, "Pro isn't available right now. Please try again.";
+  the button can't be pressed meanwhile.
 - **Pro in Profile → About:** iPhone, iPad and Android have no Pro card, only the Pro or Max badge beside the level. A tap
   on it opens a sheet titled Korimal Pro (or Max), as tall as its list of all the account has; the web
   on wide screens has the badge in the sidebar, so About has nothing. The subscription is in Settings → Account. The
   web on phones (no sidebar) keeps a card: for a free account "Free", "1 of 2 guides" and Upgrade to Pro under them,
   across the card; for Pro the badge, then a small muted line on the subscription ("Free trial until Dec 4, then
   $59.99/year.", "$5.99/month, renews Dec 27.", "Ends Dec 27. It won't renew."; a failed payment says where to update
-  the card), "Subscribed through the App Store. Manage it on your iPhone or iPad." for an App Store one, or "No limit
-  on study guides." for Pro given by hand. Pro's has no buttons. App Store lines have no price on the web (the App
-  Store charges each country its own).
+  the card), "Subscribed through the App Store. Manage it on your iPhone or iPad." for an App Store one, "Subscribed
+  through Google Play. Manage it in the Play Store." for a Google Play one, or "No limit on study guides." for Pro given
+  by hand. Pro's has no buttons. The stores' lines have no price on the web (they charge each country its own).
 - **Subscription (Profile → Settings → Account):** between Blocked and Delete Account, while there's a subscription,
   and still once it (or a free trial) has ended or been cancelled: then the line says "Ended Dec 4." and the buttons
-  are Manage (Stripe's portal, for a website subscription; Apple's subscription settings in the Apple apps for an App
-  Store one) and **Resume**, which starts Pro again (the website's checkout on the web and Android, the Upgrade sheet
-  in the Apple apps). The recurring icon (circular arrows: web `repeat`, Apple
+  are Manage (on the web for a website subscription, in the Apple apps for an App Store one, on Android for a Google Play
+  one) and **Resume**, which starts Pro again (the website's checkout on the web, the Upgrade sheet in the apps). The recurring icon (circular arrows: web `repeat`, Apple
   `arrow.triangle.2.circlepath`, Android `Autorenew`), then "Subscription" with the status line under it, lined up
   with the title's text (not the icon). The buttons sit on the right, centred against the title and line, on larger
   screens (the web wider than a phone, iPad, Android tablets), and centred under the text on phones. Buttons never
   say "Subscription":
   - **Stripe (the website):** web: compact glass **Manage** (Stripe's portal: card, invoices, monthly or yearly) and
-    **Cancel**, or **Resume** once it's set to end. Android: the same (the portal opens in a browser tab); without
-    Stripe checkout in the build, Cancel only. Apple apps: Cancel only (no Resume or portal there: App Review doesn't
-    allow taking up an outside payment);
+    **Cancel**, or **Resume** once it's set to end. The apps: Cancel only (no Resume or portal there: App Review and
+    Google Play don't allow taking up an outside payment);
   - **App Store:** Apple apps: **Manage** opens Apple's subscription settings (the system sheet), with no line about
     it. Web and Android: "Manage through Apple Account"
     in small muted text under the status line, also once it's set to end (it's resumed there too);
+  - **Google Play:** Android: **Manage** opens the subscription's page in the Play Store. Web and Apple apps: "Manage through
+    Google Play" in the same place, with no buttons;
   - **Cancel asks first:** "Cancel Korimal Pro?", when Pro ends ("You keep Pro until Dec 27, then your account goes
     back to free. You won't be charged again." / "Your free trial ends Dec 4 and you won't be charged."), then Keep Pro
     and a red Cancel Pro. A website subscription ends with the paid period; a trial ends without a charge. No pause.
@@ -284,7 +285,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 - **After buying:** a "Welcome to Korimal Pro" sheet: the trial's end date and price, what Pro adds, and a large Done.
   On the web and Android it first says "Setting up Pro…" with a spinner until the plan says Pro.
 - **Delete Account (every platform, and korimal.com/delete-account):** above "Type delete my account", in semibold,
-  what happens to the subscription: a website one "is cancelled straight away, and you won't be charged again"; an App
+  what happens to the subscription: one from the website or Google Play "is cancelled straight away, and you won't be charged again"; an App
   Store one still set to renew "doesn't cancel… Apple keeps billing until you cancel it", with Manage (Apple apps) or
   "Manage through Apple Account" (web, Android). Deletion is never blocked.
 - **Report (a friend's page, friends only):** Report with a flag (web `flag`, Apple `flag`, Android `Flag`), red, in
@@ -657,8 +658,7 @@ Every button is a capsule (fully rounded). A screen has at most one prominent bu
 
 - **Statuses:** Correct!, Correct after N misses., Incorrect, Didn't Know.
 - **Plan words:** Upgrade to Pro, Start Free Trial, Monthly, Yearly, 2 months free, Manage Subscription, Cancel
-  Subscription, Resume Subscription, Keep Pro, Restore Purchases, Welcome to Korimal Pro, Opening Checkout…, Coming
-  Soon (an Android build without Stripe checkout), Pro.
+  Subscription, Resume Subscription, Keep Pro, Restore Purchases, Welcome to Korimal Pro, Opening Checkout…, Pro.
 - **Friends:** Incoming Friend Request, Sent Friend Request, Friend Requests (Incoming / Sent), Add Friend
   (usernames only).
 - **Translate (the web's card, a sheet on phones and tablets):** Korean ⇄ Your Language ("English" below stands for it).
