@@ -50,8 +50,8 @@ test("korimal.com's public pages", async () => {
     "and what Amplitude counts, without cookies");
   await p1.goto(`${site}terms`);
   const terms = await p1.locator(".legal-card").innerText();
-  check(terms.includes("What Changed:") && terms.includes("Your 2 newest study guides and the 50 newest words in My Words stay."),
-    "the terms say what changed, and what goes when Pro ends");
+  check(!/what changed/i.test(terms) && terms.includes("Your 2 newest study guides and the 50 newest words in My Words stay."),
+    "the terms say what goes when Pro ends, without a list of what changed");
   await out.close();
 
   // Signed in: the typed confirmation, then the delete-account function, once.

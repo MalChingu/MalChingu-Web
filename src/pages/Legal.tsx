@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Contact, Section } from "../components/Section";
-import { ALL_LANGUAGES_OPEN, MAX_ON_SALE, OPENED_ON, VOICE_SUMMARIES } from "../lib/features";
+import { ALL_LANGUAGES_OPEN, MAX_ON_SALE, VOICE_SUMMARIES } from "../lib/features";
 
 // The Privacy Policy and the Terms of Service: the documents themselves, only in English. korimal.com/privacy and /terms show them
 // (site/Documents.tsx). What the questions page says about plans, payments and data comes from here: change them together.
@@ -147,7 +147,7 @@ function Privacy() {
         <p>Korimal is not directed to children under 13, and we do not knowingly collect information from them. If you believe a child has given us information, contact us and we will delete it.</p>
       </Section>
       <Section title="Changes to This Policy">
-        <p>We may update this policy as Korimal changes. When we do, we change the date at the top and say there what changed.</p>
+        <p>We may update this policy as Korimal changes. When we do, we change the date at the top.</p>
       </Section>
       <Section title="Contact">
         <Contact lead="For privacy questions or requests, email:" />
@@ -269,7 +269,7 @@ function Terms() {
         <p>These terms are governed by the laws of the Province of Ontario and the federal laws of Canada that apply there, without regard to conflict-of-law rules.</p>
       </Section>
       <Section title="Changes to These Terms">
-        <p>We may update these terms. When we do, we change the date at the top and say there what changed. If you keep using Korimal after a change, you accept the updated terms.</p>
+        <p>We may update these terms. When we do, we change the date at the top. If you keep using Korimal after a change, you accept the updated terms.</p>
       </Section>
       <Section title="Contact">
         <Contact lead="For questions about these terms, email:" />
@@ -278,18 +278,8 @@ function Terms() {
   );
 }
 
-/** The documents. `updated` is the day each was last changed and `changed` what that version changed: it's the only notice of a
- *  change, so keep both in step with the text. What the other languages and Max changed has the day they opened (lib/features.ts). */
-const OPENED = ALL_LANGUAGES_OPEN && MAX_ON_SALE;
+/** The documents. `updated` is the day each was last changed: it's the only notice of a change, so keep it in step with the text. */
 export const DOCUMENTS = {
-  privacy: {
-    Text: Privacy, title: "Korimal Privacy Policy", updated: "Last Updated: Jan 1, 2027",
-    changed: `What Changed: in the Android app, subscriptions are bought through Google Play instead of Stripe. On Dec 31: Amplitude counts which exercises are answered in the sample guide, and how korimal.com/start is used, without cookies. ${OPENED ? `On ${OPENED_ON}: you can learn other languages than Korean, so what's translated or spoken is sent with the names of your languages, and on Korimal Max the words in My Words are translated by AI. Before that: friends can see which language you're learning, and we keep which languages you study each day.`
-      : "On Dec 26: friends can see which language you're learning. On Dec 25: we keep which languages you study each day, and when you last changed the language you're learning. On Dec 24: the languages you choose, where they're kept and who receives them. On Dec 23: Practice and spoken answers, how your connector link is kept, how reports are reviewed, Offline Mode, and the iPad app on Macs."}`,
-  },
-  terms: {
-    Text: Terms, title: "Korimal Terms of Service", updated: "Last Updated: Jan 1, 2027",
-    changed: `What Changed: in the Android app, subscriptions are bought, cancelled and refunded through Google Play instead of Stripe. On Dec 31: Amplitude is one of the services Korimal relies on. ${OPENED ? `On ${OPENED_ON}: learning other languages than Korean, what changing the language deletes on the free plan and on Pro, and Korimal Max: its price, where you buy it, how it ends, and what stays.`
-      : "On Dec 23: what happens when Korimal Pro ends, Offline Mode, mistakes in AI translations and answer checks, and the iPad app on Macs."}`,
-  },
+  privacy: { Text: Privacy, title: "Korimal Privacy Policy", updated: "Last Updated: Jan 1, 2027" },
+  terms: { Text: Terms, title: "Korimal Terms of Service", updated: "Last Updated: Jan 1, 2027" },
 };

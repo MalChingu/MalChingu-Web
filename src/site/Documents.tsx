@@ -19,14 +19,11 @@ function Others({ than }: { than: PageName }) {
   );
 }
 
-function Card({ title, updated, changed, english, children }: { title: string; updated: string; changed?: string; english?: boolean; children: ReactNode }) {
+function Card({ title, updated, english, children }: { title: string; updated: string; english?: boolean; children: ReactNode }) {
   return (
     <article className="glass card legal-card" lang={english ? "en" : undefined}>
       <h1>{title}</h1>
-      <div className="legal-updated">
-        <p>{updated}</p>
-        {changed && <p>{changed}</p>}
-      </div>
+      <p className="legal-updated">{updated}</p>
       <div className="legal-body">{children}</div>
     </article>
   );
